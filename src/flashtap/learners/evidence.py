@@ -122,6 +122,9 @@ class Observation:
     options: int  # tiles offered, for the chance of a lucky tap; 0 for an arrangement
     mechanic: str
     role: str
+    # A right answer after one already counted right on the same kind at the same step in the same sitting. Such answers
+    # are not independent evidence (learning-research `learning-assessment-design.md`), so BKT moves less on them.
+    repeat: bool = False
 
 
 @dataclass(frozen=True)
@@ -180,10 +183,25 @@ def uses(events: Iterable[Event], titles: Mapping[str, str] | None = None) -> di
 
 
 def observations(skill_uses: Iterable[Use]) -> list[Observation]:
-    return [
-        Observation(
-            u.event.event_id, u.event.presented_at, u.event.first_correct, u.event.options, u.event.mechanic, u.role
+    """The counted uses of one skill, oldest first, as an estimator sees them."""
+    out: list[Observation] = []
+    got: set[tuple[str, str, int | None]] = set()  # (sitting, kind, step) already answered right
+    for u in skill_uses:
+        if not u.counted:
+            continue
+        e = u.event
+        same = (e.session_id, e.mode, e.level)
+        out.append(
+            Observation(
+                e.event_id,
+                e.presented_at,
+                e.first_correct,
+                e.options,
+                e.mechanic,
+                u.role,
+                same in got and e.first_correct,
+            )
         )
-        for u in skill_uses
-        if u.counted
-    ]
+        if e.first_correct:
+            got.add(same)
+    return out

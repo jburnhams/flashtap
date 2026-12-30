@@ -3,6 +3,7 @@ the evidence rules, the estimators, the reporting states, export and rebuild. Le
 
 import random
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -13,7 +14,7 @@ from flashtap import rounds
 from flashtap.learners import db as learner_db
 from flashtap.learners import store
 from flashtap.learners.estimators import BAYES, PLACE_GUESS, RULE
-from flashtap.learners.evidence import Event, Observation, SkillUse, Told, uses
+from flashtap.learners.evidence import Event, Observation, SkillUse, Told, Use, observations, uses
 from flashtap.learners.models import Attempt, Learner, Override, Sitting, Tombstone, utc
 from flashtap.learners.report import SkillInfo, State, differences, evidence_rows, skill_reports
 from flashtap.learners.transfer import Transfer, is_practice, is_transfer, passed, transfer
@@ -388,7 +389,7 @@ def test_profile_export_and_evidence_rows(db_session: Session, fox: str) -> None
     assert p.learner.attempts == 2
     assert p.sessions == 1
     assert p.struck == 0
-    assert [m.model for m in p.models] == ["bkt@1", "rule@1"]
+    assert [m.model for m in p.models] == ["bkt@2", "rule@1"]
     out = store.export(db_session, fox, SKILLS, at=T0)
     assert out.format == "flashtap-learner@9"
     assert out.decisions == []
@@ -485,7 +486,7 @@ def test_an_override_is_source_labelled_folded_into_bkt_and_withdrawn(db_session
     p = {s.skill: s for s in store.profile(db_session, fox, SKILLS).skills}
     assert p[COUNT].state is State.UNOBSERVED  # a grown-up's word is not an answer
     assert p[COUNT].told == t
-    assert [(e.model, e.p, e.used, e.told) for e in p[COUNT].estimates] == [("bkt@1", 0.95, 0, 1)]
+    assert [(e.model, e.p, e.used, e.told) for e in p[COUNT].estimates] == [("bkt@2", 0.95, 0, 1)]
     for i in range(3):  # then rounds: BKT moves on from the override, the rule counts only answers
         store.record(db_session, attempt(fox, seed=i + 1, at=T0 + timedelta(minutes=i + 1)))
     p = {s.skill: s for s in store.profile(db_session, fox, SKILLS).skills}
@@ -519,7 +520,7 @@ def test_a_later_override_wins_and_one_alone_says_bkt_only() -> None:
     b = Told(id="b" * 32, skill=COUNT, says="not_yet", observer="teacher", at=T0 + timedelta(days=1))
     (r,) = [x for x in skill_reports([], SKILLS, [b, a]) if x.skill == COUNT]
     assert r.told == b
-    assert [(e.model, e.p) for e in r.estimates] == [("bkt@1", 0.05)]
+    assert [(e.model, e.p) for e in r.estimates] == [("bkt@2", 0.05)]
 
 
 def test_transfer_evidence_needs_the_transfer_kind_as_primary_and_a_practice_kind_beside_it() -> None:
@@ -566,3 +567,28 @@ def _synthetic_specs():
         syn.synthetic_templates_for_modes([Mode.COUNTING, Mode.GIVE, Mode.ORDER, Mode.QUICK_LOOK, Mode.WHICH_GROUP])
     ):
         yield
+
+
+def test_a_right_answer_repeated_on_one_kind_and_step_counts_half():
+    at = datetime(2026, 1, 1, tzinfo=UTC)
+    once = Observation("a", at, True, 4, "select_one", "primary")
+    again = Observation("b", at, True, 4, "select_one", "primary", repeat=True)
+    first = BAYES.estimate([once]).p
+    fresh = BAYES.estimate([once, replace(again, repeat=False)]).p
+    assert BAYES.estimate([once, again]).p == pytest.approx((first + fresh) / 2)
+
+
+def test_only_a_right_answer_after_one_on_the_same_kind_step_and_sitting_is_a_repeat():
+    def use(event_id: str, right: bool, session: str = "s1", mode: str = "counting") -> Use:
+        e = event(right=right, mode=mode).model_copy(update={"event_id": event_id, "session_id": session})
+        return Use(e, COUNT, "primary", True, "")
+
+    uses_ = [
+        use("miss", False),
+        use("first", True),
+        use("again", True),
+        use("missed again", False),
+        use("other sitting", True, session="s2"),
+        use("other kind", True, mode="quick_look"),
+    ]
+    assert [o.event_id for o in observations(uses_) if o.repeat] == ["again"]
