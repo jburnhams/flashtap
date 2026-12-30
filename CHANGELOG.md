@@ -9,6 +9,17 @@
 - Files: `learners/evidence.py`, `learners/estimators.py`, `web/src/api.ts`, `web/src/mocks/learners.ts`,
   `tests/unit/test_learners.py`, `tests/unit/test_teacher.py`.
 
+## 2026-12-30: counting rounds lay their things out
+
+- Asked (the owner, 2026-12-30): build what learning-research's `design/unbuilt.md` lists. First, its P2: arrangement
+  as a difficulty of counting.
+- Counting places its pictures with strata-python's `arrange`: a line to 5, then an array, a circle and, to 20,
+  scattered. Quick look and Quick dots are a line to 3 and scattered above. Numbers and options per seed are unchanged.
+- Files: `templates/domains/choose.py`, `mechanics.py` (**new** `ArrangedDisplay`), `templates/helpers.py`,
+  `web/play/Board.tsx` (dots are strata-react's `DotArrangement`), `web/openapi.json`, `web/src/api.generated.ts`,
+  `web/src/mocks/handlers.ts`, `web/stories/play.stories.tsx` and their baselines, `tests/unit/test_rounds.py`,
+  `tests/fixtures/player-journey.json`.
+
 ## 2026-12-30: a data protection note
 
 - Asked (the owner, 2026-12-30): build what learning-research's `design/unbuilt.md` lists; its S3.
