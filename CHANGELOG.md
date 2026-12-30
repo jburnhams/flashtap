@@ -16,6 +16,14 @@ Asked: a break inside Tubes waited for Next to be tapped before going back.
 
 Files: `web/play/Board.tsx` (`HowWasIt` screen, `useFaces`, `useNextButton`, `FACE_WAIT`), `web/play/index.ts`, `src/flashtap/voice.py`, the face tests, `web/play/TemplateBoard.tsx`, `web/tests/integration/TemplateBoard.test.tsx`, `web/tests/integration/PlayScreen.test.tsx`, `src/flashtap/settings.py`, `docs/implementation-plan.md`, `docs/progress.md`.
 
+## 2026-12-30: solid, liquid or gas from the particles
+
+- Asked (the owner, 2026-12-30): carry on with learning-research's `design/unbuilt.md`; next, the particle picture.
+- New generator `flashtap.particle_state@1`: particles moving in a box, one tap on solid, liquid or gas. New drawing
+  kind `particles`. No learner gets it until a template using it is saved and trialled.
+- Files: `templates/particle_state.py`, `templates/registry.py`, `mechanics.py`, `web/play/Board.tsx`, the API schema
+  and types, a story, tests.
+
 ## 2026-12-30: the sentence builder gets a round
 
 - Asked (the owner, 2026-12-30): carry on with learning-research's `design/unbuilt.md`; next, `SentenceBuilder`.

@@ -590,6 +590,15 @@ class GroupsDrawing(BaseModel):
     per_group: int = Field(ge=1, le=10)
 
 
+class ParticleDrawing(BaseModel):
+    """Sixteen particles in a box, moving (`ParticleBox`): the states of matter as a thing to see."""
+
+    kind: Literal["particles"] = "particles"
+    spacing: Literal["close", "apart"]
+    arrangement: Literal["pattern", "jumbled"]
+    motion: Literal["vibrate", "slide", "fly"]
+
+
 class ArrayDrawing(BaseModel):
     """Dots in equal rows and columns (`ArrayGrid`): multiplication as a thing to see."""
 
@@ -639,6 +648,7 @@ Drawing = Annotated[
     | NumberLineDrawing
     | GroupsDrawing
     | ArrayDrawing
+    | ParticleDrawing
     | BookDrawing,
     Field(discriminator="kind"),
 ]

@@ -5360,6 +5360,7 @@
           "length": "#/components/schemas/LengthDrawing",
           "money": "#/components/schemas/MoneyDrawing",
           "number_line": "#/components/schemas/NumberLineDrawing",
+          "particles": "#/components/schemas/ParticleDrawing",
           "pictogram": "#/components/schemas/PictogramDrawing",
           "rekenrek": "#/components/schemas/RekenrekDrawing",
           "solid": "#/components/schemas/SolidDrawing",
@@ -5417,6 +5418,9 @@
          },
          {
           "$ref": "#/components/schemas/ArrayDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/ParticleDrawing"
          },
          {
           "$ref": "#/components/schemas/BookDrawing"
@@ -5936,6 +5940,49 @@
     "title": "PaintSwatch",
     "type": "object"
    },
+   "ParticleDrawing": {
+    "description": "Sixteen particles in a box, moving (`ParticleBox`): the states of matter as a thing to see.",
+    "properties": {
+     "arrangement": {
+      "enum": [
+       "pattern",
+       "jumbled"
+      ],
+      "title": "Arrangement",
+      "type": "string"
+     },
+     "kind": {
+      "const": "particles",
+      "default": "particles",
+      "title": "Kind",
+      "type": "string"
+     },
+     "motion": {
+      "enum": [
+       "vibrate",
+       "slide",
+       "fly"
+      ],
+      "title": "Motion",
+      "type": "string"
+     },
+     "spacing": {
+      "enum": [
+       "close",
+       "apart"
+      ],
+      "title": "Spacing",
+      "type": "string"
+     }
+    },
+    "required": [
+     "spacing",
+     "arrangement",
+     "motion"
+    ],
+    "title": "ParticleDrawing",
+    "type": "object"
+   },
    "PathEvent": {
     "description": "One move the player made along a learner's journey.",
     "properties": {
@@ -6354,6 +6401,7 @@
           "length": "#/components/schemas/LengthDrawing",
           "money": "#/components/schemas/MoneyDrawing",
           "number_line": "#/components/schemas/NumberLineDrawing",
+          "particles": "#/components/schemas/ParticleDrawing",
           "pictogram": "#/components/schemas/PictogramDrawing",
           "rekenrek": "#/components/schemas/RekenrekDrawing",
           "solid": "#/components/schemas/SolidDrawing",
@@ -6411,6 +6459,9 @@
          },
          {
           "$ref": "#/components/schemas/ArrayDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/ParticleDrawing"
          },
          {
           "$ref": "#/components/schemas/BookDrawing"
@@ -7658,6 +7709,7 @@
           "length": "#/components/schemas/LengthDrawing",
           "money": "#/components/schemas/MoneyDrawing",
           "number_line": "#/components/schemas/NumberLineDrawing",
+          "particles": "#/components/schemas/ParticleDrawing",
           "pictogram": "#/components/schemas/PictogramDrawing",
           "rekenrek": "#/components/schemas/RekenrekDrawing",
           "solid": "#/components/schemas/SolidDrawing",
@@ -7715,6 +7767,9 @@
          },
          {
           "$ref": "#/components/schemas/ArrayDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/ParticleDrawing"
          },
          {
           "$ref": "#/components/schemas/BookDrawing"
