@@ -497,7 +497,7 @@ class SpellingBuildGenerator:
         del ctx, data
         p = cast("SpellingBuildParams", params)
         body = spelling.spell_word(rng, 0, p.top, single_letters=p.single_letters, spare_tiles=p.spare_tiles)
-        return self._made(body, wording, step, rng)
+        return worded(self._made(body, step, rng), wording)
 
     def every(self, params: BaseModel, wording: Wording, step: Step) -> Iterator[BuiltRound]:
         """One round for each word: all this template can say (`native_body.every_native_round`)."""
@@ -507,9 +507,9 @@ class SpellingBuildGenerator:
             # More spares than there are letters, so every letter that could be a spare tile is laid out and said.
             spare = len(lexicon.words().gpcs) if p.spare_tiles else 0
             body = spelling.spell_word(rng, 0, p.top, single_letters=p.single_letters, spare_tiles=spare, word=word)
-            yield self._made(body, wording, step, rng)
+            yield worded(self._made(body, step, rng), wording)
 
-    def _made(self, body: Body, wording: Wording, step: Step, rng: random.Random) -> BuiltRound:
+    def _made(self, body: Body, step: Step, rng: random.Random) -> BuiltRound:
         pieces = unsolved(rng, body.pieces, body.places)
         if step.aids.hide_cue:
             body = kinds.heard(body)
@@ -558,7 +558,7 @@ class SpellingBuildGenerator:
             },
             stimulus=stimulus,
         )
-        return worded(built, wording)
+        return built
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
         expected = [str(item) for item in cast("list[Any]", key["expected_order"])]
