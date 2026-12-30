@@ -25,8 +25,8 @@
   components strata-react has and no Flashtap round uses. First, `ArrayGrid`.
 - New generator `flashtap.array_count@1`: an array of dots up to 10 by 10, one tap on a numeral. The wrong numerals
   are the sides added, a row missed or counted twice, and a near number. New drawing kind `array`.
-- No learner gets these rounds until a round template using the generator is saved to the database and trialled (a
-  saved draft can be previewed).
+- No learner gets these rounds until a round template using the generator is saved to the database and published
+  or put on trial (a saved draft can be previewed).
 - Files: `templates/array_count.py`, `templates/registry.py`, `mechanics.py`, `web/play/Board.tsx`, the API schema and
   types, tests.
 

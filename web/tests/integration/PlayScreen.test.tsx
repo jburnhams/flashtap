@@ -653,6 +653,58 @@ describe('Play, chosen for them', () => {
     }
   }, 20_000)
 
+  it('still knows the round is answered after a reload, and asks nothing of the old session while its answer is unsent', async () => {
+    let taking = false
+    let starts = 0
+    server.use(
+      http.post('*/api/attempts', () => taking
+        ? HttpResponse.json({ event_id: 'x', first_correct: true, duplicate: false })
+        : HttpResponse.json({ detail: 'busy' }, { status: 503 })),
+      http.post('*/api/v1/sessions', () => {
+        starts++
+        // A template round keeps no kind, so after the reload there is no kept round to play: the retry button shows.
+        const next = starts === 1 ? decisionFor(1) : { ...decisionFor(1), round: null }
+        const resume = taking ? null : { seq: 1, next, last: true }
+        return HttpResponse.json({ id: resume ? SESSION : 'b'.repeat(32), learner_id: FOX, policy: 'utility@4', config: {}, started_at: '2026-11-23T09:00:00Z', resume }, { status: 201 })
+      }),
+    )
+    mock.plan = ['counting', 'matching', 'end']
+    const first = openApp(`/?mode=next&learner=${FOX}`)
+    await first.user.click(await screen.findByRole('row', { name: tile('cow') }))
+    first.unmount()
+
+    const { user } = openApp(`/?mode=next&learner=${FOX}`)
+    const retry = await screen.findByRole('button', { name: 'Try the server again' }, { timeout: 10_000 })
+    expect(screen.queryByRole('row', { name: tile('cow') })).not.toBeInTheDocument()
+    const before = starts
+    await user.click(retry)
+    await waitFor(() => expect(retry).toBeEnabled(), { timeout: 8000 })
+    expect(starts).toBe(before)
+    expect(mock.nextRequests).toEqual([])
+
+    taking = true
+    await user.click(retry)
+    expect(await screen.findByRole('heading', { level: 1, name: 'How many apples are there?' }, { timeout: 10_000 })).toBeInTheDocument()
+  }, 30_000)
+
+  it('remembers what was answered for as long as the page, when the device will not store it', async () => {
+    localStorage.setItem('flashtap-answered', 'not a list')
+    const set = Storage.prototype.setItem
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === 'flashtap-answered') throw new DOMException('full', 'QuotaExceededError')
+      set.call(this, key, value)
+    })
+    try {
+      mock.plan = ['matching', 'counting', 'end']
+      const { user } = openApp(`/?mode=next&learner=${FOX}`)
+      await user.click(await screen.findByRole('row', { name: tile('cow') }))
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      await waitFor(() => expect(mock.nextRequests).toContain(1))
+    } finally {
+      full.mockRestore()
+    }
+  })
+
   it('asks who is playing before choosing for them', async () => {
     openApp('/?mode=next')
     expect(await screen.findByText('Choose who is playing')).toBeInTheDocument()
