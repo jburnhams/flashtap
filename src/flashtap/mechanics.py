@@ -681,6 +681,7 @@ class ArrangedDisplay(ApiModel):
     kind: Literal["arranged"] = "arranged"
     items: list[str]
     points: list[tuple[float, float]]
+    dots: bool = False  # plain dots, no thing to name: the board draws them itself
 
 
 RoundDisplay = Annotated[

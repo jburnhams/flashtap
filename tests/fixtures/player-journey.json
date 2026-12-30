@@ -8639,7 +8639,8 @@
        0.92,
        0.5
       ]
-     ]
+     ],
+     "dots": false
     },
     "exposure_ms": 3000,
     "peeks": 2,

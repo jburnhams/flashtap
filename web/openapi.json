@@ -266,6 +266,11 @@
    "ArrangedDisplay": {
     "description": "Things to count, each placed: a line, an array, a circle or scattered (`strata_python.arrange`), which is how\nhard they are to count. `points` are the middle of each item in the unit square, x across and y down.",
     "properties": {
+     "dots": {
+      "default": false,
+      "title": "Dots",
+      "type": "boolean"
+     },
      "items": {
       "items": {
        "type": "string"
@@ -300,7 +305,8 @@
     "required": [
      "kind",
      "items",
-     "points"
+     "points",
+     "dots"
     ],
     "title": "ArrangedDisplay",
     "type": "object"

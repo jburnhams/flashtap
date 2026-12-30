@@ -1444,6 +1444,11 @@ export interface components {
          *     hard they are to count. `points` are the middle of each item in the unit square, x across and y down.
          */
         ArrangedDisplay: {
+            /**
+             * Dots
+             * @default false
+             */
+            dots: boolean;
             /** Items */
             items: string[];
             /**

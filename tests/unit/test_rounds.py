@@ -1,9 +1,10 @@
+import math
 import random
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
-from strata_python.arrange import Kind, arrange
+from strata_python.arrange import MARGIN, Kind, arrange
 from strata_python.stories.rounds import CannotBuild
 
 from flashtap import distractors as dx
@@ -152,17 +153,28 @@ def test_counting_is_laid_out_harder_as_the_numbers_grow(top: int, kind: Kind):
     assert isinstance(body.display, ArrangedDisplay)
     n = len(body.display.items)
     assert body.answer == f"n{n}"
-    if kind == "scattered":
-        rows = {y for _, y in body.display.points}
-        assert len(rows) > 1 or n == 1
-    else:
-        assert body.display.points == arrange(kind, n)
+    points = body.display.points
+    if kind != "scattered":
+        assert points == arrange(kind, n)
+        return
+    assert len(points) == n
+    assert all(MARGIN <= v <= 1 - MARGIN for p in points for v in p)
+    gap = 0.7 / (math.sqrt(n) + 1)  # `arrange`'s own least distance between scattered things
+    assert all(math.dist(a, b) >= gap - 1e-3 for i, a in enumerate(points) for b in points[i + 1 :])
+    assert all(points != arrange(other, n) for other in ("line", "array", "circle") if n > 1)
 
 
-def test_a_quick_look_at_dots_is_scattered_past_three():
-    body = choose.quick_dots(random.Random(1), 4, 3)
-    assert isinstance(body.display, ArrangedDisplay)
-    assert body.display.points == arrange("line", len(body.display.items))
+@pytest.mark.parametrize(("top", "kind"), [(3, "line"), (5, "scattered")])
+def test_a_quick_look_at_dots_is_a_line_to_three_and_scattered_past_it(top: int, kind: Kind):
+    for seed in range(20):
+        body = choose.quick_dots(random.Random(seed), 4, top)
+        assert isinstance(body.display, ArrangedDisplay)
+        assert body.display.dots
+        line = arrange("line", len(body.display.points))
+        if kind == "line":
+            assert body.display.points == line
+        elif len(line) > 1:
+            assert body.display.points != line
 
 
 def test_matching_stays_in_one_category_and_uses_articles():

@@ -120,7 +120,8 @@ def _counted(top: int | None) -> tuple[int, tuple[int, int]]:
 
 def _arranged(picture: str, n: int, kind: Kind, rng: random.Random) -> ArrangedDisplay:
     """`n` of `picture` laid out as `kind`; drawn last, so the number and the options a seed gives do not move."""
-    return ArrangedDisplay(items=[picture] * n, points=arrange(kind, n, seed=rng.randrange(1 << 30)))
+    points = arrange(kind, n, seed=rng.randrange(1 << 30))
+    return ArrangedDisplay(items=[picture] * n, points=points, dots=picture == DOT)
 
 
 def _count_layout(top: int | None) -> Kind:

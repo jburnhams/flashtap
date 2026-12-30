@@ -656,13 +656,10 @@ function GroupsView({ groups }: { groups: string[][] }) {
   )
 }
 
-/** The dot `quick_dots` counts (`templates/domains/choose.py` `DOT`), drawn by strata-react's DotArrangement. */
-const DOT = '\u{1F535}'
-
 /** Things to count where the server placed them: the line, array, circle or scatter is part of the question. */
 function Arranged({ display }: { display: Extract<RoundDisplay, { kind: 'arranged' }> }) {
   const box = 'w-96 max-w-full justify-self-center'
-  if (display.items.every(item => item === DOT)) return <DotArrangement dots={display.points} label="Some dots" className={box} />
+  if (display.dots) return <DotArrangement dots={display.points} label="Some dots" className={box} />
   return (
     <div className={cn('relative aspect-square type-title', box)} aria-hidden>
       {display.items.map((item, i) => (
