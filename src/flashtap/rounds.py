@@ -423,7 +423,7 @@ TEMPLATES: dict[Mode, Template] = {
             (Level(3, "3 numbers to 5", 5), Level(4, "4 numbers to 10", 10), Level(5, "5 numbers to 10", 10), Level(5, "5 numbers to 20", 20)),
         ),
         Template(
-            Mode.CAPITALS, 2, Mechanic.MATCH_PAIRS, "Capitals", "Put each small letter on its capital",
+            Mode.CAPITALS, 3, Mechanic.MATCH_PAIRS, "Capitals", "Give each capital its small letter",
             (("literacy.letters.case_match", P), ("literacy.letters.identify", S)), _native_build,
             tuple(Level(n, f"{n} pairs") for n in (2, 3, 4, 5)),
         ),
