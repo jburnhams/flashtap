@@ -578,7 +578,7 @@
     "type": "object"
    },
    "BondDrawing": {
-    "description": "A number bond (`NumberBond`): the whole, and two parts, a `None` part left empty for the learner to find.",
+    "description": "A number bond (`NumberBond`): the whole, and two parts. A `None` part or whole is left empty for the learner to\nfind (a hidden whole needs both parts).",
     "properties": {
      "kind": {
       "const": "bond",
@@ -603,10 +603,17 @@
       "type": "array"
      },
      "whole": {
-      "maximum": 100.0,
-      "minimum": 0.0,
-      "title": "Whole",
-      "type": "integer"
+      "anyOf": [
+       {
+        "maximum": 100.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Whole"
      }
     },
     "required": [

@@ -721,6 +721,8 @@ class ArrangementMathsGenerator:
         stimulus: dict[str, Any] = {"mode": p.variant, "mechanic": mechanic}
         if body.show:
             stimulus["show"] = normalize_show(body.show)
+        if body.miss:
+            stimulus["miss"] = body.miss
         piece_drawings = {pc.id: pc.drawing.model_dump(mode="json") for pc in pieces if pc.drawing is not None}
         if piece_drawings:
             stimulus["piece_drawings"] = piece_drawings

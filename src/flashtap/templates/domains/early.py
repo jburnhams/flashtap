@@ -147,8 +147,8 @@ def two_parts(rng: random.Random, choices: int, top: int | None = None) -> Body:
 
 
 def which_bond(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    """Transfer for Two parts: a frame of counters and bonds drawn on the tiles, the one for that many (each bond is whole
-    and adds up, as `NumberBond` needs; the wrong ones are the whole one more or one less)."""
+    """Transfer for Two parts: a frame of counters and bonds drawn on the tiles, the one for that many (the whole is left
+    empty, so the two parts have to be put together; the wrong ones make one more or one less)."""
     n = rng.randint(3, PARTS_TO_10 - 1 if top is None else top)  # `top`: the largest bond asked for
     near = [
         w
@@ -163,12 +163,12 @@ def which_bond(rng: random.Random, choices: int, top: int | None = None) -> Body
             Option(
                 id=f"b{w}",
                 picture=f"{w}",
-                word=f"a bond of {w}",
+                word=f"{a} and {w - a}",
                 correct=w == n,
                 feedback=f"Yes! That bond is for {n}." if w == n else f"No, that bond is for {w}.",
                 distractor="" if w == n else dx.NEAR_NUMBER,
                 reveal=f"The bond for {n}." if w == n else "",
-                drawing=BondDrawing(whole=w, parts=[a, w - a]),
+                drawing=BondDrawing(whole=None, parts=[a, w - a]),  # a printed whole was matched to the count
             )
         )
     rng.shuffle(tiles)
