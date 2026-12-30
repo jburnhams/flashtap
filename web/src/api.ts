@@ -305,9 +305,16 @@ export const limits = { minChoices: 2, maxChoices: 8, maxNextAfter: 10 } as cons
 // the app opens (Layout starts it). STAND-IN: src/outbox.tsx until strata-react's release.
 export const answers = createOutbox({ name: 'flashtap-answers' })
 
-/** Keeps an answered round to send; `delivered` says how its first try went, so Play goes on without the server. */
-export function keepAttempt(a: AttemptIn, label: string): Promise<Delivery> {
-  return answers.add({ method: 'POST', path: paths.attempts, json: a, id: a.event_id, label }).delivered
+/** Keeps an answered round to send; `delivered` says how its first try went, so Play goes on without the server.
+ * `after` is the pick its round came from, which the server must have first. */
+export function keepAttempt(a: AttemptIn, label: string, after?: string): Promise<Delivery> {
+  return answers.add({ method: 'POST', path: paths.attempts, json: a, id: a.event_id, label, after }).delivered
+}
+
+/** Keeps a learner's pick from a choice of two to send, so the picked round is played without waiting for the server
+ * (the choice came with both rounds). */
+export function keepPick(session: string, seq: number, offer: number, id: string, label: string): Promise<Delivery> {
+  return answers.add({ method: 'POST', path: `${paths.sessions}/${encodeURIComponent(session)}/decisions/${seq}/pick`, json: { offer }, id, label }).delivered
 }
 
 /** The most a recording may take of the device's queue (it shares a few MB of storage with the answers); a bigger one

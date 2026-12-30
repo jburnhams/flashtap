@@ -43,7 +43,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, ButtonLink, ChoiceGrid, DataView, Done, EmptyState, Field, format, isRefusal, NativeSelect, PageHeader, useLoad, useSearchParam, type Delivery, type Load } from 'strata-react'
 import { Board, Demonstrate, NextAfter, pickMarks, PLAY_AREA, pictureNode, RoundSkeleton, Rounds, Say, TemplateBoard, type Answered, type Played, type RoundSource, type TemplateRoundOut } from '../../play'
-import { answers, hearTake, playStep, activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepInk, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Listed, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
+import { answers, hearTake, playStep, activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepPick, keepInk, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Listed, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { canDraw, GameOffer } from '../games'
 import { useVoice } from '../voice'
 import { refresh, take } from '../reserve'
@@ -435,9 +435,9 @@ const KEPT = 'The server can’t be reached, so this round is one kept on this d
 /** Keeps a learner’s answer to send (the shell refreshes the learners’ records whenever one is sent), and counts it on
  * the running score at once, sent or waiting: `right` is the first answer as the round's own key says, which is what
  * the server will judge from the same round. */
-function keep(who: LearnerRow, attempt: Omit<AttemptIn, 'learner_id' | 'event_id'>, right: boolean, tally: Tally): { id: string; delivered: Promise<Delivery> } {
+function keep(who: LearnerRow, attempt: Omit<AttemptIn, 'learner_id' | 'event_id'>, right: boolean, tally: Tally, after?: string): { id: string; delivered: Promise<Delivery> } {
   const id = newId()
-  const delivered = keepAttempt({ ...attempt, event_id: id, learner_id: who.id }, `${who.nickname}, ${modeLabel(attempt.mode)}`)
+  const delivered = keepAttempt({ ...attempt, event_id: id, learner_id: who.id }, `${who.nickname}, ${modeLabel(attempt.mode)}`, after)
   tally(id, right)
   return { id, delivered }
 }
@@ -600,6 +600,20 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
   }
   const last = useRef('') // the last answer kept: a face is offered only after one
   const tally = useTally()
+  // The pick still on its way for a decision: that round's answer is sent after it.
+  const picks = useRef(new Map<string, string>())
+  // The picked round is shown at once from the offer, which carries it, and the pick is sent behind it. A pick the
+  // server refuses (the choice was answered elsewhere) puts the server's own decision back on screen.
+  const pick = (d: Next, offers: OfferOut[], offer: number) => {
+    const o = offers[offer]
+    if (!o) return
+    const id = newId()
+    picks.current.set(d.id, id)
+    const delivered = keepPick(session.id, d.seq, offer, id, `${learner.nickname}, a pick`)
+    sending.current = [delivered]
+    void delivered.then(how => (how === 'refused' ? queryClient.invalidateQueries({ queryKey: keys.next(session.id, d.seq) }) : undefined))
+    back({ ...d, picked: offer, round: o.round, template_round: o.template_round, skill: o.skill, skill_title: o.skill_title, why: `${d.why} ${o.why}` })
+  }
   // Once the server has the answer, the decision after it is asked for while the learner looks at how they did, so
   // Next has it already. One that fails leaves nothing kept, and Next asks again.
   const ahead = (delivered: Promise<Delivery>) => {
@@ -608,7 +622,7 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
     })
   }
   const record = (d: Next, r: Round, a: Answered, right: boolean) => {
-    const kept = keep(learner, { session_id: session.id, decision_id: d.id, mode: r.mode, version: r.version, content: r.content, choices: r.choices, seed: r.seed, level: r.level, asked: 'next', ...a }, right, tally)
+    const kept = keep(learner, { session_id: session.id, decision_id: d.id, mode: r.mode, version: r.version, content: r.content, choices: r.choices, seed: r.seed, level: r.level, asked: 'next', ...a }, right, tally, picks.current.get(d.id))
     last.current = kept.id
     sending.current = [kept.delivered]
     sent(d.id, kept.id)
@@ -617,7 +631,7 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
   const recordTemplate = (d: Next, r: TemplateRoundOut, a: Answered, right: boolean) => {
     const attemptMode = r.candidate_key || r.template_id
     const { ink, ...report } = a
-    const kept = keep(learner, { session_id: session.id, decision_id: d.id, mode: attemptMode, version: r.template_version, content: {}, snapshots: r.snapshots, choices: r.choices, seed: r.seed, level: r.level, asked: 'next', ...report }, right, tally)
+    const kept = keep(learner, { session_id: session.id, decision_id: d.id, mode: attemptMode, version: r.template_version, content: {}, snapshots: r.snapshots, choices: r.choices, seed: r.seed, level: r.level, asked: 'next', ...report }, right, tally, picks.current.get(d.id))
     if (ink) keepInk(kept.id, ink, `${learner.nickname}, a drawing`)
     last.current = kept.id
     sending.current = [kept.delivered]
@@ -663,7 +677,7 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
             <p className="type-caption text-muted-foreground">Why this round: {d.why}</p>
           </div>
         ) : d.action === 'choice' && d.offers ? (
-          <PickOne decision={d} offers={d.offers} onPicked={back} />
+          <PickOne decision={d} offers={d.offers} onPick={offer => pick(d, d.offers as OfferOut[], offer)} />
         ) : embedded && (d.action === 'break' || d.action === 'end') ? (
           <Over onOver={embedded.onOver} />
         ) : d.action === 'break' ? (
@@ -746,24 +760,18 @@ function AwayRounds({ session, seq, learner, kinds, onBack, onPlayed }: { sessio
   )
 }
 
-/** A choice of two: the learner taps the one they want to play next; the server keeps the pick, then it is played. */
-function PickOne({ decision, offers, onPicked }: { decision: Next; offers: OfferOut[]; onPicked: (n: Next) => void }) {
-  const [failed, setFailed] = useState(false)
+/** A choice of two: the learner taps the one they want to play next, and it is played at once. */
+function PickOne({ decision, offers, onPick }: { decision: Next; offers: OfferOut[]; onPick: (offer: number) => void }) {
   const voice = useVoice()
   const talk = useTalk()
   const [asked] = useState(() => talk.pick()) // one line per offer, kept across re-renders
   const question = `${asked} ${offers.map(o => o.title).join(' or ')}?`
   useEffect(() => { if (voice.ready) voice.say(question) }, [question, voice])
-  const choose = (o: OfferOut) => {
-    setFailed(false)
-    api.pick(decision.session_id, decision.seq, offers.indexOf(o)).then(onPicked, () => setFailed(true))
-  }
   return (
     <section aria-labelledby="pick" className="grid gap-6">
       <PageHeader title="Which one next?" actions={<Say text={question} verb="Say again" />} />
       <p id="pick" className="sr-only">{question}</p>
-      <ChoiceGrid label="Which one next?" items={offers} itemKey={o => o.mode} itemLabel={o => o.title} renderPicture={o => pictureNode(o.picture)} state={() => 'open'} marks={pickMarks} onChoose={choose} size="lg" stretch />
-      {failed && <p role="status" className="type-caption text-muted-foreground">That pick did not reach the server: tap one again.</p>}
+      <ChoiceGrid label="Which one next?" items={offers} itemKey={o => o.mode} itemLabel={o => o.title} renderPicture={o => pictureNode(o.picture)} state={() => 'open'} marks={pickMarks} onChoose={o => onPick(offers.indexOf(o))} size="lg" stretch />
       <p className="type-caption text-muted-foreground">Why two: {decision.why} {offers.map(o => `${o.title}: ${o.why}`).join(' ')}</p>
     </section>
   )

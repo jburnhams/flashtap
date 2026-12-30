@@ -989,17 +989,18 @@ describe('Play, chosen for them', () => {
       expect(mock.nextRequests).toEqual([0, 1])
     })
 
-    it('says so when a pick does not reach the server, and goes on past a face that is not saved', async () => {
+    it('plays the pick at once with the server away, and sends it ahead of the answer', async () => {
       server.use(nextChoice, pickFails)
       const { user } = openApp(`/?mode=next&learner=${FOX}`)
       await user.click(await screen.findByRole('row', { name: 'Counting' }))
-      expect(await screen.findByRole('status')).toHaveTextContent('That pick did not reach the server: tap one again.')
-      server.use(http.post('*/api/v1/sessions/:id/decisions/:seq/pick', async ({ params, request }) => {
-        mock.picks[Number(params.seq)] = ((await request.json()) as { offer: number }).offer
-        return HttpResponse.json(decisionFor(Number(params.seq)))
-      }), ratingRefused)
-      await user.click(screen.getByRole('row', { name: 'Counting' }))
-      await user.click(await screen.findByRole('row', { name: tile('3') }))
+      await user.click(await screen.findByRole('row', { name: tile('3') })) // on screen though no pick has landed
+      expect(mock.picks).toEqual({})
+      expect(mock.attempts).toHaveLength(0) // the answer waits behind the pick
+      server.resetHandlers()
+      server.use(nextChoice, ratingRefused)
+      await answers.flush()
+      await vi.waitFor(() => expect(mock.attempts).toHaveLength(1))
+      expect(mock.picks).toEqual({ 0: 0 })
       await user.click(await screen.findByRole('button', { name: /^Next/ }))
       await user.click(screen.getByRole('radio', { name: 'Did not like it' }))
       await vi.waitFor(() => expect(screen.queryByRole('heading', { name: 'How was the last round?' })).not.toBeInTheDocument())
