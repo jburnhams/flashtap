@@ -19,6 +19,14 @@
 - Tests: **new** `tests/unit/{test_number_giveaways,test_spoken_lines_and_maps,test_skill_dossier}.py`, and updates to
   the existing tests for the changed wording and versions.
 
+## 2026-12-29: coverage data files out of the repo
+
+**Coverage files had been committed.** Asked: build the generators the agents asked for; this tidies three
+per-process coverage files found on main while doing it.
+
+- `.coverage.vm.*`: removed.
+- `.gitignore`: ignores `.coverage.*`.
+
 ## 2026-12-29: a correction to the chance of a right answer, logged but not used
 
 - Asked (the owner, 2026-12-29): improve the predictions. On the answers so far the engine's `p_right` is little better

@@ -5,6 +5,7 @@ __pycache__/
 .cache/
 secrets.env
 .coverage
+.coverage.*
 coverage.xml
 htmlcov/
 .pytest_cache/
