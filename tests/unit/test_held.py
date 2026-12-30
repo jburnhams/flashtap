@@ -2,7 +2,8 @@
 
 from collections.abc import Iterator
 from datetime import timedelta
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,12 +12,12 @@ from sqlalchemy.orm import Session
 from strata_python.db.web import database
 
 from flashtap.engine import held, sessions
-from flashtap.engine.policy import Config
+from flashtap.engine.policy import Action, Config
 from flashtap.learners import store
-from flashtap.learners.models import HeldRound, Sitting
+from flashtap.learners.models import Decision, HeldRound, Sitting
 from flashtap.mechanics import Mode
 from flashtap.server.app import create_app
-from flashtap.templates import native_body
+from flashtap.templates import native_body, split_candidate_key
 from tests import _synthetic as syn
 
 
@@ -202,3 +203,141 @@ def test_an_answer_is_kept_when_the_hold_cannot_move_on(client: TestClient, monk
     monkeypatch.setattr(held, "settle", broken)
     learner = _learner(client)
     _answer(client, learner, _next(client, _start(client, learner)["id"], 0))
+
+
+def test_there_is_nothing_to_settle_mark_or_pick_without_a_held_round(client: TestClient, db_env: str) -> None:
+    learner = _learner(client)
+    with Session(create_engine(db_env)) as db:
+        held.ahead(db, learner)
+        held.picked(db, learner, "0" * 32, 0, 0)
+        assert not held.settle(db, learner, lambda *_: pytest.fail("nothing to build"))
+        assert db.scalar(select(HeldRound)) is None
+
+
+def test_an_older_session_that_ends_leaves_a_newer_ones_round(client: TestClient, db_env: str) -> None:
+    learner = _learner(client)
+    session = _start(client, learner)["id"]
+    d = _next(client, session, 0)
+    with Session(create_engine(db_env)) as db:
+        other = SimpleNamespace(session_id="0" * 32, seq=5, action=Action.END)
+        held.keep(db, learner, cast("sessions.Next", other))
+        db.commit()
+        row = db.get_one(HeldRound, learner)
+        assert row.payload["id"] == d["id"]
+
+
+def test_a_late_answer_after_the_session_ended_makes_the_next_ones_round(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("FLASHTAP_SESSION_ROUNDS", "1")
+    learner = _learner(client)
+    session = _start(client, learner)["id"]
+    first = _next(client, session, 0)
+    assert _next(client, session, 1)["action"] == "end"
+    _answer(client, learner, first)
+    ahead = _start(client, learner)
+    assert ahead["id"] != session
+    assert ahead["resume"]["seq"] == 0
+
+
+def test_a_failure_making_the_next_round_ahead_does_not_fail_the_request(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*_: object) -> None:
+        raise RuntimeError("no")
+
+    monkeypatch.setenv("FLASHTAP_SESSION_ROUNDS", "1")
+    monkeypatch.setattr(held, "ahead", broken)
+    learner = _learner(client)
+    session = _start(client, learner)["id"]
+    _answer(client, learner, _next(client, session, 0))
+    assert _next(client, session, 1)["action"] == "end"
+
+
+def test_a_held_round_of_another_shape_is_dropped(client: TestClient, db_env: str) -> None:
+    learner = _learner(client)
+    session = _start(client, learner)["id"]
+    d = _next(client, session, 0)
+    with Session(create_engine(db_env)) as db:
+        db.get_one(HeldRound, learner).payload = {"id": d["id"]}
+        db.commit()
+        assert held.resume(db, learner, lambda _d, _c: True) == (None, [])
+        assert db.scalar(select(HeldRound)) is None
+
+
+def test_a_round_answered_while_being_checked_is_not_shown(client: TestClient, db_env: str) -> None:
+    learner = _learner(client)
+    session = _start(client, learner)["id"]
+    d = _next(client, session, 0)
+
+    def playable(_decision_id: str, _config: Config) -> bool:
+        _answer(client, learner, d)
+        return True
+
+    with Session(create_engine(db_env)) as db:
+        assert held.resume(db, learner, playable) == (None, [])
+
+
+def test_the_kinds_a_held_decision_shows() -> None:
+    offers = [SimpleNamespace(mode="a"), SimpleNamespace(mode="b")]
+    template = SimpleNamespace(candidate_key=None, template_id="t")
+    made = [
+        (SimpleNamespace(offers=offers, picked=None), ["a", "b"]),
+        (SimpleNamespace(offers=offers, picked=1), ["b"]),
+        (SimpleNamespace(offers=None, round=None, template_round=template), ["t"]),
+        (SimpleNamespace(offers=None, round=None, template_round=None), []),
+    ]
+    for out, kinds in made:
+        assert held._modes(cast("sessions.Next", out)) == kinds  # pyright: ignore[reportPrivateUsage]
+
+
+@pytest.mark.parametrize(
+    ("status", "trial", "version_on_trial", "run", "can"),
+    [
+        ("retired", False, None, None, False),
+        ("live", True, "other", 1, False),
+        ("live", True, "same", 2, False),
+        ("live", True, "same", 1, True),
+    ],
+)
+def test_whether_an_earlier_decision_can_still_be_played(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    status: str,
+    trial: bool,
+    version_on_trial: str | None,
+    run: int | None,
+    can: bool,
+) -> None:
+    learner = _learner(client)
+    session = _start(client, learner)["id"]
+    d = _next(client, session, 0)
+    with Session(database(client.app).engine()) as db:  # pyright: ignore[reportArgumentType]
+        made = store.logged(db.get_one(Decision, d["id"]))
+        assert made.mode is not None
+        tid = made.template_id or split_candidate_key(made.mode)[0]
+        version = made.version if version_on_trial == "same" else -1
+        template = SimpleNamespace(status=status, trial_version=version, trial_meta={"run_id": run})
+        monkeypatch.setattr(sessions, "load_runtime_templates", lambda *_, **__: {tid: template})
+        monkeypatch.setattr(sessions, "is_trial_rationale", lambda _: trial)
+        monkeypatch.setattr(sessions, "_build_for", lambda *_, **__: None)
+        slot = SimpleNamespace(template_id=tid, version=made.version, run_id=1)
+        config = Config.model_validate(db.get_one(Sitting, session).config)
+        config = config.model_copy(update={"trial_candidates": [slot]})
+        assert sessions.playable(db, d["id"], config, None) is can
+
+
+def test_a_decision_that_is_gone_or_will_not_build_cannot_be_played(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*_: object, **__: object) -> None:
+        raise ValueError("no such round")
+
+    learner = _learner(client)
+    session = _start(client, learner)["id"]
+    d = _next(client, session, 0)
+    with Session(database(client.app).engine()) as db:  # pyright: ignore[reportArgumentType]
+        config = Config.model_validate(db.get_one(Sitting, session).config)
+        assert not sessions.playable(db, "0" * 32, config, None)
+        monkeypatch.setattr(sessions, "_build_for", broken)
+        assert not sessions.playable(db, d["id"], config, None)
