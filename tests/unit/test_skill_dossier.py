@@ -8,6 +8,8 @@ from strata_python.templates import SkillLink, Step
 
 from flashtap import cli, content, reviewkit, rounds
 from flashtap.content import bundle
+from flashtap.engine.template_policy import band_of_template
+from flashtap.templates.runtime import RuntimeTemplate
 from tests import _synthetic as syn
 
 
@@ -68,4 +70,7 @@ def test_template_dossier_tells_a_non_maths_skill_from_the_graph() -> None:
     )
     band = reviewkit.template_dossier(late, 1, summary)["band"]
     ordered = sorted(bundle.load().bands, key=lambda b: b.order)
-    assert band["id"] == ordered[band["index"]].id  # where the scheduler clamps it to, not the override as written
+    # Where the scheduler clamps it to, not the override as written.
+    tpl = RuntimeTemplate(id=late.id, version=1, status="draft", spec=late, content_hash="", snapshots={})
+    assert band["index"] == band_of_template(tpl)
+    assert band["id"] == ordered[band["index"]].id != "L3.1"
