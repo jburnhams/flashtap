@@ -75,7 +75,8 @@ def past_of(
     here = [e for e in ordered(seen) if e.session_id == session and e.struck is None]
     mine = [d for d in sorted(decisions, key=lambda d: d.seq) if d.session_id == session and d.seq < seq]
     return Past(
-        started=started,
+        # a session made ahead starts when it is first opened, after its first decision (engine/held.py)
+        started=min(started, at),
         decisions=[(d.action, d.played()) for d in mine],
         eased=[d.eased() for d in mine if d.action in (Action.ROUND, Action.CHOICE) and d.played() is not None],
         answers=[(e.mode, e.first_correct) for e in here],

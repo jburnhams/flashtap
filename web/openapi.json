@@ -7395,6 +7395,29 @@
     "title": "ReplayOut",
     "type": "object"
    },
+   "Resume": {
+    "description": "The round held from before, still unanswered: play it as decision `seq` of this session.",
+    "properties": {
+     "last": {
+      "title": "Last",
+      "type": "boolean"
+     },
+     "next": {
+      "$ref": "#/components/schemas/Next"
+     },
+     "seq": {
+      "title": "Seq",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "seq",
+     "next",
+     "last"
+    ],
+    "title": "Resume",
+    "type": "object"
+   },
    "RingPicture": {
     "description": "A ring of cards, as strata-react's `CycleWheel` draws it (0.99.0: the seasons, a life cycle): `anchor` is the card\nfixed in the first slot, at the top, and the round's `places` are the other slots in the order round the ring, so the\narrangement is judged as any sequence is. `slots` counts the anchor's slot too.",
     "properties": {
@@ -8589,6 +8612,16 @@
      "policy": {
       "title": "Policy",
       "type": "string"
+     },
+     "resume": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Resume"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "started_at": {
       "format": "date-time",

@@ -43,7 +43,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, ButtonLink, ChoiceGrid, DataView, Done, EmptyState, Field, format, isRefusal, NativeSelect, PageHeader, useLoad, useSearchParam, type Delivery, type Load } from 'strata-react'
 import { Board, Demonstrate, NextAfter, pickMarks, PLAY_AREA, pictureNode, RoundSkeleton, Rounds, Say, TemplateBoard, type Answered, type Played, type RoundSource, type TemplateRoundOut } from '../../play'
-import { hearTake, playStep, activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepInk, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Listed, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
+import { answers, hearTake, playStep, activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepInk, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Listed, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { canDraw, GameOffer } from '../games'
 import { useVoice } from '../voice'
 import { refresh, take } from '../reserve'
@@ -471,22 +471,90 @@ export function Game({ mode, learner, session, rateEvery, embedded }: { mode: Mo
   )
 }
 
+// Which answer each decision got lately, until the outbox sends it: kept beside the outbox so a reload still knows,
+// and in memory too for a device that will not store it.
+const ANSWERED = 'flashtap-answered'
+let answeredMemory: [decision: string, event: string][] = []
+
+function answeredHere(): typeof answeredMemory {
+  let stored: typeof answeredMemory = []
+  try {
+    const read = JSON.parse(localStorage.getItem(ANSWERED) ?? '[]') as unknown[]
+    // Only whole pairs: storage can hold what this page never wrote. One that is not a list at all throws here too.
+    stored = read.filter(Array.isArray).filter(p => p.length === 2 && p.every(x => typeof x === 'string')) as typeof answeredMemory
+  } catch {
+    // A list that cannot be read is passed over for the one in memory.
+  }
+  return [...new Map([...stored, ...answeredMemory])]
+}
+
+function keepAnswered(list: typeof answeredMemory): void {
+  answeredMemory = list.slice(-20)
+  try {
+    localStorage.setItem(ANSWERED, JSON.stringify(answeredMemory))
+  } catch {
+    // No storage: the list lasts as long as the page, as the outbox then does.
+  }
+}
+
+function sent(decision: string, event: string): void {
+  keepAnswered([...answeredHere(), [decision, event]])
+}
+
+answers.onSent(item => keepAnswered(answeredHere().filter(([, event]) => event !== item.id)))
+
+/** Whether `decision`'s own answer is still to be sent: one the server takes or refuses is not, whatever else (a face,
+ * a drawing, another learner's answer) is still waiting. */
+function unsent(decision: string): boolean {
+  const { waiting, refused } = answers.snapshot()
+  const event = new Map(answeredHere()).get(decision)
+  return waiting > 0 && event !== undefined && !refused.some(r => r.id === event)
+}
+
+/** Gives the answers waiting one more go, for no longer than Play waits. */
+const trySending = () => Promise.race([answers.flush(), new Promise<void>(resolve => { setTimeout(resolve, REPLY_AT_MOST) })])
+
 /** A session the engine plans for `learner`: started once per visit, then one decision after another. */
 export function Planned({ learner, embedded }: { learner: LearnerRow; embedded?: Embedded }) {
-  const [visit] = useState(newId)
-  const session = useLoad({ queryKey: keys.session(learner.id, visit), queryFn: () => api.startSession(learner.id), staleTime: Infinity })
+  const [visit, setVisit] = useState(newId)
+  const queryClient = useQueryClient()
+  // The server may hand back the round held from before (a refresh, or one made ahead): it is put where its decision
+  // would be fetched, so it is on screen with this one request.
+  const start = async () => {
+    // Answers still waiting go first, so the server does not hand back a round that has been answered here.
+    await trySending()
+    let s = await api.startSession(learner.id)
+    // Handed back a round whose answer is still on its way: try again to send it, then ask again.
+    const held = s.resume
+    if (held && unsent(held.next.id)) {
+      await trySending()
+      // Still not taken: kept rounds meanwhile, as when the server is away, rather than the answered one again.
+      if (unsent(held.next.id)) {
+        queryClient.setQueryData(keys.next(s.id, held.seq + 1), AWAY)
+        // A template round has no kind that is kept: the mode is absent, the wait is not.
+        return { ...s, waiting: { decision: held.next.id, mode: held.next.round?.mode } }
+      }
+      s = await api.startSession(learner.id)
+    }
+    if (s.resume) queryClient.setQueryData(keys.next(s.id, s.resume.seq), s.resume.next)
+    return s
+  }
+  const session = useLoad({ queryKey: keys.session(learner.id, visit), queryFn: start, staleTime: Infinity })
   return (
     <TalkProvider learner={learner.id}>
       <DataView state={session} isEmpty={() => false} skeleton={<RoundSkeleton />} empty={<EmptyState title="No session">The server started none.</EmptyState>}>
         {s => (
           <Demonstrate.Provider value={learner.id}>
-            <Decisions session={s} learner={learner} embedded={embedded} />
+            <Decisions key={s.id} session={s} learner={learner} embedded={embedded} onOld={() => setVisit(newId())} />
           </Demonstrate.Provider>
         )}
       </DataView>
     </TalkProvider>
   )
 }
+
+/** A session as started, saying so when the round it handed back waits on an answer still to be sent. */
+type Waiting = SessionInfo & { waiting?: { decision: string; mode?: Mode } }
 
 /** The engine could not be reached for a decision: Play goes on with kept rounds until it can. */
 type Away = { action: 'away' }
@@ -504,14 +572,14 @@ function nextOrAway(session: string, seq: number, games: boolean): Promise<Next 
 const REPLY_AT_MOST = 2000
 
 /** Decision `seq` of the session, asked for by number so a retry returns the same one; each Next asks for the one after. */
-function Decisions({ session, learner, embedded }: { session: SessionInfo; learner: LearnerRow; embedded?: Embedded }) {
-  const [seq, setSeq] = useState(0)
+function Decisions({ session, learner, embedded, onOld }: { session: Waiting; learner: LearnerRow; embedded?: Embedded; onOld: () => void }) {
+  const [seq, setSeq] = useState((session.resume?.seq ?? 0) + (session.waiting ? 1 : 0))
   const queryClient = useQueryClient()
   // A game may go before a round, on a device that can draw one. Not inside another app: a sitting there is a few rounds.
   const [games] = useState(() => (embedded ? Promise.resolve(false) : canDraw()))
   const decision = useLoad({ queryKey: keys.next(session.id, seq), queryFn: async () => nextOrAway(session.id, seq, await games), staleTime: Infinity })
   // The kinds the engine chose this visit, newest first: what Play falls back on while the server is away.
-  const [chosen, setChosen] = useState<Mode[]>([])
+  const [chosen, setChosen] = useState<Mode[]>(session.waiting?.mode ? [session.waiting.mode] : [])
   // The answer and face being sent, if any: the next decision is asked for only once their first try is over, so the
   // engine chooses knowing them; asked too soon, a third miss would not yet show and no break would be offered. A try
   // that found the server away does not hold Play up: the next decision then finds it away too. Nor does one whose
@@ -543,6 +611,7 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
     const kept = keep(learner, { session_id: session.id, decision_id: d.id, mode: r.mode, version: r.version, content: r.content, choices: r.choices, seed: r.seed, level: r.level, asked: 'next', ...a }, right, tally)
     last.current = kept.id
     sending.current = [kept.delivered]
+    sent(d.id, kept.id)
     ahead(kept.delivered)
   }
   const recordTemplate = (d: Next, r: TemplateRoundOut, a: Answered, right: boolean) => {
@@ -552,6 +621,7 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
     if (ink) keepInk(kept.id, ink, `${learner.nickname}, a drawing`)
     last.current = kept.id
     sending.current = [kept.delivered]
+    sent(d.id, kept.id)
     ahead(kept.delivered)
   }
   const rated = (v: Face) => {
@@ -564,7 +634,11 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
   return (
     <DataView state={decision} isEmpty={() => false} skeleton={<RoundSkeleton />} empty={<EmptyState title="Nothing chosen">The server chose nothing.</EmptyState>}>
       {d =>
-        d.action === 'away' ? (
+        // A held round from a session whose time was already up: that session ends after it, and a new one starts
+        // without saying so. Reached through the old session, so with the server away Play still goes on.
+        d.action === 'end' && session.resume?.last && seq > session.resume.seq ? (
+          <Over onOver={onOld} />
+        ) : d.action === 'away' ? (
           <AwayRounds key={seq} session={session} seq={seq} learner={learner} kinds={chosen} onBack={back} onPlayed={embedded?.onPlayed} />
         ) : d.game ? (
           <GameOffer key={d.game.id} game={d.game} onDone={() => back({ ...d, game: null })} />
@@ -637,16 +711,24 @@ function takeKept(kinds: readonly Mode[]): Round | null {
  * own as the device's choice (asked "offline", no decision), and after each Next the engine is asked again for the
  * decision Play was waiting for. Once it answers, `onBack` puts that decision on screen and the session goes on.
  */
-function AwayRounds({ session, seq, learner, kinds, onBack, onPlayed }: { session: SessionInfo; seq: number; learner: LearnerRow; kinds: readonly Mode[]; onBack: (n: Next) => void; onPlayed?: () => void }) {
+function AwayRounds({ session, seq, learner, kinds, onBack, onPlayed }: { session: Waiting; seq: number; learner: LearnerRow; kinds: readonly Mode[]; onBack: (n: Next) => void; onPlayed?: () => void }) {
   const [sitting] = useState(newId)
   const [round, setRound] = useState<Round | null>(() => takeKept(kinds))
   const [asking, setAsking] = useState(false)
+  // While the held round's answer is unsent the server is not asked: an old session would end, and each new one
+  // would hand the answered round back and count it as another reload.
+  const ask = async () => {
+    if (session.waiting) {
+      await trySending()
+      if (unsent(session.waiting.decision)) throw new Error('unsent')
+    }
+    return api.next(session.id, seq)
+  }
   const again = () => {
     setAsking(true)
-    api.next(session.id, seq).then(onBack, () => {
-      setAsking(false)
+    ask().then(onBack, () => {
       setRound(takeKept(kinds))
-    })
+    }).finally(() => setAsking(false))
   }
   const tally = useTally()
   const record = (r: Round, a: Answered, right: boolean) => { keep(learner, { session_id: sitting, mode: r.mode, version: r.version, content: r.content, choices: r.choices, seed: r.seed, level: r.level, asked: 'offline', ...a }, right, tally) }

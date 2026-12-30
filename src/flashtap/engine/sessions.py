@@ -25,7 +25,7 @@ from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
 from flashtap import rounds, served
-from flashtap.engine import shared, simulate
+from flashtap.engine import held, shared, simulate
 from flashtap.engine.evaluate import Score, scores
 from flashtap.engine.model import Graph, fold
 from flashtap.engine.policy import (
@@ -66,6 +66,14 @@ class SessionIn(BaseModel):
     learner_id: str = IdText
 
 
+class Resume(BaseModel):
+    """The round held from before, still unanswered: play it as decision `seq` of this session."""
+
+    seq: int
+    next: "Next"
+    last: bool  # the session's time is up: start a new one after this round
+
+
 class SessionInfo(BaseModel):
     """`POST /api/v1/sessions`: the session, the policy that will plan it and the settings it runs with."""
 
@@ -74,6 +82,7 @@ class SessionInfo(BaseModel):
     policy: str
     config: Config
     started_at: datetime
+    resume: Resume | None = None
 
 
 class NextIn(BaseModel):
@@ -122,6 +131,9 @@ class Next(BaseModel):
     rate: bool = False  # ask how the round was (three faces) once it is over
     game: GameOut | None = None  # a stand-alone game offered before the round (`games.py`)
 
+
+SessionInfo.model_rebuild()
+Resume.model_rebuild()
 
 log_ = logging.getLogger(__name__)
 MAX_SKIPS = 3  # kinds skipped for one decision before the failure is raised
@@ -359,6 +371,71 @@ def _short_of_pictures(out: Next, c: Choice, config: Config) -> list[str]:
     return [m for m in short if m not in config.broken]
 
 
+def learner_of(db: Session, session_id: str) -> str:
+    return _sitting(db, session_id)[0].learner_id
+
+
+def again(db: Session, session_id: str, seq: int, titles: dict[str, str]) -> Next:
+    """Decision `seq` as it was made, built once more."""
+    _, config = _sitting(db, session_id)
+    made = _logged(db, session_id)
+    return _out(db, made[seq], made, config, titles, load_runtime_templates(_engine_of(db)))
+
+
+def _taken_back(names: tuple[str, str], config: Config, live: list[str] | None) -> bool:
+    """Whether a kind that was live when the session started is not now."""
+    return live is not None and config.live is not None and any(n in config.live and n not in live for n in names)
+
+
+def playable(db: Session, decision_id: str, config: Config, live: list[str] | None) -> bool:
+    """Whether a decision made earlier can still be played and its answer judged: its round still builds, its template
+    is not retired, a trial is still on trial at that version, and a kind live when the session started (`config.live`)
+    has not since been taken back (`live`: the kinds live now)."""
+    row = db.get(Decision, decision_id)
+    if row is None:
+        return False
+    d = store.logged(row)
+    templates = load_runtime_templates(_engine_of(db), include_retired=True)
+    picked_one = d.offered(d.picked)
+    shown = [picked_one] if picked_one is not None else list(d.offers or [])
+    slots = {(t.template_id, t.version): t.run_id for t in config.trial_candidates or []}
+    for o in shown if d.action is Action.CHOICE else [d]:
+        if o.mode is None or o.choices is None:
+            return False
+        tid = o.template_id or split_candidate_key(o.mode)[0]
+        tpl = templates.get(tid)
+        trial = is_trial_rationale(o.rationale)
+        if tpl is not None and tpl.status == "retired":
+            return False
+        if trial:
+            if tpl is None or o.version is None or tpl.trial_version != o.version:
+                return False
+            run = (tpl.trial_meta or {}).get("run_id")
+            if slots.get((tid, o.version), run) not in (None, run):
+                return False
+        elif _taken_back((o.mode, tid), config, live):
+            return False
+        try:
+            _build_for(
+                db,
+                o.mode,
+                o.choices,
+                o.seed,
+                o.version,
+                o.content,
+                o.level,
+                config,
+                o.template_id,
+                o.target_skill,
+                o.snapshots,
+                force_template=trial,
+            )
+        except Exception as e:  # whatever stops it being built stops it being judged
+            log_.warning("a held %s round can no longer be played: %s: %s", o.mode, type(e).__name__, e)
+            return False
+    return True
+
+
 def next_decision(
     db: Session, session_id: str, seq: int, g: Graph, titles: dict[str, str], at: datetime | None = None
 ) -> Next:
@@ -445,6 +522,7 @@ def next_decision(
                 db.commit()
                 continue
             db.add(_row(d, c, sitting.learner_id))
+            held.keep(db, sitting.learner_id, out)
             db.commit()  # the unique (session, seq) backs up the lock
         except Exception as e:
             db.rollback()
@@ -496,6 +574,7 @@ def pick(
         picked_at = at or now()
         x.picked = offer
         x.picked_at = picked_at
+        held.picked(db, sitting.learner_id, session_id, seq, offer)
         db.commit()
         shared.log_pick(db, x, offer, x.offers[offer]["mode"], picked_at)
     made = _logged(db, session_id)

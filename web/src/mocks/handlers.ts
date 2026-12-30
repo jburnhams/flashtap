@@ -81,6 +81,7 @@ export const mock = {
   plan: [...PLAN] as Plan[],
   /** Decision numbers asked for, in order: a test sees a retry ask for the same number. */
   nextRequests: [] as number[],
+  nextSessions: [] as string[], // the session each of those asked
   /** Picks from a choice of two, by decision number. */
   picks: {} as Record<number, number>,
   /** A game offered before a decision, by number, to a device that can draw one. Each call on it changes its state. */
@@ -125,6 +126,7 @@ export function resetMock() {
   mock.struck = []
   mock.plan = [...PLAN]
   mock.nextRequests = []
+  mock.nextSessions = []
   mock.picks = {}
   mock.game = null
   mock.gameCalls = []
@@ -498,9 +500,10 @@ export const handlers = [
     const { learner_id } = (await request.json()) as { learner_id: string }
     return HttpResponse.json({ id: SESSION, learner_id, policy: 'utility@4', config: { choices: 4, tries: 0, max_rounds: 20, max_minutes: 15, break_every: 10, choice_every: 5, rate_every: 4 }, started_at: '2026-11-23T09:00:00Z' }, { status: 201 })
   }),
-  http.post(at(`${paths.sessions}/:id/next`), async ({ request }) => {
+  http.post(at(`${paths.sessions}/:id/next`), async ({ request, params }) => {
     const { seq, games } = (await request.json()) as { seq: number; games?: boolean }
     mock.nextRequests.push(seq)
+    mock.nextSessions.push(String(params.id))
     const open = games && mock.game?.seq === seq && ['offered', 'playing'].includes(mock.game.play.state)
     return HttpResponse.json({ ...decisionFor(seq), game: open ? mock.game?.play : null })
   }),

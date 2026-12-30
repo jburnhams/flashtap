@@ -139,13 +139,14 @@ def test_the_engine_plans_a_whole_session_that_replays_exactly(live_app, cli_sub
     assert len(levels) == 20  # every round the engine chose came at a step (the climbing is in tests/unit)
     assert "break" in actions
     assert actions[-1] == "end"
-    assert replayed["decisions"] == len(actions)
-    assert (replayed["reproduced"], replayed["differences"]) == (len(actions), [])
+    made = len(actions) + 1  # and the next session's first round, made ahead when this one ended (engine/held.py)
+    assert replayed["decisions"] == made
+    assert (replayed["reproduced"], replayed["differences"]) == (made, [])
     saved = tmp_path / "fox.json"
     saved.write_bytes(exported)
     out = cli_subprocess("learners", "rebuild", str(saved))
     assert out.code == 0
-    assert f"ok: {len(actions)} engine decision(s) remade exactly" in out.stdout
+    assert f"ok: {made} engine decision(s) remade exactly" in out.stdout
 
 
 def test_engine_simulate_as_a_process_passes_the_exit_criterion(cli_subprocess):

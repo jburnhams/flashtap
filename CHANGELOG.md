@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-30: the learner's next round is kept, and shows at once
+
+- Asked (the owner, 2026-12-30): always store a learner's next round in the database so it loads instantly; replace
+  it only when it has been answered, so refreshing shows it again; after five refreshes replace it anyway, as it is
+  probably broken.
+- For "Chosen for them". The latest round the engine makes for a learner is stored as sent; starting a session hands it
+  back (`resume`) from the database, without asking the engine. An answer (right, or out of tries) uses it up, and the
+  round after, which the browser already asks for as the answer lands, takes its place. When a session ends, the next
+  session's first round is made then. After 5 reloads unanswered, the next load starts a new session without that kind.
+- A held round from a session whose time is up is played, then a new session starts. A round made ahead starts its
+  session's time when it is first opened.
+- A held round is dropped if its template is withdrawn or it can no longer be built. An answer still on its way does
+  not let the next decision replace it; answers waiting on the device are sent before a session starts.
+- Files: **new** `engine/held.py`, **new** migration `migrations/20261230_fea5fa8870b0_*`, `learners/models.py`
+  (`held_rounds`), `learners/store.py`, `engine/sessions.py`, `server/app.py`, `web/src/screens/PlayScreen.tsx`,
+  `web/src/api.ts`, `web/openapi.json`, `web/src/api.generated.ts`, `AGENTS.md`, `games.py`, `engine/replay.py`,
+  **new** `tests/unit/test_held.py`, `tests/integration/test_server_api.py`,
+  `web/tests/integration/PlayScreen.test.tsx`.
+
 ## 2026-12-30: a second simple baseline for predicting answers
 
 - Asked (the owner, 2026-12-30): build what learning-research's `design/unbuilt.md` lists; its E7.
@@ -22,8 +41,8 @@
   components strata-react has and no Flashtap round uses. First, `ArrayGrid`.
 - New generator `flashtap.array_count@1`: an array of dots up to 10 by 10, one tap on a numeral. The wrong numerals
   are the sides added, a row missed or counted twice, and a near number. New drawing kind `array`.
-- No learner gets these rounds until a round template using the generator is saved to the database and trialled (a
-  saved draft can be previewed).
+- No learner gets these rounds until a round template using the generator is saved to the database and published
+  or put on trial (a saved draft can be previewed).
 - Files: `templates/array_count.py`, `templates/registry.py`, `mechanics.py`, `web/play/Board.tsx`, the API schema and
   types, tests.
 
