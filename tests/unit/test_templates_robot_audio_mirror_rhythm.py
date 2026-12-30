@@ -212,6 +212,12 @@ def test_expected_cardinality_and_unpinned_top_branches() -> None:
         random.Random(3),
     )
     assert dict_out.prompt == "Pick the commands."
+    led = tpl_commands.wording.model_copy(update={"lead": ("Told: {told}",)})
+    (line,) = robot_gen.generate(
+        ctx, family.RobotGridParams(variant="commands", drawn=False, top=0), empty, led, step2, random.Random(3)
+    ).lead
+    assert line.startswith("Told: ")
+    assert "{told}" not in line
     assert (
         family._robot_told(family._RobotShape(3, 3, 2, 1), (0, 0), frozenset({(1, 1)}), (2, 2)).count("is a wall") == 1  # pyright: ignore[reportPrivateUsage]
     )

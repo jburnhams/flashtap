@@ -108,6 +108,8 @@ def test_low_ceilings_still_fill_the_tiles() -> None:
 
 
 def test_two_tile_take_away_gap_answer_is_not_told_by_size() -> None:
-    bodies = [equations.sum_gap(random.Random(s), 2, equations.TAKE_AWAY_GAP) for s in SEEDS]
-    smaller = sum(int(b.answer.lstrip("n")) == min(_tiles(b)) for b in bodies)
-    assert 0 < smaller < len(SEEDS)
+    bodies = [equations.sum_gap(random.Random(s), 2, equations.TAKE_AWAY_GAP) for s in range(600)]
+    for first_gap in (True, False):  # each gap position, or its place tells which tile to take
+        asked = [b for b in bodies if b.prompt.startswith("?") is first_gap]
+        smaller = sum(int(b.answer.lstrip("n")) == min(_tiles(b)) for b in asked)
+        assert 0 < smaller < len(asked)

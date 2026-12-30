@@ -189,7 +189,8 @@ def sum_gap(rng: random.Random, choices: int, top: int | None = None) -> Body:
         # whole - ? = left (answer b) or ? - b = left (answer whole)
         if first_gap:
             n, text, spoken = whole, f"? {MINUS} {b} = {left}", f"What take away {b} leaves {left}?"
-            preferred = [(left, dx.GIVEN), (b, dx.GIVEN), (abs(left - b), dx.WRONG_OPERATION)]
+            # The whole is the largest number here, so at two tiles these would give it away.
+            preferred = [(left, dx.GIVEN), (b, dx.GIVEN), (abs(left - b), dx.WRONG_OPERATION)] if choices > 2 else []
             done = f"{whole} take away {b} leaves {left}."
         else:
             n, text, spoken = b, f"{whole} {MINUS} ? = {left}", f"{whole} take away what leaves {left}?"
