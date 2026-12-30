@@ -628,6 +628,31 @@ describe('Play, chosen for them', () => {
     }
   }, 20_000)
 
+  it('plays on the same way when the unanswered round has no kind to keep, as a template round has none', async () => {
+    let land = () => {}
+    const landed = new Promise<void>(resolve => { land = resolve })
+    let starts = 0
+    server.use(
+      http.post('*/api/attempts', async () => {
+        await landed
+        return HttpResponse.json({ event_id: 'x', first_correct: true, duplicate: false })
+      }),
+      http.post('*/api/v1/sessions', () => {
+        const next = starts++ === 0 ? decisionFor(1) : { ...decisionFor(1), round: null }
+        return HttpResponse.json({ id: SESSION, learner_id: FOX, policy: 'utility@4', config: {}, started_at: '2026-11-23T09:00:00Z', resume: { seq: 1, next, last: true } }, { status: 201 })
+      }),
+    )
+    mock.plan = ['counting', 'matching', 'end']
+    const { user } = openApp(`/?mode=next&learner=${FOX}`)
+    await user.click(await screen.findByRole('row', { name: tile('cow') }))
+    try {
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      expect(await screen.findByText('No rounds kept on this device', {}, { timeout: 10_000 })).toBeInTheDocument()
+    } finally {
+      land()
+    }
+  }, 20_000)
+
   it('asks who is playing before choosing for them', async () => {
     openApp('/?mode=next')
     expect(await screen.findByText('Choose who is playing')).toBeInTheDocument()
