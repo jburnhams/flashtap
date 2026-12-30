@@ -2449,6 +2449,47 @@
     "title": "Fluency",
     "type": "object"
    },
+   "FoodWebDrawing": {
+    "description": "Who eats what (`FoodWeb`, read only): each arrow is `[food, eater]` among `organisms`.",
+    "properties": {
+     "arrows": {
+      "items": {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "string"
+        }
+       ],
+       "type": "array"
+      },
+      "title": "Arrows",
+      "type": "array"
+     },
+     "kind": {
+      "const": "food_web",
+      "default": "food_web",
+      "title": "Kind",
+      "type": "string"
+     },
+     "organisms": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Organisms",
+      "type": "array"
+     }
+    },
+    "required": [
+     "organisms",
+     "arrows"
+    ],
+    "title": "FoodWebDrawing",
+    "type": "object"
+   },
    "Fraction": {
     "description": "A shape cut into parts with some shaded (0.35.0, kinds/fractions.py): strata-react's `FractionShape`, on a tile\nor as the big picture. `shaded` lists the parts shaded, from 0; `cut` how it is cut (`unequal`: parts of different\nsizes, a shape cut in two that is not cut in halves).",
     "properties": {
@@ -5356,6 +5397,7 @@
           "book": "#/components/schemas/BookDrawing",
           "coins": "#/components/schemas/CoinsDrawing",
           "fill": "#/components/schemas/FillDrawing",
+          "food_web": "#/components/schemas/FoodWebDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
           "length": "#/components/schemas/LengthDrawing",
           "money": "#/components/schemas/MoneyDrawing",
@@ -5418,6 +5460,9 @@
          },
          {
           "$ref": "#/components/schemas/ArrayDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/FoodWebDrawing"
          },
          {
           "$ref": "#/components/schemas/ParticleDrawing"
@@ -6397,6 +6442,7 @@
           "book": "#/components/schemas/BookDrawing",
           "coins": "#/components/schemas/CoinsDrawing",
           "fill": "#/components/schemas/FillDrawing",
+          "food_web": "#/components/schemas/FoodWebDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
           "length": "#/components/schemas/LengthDrawing",
           "money": "#/components/schemas/MoneyDrawing",
@@ -6459,6 +6505,9 @@
          },
          {
           "$ref": "#/components/schemas/ArrayDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/FoodWebDrawing"
          },
          {
           "$ref": "#/components/schemas/ParticleDrawing"
@@ -7705,6 +7754,7 @@
           "book": "#/components/schemas/BookDrawing",
           "coins": "#/components/schemas/CoinsDrawing",
           "fill": "#/components/schemas/FillDrawing",
+          "food_web": "#/components/schemas/FoodWebDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
           "length": "#/components/schemas/LengthDrawing",
           "money": "#/components/schemas/MoneyDrawing",
@@ -7767,6 +7817,9 @@
          },
          {
           "$ref": "#/components/schemas/ArrayDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/FoodWebDrawing"
          },
          {
           "$ref": "#/components/schemas/ParticleDrawing"

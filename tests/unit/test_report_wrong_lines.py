@@ -36,12 +36,13 @@ def test_missing_in_pattern_is_not_said_to_come_next() -> None:
 
 def test_vowel_letters_are_never_offered_a_consonant_sound() -> None:
     consonants = {f"/{p}/" for p in ("ʃ", "tʃ", "θ", "ð", "ŋ", "k", "s", "t")}
+    claimed_wrongly = 0
     for seed in range(300):
-        body = phonics.robot_group(
-            ("vowels",) if "vowels" in phonics.GROUPS else tuple(phonics.GROUPS), random.Random(seed), 2
-        )
+        body = phonics.robot_group(tuple(phonics.GROUPS), random.Random(seed), 2)
         if body.names["letters"][0] in "aeiou":
-            assert body.names["sound"] not in consonants
+            assert body.hear not in consonants  # `hear` is what the robot says; `names` has the true sound
+            claimed_wrongly += body.answer == "no"
+    assert claimed_wrongly
 
 
 def test_chart_rows_cannot_take_each_other_in() -> None:
