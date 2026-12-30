@@ -67,6 +67,8 @@ _SPELLINGS: Mapping[str, tuple[str, ...]] = {
 }
 # The list writes the sound of `war` and `towards` as /ɔː/ spelt `ar`, which `or` and `aw` also spell.
 _AR_SPELLINGS = ("ar", "or", "aw")
+# The list's own two ways of writing a sound that `_SPELLINGS` does not offer as a tile.
+_LIST_ONLY = frozenset({("/ɔː/", "ar"), ("/ɜː/", "wor")})
 
 # Words a respelling can land on, many of them sounding the same (pair and pare, meet and meat), read off every
 # candidate of every listed word by eye: a learner who only hears the word could rightly tap one, so none is offered.
@@ -172,7 +174,7 @@ def _live(packaged: dict[str, str], given: dict[str, str] | None) -> dict[str, s
     word, sound, spelling = (given.get(k) for k in ("word", "sound", "spelling"))
     if not word or not sound or not spelling or sound not in _SPELLINGS:
         return packaged
-    if spelling not in _SPELLINGS[sound] and spelling != packaged["spelling"]:
+    if spelling not in _SPELLINGS[sound] and (sound, spelling) not in _LIST_ONLY:
         return packaged
     pattern = re.escape(spelling).replace(re.escape("-"), "[^aeiou]+")
     return given if re.search(pattern, word, re.IGNORECASE) else packaged

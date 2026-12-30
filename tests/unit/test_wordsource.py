@@ -106,10 +106,19 @@ def test_a_live_spelling_row_no_round_can_be_made_of_is_not_used(live: None, fie
 
     first = spelling_words()[0]
     row = {"word": first.word, "sound": first.sound, "spelling": first.spelling} | fields
-    wordsource.refresh(Spelling(item(first.id, **row)))
+    assert wordsource.refresh(Spelling(item(first.id, **row)))  # kept, so the overlay is what refuses it
     words = spelling_words()
     assert words[0] == first
     assert wrong_spellings(words[0]) == wrong_spellings(first)
+
+
+@pytest.mark.parametrize(("sound", "spelling", "word_"), [("/ɔː/", "ar", "ward"), ("/ɜː/", "wor", "worst")])
+def test_a_live_row_in_the_lists_own_spelling_is_used(live: None, sound: str, spelling: str, word_: str) -> None:
+    from flashtap.templates.families.spelling_patterns import spelling_words
+
+    first = spelling_words()[0]
+    assert wordsource.refresh(Spelling(item(first.id, word=word_, sound=sound, spelling=spelling)))
+    assert spelling_words()[0].word == word_
 
 
 WHALE = {"word": "whale", "category": "animal", "tier": "1", "picture_ref": "whale"}
