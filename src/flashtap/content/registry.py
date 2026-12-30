@@ -43,6 +43,7 @@ from flashtap.content.model import (
     Word,
     card_id,
 )
+from flashtap.english import plural_of
 
 PACKS = Path(__file__).resolve().parent.parent / "packs"
 
@@ -386,10 +387,10 @@ def _sentences(r: Registry) -> list[Problem]:
 
     replaced: set[str] = set()
     if r.words:
-        words_by_id = {w.id: (w.word, w.plural or f"{w.word}s") for w in r.words.values()}
+        words_by_id = {w.id: (w.word, plural_of(w.word, w.plural)) for w in r.words.values()}
     else:
         words_by_id = {
-            snapshots.legacy_word_id(w): (w.word, w.plural or f"{w.word}s")
+            snapshots.legacy_word_id(w): (w.word, plural_of(w.word, w.plural))
             for w in snapshots.load_picture_words()
             # A word shown otherwise than it is packaged (British for American) has no sentences of its own yet.
             if w.word == snapshots.packaged_words().get(w.id)

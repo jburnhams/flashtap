@@ -17,6 +17,7 @@ from strata_python import cli as shared
 
 from flashtap import __version__, content, rounds, settings
 from flashtap.content import bundle
+from flashtap.english import plural_of
 from flashtap.learners.report import SkillInfo
 from flashtap.server.app import PORT
 
@@ -759,17 +760,17 @@ def cmd_words_sentences(args: argparse.Namespace) -> int:
     table, version = sentences.read(path)
     r = content.load()
     if r.words:
-        many = {w.id: (w.word, w.plural or f"{w.word}s") for w in r.words.values() if w.category != "shapes"}
-        others = {x for w in r.words.values() for x in (w.word, w.plural or f"{w.word}s")}
+        many = {w.id: (w.word, plural_of(w.word, w.plural)) for w in r.words.values() if w.category != "shapes"}
+        others = {x for w in r.words.values() for x in (w.word, plural_of(w.word, w.plural))}
         kinds = {x.word: x.category for x in r.words.values() if x.category != "things"}
     else:
         raw_words = snapshots.load_picture_words()
         many = {
-            snapshots.legacy_word_id(w): (w.word, w.plural or f"{w.word}s")
+            snapshots.legacy_word_id(w): (w.word, plural_of(w.word, w.plural))
             for w in raw_words
             if snapshots.legacy_category(w.category, w.tier) != "shapes"
         }
-        others = {x for w in raw_words for x in (w.word, w.plural or f"{w.word}s")}
+        others = {x for w in raw_words for x in (w.word, plural_of(w.word, w.plural))}
         kinds = {w.word: cat for w in raw_words if (cat := snapshots.legacy_category(w.category, w.tier)) != "things"}
     only = set(args.word or [])
     todo = {i: v for i, v in many.items() if not only or i in only}

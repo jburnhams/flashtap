@@ -385,6 +385,11 @@ def _swept_step(mode: rounds.Mode, level: int, seed: int) -> list[str]:
 
 def _sweep_kind(mode: rounds.Mode, every: list[int], stepped: list[int]) -> set[str]:
     """`sweep` for one kind of round."""
+    from flashtap.templates import native_body
+
+    declared = native_body.every_native_round(mode)
+    if declared is not None:  # its template says what fills it, so nothing has to be searched for
+        return {line for r in declared for line in round_lines(r)}
     seen: set[str] = set()
     t = rounds.TEMPLATES[mode]
     dated = t.cue is dates.cue

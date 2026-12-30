@@ -114,6 +114,9 @@ class _Controls(BaseModel):
         return pictures
 
 
+CONTROLS = frozenset(_Controls.model_fields)
+
+
 def _strings(value: object) -> Iterator[str]:
     if isinstance(value, str):
         yield value
@@ -129,6 +132,27 @@ def _shows(built: BuiltRound, words: Collection[str]) -> bool:
     said = [built.prompt, built.say, built.hear, *built.lead, built.target_word or "", *_strings(built.stimulus)]
     said += [text for o in (*built.options, *built.pieces, *built.places) for text in (o.word or "", o.label)]
     return any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", text, re.IGNORECASE) for w in words for text in said)
+
+
+def as_filtered(built: BuiltRound, params: BaseModel) -> BuiltRound | None:
+    """A declared round (`native_body.every_native_round`, every wrong answer at once) without what `not_words` and
+    `not_mistakes` keep a drawn round from having; None where no drawn round could be this one."""
+    words: list[str] = getattr(params, "not_words", None) or []
+    banned: list[str] = getattr(params, "not_mistakes", None) or []
+    if not words and not banned:
+        return built
+    bare = replace(built, options=(), pieces=(), stimulus={})
+    options = tuple(
+        o
+        for o in built.options
+        if o.correct or not (o.distractor in banned or _shows(replace(bare, options=(o,)), words))
+    )
+    needed = {piece for place in built.places for piece in place.takes}
+    pieces = tuple(p for p in built.pieces if p.id in needed or not _shows(replace(bare, pieces=(p,)), words))
+    if len(options) < 2 <= len(built.options):  # no wrong answer left to choose from, so never a round
+        return None
+    kept = replace(built, options=options, pieces=pieces)
+    return None if words and _shows(kept, words) else kept
 
 
 def _repictured(built: BuiltRound, pictures: Mapping[str, str]) -> BuiltRound:

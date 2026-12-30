@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-30: Spelling templates declare what they say
+
+The owner: Flashtap should know which voice clips it needs from the templates, not by generating rounds without end.
+First family: Spell the word and Spelled right.
+
+- `src/flashtap/templates/families/wave3_choose_literacy.py`: both generators have `every`, one round for each word
+  that can fill them (Spelled right with all its wrong spellings at once).
+- `src/flashtap/templates/domains/spelling.py`: `words_to_spell`, `words_to_recognise`, `every_spelled_right`; the
+  rounds a seed makes are unchanged.
+- `src/flashtap/templates/native_body.py`: `every_native_round` puts those through the same wording and nudges a
+  learner's round gets. `not_words` and `not_mistakes` are applied to them too. A kind that
+  declares nothing, or is reworded after its generator (`wrong_for`, or `use_wording` on a generator that does not word
+  itself), is still swept.
+- `src/flashtap/voice.py`: the line sweep takes a declared kind's lines straight from it.
+- `tests/unit/test_voice.py`: every line a drawn round says is in the declaration.
+- `AGENTS.md`: how to declare.
+
 ## 2026-12-30
 
 **Two pictures side by side are drawn at one size.** The owner saw a round with one picture much smaller than the
@@ -10,6 +27,22 @@ other (0.126.5).
   a library drawing, 128px for an emoji. Emoji are drawn as before.
 - `web/play/WatchFirst.tsx`: the same for the example board's pictures.
 - `web/tests/integration/library-pictures.test.tsx`: a library and a bundled tile picture are sized the same way.
+
+**Step settings that did nothing, and "some weather".** Asked to fix the reports that a step's params and tiles were
+ignored and that lines misused articles.
+
+- `templates/domains/early.py`, `quantity.py`, `equations.py`, `counting.py`, `families/maths_early_place.py`: `top` is
+  now the largest number on `which_bond`, `frame_for_number`, `make_balance` and `next_number`; an arrangement round
+  takes a step's `choices`. Rounds with neither set are unchanged.
+- `families/wave3_choose_literacy.py`: `peeks` works without `exposure_ms`.
+- `templates/unused_params.py` (**new**), `templates/api.py`: a check warns `PARAM_CHANGES_NOTHING` (advice) for a step
+  param that leaves every round as it was.
+- `english.py` (**new**), `lexicon.py`, `cli.py`, `content/registry.py`, `domains/world_facts.py`: one place for
+  articles and plurals. Mass nouns are named bare ("No, that's weather."), plural-only ones keep "some", "teddies" not
+  "teddys", "An elephant is bigger than a cat" in the world-fact rounds.
+- `docs/template-controls.md`: which params and step aids do nothing.
+- `tests/unit/test_params_used.py`, `test_english.py` (**new**): every declared param of every Flashtap generator
+  changes its rounds or is listed with why not.
 
 **Templates can fix more of a generator's rounds themselves.** The owner asked for agents to be able to fix rounds in
 the template where possible; authoring reports listed what they could not.
