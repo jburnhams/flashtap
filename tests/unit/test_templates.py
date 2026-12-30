@@ -623,8 +623,12 @@ def test_particle_state_shows_the_picture_of_the_state_that_is_right() -> None:
         step = Step(label="s", scaffolding="supported", choices=3)
         built = gen.generate(ctx, params, gen.DataModel(), Wording(prompt="", say=""), step, random.Random(seed))
         drawing = built.stimulus["drawing"]
-        state = {("close", "pattern"): "solid", ("close", "jumbled"): "liquid", ("apart", "jumbled"): "gas"}
-        assert built.answer == state[(drawing["spacing"], drawing["arrangement"])]
+        state = {
+            ("close", "pattern", "vibrate"): "solid",
+            ("close", "jumbled", "slide"): "liquid",
+            ("apart", "jumbled", "fly"): "gas",
+        }
+        assert built.answer == state[(drawing["spacing"], drawing["arrangement"], drawing["motion"])]
         assert sorted(o.id for o in built.options) == ["gas", "liquid", "solid"]
         assert gen.check(built.key, {"option_id": built.answer}).correct
         assert gen.check(built.key, {"option_id": "plasma"}).reason == "same_category"

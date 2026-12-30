@@ -86,7 +86,7 @@ describe('TemplateBoard', () => {
       options: [{ id: 'gas', label: 'gas', picture: null }, { id: 'solid', label: 'solid', picture: null }],
     } as unknown as TemplateRoundOut
     mount(<TemplateBoard round={round} onNext={() => undefined} />)
-    expect(await screen.findByRole('img', { name: /^Particles in a box/ })).toBeInTheDocument()
+    expect(await screen.findByRole('img', { name: /^Particles in a box: .*fly about$/ })).toBeInTheDocument()
   })
 
   it('gives a tally to read its tiles to pick from, not a box to type in', async () => {

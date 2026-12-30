@@ -10,16 +10,17 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 from strata_python.exercises import Verdict
+from strata_python.science import PARTICLE_STATES
 from strata_python.templates import BuiltOption, BuiltRound, EmptyModel, Step, VerificationContext, Wording
 
 from flashtap import distractors as dx
 from flashtap.mechanics import ParticleDrawing
 from flashtap.templates.registry import response_option
 
+# The shared table `check_particles` scores models against, so this round cannot drift from it.
 STATES: dict[str, ParticleDrawing] = {
-    "solid": ParticleDrawing(spacing="close", arrangement="pattern", motion="vibrate"),
-    "liquid": ParticleDrawing(spacing="close", arrangement="jumbled", motion="slide"),
-    "gas": ParticleDrawing(spacing="apart", arrangement="jumbled", motion="fly"),
+    state: ParticleDrawing.model_validate({"kind": "particles", **settings})
+    for state, settings in PARTICLE_STATES.items()
 }
 _WHY = {
     "solid": "They are close together in a pattern, and only shake.",
