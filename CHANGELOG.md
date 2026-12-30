@@ -18,6 +18,14 @@ A batch of problems the authoring and review agents reported.
   reading no longer says "cluster".
 - `tests/unit/test_report_labels_and_answers.py` (**new**), `test_early.py`.
 
+## 2026-12-30
+
+**"Which one next?" plays the tapped round at once.** A tap on the choice of two was very slow to respond: the screen waited for the server to record the pick, though both rounds had arrived with the choice, and repeated taps queued more requests behind the first.
+
+- `web/src/screens/PlayScreen.tsx`: the picked round is on screen at the tap; the pick is sent behind it, a refused one puts the server's own decision back, and no later decision is asked for while the pick is unsent.
+- `web/src/api.ts`: `keepPick` queues the pick with the answers, and `keepAttempt` takes the pick it must follow, so the server has the pick first, also when it was away.
+- `web/tests/integration/PlayScreen.test.tsx`: the pick plays with the server away and reaches it before the answer.
+
 ## 2026-12-30: Spelling templates declare what they say
 
 The owner: Flashtap should know which voice clips it needs from the templates, not by generating rounds without end.
