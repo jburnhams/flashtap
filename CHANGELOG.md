@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-30: will the lamp light
+
+- Asked (the owner, 2026-12-30): carry on with learning-research's `design/unbuilt.md`; next, `CircuitBench`.
+- New generator `flashtap.circuit@1`: a cell, a switch and a lamp, one tap on whether the lamp lights. New drawing
+  kind `circuit`. No learner gets it until a template using it is saved and trialled.
+- Files: `templates/circuit.py`, `templates/registry.py`, `mechanics.py`, `web/play/Board.tsx`, the API schema and
+  types, stories, tests.
+
 ## 2026-12-30: reported wrong lines, labels and given-away answers
 
 **Fix a batch of the problems the authoring and review agents reported.**

@@ -722,6 +722,12 @@ export const daylightRound = http.get(at(paths.round), () => HttpResponse.json({
   drawing: { kind: 'daylight', position: 90 },
   options: ['north', 'south', 'same'].map(k => ({ ...roundFor('groups_of').options[0]!, id: k, picture: k, word: k, correct: k === 'north', distractor: k === 'north' ? '' : 'same_category', feedback: k === 'north' ? 'Yes! The north half leans towards the lamp.' : 'No, look which way the Earth leans.' })),
 }))
+/** A circuit (`flashtap.circuit`): a whole loop with its switch off. */
+export const circuitRound = http.get(at(paths.round), () => HttpResponse.json({
+  ...roundFor('groups_of'), prompt: 'Will the lamp light?', say: 'Will the lamp light?', answer: 'no',
+  drawing: { kind: 'circuit', on: false, wires: [['cell.a', 'switch.a'], ['switch.b', 'lamp.a'], ['lamp.b', 'cell.b']].map(w => w as [string, string]) },
+  options: ['yes', 'no'].map(k => ({ ...roundFor('groups_of').options[0]!, id: k, picture: k, word: k, correct: k === 'no', distractor: k === 'no' ? '' : 'other_side', feedback: k === 'no' ? 'Yes! The switch is off.' : 'No, follow the wires.' })),
+}))
 /** A food web (`flashtap.food_web`): who eats the grass. */
 export const foodWebRound = http.get(at(paths.round), () => HttpResponse.json({
   ...roundFor('groups_of'), prompt: 'Which one eats the grass?', say: 'Which one eats the grass?', answer: 'rabbit',
