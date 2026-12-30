@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-30: a repeated right answer counts for less
+
+- Asked (the owner, 2026-12-30): build what learning-research's `design/unbuilt.md` lists; its E5. Answers on one
+  template are not independent evidence.
+- BKT (now `bkt@2`) moves half as far on a right answer after one already counted on the same kind and step in the same
+  sitting. Wrong answers count in full. The estimates shown to a grown-up change; the engine's own choosing does not.
+- Files: `learners/evidence.py`, `learners/estimators.py`, `web/src/api.ts`, `web/src/mocks/learners.ts`,
+  `tests/unit/test_learners.py`, `tests/unit/test_teacher.py`.
+
 ## 2026-12-29: a correction to the chance of a right answer, logged but not used
 
 - Asked (the owner, 2026-12-29): improve the predictions. On the answers so far the engine's `p_right` is little better

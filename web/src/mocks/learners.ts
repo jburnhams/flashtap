@@ -28,7 +28,7 @@ export const foxProfile: Profile = {
   "struck": 1,
   "models": [
     {
-      "model": "bkt@1",
+      "model": "bkt@2",
       "description": "Bayesian knowledge tracing: prior 0.2, learn 0.1, slip 0.1, guess 1 in the number of tiles"
     },
     {
@@ -96,7 +96,7 @@ export const foxProfile: Profile = {
       "state": "introduced",
       "estimates": [
         {
-          "model": "bkt@1",
+          "model": "bkt@2",
           "p": 0.9903225806451613,
           "used": 2,
           "told": 0
@@ -128,7 +128,7 @@ export const foxProfile: Profile = {
       "state": "independent",
       "estimates": [
         {
-          "model": "bkt@1",
+          "model": "bkt@2",
           "p": 0.9999468430689268,
           "used": 8,
           "told": 0
@@ -160,7 +160,7 @@ export const foxProfile: Profile = {
       "state": "emerging",
       "estimates": [
         {
-          "model": "bkt@1",
+          "model": "bkt@2",
           "p": 0.9999468430689268,
           "used": 8,
           "told": 0
@@ -192,7 +192,7 @@ export const foxProfile: Profile = {
       "state": "emerging",
       "estimates": [
         {
-          "model": "bkt@1",
+          "model": "bkt@2",
           "p": 0.9345941351466214,
           "used": 3,
           "told": 0
@@ -224,7 +224,7 @@ export const foxProfile: Profile = {
       "state": "emerging",
       "estimates": [
         {
-          "model": "bkt@1",
+          "model": "bkt@2",
           "p": 0.2033109366145876,
           "used": 5,
           "told": 0
@@ -256,7 +256,7 @@ export const foxProfile: Profile = {
       "state": "emerging",
       "estimates": [
         {
-          "model": "bkt@1",
+          "model": "bkt@2",
           "p": 0.9999998338760969,
           "used": 11,
           "told": 0
@@ -290,7 +290,7 @@ export const foxProfile: Profile = {
       "state": "introduced",
       "estimates": [
         {
-          "model": "bkt@1",
+          "model": "bkt@2",
           "p": 0.414828897338403,
           "used": 2,
           "told": 0
@@ -356,7 +356,7 @@ export const foxProfile: Profile = {
       "state": "unobserved",
       "estimates": [
         {
-          "model": "bkt@1",
+          "model": "bkt@2",
           "p": 0.95,
           "used": 0,
           "told": 1

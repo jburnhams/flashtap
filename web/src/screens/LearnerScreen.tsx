@@ -211,7 +211,7 @@ const skillColumns: Column<SkillReport>[] = [
       </>
     ),
   },
-  { key: 'known', header: 'Known (BKT)', numeric: true, value: s => estimate(s, 'bkt@1')?.p ?? null, cell: s => format.share(estimate(s, 'bkt@1')?.p) },
+  { key: 'known', header: 'Known (BKT)', numeric: true, value: s => estimate(s, 'bkt@2')?.p ?? null, cell: s => format.share(estimate(s, 'bkt@2')?.p) },
   {
     key: 'recent',
     header: 'Last answers',

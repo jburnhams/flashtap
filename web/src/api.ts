@@ -52,7 +52,7 @@ export type Score = Schema<'RunningScore'>
 export type SkillState = Schema<'State'>
 /** Derived reporting states (src/flashtap/learners/report.py), lowest first. Unobserved is not "not mastered". */
 export const SKILL_STATES = ['unobserved', 'introduced', 'emerging', 'independent', 'generalised', 'retained'] as const satisfies readonly SkillState[]
-/** One estimator's number for a skill: `bkt@1` P(known), or `rule@1` the share right of the last five. */
+/** One estimator's number for a skill: `bkt@2` P(known), or `rule@1` the share right of the last five. */
 export type Estimate = Schema<'Estimate'>
 export type SkillReport = Schema<'SkillReport'>
 /** `GET /api/learners/{id}/profile`. */
