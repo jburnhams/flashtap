@@ -286,7 +286,6 @@ export const api = {
   startGame: (id: string) => http.post('/api/v1/games/{play_id}/start', { path: { play_id: id } }),
   declineGame: (id: string) => http.post('/api/v1/games/{play_id}/decline', { path: { play_id: id } }),
   endGame: (id: string) => http.post('/api/v1/games/{play_id}/end', { path: { play_id: id } }),
-  pick: (sessionId: string, seq: number, offer: number) => http.post('/api/v1/sessions/{session_id}/decisions/{seq}/pick', { path: { session_id: sessionId, seq }, json: { offer } }) as Promise<Next>,
   tell: (learnerId: string, body: OverrideIn) => http.post('/api/v1/learners/{learner_id}/overrides', { path: { learner_id: learnerId }, json: body }),
   withdraw: (learnerId: string, overrideId: string) => http.post('/api/v1/learners/{learner_id}/overrides/{override_id}/withdraw', { path: { learner_id: learnerId, override_id: overrideId } }),
   strike: (eventId: string, reason: string) => http.post('/api/attempts/{event_id}/strike', { path: { event_id: eventId }, json: { reason } }),

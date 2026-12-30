@@ -1019,12 +1019,16 @@ describe('Play, chosen for them', () => {
     })
 
     it('asks for no later decision while the pick is unsent', async () => {
-      server.use(nextChoice, pickFails)
+      server.use(nextChoice, pickFails, http.get('*/api/rounds', () => HttpResponse.error())) // and no rounds to keep
       const { user } = openApp(`/?mode=next&learner=${FOX}`)
       await user.click(await screen.findByRole('row', { name: 'Counting' }))
       await user.click(await screen.findByRole('row', { name: tile('3') }))
       await user.click(await screen.findByRole('button', { name: /^Next/ }))
-      expect((await screen.findAllByText(/kept on this device/, {}, { timeout: 5000 })).length).toBeGreaterThan(0) // played without the server
+      await screen.findByRole('heading', { name: 'How was the last round?' }) // a choice asks: its own Next moves on
+      await user.click(screen.getByRole('button', { name: /^Next/ }))
+      const again = await screen.findByRole('button', { name: 'Try the server again' }, { timeout: 8000 })
+      await user.click(again)
+      await vi.waitFor(() => expect(again).toBeEnabled(), { timeout: 8000 })
       expect(mock.nextRequests).toEqual([0]) // decision 1 would make the server refuse the pick and its answer
       server.resetHandlers()
       server.use(nextChoice)

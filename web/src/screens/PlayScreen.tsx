@@ -632,8 +632,7 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
   const back = (n: Next) => queryClient.setQueryData(keys.next(session.id, n.seq), n)
   // The picked round is shown at once from the offer, which carries it, and the pick is sent behind it.
   const pick = (d: Next, offers: OfferOut[], offer: number) => {
-    const o = offers[offer]
-    if (!o) return
+    const o = offers[offer] as OfferOut // the tapped one of those shown
     const id = newId()
     picks.current.set(d.id, { id, seq: d.seq })
     picked.current = d.id
