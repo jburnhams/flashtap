@@ -220,7 +220,10 @@ def same_number(rng: random.Random, choices: int, top: int | None = None) -> Bod
     tiles = [(n, True, "")]  # the same number, spread out so it looks bigger
     for k in (n - 1, n + 1):
         if 1 <= k <= most + 1 and len(tiles) < min(choices, 3):
-            tiles.append((k, False, dx.LOOKS_THE_SAME))  # a different number, bunched up like the shown one
+            # A different number, bunched up like the shown one; with few tiles one of the wrong ones is spread out too,
+            # or "the spread one" is always the answer.
+            spread = len(tiles) == min(choices, 3) - 1 and min(choices, MOST) < MOST
+            tiles.append((k, spread, dx.NEAR_NUMBER if spread else dx.LOOKS_THE_SAME))
     if len(tiles) < min(choices, MOST):  # a fourth: one more, spread out
         tiles.append((n + 1, True, dx.NEAR_NUMBER))
     rng.shuffle(tiles)

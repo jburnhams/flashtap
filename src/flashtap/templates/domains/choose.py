@@ -288,6 +288,8 @@ def which_group(rng: random.Random, choices: int, top: int | None = None) -> Bod
     """Counting the other way round: a number is said and the learner finds the group with that many. Counting gives
     a group and asks for its numeral; here every tile is a group to count, and no numeral needs reading."""
     most, (low, high) = _counted(top)
+    if top is not None:
+        high = top  # no group larger than the step's
     high = max(high, low + choices - 1)  # never more tiles than different groups
     thing = rng.choice(lexicon.words().countable)
     n = rng.randint(1, most)
@@ -320,6 +322,8 @@ def quick_dots(rng: random.Random, choices: int, top: int | None = None) -> Body
     """Quick look with dots instead of pictures: the same glance, a plainer representation (spec §6 "presentation:
     objects, dots, fingers, ten-frame")."""
     most, numerals = _counted(top)
+    if top is not None:
+        numerals = (1, max(top, choices))  # no tile for more dots than the step ever shows
     n = rng.randint(1, most)
     return Body(
         prompt="How many dots did you see?",

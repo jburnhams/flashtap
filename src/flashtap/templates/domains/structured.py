@@ -235,8 +235,15 @@ def blocks_for_number(rng: random.Random, choices: int, top: int | None = None) 
     n = rng.randint(11, 99 if top is None else top)
     tens, ones = divmod(n, 10)
     swapped = dx.reversal(n)
-    wrong = [(k, why) for k, why in [(swapped, dx.REVERSAL), (tens * 10 if ones else None, dx.ONES_DROPPED)] if k]
-    wrong += [(k, dx.NEAR_NUMBER) for k in dx.near_numbers(n, 10, min(n + 10, 99), rng)[:6]]
+    wrong = [
+        (k, why)
+        for k, why in [
+            (swapped if swapped and swapped <= (99 if top is None else top) else None, dx.REVERSAL),
+            (tens * 10 if ones else None, dx.ONES_DROPPED),
+        ]
+        if k
+    ]
+    wrong += [(k, dx.NEAR_NUMBER) for k in dx.near_numbers(n, 10, min(n + 10, 99 if top is None else top), rng)[:6]]
     return Body(
         prompt=f"Which blocks show {n}?",
         say=f"Which blocks show {word(n)}?",
