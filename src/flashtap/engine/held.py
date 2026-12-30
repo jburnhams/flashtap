@@ -37,7 +37,7 @@ def keep(db: Session, learner_id: str, out: "Next") -> None:
         # still no answer, none is coming.
         return
     if out.action not in _PLAYABLE:
-        if row is not None:
+        if row is not None and row.session_id == out.session_id:  # never a newer session's hold
             db.delete(row)
         return
     _put(db, row, learner_id, out, 0)

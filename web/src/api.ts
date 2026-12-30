@@ -71,7 +71,7 @@ export type AttemptIn = Omit<Schema<'AttemptIn'>, 'first_answer'> & { first_answ
 export type PlayChoice = Mode | 'next'
 export const isPlayChoice = (v: string | null): v is PlayChoice => v === 'next' || isMode(v)
 /** `POST /api/v1/sessions`: a session the engine plans, with the settings it runs with. */
-export type SessionInfo = Omit<Schema<'SessionInfo'>, 'resume'> & { resume?: { seq: number; next: Next; last: boolean } | null }
+export type SessionInfo = Omit<Schema<'SessionInfo'>, 'resume'> & { resume?: (Omit<Schema<'Resume'>, 'next'> & { next: Next }) | null }
 /** One of the two rounds a choice offers, with its picture and name for the learner. */
 export type OfferOut = Omit<Schema<'OfferOut'>, 'round' | 'template_round'> & { round: Round | null; template_round?: TemplateRoundOut | null }
 /** `POST /api/v1/sessions/{id}/next`: a round, a choice of two, an offered break or the end, with why

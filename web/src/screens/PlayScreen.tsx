@@ -537,9 +537,7 @@ function Decisions({ session, learner, embedded, onOld }: { session: SessionInfo
     // Waited on once: a later step (Keep playing on a break) must not wait on the same reply again.
     const held = sending.current
     sending.current = []
-    // A held round from a session whose time is up is that session's last: what follows it is a new session.
-    const old = session.resume?.last === true && seq === session.resume.seq
-    void Promise.race([Promise.allSettled(held), waited]).then(() => (old ? onOld() : setSeq(seq + 1)))
+    void Promise.race([Promise.allSettled(held), waited]).then(() => setSeq(seq + 1))
     return true
   }
   const last = useRef('') // the last answer kept: a face is offered only after one
@@ -576,7 +574,11 @@ function Decisions({ session, learner, embedded, onOld }: { session: SessionInfo
   return (
     <DataView state={decision} isEmpty={() => false} skeleton={<RoundSkeleton />} empty={<EmptyState title="Nothing chosen">The server chose nothing.</EmptyState>}>
       {d =>
-        d.action === 'away' ? (
+        // A held round from a session whose time was already up: that session ends after it, and a new one starts
+        // without saying so. Reached through the old session, so with the server away Play still goes on.
+        d.action === 'end' && session.resume?.last && seq > session.resume.seq ? (
+          <Over onOver={onOld} />
+        ) : d.action === 'away' ? (
           <AwayRounds key={seq} session={session} seq={seq} learner={learner} kinds={chosen} onBack={back} onPlayed={embedded?.onPlayed} />
         ) : d.game ? (
           <GameOffer key={d.game.id} game={d.game} onDone={() => back({ ...d, game: null })} />
