@@ -8,6 +8,80 @@ per-process coverage files found on main while doing it.
 - `.coverage.vm.*`: removed.
 - `.gitignore`: ignores `.coverage.*`.
 
+## 2026-12-29: a correction to the chance of a right answer, logged but not used
+
+- Asked (the owner, 2026-12-29): improve the predictions. On the answers so far the engine's `p_right` is little better
+  than the learner's average, and rates skills not yet seen far too low.
+- `engine/correction.py` (**new**): a small logistic regression over the `p_right` each decision recorded, recent form (on the kind and on any) and
+  whether the kind is new, fitted by the `engine_fit` job and kept only while it predicts the latest answers better.
+- `engine/shared.py`: each candidate in the shared log carries `p_corrected` and the correction's id beside `p_right`.
+  Nothing is chosen by it.
+- Files: `engine/correction.py`, `engine/shared.py`, `jobs.py`, `docs/learned-policy.md`,
+  `tests/unit/test_correction.py` (**new**), `tests/unit/test_engine.py`, `tests/unit/test_learned.py`.
+
+## 2026-12-29: a line with no voice clip is logged
+
+- Asked (the owner, 2026-12-29): log an error to the central reporter each time there is no voice clip.
+- A line said, or offered on a hear button, with no recorded clip is sent to `/_events` as the error
+  "No voice clip: <line>" (the collector replaces numbers with `#` and counts repeats).
+- Files: `web/play/voice.ts`, `web/tests/integration/voice-missing.test.tsx` (**new**), `pyproject.toml`, `uv.lock`.
+
+## 2026-12-29: a missing-letters tile can no longer be ruled out by ear
+
+- Asked: a review of the new rounds found "ch" spellings offered for a "j" sound.
+- Wrong tiles now say the same sound as the gap (fudge: `ge`; match: `ch`), except `tion` against `ture`.
+- Files: `templates/families/spelling_patterns.py`, `tests/unit/test_spelling_gap.py`.
+
+## 2026-12-29: one bad round no longer stops the voice clips
+
+- Asked (the owner, 2026-12-29): some rounds had no recorded voice clips.
+- Breathy or voiced th could show "man" beside "father" (one picture), an invalid round that failed the whole voice
+  build. Plain words now never share a picture.
+- The voice sweep logs and leaves out a round that cannot be made, and voices every other line.
+- Files: `voice.py`, `templates/domains/th_sounds.py`, `tests/unit/test_voice_bad_round.py` (**new**),
+  `pyproject.toml`, `uv.lock`.
+
+## 2026-12-29: a page that never draws is reported, and is no longer blank
+
+- Asked: a black screen on opening Flashtap, with nothing in the client log. The log's collector is in the app's bundle, so it cannot see the bundle failing to load or to draw. The cause of the black screen is still not known.
+- `web/index.html`: a starting line until the app draws; a small inline script reports to `/_events` a page still not drawn after 15 s (or left after 3 s), with the window's size, pixel ratio and any file that failed to load.
+- Files: `web/index.html`, `web/tests/unit/logic.test.ts`.
+
+## 2026-12-29: spelling rounds can ask for the missing letters
+
+- Asked: "which is spelt right?" let a learner pick the only real word without knowing the rule.
+- A spelling pattern step may set `gap`: the word is heard and shown as `na__`, and the tiles are spellings
+  (`ture`, `tion`).
+- Files: `templates/families/spelling_patterns.py`, `tests/unit/test_spelling_gap.py`.
+
+## 2026-12-29: sums no longer show clock faces
+
+- Asked (the owner, 2026-12-29): a "1 and how many make 2?" round showed a clock.
+- The bonds, doubles, add, take away and pattern rounds drew from every Noto picture, clock faces and scenery included.
+  They now draw from `lexicon.counting_pool()` (**new**): animals, plants and food.
+- Files: `lexicon.py`, `templates/domains/{calculation,everyday}.py`, `templates/families/fractions_measures_space.py`,
+  `tests/unit/test_counting_pool.py` (**new**), `pyproject.toml`, `uv.lock`.
+
+## 2026-12-29: spelling rounds offer no wrong word ending in j
+
+- Asked: fix weak wrong answers in spelling rounds.
+- `huj` is now `huje`; after a short vowel (`badge`) the tile is dropped instead. The review kit guide says wrong spellings are not words by design.
+- Files: `templates/families/spelling_patterns.py`, `reviewkit.py`, `tests/unit/test_spelling_wrongs.py`.
+
+## 2026-12-29: upper steps can be harder, and a ladder that only adds tiles is warned about
+
+- Asked: improve round difficulty.
+- Save and verify warn `STEPS_ONLY_ADD_TILES` when steps differ in nothing but how many tiles there are.
+- Spelling pattern rounds: a step may ask only the group's shorter or longer words (`length`).
+- Time rounds (earlier, how long, time facts, digital clock for a clock): a step's `top` narrows what is asked.
+- Files: `cli.py`, `templates/{api,reviews,trials}.py`,
+  `templates/families/{charts_dates_timekeeping,spelling_patterns}.py`, `templates/domains/timekeeping.py`, `tests/unit/test_step_climb.py`.
+
+## 2026-12-29: counting out counters and dots is tapping
+
+- Asked (the owner, 2026-12-29): untimed tapping rounds stay. The retirement rule wrongly dropped two stored pen canvas drafts that stamp counters into boxes and tap groups of dots.
+- `templates/runtime.py`: `containers` and `clusters` tasks are tapped tasks; `tests/unit/test_music.py` covers both.
+
 ## 2026-12-29: compass directions on a plan
 
 **The authoring agents had no map with north on it.** `flashtap.hotspot_map` now has `variant="compass"`: a north-up

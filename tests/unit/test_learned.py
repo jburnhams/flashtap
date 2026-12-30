@@ -388,8 +388,12 @@ def test_engine_fit_prints_and_writes_and_engine_learn_plays_off(capsys):
     assert not simulate.LearnedReport.model_validate_json(capsys.readouterr().out).proxy
 
 
-def test_the_engine_fit_job_writes_the_fit():
+def test_the_engine_fit_job_writes_the_fit(monkeypatch):
+    from flashtap.engine import correction
     from tests import _synthetic as syn
+
+    enough = [correction.Answer(T0 + timedelta(minutes=i), 0.3, (True,), (True,), i % 10 != 0) for i in range(300)]
+    monkeypatch.setattr(correction, "answers", lambda db: enough)
 
     app = create_app()
     specs = syn.synthetic_templates_for_modes(_SCOPED_MODES)
@@ -403,6 +407,9 @@ def test_the_engine_fit_job_writes_the_fit():
     assert out["rows"] == 0  # one decision, never answered
     saved = json.loads(learned.path(home()).read_text(encoding="utf-8"))
     assert saved["id"] == out["fit"]
+    published = correction.read(home())
+    assert published is not None
+    assert out["correction"].startswith(published.id)
     database(app).close()
 
 

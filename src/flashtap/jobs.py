@@ -217,15 +217,17 @@ def engine_fit(job: Job) -> dict[str, Any]:
     from sqlalchemy.orm import Session
 
     from flashtap import settings
-    from flashtap.engine import learned, model, simulate
+    from flashtap.engine import correction, learned, model, simulate
 
     engine = learner_db.open_engine()
     with Session(engine) as s:
         rows = learned.rows_from(s, model.graph())
+        corrected = correction.refit(s, Path(settings.SETTINGS.home()), datetime.now(UTC))
     engine.dispose()
     f = simulate.guard(learned.make(rows, datetime.now(UTC)))
-    learned.write(f, Path(settings.SETTINGS.home()))
-    return {"fit": f.id, "rows": f.rows, "served": f.passed, "reason": f.reason}
+    home = Path(settings.SETTINGS.home())
+    learned.write(f, home)
+    return {"fit": f.id, "rows": f.rows, "served": f.passed, "reason": f.reason, "correction": corrected}
 
 
 SYNC_STAMP = "player-sync.json"  # beside the settings: when the last full sync sent every journey

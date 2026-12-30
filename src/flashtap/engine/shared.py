@@ -15,6 +15,7 @@ import logging
 from contextlib import suppress
 from dataclasses import replace
 from datetime import datetime
+from pathlib import Path
 
 from sqlalchemy import Engine, delete, select
 from sqlalchemy.exc import IntegrityError
@@ -22,6 +23,8 @@ from sqlalchemy.orm import Session
 from strata_python import recommend
 from strata_python.recommend.store import DecisionLog
 
+from flashtap import settings
+from flashtap.engine import correction
 from flashtap.engine.policy import _AREA_OF, ENGINE_FROM, Action, Choice, kept  # pyright: ignore[reportPrivateUsage]
 from flashtap.learners.models import RECOMMEND, Decision, utc
 from flashtap.learners.store import logged
@@ -32,8 +35,35 @@ SURFACE = "flashtap:next"
 _MODE_VALUES = frozenset(m.value for m in Mode)
 
 
+Form = tuple[correction.Correction, dict[str, list[bool]], list[bool]]
+"""The kept correction, and the learner's earlier first answers on each kind and on any (`correction.py`)."""
+
+
+def _corrected(form: Form | None, mode: str, p_right: float) -> dict[str, float | str]:
+    if form is None:
+        return {}
+    c, kinds, every = form
+    return {"p_corrected": round(c.predict(p_right, kinds.get(mode, []), every), 6), "correction": c.id}
+
+
+def _form(db: Session, learner_id: str, at: datetime) -> Form | None:
+    """The learner's form as it was at `at`. None with no correction, or one fitted since: a copy made again later must
+    not be shown a forecast that could have learned from its answer."""
+    c = correction.read(Path(settings.SETTINGS.home()))
+    if c is None or c.at > at:
+        return None
+    kinds, every = correction.form(db, learner_id, at)
+    return c, kinds, every
+
+
 def mirror(
-    c: Choice, session_id: str, seq: int, learner_id: str, at: datetime, snapshot: str | None
+    c: Choice,
+    session_id: str,
+    seq: int,
+    learner_id: str,
+    at: datetime,
+    snapshot: str | None,
+    form: Form | None = None,
 ) -> recommend.Decision | None:
     """The shared record of an engine decision, or None for one that chose no round or was drawn by an earlier version's own code."""
     version = int(c.policy.rsplit("@", 1)[1])
@@ -57,6 +87,7 @@ def mirror(
                 "learning": x.learning,
                 "action": x.action.value,
                 "level": x.level,
+                **_corrected(form, str(x.mode), x.p_right),
             },
             group=(
                 x.group
@@ -123,7 +154,12 @@ def log_decision(
     db: Session, c: Choice, session_id: str, seq: int, learner_id: str, at: datetime, snapshot: str | None
 ) -> None:
     try:
-        d = mirror(c, session_id, seq, learner_id, at, snapshot or stamp(db, c.policy, at))
+        try:
+            form = _form(db, learner_id, at) if c.action in (Action.ROUND, Action.CHOICE) else None
+        except Exception:
+            LOG.exception("Flashtap could not correct the chances of decision %s:%s", session_id, seq)
+            form = None
+        d = mirror(c, session_id, seq, learner_id, at, snapshot or stamp(db, c.policy, at), form)
         if d is not None:
             _log(db).record(d)
     except Exception:

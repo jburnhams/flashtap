@@ -1149,6 +1149,8 @@ def cmd_templates_save(args: argparse.Namespace) -> int:
         print(out.model_dump_json(indent=2))
     else:
         print(f"saved {out.version.template_id}@{out.version.version} ({out.version.content_hash[:12]})")
+        for iss in report.issues:
+            print(f"  [{iss.severity}] {iss.code} {iss.path}: {iss.message}")
     return 0
 
 

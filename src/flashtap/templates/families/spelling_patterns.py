@@ -16,7 +16,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import cache
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 from strata_python.exercises import Verdict
@@ -224,6 +224,10 @@ def wrong_spellings(word: SpellingWord) -> tuple[str, ...]:
         if new == old:
             continue
         spelt = respell(word.word, old, new)
+        if spelt.endswith("j") and spelt.lower() not in _real_words():
+            # No child ends a word in j, so "huj" is wrong on sight: "huje". After a short vowel (badge) the added e
+            # would read as a long one ("baje"), a different word to the ear, so there the tile is dropped.
+            spelt = f"{spelt}e" if old == "ge" else ""
         if spelt and spelt.lower() != word.word.lower() and spelt.lower() not in _real_words() and spelt not in out:
             out.append(spelt)
     return tuple(out)
@@ -236,10 +240,22 @@ class SpellingPatternParams(BaseModel):
     spellings: tuple[str, ...] = ()
     """The spellings the answer word is written with, for a step that asks only some of them; empty is all."""
 
+    length: Literal["shorter", "longer"] | None = None
+    """For a step of a ladder: only the group's shorter words (its first steps), or only its longer ones (its last)."""
+
+    gap: bool = False
+    """Ask for the missing letters ("na__": ture or tion) rather than which whole word is spelt right. The group's own
+    spellings are set against each other, so the choice between them is what is asked, not spotting the real word."""
+
     @model_validator(mode="after")
     def _spelt(self) -> SpellingPatternParams:
+        # The gap is shown only in the generated prompt, which a template's own wording would replace.
+        if self.gap and getattr(self, "use_wording", False):
+            raise ValueError("spelling_pattern: a gap step cannot use_wording, which would hide the gap")
         if self.spellings:
-            has = sorted({w.spelling for w in _pool(self.group, 2)})
+            pool = _pool(self.group, 1 if self.gap else 2)
+            # A split spelling (`a-e`) has no one place to leave out, so a gap step never asks it.
+            has = sorted({w.spelling for w in pool if not self.gap or "-" not in w.spelling})
             if unknown := [s for s in self.spellings if s not in has]:
                 raise ValueError(f"spelling_pattern: {self.group} asks no {unknown[0]!r}; it asks {', '.join(has)}")
         return self
@@ -265,6 +281,86 @@ def _pool(group: str, choices: int) -> list[SpellingWord]:
         ),
         key=lambda w: w.id,
     )
+
+
+def _of_length(pool: list[SpellingWord], length: str | None) -> list[SpellingWord]:
+    """The shorter or longer half of `pool`; a word of the middle length is in both."""
+    if length is None or not pool:
+        return pool
+    middle = sorted(len(w.word) for w in pool)[len(pool) // 2]
+    return [w for w in pool if (len(w.word) <= middle if length == "shorter" else len(w.word) >= middle)]
+
+
+GAP = "__"
+# Endings taught against each other although they sound different.
+_BY_LETTERS = frozenset({"read_tion_ture"})
+
+
+@cache
+def _gap_word(word: SpellingWord) -> tuple[str, tuple[str, ...], tuple[str, ...]]:
+    """`word` with its spelling left out, then the wrong letters that could be written there, the group's own first.
+
+    They say the same sound, so the ear cannot rule one out (a "ch" tile is no choice for "fudge"), and none spells a
+    real word. A group set by its letters (`_BY_LETTERS`) instead offers its own endings whatever they sound like
+    ("na__": ture or tion, though "nation" is a word), then others for the sound. No split spelling (`a-e`)."""
+    old = "or" if word.spelling == "wor" else word.spelling
+    if "-" in old:
+        return "", (), ()
+    at = word.word.lower().rfind(old)
+    head, tail = word.word[:at], word.word[at + len(old) :]
+    own = {w.spelling for w in spelling_words() if w.skill == word.skill}
+    said = _AR_SPELLINGS if word.spelling == "ar" else _SPELLINGS[word.sound]
+
+    def fits(new: str) -> bool:
+        if new in (old, "wor") or "-" in new or (new == "j" and not tail):
+            return False
+        return new not in said or f"{head}{new}{tail}".lower() not in _real_words()
+
+    first = tuple(sorted(s for s in own if fits(s) and (word.skill in _BY_LETTERS or s in said)))
+    then = tuple(s for s in said if s not in first and fits(s))
+    return f"{head}{GAP}{tail}", first, then
+
+
+def _gap_round(answer: SpellingWord, choices: int, rng: random.Random) -> BuiltRound:
+    shown_word, own, others = _gap_word(answer)
+    right = "or" if answer.spelling == "wor" else answer.spelling
+    wrong = rng.sample(own, min(len(own), choices - 1))
+    wrong += rng.sample(others, choices - 1 - len(wrong))
+    shown = [right, *wrong]
+    rng.shuffle(shown)
+    # "__gust" is filled with "Au", not "au".
+    capital = shown_word.startswith(GAP) and answer.word[0].isupper()
+    options = tuple(
+        BuiltOption(
+            id=f"g_{s}",
+            label=s.capitalize() if capital else s,
+            word=s,
+            correct=s == right,
+            feedback=f"Yes! {answer.word}." if s == right else f"No, {answer.word} is not spelt like that.",
+            distractor=None if s == right else WRONG_SPELLING,
+        )
+        for s in shown
+    )
+    return BuiltRound(
+        prompt=f"Which letters are missing? {shown_word}",
+        say=f"Which letters are missing from {answer.word}?",
+        hear=answer.word,
+        options=options,
+        answer=f"g_{right}",
+        key={"option": f"g_{right}", "distractors": {o.id: o.distractor for o in options if o.distractor}},
+        stimulus={"mode": Mode.SPELLED_RIGHT.value, "mechanic": Mechanic.SELECT_ONE.value},
+        target_word=answer.word,
+    )
+
+
+def _words_for(p: SpellingPatternParams, choices: int) -> list[SpellingWord]:
+    """The words one step can ask about."""
+    if p.gap:
+        pool = [w for w in _pool(p.group, 1) if sum(map(len, _gap_word(w)[1:])) >= choices - 1]
+    else:
+        pool = _pool(p.group, choices)
+    pool = [w for w in pool if not p.spellings or w.spelling in p.spellings]
+    return _of_length(pool, p.length)
 
 
 class SpellingPatternGenerator:
@@ -295,6 +391,14 @@ class SpellingPatternGenerator:
         del params, data
         return frozenset()
 
+    def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
+        del data
+        p = cast("SpellingPatternParams", params)
+        if not p.gap:
+            return None
+        # The answer is the missing letters, and a group such as tion and ture has only two.
+        return len({w.spelling for w in _words_for(p, step.choices or 2)})
+
     def generate(
         self,
         ctx: VerificationContext,
@@ -308,10 +412,12 @@ class SpellingPatternGenerator:
         p = cast("SpellingPatternParams", params)
         group = p.group
         choices = step.choices or 2
-        pool = [w for w in _pool(group, choices) if not p.spellings or w.spelling in p.spellings]
+        pool = _words_for(p, choices)
         if not pool:
             raise ValueError(f"spelling_pattern: no word in {group!r} has {choices - 1} wrong spellings")
         answer = rng.choice(pool)
+        if p.gap:
+            return _gap_round(answer, choices, rng)
         shown = [answer.word, *rng.sample(wrong_spellings(answer), choices - 1)]
         rng.shuffle(shown)
         options = tuple(

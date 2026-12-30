@@ -175,9 +175,10 @@ def set_cue(body: Body, level: int | None) -> Body:
 # Digital and analogue
 
 
-def digits_for_clock(rng: random.Random, choices: int) -> Body:
+def digits_for_clock(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """The other way: an analogue clock shown, the digital clock found."""
-    minutes = FIVE_MINUTES[1]
+    # A ladder's first steps: o'clock and half past, then the quarters, then every five minutes.
+    minutes = FIVE_MINUTES[1] if top is None else (HOUR_MINUTES[1], QUARTER_MINUTES[1], FIVE_MINUTES[1])[min(top, 2)]
     answer: Time = (rng.choice(HOURS), rng.choice(minutes))
     shown = [(answer, ""), *wrong_times(rng, answer, choices, minutes)]
     rng.shuffle(shown)
@@ -299,8 +300,8 @@ def _later(rng: random.Random, choices: int, top: int | None, sign: int) -> Body
     )
 
 
-def earlier(rng: random.Random, choices: int) -> Body:
-    return _later(rng, choices, None, -1)
+def earlier(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    return _later(rng, choices, top, -1)
 
 
 # How long
@@ -371,8 +372,8 @@ def _how_long(rng: random.Random, choices: int, top: int | None, face: ClockFace
     )
 
 
-def how_long_digits(rng: random.Random, choices: int) -> Body:
-    return _how_long(rng, choices, None, "segments")
+def how_long_digits(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    return _how_long(rng, choices, top, "segments")
 
 
 # Time facts
@@ -401,9 +402,11 @@ FACTS: tuple[Fact, ...] = (
 _DECIMAL = {"an hour": 100, "a minute": 100, "half an hour": 50, "a day": 10}
 
 
-def facts_back(rng: random.Random, choices: int) -> Body:
+def facts_back(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """A fact the other way: "There are 60 of these in an hour. What are they?" among units of time."""
-    fact = rng.choice([f for f in FACTS if f.of != "minutes" or f.whole == "an hour"])
+    fact = rng.choice(
+        [f for f in FACTS if (f.of != "minutes" or f.whole == "an hour") and (top is None or f.level <= top)]
+    )
     units = ["seconds", "minutes", "hours", "days", "weeks", "months"]
     # A unit is right only if it is the fact's; one the same number would also fit ("60 seconds in a minute" against
     # "60 minutes in an hour") is kept out by asking only facts whose number and whole fit one unit.

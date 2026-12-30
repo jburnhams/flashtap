@@ -1554,7 +1554,7 @@ class PatternNextGenerator:
         level = everyday.PATTERN_ABC if p.top is None else p.top
         unit = everyday.UNITS[rng.choice(_pattern_units(level))]
         kinds_count = max(unit) + 1
-        pics = [t.picture for t in rng.sample(lexicon.picture_pool(), max(kinds_count + everyday.MOST, 5))]
+        pics = [t.picture for t in rng.sample(lexicon.counting_pool(), max(kinds_count + everyday.MOST, 5))]
         pool_in = pics[:kinds_count]
         length = len(unit) * 2 + rng.randrange(len(unit))
         row = [pool_in[unit[i % len(unit)]] for i in range(length)]

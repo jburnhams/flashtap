@@ -109,3 +109,10 @@ What that means:
   where real children likely differ most from simulated ones; they are the next features, with their own prior of 0.
 - A fit per learner, shrunk to the pooled one, once there are two learners with enough rounds.
 - A longer-horizon value (what a placement probe is worth a week later) would let the fit move the held terms too.
+
+## The correction to `p_right` (logged only)
+
+`engine/correction.py` corrects the chance of a right first answer by recent form. The `engine_fit` job fits it, writes
+`p-right-correction.json` beside the settings when it predicts the latest 30% of answers better than the engine and than
+the one kept, and `engine/shared.py` then logs `p_corrected` beside `p_right`. The engine does not read it. Compare the two
+on answers made after it was written before letting it choose anything.
