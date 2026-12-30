@@ -14,7 +14,7 @@ Migrates 20 modes across six cohesive generators:
 from __future__ import annotations
 
 import random
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -33,7 +33,7 @@ from strata_python.templates import (
     Wording,
 )
 
-from flashtap import kinds, rounds
+from flashtap import kinds, lexicon, rounds
 from flashtap.kinds import Body
 from flashtap.mechanics import Mechanic, Mode, unsolved
 from flashtap.templates import helpers, own_words
@@ -467,6 +467,11 @@ class SpellingBuildParams(BaseModel):
         return self
 
 
+def _own(p: SpellingBuildParams) -> tuple[tuple[lexicon.Thing, tuple[str, ...]], ...]:
+    """A template's own words, each with its tiles."""
+    return tuple(zip(own_words.things(p.words), (own_words.parts(w) for w in p.words), strict=True))
+
+
 class SpellingBuildGenerator:
     """Native generator for `spell_word` (`sequence`, `arrangement_match`) in `flashtap.kinds.spelling`."""
 
@@ -510,8 +515,26 @@ class SpellingBuildGenerator:
     ) -> BuiltRound:
         del ctx, data
         p = cast("SpellingBuildParams", params)
-        own = tuple(zip(own_words.things(p.words), (own_words.parts(w) for w in p.words), strict=True))
+        own = _own(p)
         body = spelling.spell_word(rng, 0, p.top, single_letters=p.single_letters, spare_tiles=p.spare_tiles, own=own)
+        return worded(self._made(body, step, rng), wording)
+
+    def every(self, params: BaseModel, wording: Wording, step: Step) -> Iterator[BuiltRound]:
+        """One round for each word: all this template can say (`native_body.every_native_round`)."""
+        p = cast("SpellingBuildParams", params)
+        rng = random.Random(0)
+        # More spares than there are letters, so every letter that could be a spare tile is laid out and said.
+        spare = len(lexicon.words().gpcs) if p.spare_tiles else 0
+        words = [{"own": (pair,)} for pair in _own(p)] or [
+            {"word": word} for word in spelling.words_to_spell(p.top, p.single_letters)
+        ]
+        for chosen in words:
+            body = spelling.spell_word(
+                rng, 0, p.top, single_letters=p.single_letters, spare_tiles=spare, **cast("dict[str, Any]", chosen)
+            )
+            yield worded(self._made(body, step, rng), wording)
+
+    def _made(self, body: Body, step: Step, rng: random.Random) -> BuiltRound:
         pieces = unsolved(rng, body.pieces, body.places)
         if step.aids.hide_cue:
             body = kinds.heard(body)
@@ -560,7 +583,7 @@ class SpellingBuildGenerator:
             },
             stimulus=stimulus,
         )
-        return worded(built, wording)
+        return built
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
         expected = [str(item) for item in cast("list[Any]", key["expected_order"])]
@@ -638,6 +661,12 @@ class SpellingChoiceGenerator:
         choices = step.choices or rounds.MIN_CHOICES
         body = spelling.spelled_right(rng, choices)
         return _build_option_round(Mode.SPELLED_RIGHT.value, Mechanic.SELECT_ONE.value, body)
+
+    def every(self, params: BaseModel, wording: Wording, step: Step) -> Iterator[BuiltRound]:
+        """One round for each word, with all its wrong spellings."""
+        del params, wording, step
+        for body in spelling.every_spelled_right(random.Random(0)):
+            yield _build_option_round(Mode.SPELLED_RIGHT.value, Mechanic.SELECT_ONE.value, body)
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
         return _option_verdict(key, response)

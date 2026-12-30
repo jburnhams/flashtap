@@ -61,6 +61,12 @@ def _spares(rng: random.Random, sounds: list[tuple[str, str]], count: int, singl
     return rng.sample(pool, min(count, len(pool)))
 
 
+def words_to_spell(top: int | None, single_letters: bool = False) -> list[Thing]:
+    """What fills a Spell the word round, and so what the voice has to say."""
+    words = spellable(SOUNDS_5 if top is None else top)
+    return [t for t in words if all(len(g.grapheme) == 1 for g in t.sounds)] if single_letters else words
+
+
 def spell_word(
     rng: random.Random,
     choices: int,
@@ -69,6 +75,7 @@ def spell_word(
     single_letters: bool = False,
     spare_tiles: int = 0,
     own: tuple[tuple[Thing, tuple[str, ...]], ...] = (),
+    word: Thing | None = None,
 ) -> Body:
     """`own` is a template's words, each with its tiles, asked in place of the pool (then `top` has no say)."""
     del choices  # the tiles are the word's own sounds: how many is the step's `top`
@@ -78,10 +85,7 @@ def spell_word(
         sounds = {g.grapheme: g.phoneme for g in reversed(lexicon.words().gpcs)}
         heard_ = [(g, sounds.get(g, "")) for g in graphemes]  # "tion" is no one sound: nothing is near it
     else:
-        words = spellable(SOUNDS_5 if top is None else top)
-        if single_letters:
-            words = [t for t in words if all(len(g.grapheme) == 1 for g in t.sounds)]
-        answer = rng.choice(words)
+        answer = rng.choice(words_to_spell(top, single_letters)) if word is None else word
         graphemes = [g.grapheme for g in answer.sounds]
         heard_ = [(g.grapheme, g.phoneme) for g in answer.sounds]
     pieces = [Piece(id=f"t{i}", picture=g, word=g) for i, g in enumerate(graphemes)]
@@ -136,11 +140,20 @@ def _wrong_spellings(rng: random.Random, answer: Thing, known: set[str]) -> list
     return list(picked.items())
 
 
+def words_to_recognise() -> list[Thing]:
+    """What fills a Spelled right round."""
+    return [t for top in (SOUNDS_3, SOUNDS_4, SOUNDS_5) for t in _with_sounds(top)]
+
+
+def _known_words() -> set[str]:
+    words = lexicon.words()
+    return {t.word for t in (*words.everything, *words.later)} | REAL_WORDS  # a real word is not a spelling slip
+
+
 def spelled_right(rng: random.Random, choices: int) -> Body:
     n = min(choices, MOST) - 1
-    pool = [t for top in (SOUNDS_3, SOUNDS_4, SOUNDS_5) for t in _with_sounds(top)]
-    words = lexicon.words()
-    known = {t.word for t in (*words.everything, *words.later)} | REAL_WORDS  # a real word is not a spelling slip
+    pool = words_to_recognise()
+    known = _known_words()
     answer = rng.choice(pool)
     picked = _wrong_spellings(rng, answer, known)
     for _ in range(20):  # a short word may have too few slips that are not words: draw another
@@ -152,6 +165,21 @@ def spelled_right(rng: random.Random, choices: int) -> Body:
         raise InvalidRound(f"only {len(picked)} wrong spellings of {answer.word}, need {n}")
     shown = [(answer.word, ""), *picked[:n]]
     rng.shuffle(shown)
+    return _spelled_body(answer, shown)
+
+
+def every_spelled_right(rng: random.Random) -> list[Body]:
+    """One round for each word with all its wrong spellings at once, so everything this kind can say is listed without
+    drawing rounds until no new line turns up."""
+    known = _known_words()
+    return [
+        _spelled_body(t, [(t.word, ""), *wrong])
+        for t in words_to_recognise()
+        if (wrong := _wrong_spellings(rng, t, known))
+    ]
+
+
+def _spelled_body(answer: Thing, shown: list[tuple[str, str]]) -> Body:
     return Body(
         prompt="Which is spelt right?",
         say=f"Which is the right way to spell {answer.word}?",
