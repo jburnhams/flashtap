@@ -7,6 +7,7 @@ import pytest
 from strata_python.templates import SkillLink, Step
 
 from flashtap import cli, content, reviewkit, rounds
+from flashtap.content import bundle
 from tests import _synthetic as syn
 
 
@@ -62,3 +63,9 @@ def test_template_dossier_tells_a_non_maths_skill_from_the_graph() -> None:
     assert entry["stages"] == ["L1.2"]
     assert {"id": "misc.not.in.graph"} in entry["misconceptions"]
     assert d["band"]["id"] == "L1.2"
+    late = spec.model_copy(
+        update={"curriculum": curriculum, "scheduling": spec.scheduling.model_copy(update={"band_override": "L3.1"})}
+    )
+    band = reviewkit.template_dossier(late, 1, summary)["band"]
+    ordered = sorted(bundle.load().bands, key=lambda b: b.order)
+    assert band["id"] == ordered[band["index"]].id  # where the scheduler clamps it to, not the override as written

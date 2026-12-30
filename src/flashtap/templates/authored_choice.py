@@ -69,7 +69,8 @@ class AuthoredChoiceParams(PooledParams):
 
     said: dict[str, str] = Field(
         default_factory=dict,
-        description="What is said for a tile whose text does not read aloud well (such as `|||||`), by that text.",
+        description="How the right and wrong lines name a tile whose text does not read aloud well (such as `|||||`), "
+        "by that text. The tile itself is printed, and read aloud, as written.",
     )
 
     @model_validator(mode="after")
@@ -179,7 +180,7 @@ class AuthoredChoiceGenerator:
             BuiltOption(
                 id=f"o{i}",
                 label=text,
-                word=p.said.get(text) or text,  # what a tile read aloud or hovered says; `label` is printed
+                word=text,  # printed on a tile with no picture, so it can never be the `said` form
                 picture=picture_or_none(p.pictures.get(text, "")),
                 correct=text == p.answer,
                 feedback=right if text == p.answer else wrong(text),
@@ -195,8 +196,8 @@ class AuthoredChoiceGenerator:
             pictures=(picture,) if picture else (),
             options=options,
             answer=answer,
-            key={"option": answer, "word": p.said.get(p.answer) or p.answer},
-            target_word=p.said.get(p.answer) or p.answer,
+            key={"option": answer, "word": p.answer},
+            target_word=p.answer,
             stimulus={"mark": p.highlight} if p.highlight else {},
         )
         # A template has one `wording` for every question in the pool: its heading would hide what is asked, so it

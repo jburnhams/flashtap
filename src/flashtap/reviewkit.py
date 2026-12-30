@@ -524,11 +524,11 @@ def template_dossier(
     # The pathway's titles describe the maths of each band, so another subject is told the graph's own title.
     primary = b.skill(rt.primary_skill) if rt.primary_skill else None
     if primary is not None and primary.subject not in ("", "maths"):
-        # An explicit override is where the scheduler puts it, so only its title is the graph's.
-        wanted = rt.band_override if any(x.id == rt.band_override for x in ordered_bands) else primary.band
-        own = next((i for i, x in enumerate(ordered_bands) if x.id == wanted), None)
+        # An explicit override is where the scheduler puts it (clamped to its last band), so only the title changes.
+        overridden = any(x.id == rt.band_override for x in ordered_bands) and bool(band_id)
+        own = band_idx if overridden else next((i for i, x in enumerate(ordered_bands) if x.id == primary.band), None)
         if own is not None:
-            band_idx, band_id, band_title = own, wanted, ordered_bands[own].title
+            band_idx, band_id, band_title = own, ordered_bands[own].id, ordered_bands[own].title
     names_mode = spec.generator.params.get("names_mode")
     return {
         "mode": spec.id,

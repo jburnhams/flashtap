@@ -10,7 +10,7 @@ from strata_python.templates import EmptyModel, Step, VerificationContext, Wordi
 from flashtap.templates import nudges
 from flashtap.templates.api import ANSWER_WARNING, answer_in_question
 from flashtap.templates.authored_choice import AuthoredChoiceGenerator, AuthoredChoiceParams
-from flashtap.templates.families.maps_cycles import HotspotMapGenerator, HotspotMapParams
+from flashtap.templates.families.maps_cycles import HotspotMapGenerator, HotspotMapParams, _which_noun  # pyright: ignore[reportPrivateUsage]
 from flashtap.templates.registry import PoolPickGenerator, PoolPickParams
 
 STEP = Step(label="x", scaffolding="supported")
@@ -119,3 +119,15 @@ def test_punctuation_tiles_keep_a_name() -> None:
 )
 def test_answer_in_question_leaves_malformed_drafts_to_the_schema(spec: dict[str, Any]) -> None:
     assert answer_in_question({"generator": {"ref": "flashtap.authored_choice@1"}, **spec}) is None
+
+
+def test_said_never_changes_what_a_tile_prints() -> None:
+    params = AuthoredChoiceParams(question="Which?", answer="|||||", others=("||",), said={"|||||": "five lines"})
+    built = AuthoredChoiceGenerator().generate(
+        VerificationContext(), params, EmptyModel(), Wording(), STEP, random.Random(1)
+    )
+    assert all(o.word == o.label for o in built.options)
+
+
+def test_the_uk_map_asks_for_a_country_in_the_uk() -> None:
+    assert _which_noun("uk", "") == "a country in the UK"
