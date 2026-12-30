@@ -39,7 +39,7 @@
 
 import { ArrowRight, Check } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ArrayGrid, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, DotArrangement, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
+import { ArrayGrid, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, DotArrangement, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SentenceBuilder, CAPITAL_KEY, STOP_KEY, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type TileGroup } from './round'
 import { Picture } from './Picture'
 import { Demonstrate, toWatch, WatchFirst } from './WatchFirst'
@@ -1292,7 +1292,21 @@ function Arrange({ round, prompted = false, onNext, onAnswered, onRated }: { rou
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
       {round.show && <Show round={round} />}
       <div inert={!prompted && !done} data-waiting={!prompted && !done || undefined}>
-      {round.ring ? (
+      {round.builder ? (
+        <SentenceBuilder
+          label="Words and their places"
+          tiles={round.pieces.filter(p => p.id !== CAPITAL_KEY && p.id !== STOP_KEY).map(p => ({ key: p.id, text: p.word }))}
+          capital={round.builder.capital}
+          stop={round.builder.stop}
+          placement={shown}
+          onMove={move}
+          onSayWord={t => voice.say(t.say ?? t.text)}
+          slotState={i => placeState(round.places[i]!)}
+          marks={placeMarks}
+          locked={done}
+          check={done ? undefined : { label: 'Check', onCheck: check }}
+        />
+      ) : round.ring ? (
         <RingBoard round={round} placement={shown} onMove={move} placeState={placeState} locked={done} onCheck={check} />
       ) : (
       <PlaceBoard

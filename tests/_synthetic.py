@@ -665,6 +665,13 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
         ),
         synthetic_template("syn_array_count", "flashtap.array_count"),
         synthetic_template(
+            "syn_sentence_build",
+            "flashtap.sentence_build",
+            params={"words": ["the", "dog", "ran"]},
+            mechanic="sequence",
+            scoring="arrangement_match",
+        ),
+        synthetic_template(
             "syn_sound_reading",
             "flashtap.sound_reading",
             params={"group": "gpc_alt_oa"},
