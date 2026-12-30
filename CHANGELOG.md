@@ -12,7 +12,7 @@ First family: Spell the word and Spelled right.
 - `src/flashtap/templates/native_body.py`: `every_native_round` puts those through the same wording and nudges a
   learner's round gets. A kind that declares nothing, or rewords with `use_wording`, is still swept.
 - `src/flashtap/voice.py`: the line sweep takes a declared kind's lines straight from it.
-- **new** `tests/unit/test_voice_declared.py`: every line a drawn round says is in the declaration.
+- `tests/unit/test_voice.py`: every line a drawn round says is in the declaration.
 - `AGENTS.md`: how to declare.
 
 ## 2026-12-30: a voice build takes at most 4 processes
