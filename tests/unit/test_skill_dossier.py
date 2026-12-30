@@ -4,7 +4,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from strata_python.templates import SkillLink, Step
 
 from flashtap import cli, content, reviewkit, rounds
