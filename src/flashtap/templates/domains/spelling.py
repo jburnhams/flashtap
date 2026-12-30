@@ -62,17 +62,31 @@ def _spares(rng: random.Random, sounds: list[tuple[str, str]], count: int, singl
 
 
 def spell_word(
-    rng: random.Random, choices: int, top: int | None = None, *, single_letters: bool = False, spare_tiles: int = 0
+    rng: random.Random,
+    choices: int,
+    top: int | None = None,
+    *,
+    single_letters: bool = False,
+    spare_tiles: int = 0,
+    own: tuple[tuple[Thing, tuple[str, ...]], ...] = (),
 ) -> Body:
+    """`own` is a template's words, each with its tiles, asked in place of the pool (then `top` has no say)."""
     del choices  # the tiles are the word's own sounds: how many is the step's `top`
-    words = spellable(SOUNDS_5 if top is None else top)
-    if single_letters:
-        words = [t for t in words if all(len(g.grapheme) == 1 for g in t.sounds)]
-    answer = rng.choice(words)
-    graphemes = [g.grapheme for g in answer.sounds]
+    if own:
+        answer, tiles = rng.choice(own)
+        graphemes = list(tiles)
+        sounds = {g.grapheme: g.phoneme for g in reversed(lexicon.words().gpcs)}
+        heard_ = [(g, sounds.get(g, "")) for g in graphemes]  # "tion" is no one sound: nothing is near it
+    else:
+        words = spellable(SOUNDS_5 if top is None else top)
+        if single_letters:
+            words = [t for t in words if all(len(g.grapheme) == 1 for g in t.sounds)]
+        answer = rng.choice(words)
+        graphemes = [g.grapheme for g in answer.sounds]
+        heard_ = [(g.grapheme, g.phoneme) for g in answer.sounds]
     pieces = [Piece(id=f"t{i}", picture=g, word=g) for i, g in enumerate(graphemes)]
     if spare_tiles:  # drawn only when asked for, so a round without them is the one its seed always made
-        spares = _spares(rng, [(g.grapheme, g.phoneme) for g in answer.sounds], spare_tiles, single_letters)
+        spares = _spares(rng, heard_, spare_tiles, single_letters)
         pieces += [Piece(id=f"x{i}", picture=g, word=g) for i, g in enumerate(spares)]
     rng.shuffle(pieces)
     return Body(

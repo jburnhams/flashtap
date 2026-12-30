@@ -20,6 +20,7 @@ from strata_python.exercises import Verdict
 from strata_python.templates import BuiltOption, BuiltPiece, BuiltRound, Generator, Step, VerificationContext, Wording
 
 from flashtap import distractors as dx
+from flashtap.templates.own_words import check_picture
 from flashtap.templates.registry import picture_or_none
 from flashtap.templates.worded import PLACEHOLDERS, fill, worded
 
@@ -77,7 +78,7 @@ class _Controls(BaseModel):
     pictures: dict[str, str] = Field(
         default_factory=dict,
         description=(
-            "Draw a word's tile or piece with another picture, {word: ref}, e.g. {'chicken': 'noto:hen'}. A tile "
+            "Draw a word's tile or piece with another picture, {word: ref}, e.g. {'chicken': 'noto:chicken'}. A tile "
             "drawn as a clock, shape or other drawing is not a picture and keeps it."
         ),
     )
@@ -109,8 +110,8 @@ class _Controls(BaseModel):
     @field_validator("pictures")
     @classmethod
     def _refs(cls, pictures: dict[str, str]) -> dict[str, str]:
-        if bad := sorted(ref for ref in pictures.values() if picture_or_none(ref) is None):
-            raise ValueError(f"Not a picture ref: {', '.join(bad)} (e.g. 'noto:hen').")
+        for ref in pictures.values():
+            check_picture(ref)
         return pictures
 
 

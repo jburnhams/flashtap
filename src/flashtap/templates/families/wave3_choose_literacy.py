@@ -17,7 +17,7 @@ import random
 from collections.abc import Callable, Mapping
 from typing import Any, Literal, cast
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from strata_python.exercises import Verdict, check_order
 from strata_python.templates import (
     BuiltOption,
@@ -36,7 +36,7 @@ from strata_python.templates import (
 from flashtap import kinds, rounds
 from flashtap.kinds import Body
 from flashtap.mechanics import Mechanic, Mode, unsolved
-from flashtap.templates import helpers
+from flashtap.templates import helpers, own_words
 from flashtap.templates.domains import choose, er_words, opposites, print_concepts, spelling
 from flashtap.templates.registry import normalize_show, picture_or_none
 from flashtap.templates.worded import PLACEHOLDERS, worded
@@ -453,6 +453,18 @@ class SpellingBuildParams(BaseModel):
     top: int | None = None
     single_letters: bool = False  # only words spelt one letter a sound, with no digraph
     spare_tiles: int = Field(default=0, ge=0, le=3)  # letters that stay out, so the grapheme is chosen
+    words: tuple[own_words.OwnWord, ...] = ()
+    """The words to spell in place of the built-in ones, each with a picture and `parts` unless the app knows it."""
+
+    @model_validator(mode="after")
+    def _words_fit(self) -> SpellingBuildParams:
+        if self.words:
+            own_words.check_words(self.words)
+            own_words.things(self.words)
+            tiles = [own_words.parts(w) for w in self.words]
+            if self.single_letters and any(len(p) > 1 for word in tiles for p in word):
+                raise ValueError("words: single_letters is set, but a word has a tile of two letters or more.")
+        return self
 
 
 class SpellingBuildGenerator:
@@ -498,7 +510,8 @@ class SpellingBuildGenerator:
     ) -> BuiltRound:
         del ctx, data
         p = cast("SpellingBuildParams", params)
-        body = spelling.spell_word(rng, 0, p.top, single_letters=p.single_letters, spare_tiles=p.spare_tiles)
+        own = tuple(zip(own_words.things(p.words), (own_words.parts(w) for w in p.words), strict=True))
+        body = spelling.spell_word(rng, 0, p.top, single_letters=p.single_letters, spare_tiles=p.spare_tiles, own=own)
         pieces = unsolved(rng, body.pieces, body.places)
         if step.aids.hide_cue:
             body = kinds.heard(body)

@@ -2,6 +2,19 @@
 
 ## 2026-12-30
 
+**A template's own words, and pictures that must exist.** Asked to fix the reports that reading and spelling rounds
+draw a fixed word pool (no -tion or -ture words) and that some pictures do not show their word.
+
+- `src/flashtap/templates/own_words.py` (**new**), `families/wave3_phonics.py`, `families/wave3_choose_literacy.py`,
+  `domains/phonics.py`, `domains/spelling.py`, `lexicon.py`: `words` on `phonics_words` (read, word for the picture,
+  tricky) and `spelling_build`; `wrong_graphemes` on `phonics_group`. Without them a seed's round is unchanged.
+- `templates/own_wording.py`: `pictures` refuses a `noto:` or `lucide:` id that is not in the catalogue. Correction:
+  the example below and in the docs named `noto:hen`, which does not exist; it is `noto:chicken`.
+- `docs/template-controls.md`: the new params.
+- `tests/unit/test_own_words.py` (**new**), `test_params_used.py`, `test_authoring_params.py`.
+- Picture words drawn oddly (chicken as a rooster, box as a package, fork with a knife, mother as a woman) are set in
+  the taxonomies `picture-words` list, which is copied here and not edited.
+
 **Step settings that did nothing, and "some weather".** Asked to fix the reports that a step's params and tiles were
 ignored and that lines misused articles.
 
