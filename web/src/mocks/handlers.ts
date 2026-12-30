@@ -716,6 +716,12 @@ export const particleRound = http.get(at(paths.round), () => HttpResponse.json({
   drawing: { kind: 'particles', spacing: 'close', arrangement: 'jumbled', motion: 'slide' },
   options: ['solid', 'liquid', 'gas'].map(k => ({ ...roundFor('groups_of').options[0]!, id: k, picture: k, word: k, correct: k === 'liquid', distractor: k === 'liquid' ? '' : 'same_category', feedback: k === 'liquid' ? 'Yes! It is a liquid.' : 'No, look again.' })),
 }))
+/** The tilted Earth (`flashtap.daylight`), at the June end of its way round. */
+export const daylightRound = http.get(at(paths.round), () => HttpResponse.json({
+  ...roundFor('groups_of'), prompt: 'Which half of the Earth has the longer day?', say: 'Which half of the Earth has the longer day?', answer: 'north',
+  drawing: { kind: 'daylight', position: 90 },
+  options: ['north', 'south', 'same'].map(k => ({ ...roundFor('groups_of').options[0]!, id: k, picture: k, word: k, correct: k === 'north', distractor: k === 'north' ? '' : 'same_category', feedback: k === 'north' ? 'Yes! The north half leans towards the lamp.' : 'No, look which way the Earth leans.' })),
+}))
 /** A food web (`flashtap.food_web`): who eats the grass. */
 export const foodWebRound = http.get(at(paths.round), () => HttpResponse.json({
   ...roundFor('groups_of'), prompt: 'Which one eats the grass?', say: 'Which one eats the grass?', answer: 'rabbit',

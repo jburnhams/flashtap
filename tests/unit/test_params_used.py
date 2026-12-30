@@ -285,6 +285,7 @@ _cases(
     picture="noto:cat",
     hint="Who sat?",
 )
+_cases("flashtap.daylight", {}, positions=[90])
 _WEB = [
     ["grass", "rabbit"],
     ["grass", "mouse"],

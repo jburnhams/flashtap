@@ -101,6 +101,17 @@ describe('TemplateBoard', () => {
     expect(await screen.findByRole('img', { name: 'Food web: rabbit eats grass, fox eats rabbit' })).toBeInTheDocument()
   })
 
+  it('draws the Earth of a template round, asking nothing of its own', async () => {
+    const round = {
+      ...sampleScienceRound, scoring: 'option_match', interaction: 'select_one', prompt: 'Which half of the Earth has the longer day?',
+      stimulus: { mechanic: 'select_one', drawing: { kind: 'daylight', position: 270 } },
+      options: [{ id: 'north', label: 'The north half', picture: null }, { id: 'south', label: 'The south half', picture: null }],
+    } as unknown as TemplateRoundOut
+    mount(<TemplateBoard round={round} onNext={() => undefined} />)
+    expect(await screen.findByRole('img', { name: 'The Earth going round a lamp' })).toBeInTheDocument()
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+  })
+
   it('gives a tally to read its tiles to pick from, not a box to type in', async () => {
     const tile = (id: string, correct: boolean) => ({ id, label: id, word: id, correct, feedback: id })
     const round = {
