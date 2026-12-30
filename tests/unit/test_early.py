@@ -45,8 +45,9 @@ def test_which_bond_is_the_one_for_the_frame_and_every_bond_adds_up():
             assert len(r.options) == choices
             for o in r.options:
                 assert isinstance(o.drawing, BondDrawing)
-                assert sum(p or 0 for p in o.drawing.parts) == o.drawing.whole  # NumberBond draws only whole bonds
-                assert (o.drawing.whole == r.drawing.count) == o.correct
+                assert o.drawing.whole is None  # a printed whole was matched to the count
+                assert sum(p or 0 for p in o.drawing.parts) == int(o.id[1:])
+                assert (sum(p or 0 for p in o.drawing.parts) == r.drawing.count) == o.correct
 
 
 def test_five_and_asks_for_the_count_past_five():

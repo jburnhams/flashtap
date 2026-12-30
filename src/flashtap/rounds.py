@@ -2544,6 +2544,7 @@ def generate(
             pieces=pieces,
             places=b.places,
             done_feedback=b.done_feedback,
+            miss=b.miss,
             read_aloud=(t.read_aloud and not unaided) or b.read_aloud,
             say_on_hover=((t.read_aloud or t.hover) and not unaided) or b.say_on_hover,
         )

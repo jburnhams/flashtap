@@ -96,7 +96,7 @@ def sign(rng: random.Random, choices: int, top: int | None = None) -> Body:
                 picture=s,
                 word={LESS: "less than", MORE: "more than", SAME: "equals"}[s],
                 correct=s == right,
-                feedback=f"Yes! {sentence}" if s == right else "No, look again.",
+                feedback=f"Yes! {sentence}" if s == right else "No, which number is bigger?",
                 distractor=why,
                 reveal=f"The right one was {right}: {sentence[0].lower()}{sentence[1:]}" if s == right else "",
             )
@@ -146,6 +146,7 @@ def true_sentence(rng: random.Random, choices: int, top: int | None = None) -> B
             (f"{a} + {b} = {c} + {max(d - 1, 0) if d > 0 else d + 2}", dx.NEAR_NUMBER),
         ]
         text = f"Both sides make {total}."  # not the four numbers: every sentence said is a clip, so a line stays few
+    no = "No, add them up and check." if top == TRUE_TOTAL else "No, work out both sides. They must make the same."
     seen = {right}
     tiles = [(right, "")]
     for s, why in wrong:
@@ -162,7 +163,7 @@ def true_sentence(rng: random.Random, choices: int, top: int | None = None) -> B
                 picture=s,
                 word=s,
                 correct=s == right,
-                feedback=f"Yes! {text}" if s == right else "No, look again.",
+                feedback=f"Yes! {text}" if s == right else no,
                 distractor=why,
                 reveal=f"It was the one where {text[0].lower()}{text[1:]}"
                 if s == right and top != TRUE_TOTAL
@@ -241,7 +242,7 @@ def ten_more(rng: random.Random, choices: int, top: int | None = None) -> Body:
 
 
 def _text_tiles(
-    rng: random.Random, right: str, wrong: Sequence[tuple[str, str]], choices: int, text: str
+    rng: random.Random, right: str, wrong: Sequence[tuple[str, str]], choices: int, text: str, no: str
 ) -> tuple[list[Option], str]:
     """A tile for each sentence, the right one and `choices - 1` of the wrong ones."""
     tiles = [(right, "")]
@@ -255,7 +256,7 @@ def _text_tiles(
             picture=t,
             word=t,
             correct=t == right,
-            feedback=f"Yes! {text}" if t == right else "No, look again.",
+            feedback=f"Yes! {text}" if t == right else no,
             distractor=why,
             reveal=f"The right one was {t}: {text[0].lower()}{text[1:]}" if t == right else "",
         )
@@ -276,7 +277,9 @@ def sign_words(rng: random.Random, choices: int) -> Body:
         (f"{b} {right_sign} {a}", dx.REVERSED_SIGN),
         (f"{a} {SAME} {b}", dx.SAME_TAKEN),
     ]
-    options, answer = _text_tiles(rng, right, wrong, max(2, min(choices, 3)), f"{a} is {words} {b}.")
+    options, answer = _text_tiles(
+        rng, right, wrong, max(2, min(choices, 3)), f"{a} is {words} {b}.", "No, check which way the sign goes."
+    )
     return Body(prompt=f"{a} is {words} {b}.", say=f"Which says {a} is {words} {b}?", options=options, answer=answer)
 
 
@@ -309,7 +312,14 @@ def gap_filled(rng: random.Random, choices: int) -> Body:
         (f"{a} + □ = {a + n - 1}", dx.NEAR_NUMBER),
         (f"{a} + □ = {n}", dx.GIVEN),
     ]
-    options, answer = _text_tiles(rng, right, wrong, max(2, min(choices, 3)), f"{a} add {n} makes {a + n}.")
+    options, answer = _text_tiles(
+        rng,
+        right,
+        wrong,
+        max(2, min(choices, 3)),
+        f"{a} add {n} makes {a + n}.",
+        "No, put the number in the gap and add.",
+    )
     return Body(
         prompt=f"Put {n} in the gap.",
         say=f"Put {n} in the gap. Which sentence is true?",
@@ -328,7 +338,14 @@ def ten_apart(rng: random.Random, choices: int) -> Body:
         (f"{a} and {a + 11}", dx.NEAR_NUMBER),
         (f"{a} and {a + 20}", dx.NEAR_NUMBER),
     ]
-    options, answer = _text_tiles(rng, right, wrong, max(2, min(choices, 3)), f"{a + 10} is 10 more than {a}.")
+    options, answer = _text_tiles(
+        rng,
+        right,
+        wrong,
+        max(2, min(choices, 3)),
+        f"{a + 10} is 10 more than {a}.",
+        "No, count on from one to the other.",
+    )
     return Body(
         prompt="Which two numbers are ten apart?",
         say="Which two numbers are ten apart?",

@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-30: reported wrong lines, labels and given-away answers
+
+A batch of problems the authoring and review agents reported.
+
+- `templates/domains/place.py`, `families/maths_early_place.py`, `kinds/__init__.py`, `rounds.py`: letter box and first
+  sounds say what to check after a wrong arrangement.
+- `templates/domains/everyday.py`: a middle gap "fills the gap", not "carries the pattern on".
+- `templates/domains/equations.py`: a wrong line for each kind of sum in place of "No, look again.".
+- `templates/families/fractions_measures_space.py`: Worth more says "more" or "the most" as asked; the glasses of the
+  most-water step have different screen-reader names.
+- `templates/domains/early.py`, `mechanics.py`, `web/openapi.json`, `web/src/api.generated.ts`: Which bond leaves the
+  whole empty, so it cannot be matched to the counters.
+- `templates/domains/starter.py`: two shape pairs never use a one-colour shape (three pairs still need the diamond).
+- `templates/domains/timekeeping.py`: "sleep" is not a wrong answer for the morning.
+- `templates/track_b/literacy.py`: sentence reading takes its wrong pictures from the same category first; cluster
+  reading no longer says "cluster".
+- `tests/unit/test_report_labels_and_answers.py` (**new**), `test_early.py`.
+
 ## 2026-12-30: Spelling templates declare what they say
 
 The owner: Flashtap should know which voice clips it needs from the templates, not by generating rounds without end.

@@ -159,6 +159,7 @@ def _box_round(
     outside: list[lexicon.Thing],
     done: str,
     picture: str = BOX,
+    miss: str = "",
 ) -> Body:
     pieces = [Piece(id=t.id, picture=t.picture, word=t.word) for t in (*inside, *outside)]
     rng.shuffle(pieces)
@@ -167,6 +168,7 @@ def _box_round(
         pieces=pieces,
         places=[Place(id="box", picture=picture, word="the box", takes=[t.id for t in inside], holds=len(inside))],
         done_feedback=done,
+        miss=miss,
     )
 
 
@@ -209,6 +211,7 @@ def letter_box(rng: random.Random, choices: int) -> Body:
         outside,
         f"Yes! Everything in the box starts with {letter}.",
         picture=letter,
+        miss=f"Say each picture. Does it start with {letter}?",
     )
 
 
@@ -255,6 +258,7 @@ def first_sounds(rng: random.Random, choices: int) -> Body:
         pieces=pieces,
         places=places,
         done_feedback="Yes! Every picture is on its first sound.",
+        miss="Say each word and listen to its first sound.",
     )
 
 
