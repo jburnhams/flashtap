@@ -558,5 +558,12 @@ def test_a_kind_that_declares_nothing_or_rewords_after_is_swept() -> None:
     reworded = {Mode.SPELLED_RIGHT.value: spec.model_copy(update={"generator": generator})}
     with native_body.use_template_specs(reworded):
         assert native_body.every_native_round(Mode.SPELLED_RIGHT) is None
+        swept = voice.sweep_kinds(range(100), range(100))[Mode.SPELLED_RIGHT]
+        assert any("Listen again." in line for line in swept)
+    for control in ({"not_words": ["cat"]}, {"not_mistakes": ["letter_missing"]}):
+        generator = spec.generator.model_copy(update={"params": {**spec.generator.params, **control}})
+        filtered = {Mode.SPELLED_RIGHT.value: spec.model_copy(update={"generator": generator})}
+        with native_body.use_template_specs(filtered):
+            assert native_body.every_native_round(Mode.SPELLED_RIGHT) is None
     with native_body.use_template_specs({}):
         assert native_body.every_native_round(Mode.SPELL_WORD) is None
