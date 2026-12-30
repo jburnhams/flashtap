@@ -33,10 +33,10 @@ from strata_python.templates import (
     Wording,
 )
 
-from flashtap import rounds
+from flashtap import lexicon, rounds
 from flashtap.kinds import Body
 from flashtap.mechanics import Mechanic, Mode
-from flashtap.templates import helpers
+from flashtap.templates import helpers, own_words
 from flashtap.templates.domains import phase4, phonics, start_sounds, th_sounds
 from flashtap.templates.registry import normalize_show, picture_or_none
 from flashtap.templates.worded import PHONICS_PLACEHOLDERS, worded
@@ -457,6 +457,23 @@ class PhonicsWordsParams(BaseModel):
 
     variant: WordsVariant
     top: int | None = None
+    words: tuple[own_words.OwnWord, ...] = ()
+    """The words asked about and laid beside them, in place of the built-in ones; `top` then picks no words."""
+
+    @model_validator(mode="after")
+    def _words_fit(self) -> PhonicsWordsParams:
+        if not self.words:
+            return self
+        if self.variant == "missing_word":
+            raise ValueError("words: missing_word asks its own sentences; write them with flashtap.authored_choice.")
+        own_words.check_words(self.words)
+        own_words.enough(len(self.words), rounds.MIN_CHOICES)
+        for word in self.words:
+            if word.picture:  # even where none is drawn (tricky words): a misspelt id is said, not kept
+                own_words.check_picture(word.picture)
+        if self.variant != "tricky_words":  # a tricky word needs no picture
+            own_words.things(self.words)
+        return self
 
 
 class PhonicsWordsGenerator(_OptionMatchGeneratorBase):
@@ -486,8 +503,19 @@ class PhonicsWordsGenerator(_OptionMatchGeneratorBase):
         del ctx, data
         p = cast("PhonicsWordsParams", params)
         choices = step.choices or rounds.MIN_CHOICES
-        body = _dispatch_step_or_plain(p.variant, _WORDS_STEP_BUILDERS, _WORDS_PLAIN_BUILDERS, rng, choices, p.top)
+        if not p.words:
+            body = _dispatch_step_or_plain(p.variant, _WORDS_STEP_BUILDERS, _WORDS_PLAIN_BUILDERS, rng, choices, p.top)
+        elif p.variant == "tricky_words":
+            body = phonics.tricky_words(rng, choices, p.top, tuple(w.word for w in p.words))
+        elif p.variant == "read_word":
+            body = phonics.read_word(rng, choices, p.top, own_words.things(p.words))
+        else:
+            body = phonics.word_for_picture(rng, choices, own_words.things(p.words))
         return worded(_build_option_round(Mode(p.variant), body), wording, body.names)
+
+    def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
+        del data, step
+        return len(cast("PhonicsWordsParams", params).words) or None
 
 
 class PhonicsGroupParams(BaseModel):
@@ -499,8 +527,18 @@ class PhonicsGroupParams(BaseModel):
     graphemes: tuple[str, ...] = ()
     """The letters of the group a sound-pick round asks for; empty is all of them."""
 
+    wrong_graphemes: tuple[str, ...] = ()
+    """The letters a sound-pick round's wrong tiles come from, any the phonics packs teach (j, v, qu too); empty is the
+    Phase 3 letters. `graphemes` limits only what is asked for."""
+
     @model_validator(mode="after")
     def _graphemes_fit(self) -> PhonicsGroupParams:
+        if self.wrong_graphemes:
+            if self.robot:
+                raise ValueError("wrong_graphemes is for sound-pick rounds, not robot ones")
+            taught = {g.grapheme for g in lexicon.words().gpcs}
+            if unknown := [g for g in self.wrong_graphemes if g not in taught]:
+                raise ValueError(f"phonics_group: the phonics packs teach no {unknown[0]!r}")
         if not self.graphemes:
             return self
         if self.robot:
@@ -542,7 +580,7 @@ class PhonicsGroupGenerator(_OptionMatchGeneratorBase):
         body = (
             phonics.robot_group((p.group,), rng, choices)
             if p.robot
-            else phonics.group_sound(p.group, rng, choices, p.top, p.graphemes)
+            else phonics.group_sound(p.group, rng, choices, p.top, p.graphemes, p.wrong_graphemes)
         )
         return worded(_build_option_round(mode, body), wording)
 

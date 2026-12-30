@@ -130,8 +130,8 @@ def test_a_template_draws_a_word_with_another_picture() -> None:
         )
 
     tile = build({}).options[0]
-    built = build({"pictures": {(tile.word or tile.label).upper(): "noto:hen"}})
-    assert built.options[0].picture == "hen"
+    built = build({"pictures": {(tile.word or tile.label).upper(): "noto:rooster"}})
+    assert built.options[0].picture == "rooster"
 
 
 @pytest.mark.parametrize(
@@ -198,14 +198,14 @@ def test_the_wrapper_passes_on_and_repictures_what_is_shown() -> None:
     assert wrapped.allowed_scoring == ("all_or_nothing",)
     assert wrapped.check({"a": 1}, {}) == ({"a": 1}, {})
     params = wrapped.ParamsModel.model_validate(
-        {"pictures": {"chicken": "noto:hen"}, "use_wording": True, "not_words": ["zzz"]}
+        {"pictures": {"chicken": "noto:rooster"}, "use_wording": True, "not_words": ["zzz"]}
     )
     assert "own" in wrapped.placeholders(params, _Params())
     assert "explain" in wrapped.placeholders(params, _Params())
     step = Step.model_construct(id="s", choices=None, params={}, level=0)
     drawn = wrapped.generate(cast(Any, None), params, _Params(), Wording(), step, random.Random(1))
-    assert drawn.pictures == ("hen",)
-    assert drawn.stimulus["show"] == "hen"
+    assert drawn.pictures == ("rooster",)
+    assert drawn.stimulus["show"] == "rooster"
 
 
 def test_a_picture_shared_by_a_tile_and_the_target_moves_together() -> None:
@@ -213,10 +213,10 @@ def test_a_picture_shared_by_a_tile_and_the_target_moves_together() -> None:
     first = replace(base.options[0], word="cat", picture="star")
     built = replace(base, options=(first, *base.options[1:]), pictures=("star", "star"), stimulus={})
     wrapped = OwnWording(cast(Any, _Stub(built)))
-    params = wrapped.ParamsModel.model_validate({"pictures": {"cat": "noto:hen"}})
+    params = wrapped.ParamsModel.model_validate({"pictures": {"cat": "noto:rooster"}})
     step = Step.model_construct(id="s", choices=None, params={}, level=0)
     drawn = wrapped.generate(cast(Any, None), params, _Params(), Wording(), step, random.Random(1))
-    assert drawn.pictures == ("hen", "hen")
+    assert drawn.pictures == ("rooster", "rooster")
 
 
 def test_a_round_with_no_tile_to_spare_for_a_banned_mistake_fails() -> None:

@@ -10,7 +10,7 @@ and each is empty by default, leaving a seed's round as it was (`src/flashtap/te
 | `wrong_for` | A wrong-tap line for each kind of mistake, over `wording.wrong`; works without `use_wording` | `{"wrong_operation": "That takes away. {explain}"}` |
 | `not_words` | Draws no round that shows or says these words (whole words, any case) | `["gun"]` |
 | `not_mistakes` | Draws no wrong option of these kinds; the number of tiles stays | `["near_number"]` |
-| `pictures` | Draws a word's tile or piece with another picture | `{"chicken": "noto:hen"}` |
+| `pictures` | Draws a word's tile or piece with another picture | `{"chicken": "noto:chicken"}` |
 
 Placeholders in `wording` and `wrong_for`: `{answer}` and `{tapped}` (the right tile's word and the tapped one's),
 `{prompt}` and `{say}` (the generator's lines), `{explain}` (its line for that tile, so a new line can keep the reason).
@@ -37,6 +37,27 @@ of an arrangement round too.
 Of the step `aids`, `read_aloud` and `say_on_hover` reach every round; `hide_cue` only changes the generators that have
 a cue to hide (`choose`, `pool_pick`, the maps, the authored builds and `sentence_build`, among others); nothing here
 reads `worked_example`, and `scaffolding` is a label.
+
+## Choosing the words
+
+Params of their own on the generators that have a word pool (`src/flashtap/templates/own_words.py`):
+
+| Generator | Param | What it does |
+|---|---|---|
+| `flashtap.phonics_words` (`read_word`, `word_for_picture`, `tricky_words`) | `words` | Asks and lays out only these; `top` then picks no words |
+| `flashtap.spelling_build` | `words` | Spells only these, with their `parts` as tiles |
+| `flashtap.phonics_group` (sound-pick) | `wrong_graphemes` | The letters wrong tiles come from, any the packs teach (j, v, qu); `graphemes` limits only what is asked |
+| `flashtap.grapheme_sound` | `graphemes` | The cards and the wrong sounds, from the same list |
+
+A word is a string, or `{"word": "station", "picture": "noto:station", "article": "a", "parts": ["s","t","a","tion"]}`.
+A word the app has needs no picture, and no `parts` if the app knows its sounds. Saving refuses a list that is too
+short, a repeated or unsuitable word, one of the American spellings or homophones `own_words.py` names (short lists, not
+a dictionary), a picture that is not in the catalogue, two words that share a picture, and tiles that do not spell the
+word or repeat. A step with more `choices` than there are words fails the check. A new picture may be named
+`picture:name` and made later (`docs/wanted-assets.md`).
+
+The sound-talk, blending, rhyme and Phase 4 rounds need each word's sounds, so they still take no list; `not_words`
+leaves words out of them.
 
 ## When the generator cannot ask it at all
 
