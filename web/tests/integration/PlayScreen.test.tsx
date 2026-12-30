@@ -716,6 +716,14 @@ describe('Play, chosen for them', () => {
     expect(await screen.findByRole('row', { name: tile('cow') }, { timeout: 10_000 })).toBeInTheDocument()
   }, 20_000)
 
+  it.each(['null', 'not a list', '{}', '[1, ["a"]]'])('plays on past a stored list that reads %s', async stored => {
+    localStorage.setItem('flashtap-answered', stored)
+    mock.plan = ['matching', 'counting', 'end']
+    server.use(http.post('*/api/v1/sessions', () => held(decisionFor(0))))
+    openApp(`/?mode=next&learner=${FOX}`)
+    expect(await screen.findByRole('row', { name: tile('cow') })).toBeInTheDocument()
+  })
+
   it('remembers what was answered for as long as the page, when the device will not store it', async () => {
     const set = Storage.prototype.setItem
     const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {

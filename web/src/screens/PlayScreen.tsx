@@ -479,7 +479,9 @@ let answeredMemory: [decision: string, event: string][] = []
 function answeredHere(): typeof answeredMemory {
   let stored: typeof answeredMemory = []
   try {
-    stored = JSON.parse(localStorage.getItem(ANSWERED) ?? '[]') as typeof answeredMemory
+    const read = JSON.parse(localStorage.getItem(ANSWERED) ?? '[]') as unknown[]
+    // Only whole pairs: storage can hold what this page never wrote. One that is not a list at all throws here too.
+    stored = read.filter(Array.isArray).filter(p => p.length === 2) as typeof answeredMemory
   } catch {
     // A list that cannot be read is passed over for the one in memory.
   }
