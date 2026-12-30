@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { countGroups, wordToNumber } from '../../src/mocks/handlers'
+import { circleOfDots, countGroups, scatteredCount, wordToNumber } from '../../src/mocks/handlers'
 import { server } from '../utils/server'
-import { openApp, screen, within } from '../utils/render'
+import { openApp, screen, waitFor, within } from '../utils/render'
 
 // Counting on to 100, in 2s, 5s and 10s, and number words (0.37.0): a run with a gap past 20, words on the tiles, groups
 // counted in steps each in a box of its own, and a word read for its numeral.
@@ -37,5 +37,20 @@ describe('Counting rounds', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Which number is this word?' })).toBeInTheDocument()
     expect(screen.getByText('fourteen')).toBeInTheDocument()
     expect(tiles().map(t => t.textContent)).toContain('40')
+  })
+})
+
+describe('counting pictures laid out', () => {
+  it('draws each picture where the round puts it', async () => {
+    server.use(scatteredCount)
+    openApp('/?mode=counting')
+    expect(await screen.findByRole('heading', { level: 1, name: 'How many apples are there?' })).toBeInTheDocument()
+    await waitFor(() => expect(document.querySelectorAll('[data-arranged] > span')).toHaveLength(10))
+  })
+
+  it('draws plain dots as a dot arrangement', async () => {
+    server.use(circleOfDots)
+    openApp('/?mode=counting')
+    expect(await screen.findByRole('img', { name: 'Some dots' })).toBeInTheDocument()
   })
 })

@@ -1439,6 +1439,30 @@ export interface components {
             standing: components["schemas"]["Standing"];
         };
         /**
+         * ArrangedDisplay
+         * @description Things to count, each placed: a line, an array, a circle or scattered (`strata_python.arrange`), which is how
+         *     hard they are to count. `points` are the middle of each item in the unit square, x across and y down.
+         */
+        ArrangedDisplay: {
+            /**
+             * Dots
+             * @default false
+             */
+            dots: boolean;
+            /** Items */
+            items: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "arranged";
+            /** Points */
+            points: [
+                number,
+                number
+            ][];
+        };
+        /**
          * AttemptIn
          * @description `POST /api/attempts`: one round answered, sent once the round is over (or left).
          */
@@ -3901,7 +3925,7 @@ export interface components {
                 [key: string]: number;
             };
             /** Display */
-            display: (components["schemas"]["TakeAwayDisplay"] | components["schemas"]["RowsDisplay"] | components["schemas"]["PictureRowDisplay"] | components["schemas"]["GroupsDisplay"] | components["schemas"]["SentenceDisplay"]) | null;
+            display: (components["schemas"]["ArrangedDisplay"] | components["schemas"]["TakeAwayDisplay"] | components["schemas"]["RowsDisplay"] | components["schemas"]["PictureRowDisplay"] | components["schemas"]["GroupsDisplay"] | components["schemas"]["SentenceDisplay"]) | null;
             /**
              * Done Feedback
              * @default
