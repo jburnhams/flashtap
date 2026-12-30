@@ -720,7 +720,9 @@ def test_the_moving_average_leans_to_the_latest_answer() -> None:
 def test_fit_chooses_the_moving_averages_weight_that_predicts_best() -> None:
     log = [event(right=i < 10, at=T0 + timedelta(hours=i), session=f"s{i}") for i in range(30)]
     f = evaluate.fit([log], Graph((), {}, {}))
-    assert f.alpha == max(evaluate.ALPHAS)  # all right then all wrong: the quickest to follow wins
+    loss = {a: evaluate.score("", "", evaluate.average_pairs(log, a, f.base)).log_loss for a in evaluate.ALPHAS}
+    assert f.alpha == min(loss, key=lambda a: loss[a])
+    assert f.alpha != evaluate.DEFAULT.alpha  # so this log tells a fitted weight from the default
 
 
 def test_simulated_learners_follow_the_graph_and_replay_from_their_seed() -> None:
