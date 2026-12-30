@@ -155,6 +155,39 @@ def test_top_is_the_largest_number(ref: str, params: dict[str, Any], largest: in
     assert max(seen) > largest - 3
 
 
+@pytest.mark.parametrize(
+    ("variant", "top", "tiles"),
+    [
+        ("frame_for_number", 1, {"f0", "f1", "f2"}),
+        ("frame_for_number", 30, None),
+        ("which_bond", 3, {"b2", "b3", "b4"}),
+    ],
+)
+def test_a_tiny_or_huge_top_still_fills_the_tiles(variant: str, top: int, tiles: set[str] | None) -> None:
+    gen = _ref("flashtap.early_quantity")
+    step = Step(label="s", scaffolding="independent", choices=3)
+    params = gen.ParamsModel.model_validate({"variant": variant, "top": top})
+    for seed in range(100):
+        built = gen.generate(VerificationContext(), params, gen.DataModel(), Wording(), step, random.Random(seed))
+        ids = {o.id for o in built.options}
+        assert len(ids) == 3
+        assert tiles is None or ids == tiles
+
+
+def test_a_large_top_keeps_the_wrong_frames_near() -> None:
+    gen = _ref("flashtap.early_quantity")
+    step = Step(label="s", scaffolding="independent", choices=3)
+    params = gen.ParamsModel.model_validate({"variant": "frame_for_number", "top": 20})
+    near = set()
+    for seed in range(300):
+        built = gen.generate(VerificationContext(), params, gen.DataModel(), Wording(), step, random.Random(seed))
+        right = int(built.answer[1:])
+        if right > 12:
+            near |= {abs(int(o.id[1:]) - right) for o in built.options} - {0}
+    assert near
+    assert max(near) <= 2
+
+
 def test_an_arrangement_step_sets_its_own_number_of_tiles() -> None:
     gen = _ref("flashtap.arrangement_maths")
     params = gen.ParamsModel(variant="order", choices=3)

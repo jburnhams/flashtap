@@ -128,11 +128,15 @@ def how_many_more(rng: random.Random, choices: int, top: int | None = None) -> B
 # Transfer kinds
 
 
+# The most counters a ten-frame drawing shows (`TenFrameDrawing.count`).
+FRAME_HOLDS = 20
+
+
 def frame_for_number(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """Transfer for Match the number and Frames and numbers: a numeral, and frames to pick from."""
-    high = MATCH_TO_10 if top is None else top  # `top`: the largest number on any frame
+    high = MATCH_TO_10 if top is None else min(top, FRAME_HOLDS)  # `top`: the largest number on any frame
     n = rng.randint(1, high)
-    wrong = [(k, dx.NEAR_NUMBER) for k in (n - 1, n + 1, n + 2, n - 2) if 1 <= k <= high]
+    wrong = [(k, dx.NEAR_NUMBER) for k in (n - 1, n + 1, n + 2, n - 2) if 1 <= k <= max(high, min(choices, MOST) - 1)]
     return Body(
         prompt="Which frame has this many?",
         say=f"Which frame has {n} counters?" if n != 1 else "Which frame has 1 counter?",
