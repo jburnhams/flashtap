@@ -295,5 +295,5 @@ def refresh(client: TaxonomyClient | None = None, has: Has = _etch_has) -> bool:
         else:
             path.unlink()
         forget()
-        return False
+        return sounding or spelled  # those were kept, whatever became of the picture words
     return True

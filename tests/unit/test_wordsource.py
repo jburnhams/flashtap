@@ -121,6 +121,28 @@ def test_a_live_row_in_the_lists_own_spelling_is_used(live: None, sound: str, sp
     assert spelling_words()[0].word == word_
 
 
+def test_a_spelling_change_is_reported_when_the_picture_words_are_refused(
+    live: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from flashtap.templates.families.spelling_patterns import spelling_words
+
+    first = spelling_words()[0]
+    changed = item(first.id, word=f"{first.word}s", sound=first.sound, spelling=first.spelling)
+
+    class Both(Spelling):
+        def word_list(self, name: str) -> WordList:
+            if name == "spelling-words":
+                return super().word_list(name)
+            return WordList(name, "1", (item("narwhal", **{**WHALE, "word": "narwhal"}),), {}, {})
+
+    def refuse() -> None:
+        raise ValueError("unusable")
+
+    monkeypatch.setattr(lexicon, "words", refuse)
+    assert wordsource.refresh(Both(changed))
+    assert not wordsource.kept()
+
+
 WHALE = {"word": "whale", "category": "animal", "tier": "1", "picture_ref": "whale"}
 
 
