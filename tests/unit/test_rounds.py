@@ -262,6 +262,8 @@ def test_capitals_brings_look_alike_letters_together():
         small = {p.picture for p in r.pieces}
         assert all(s.picture == s.takes[0].removeprefix("small_").upper() for s in r.places)
         assert len(r.pieces) == len(r.places) + 1  # one to leave out
+        matching = [p for p in r.pieces if any(p.id in s.takes for s in r.places)]
+        assert not mx.looks_solved(matching, r.places)  # the spare must not hide an ordered pile
         together += bool({"b", "d"} <= small or {"m", "w"} <= small or {"n", "u"} <= small)
     assert together > 30
 
