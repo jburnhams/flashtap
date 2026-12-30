@@ -217,6 +217,11 @@ RUN_GAP_SAID = "missing"  # how a run's gap ("?") is said as Play reads the run 
 # placeFeedback, PlayScreen's pick, break and faces). Kept in step by hand: a sentence missing here is said by the
 # browser, which still works, and tests/unit/test_voice.py pins these against play.ts's wording.
 APP_LINES = (
+    # the worked examples shown before a first placing round (web/play/WatchFirst.tsx)
+    "Watch. Tap a picture, then tap where it goes.",
+    "Watch. Put them in order, the first one first.",
+    "Watch. Put each picture with its partner.",
+    "Watch. Put each picture where it belongs.",
     "Try again.",
     "Not yet.",
     "Here is the answer.",

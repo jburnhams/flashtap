@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { AsyncButton, Button, DataView, EmptyState, Field, Input, PageHeader, useAsyncAction, useLoad } from 'strata-react'
-import { NextAfter, PLAY_AREA, ProvideTalk, ProvideVoice, Rounds, RoundSkeleton } from '../play'
+import { Demonstrate, NextAfter, PLAY_AREA, ProvideTalk, ProvideVoice, Rounds, RoundSkeleton } from '../play'
 import { api, keys, type Me } from './api'
 import { playerSource, type PlayerSource } from './source'
 
@@ -62,7 +62,9 @@ function Play({ me, source, visit }: { me: Extract<Me, { ready: true }>; source:
     <ProvideVoice clips={me.clips} ready>
       <ProvideTalk learner={me.nickname} pools={me.talk}>
         <NextAfter.Provider value={3}>
-          <Rounds source={source} visit={keys.round(visit)} />
+          <Demonstrate.Provider value={me.nickname}>
+            <Rounds source={source} visit={keys.round(visit)} />
+          </Demonstrate.Provider>
         </NextAfter.Provider>
       </ProvideTalk>
     </ProvideVoice>
@@ -83,7 +85,7 @@ function SignIn() {
       await api.signIn(known!.nickname, word)
       await queryClient.invalidateQueries({ queryKey: keys.me })
     },
-    { validate: word => (word ? undefined : { password: 'Type your password first.' }) },
+    { validate: word => (word ? undefined : { password: 'Type your password first.' }) }, // gitleaks:allow (a message, not a password)
   )
   const onName = (e: FormEvent) => {
     e.preventDefault()
@@ -111,12 +113,12 @@ function SignIn() {
       <PageHeader title={`Hello, ${known.nickname}`} finding={choosing ? { text: 'This is your first time here: choose a password to keep your name yours.' } : undefined} />
       <form onSubmit={onPassword} noValidate className="grid max-w-xl gap-4">
         <Field
-          label={choosing ? 'Choose a password' : 'Password'}
+          label={choosing ? 'Choose a password' : 'Password'} /* gitleaks:allow (a label) */
           hint={choosing ? 'At least 4 letters or numbers. A grown-up can clear it on Flashtap if it is forgotten.' : undefined}
           error={signIn.fieldErrors.password ?? (signIn.phase === 'error' ? signIn.error : undefined)}
           action={<AsyncButton type="submit" variant="default" phase={signIn.phase} labels={{ idle: 'Play', pending: 'Signing in…', done: 'Signed in' }} error={signIn.error} />}
         >
-          <Input type="password" value={password} autoComplete={choosing ? 'new-password' : 'current-password'} onChange={e => { setPassword(e.target.value); signIn.clearFieldError('password') }} />
+          <Input type="password" value={password} autoComplete={choosing ? 'new-password' : 'current-password'} onChange={e => { setPassword(e.target.value); signIn.clearFieldError('password') }} /> {/* gitleaks:allow (autocomplete names) */}
         </Field>
         <Button variant="ghost" className="justify-self-start" onClick={() => { setKnown(null); setPassword('') }}>
           Not {known.nickname}?
