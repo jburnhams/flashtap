@@ -668,6 +668,7 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
             "syn_food_web", "flashtap.food_web", params={"arrows": [["grass", "rabbit"], ["rabbit", "fox"]]}
         ),
         synthetic_template("syn_particle_state", "flashtap.particle_state"),
+        synthetic_template("syn_daylight", "flashtap.daylight"),
         synthetic_template(
             "syn_sentence_build",
             "flashtap.sentence_build",

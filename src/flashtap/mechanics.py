@@ -600,6 +600,13 @@ class ParticleDrawing(BaseModel):
     motion: Literal["vibrate", "slide", "fly"]
 
 
+class DaylightDrawing(BaseModel):
+    """The tilted Earth on its way round a lamp (`DaylightModel`, only to look at)."""
+
+    kind: Literal["daylight"] = "daylight"
+    position: int = Field(ge=0, lt=360)
+
+
 class FoodWebDrawing(BaseModel):
     """Who eats what (`FoodWeb`, read only): each arrow is `[food, eater]` among `organisms`."""
 
@@ -659,6 +666,7 @@ Drawing = Annotated[
     | ArrayDrawing
     | FoodWebDrawing
     | ParticleDrawing
+    | DaylightDrawing
     | BookDrawing,
     Field(discriminator="kind"),
 ]

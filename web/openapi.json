@@ -1396,6 +1396,28 @@
     "title": "Day",
     "type": "object"
    },
+   "DaylightDrawing": {
+    "description": "The tilted Earth on its way round a lamp (`DaylightModel`, only to look at).",
+    "properties": {
+     "kind": {
+      "const": "daylight",
+      "default": "daylight",
+      "title": "Kind",
+      "type": "string"
+     },
+     "position": {
+      "exclusiveMaximum": 360.0,
+      "minimum": 0.0,
+      "title": "Position",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "position"
+    ],
+    "title": "DaylightDrawing",
+    "type": "object"
+   },
    "EdgeRow": {
     "properties": {
      "confidence": {
@@ -5403,6 +5425,7 @@
           "bond": "#/components/schemas/BondDrawing",
           "book": "#/components/schemas/BookDrawing",
           "coins": "#/components/schemas/CoinsDrawing",
+          "daylight": "#/components/schemas/DaylightDrawing",
           "fill": "#/components/schemas/FillDrawing",
           "food_web": "#/components/schemas/FoodWebDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
@@ -5473,6 +5496,9 @@
          },
          {
           "$ref": "#/components/schemas/ParticleDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/DaylightDrawing"
          },
          {
           "$ref": "#/components/schemas/BookDrawing"
@@ -6448,6 +6474,7 @@
           "bond": "#/components/schemas/BondDrawing",
           "book": "#/components/schemas/BookDrawing",
           "coins": "#/components/schemas/CoinsDrawing",
+          "daylight": "#/components/schemas/DaylightDrawing",
           "fill": "#/components/schemas/FillDrawing",
           "food_web": "#/components/schemas/FoodWebDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
@@ -6518,6 +6545,9 @@
          },
          {
           "$ref": "#/components/schemas/ParticleDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/DaylightDrawing"
          },
          {
           "$ref": "#/components/schemas/BookDrawing"
@@ -7760,6 +7790,7 @@
           "bond": "#/components/schemas/BondDrawing",
           "book": "#/components/schemas/BookDrawing",
           "coins": "#/components/schemas/CoinsDrawing",
+          "daylight": "#/components/schemas/DaylightDrawing",
           "fill": "#/components/schemas/FillDrawing",
           "food_web": "#/components/schemas/FoodWebDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
@@ -7830,6 +7861,9 @@
          },
          {
           "$ref": "#/components/schemas/ParticleDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/DaylightDrawing"
          },
          {
           "$ref": "#/components/schemas/BookDrawing"
