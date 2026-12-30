@@ -59,6 +59,7 @@ NAMES = {
     "toy sofa thing": (7, "", "variant"),
 }
 
+
 def test_the_spelling_list_is_read_live(live: None) -> None:
     from flashtap.templates.families.spelling_patterns import spelling_words
 
