@@ -7,3 +7,4 @@ export { TemplateBoard, templateRoundToRound, type TemplateBoardProps, type Temp
 export { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type Mechanic, type Mode, type OnAnswered, type Option, type Piece, type Place, type Round, type RoundDisplay, type TakeAwayItem, type TemplateRoundOut, type TileGroup } from './round'
 export { FIXED, ProvideTalk, resetTalk, talkOf, useTalk, type Pools, type Talk } from './talk'
 export { LANG, partsOf, ProvideVoice, segments, useVoice, type Clips, type Voice } from './voice'
+export { Demonstrate, EXAMPLES, STEP_MS, WatchFirst } from './WatchFirst'

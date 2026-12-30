@@ -19,6 +19,17 @@
   **new** `tests/unit/test_held.py`, `tests/integration/test_server_api.py`,
   `web/tests/integration/PlayScreen.test.tsx`.
 
+## 2026-12-30: watch first
+
+- Asked (the owner, 2026-12-30): build what learning-research's `design/unbuilt.md` lists; its S1.
+- Before a learner's first round of a placing kind (give, order, match, sort) on a device, a small example moves by
+  itself and says what to do; My turn goes to the round. It is made in the browser, never from the round. Sessions and
+  the player only: choosing a kind by hand shows none. Tap-a-tile kinds have none.
+- Files: `web/play/WatchFirst.tsx` (**new**), `web/play/Board.tsx`, `web/play/index.ts`, `web/src/screens/PlayScreen.tsx`,
+  `web/player/PlayerScreen.tsx`, `src/flashtap/voice.py` (the four lines), `web/.storybook/preview.tsx`,
+  `web/stories/play.stories.tsx` and its baselines, `web/tests/integration/watch-first.test.tsx` (**new**),
+  `web/tests/utils/setup.ts`.
+
 ## 2026-12-30: fixes for what authoring and review agents reported
 
 - Asked (the owner, 2026-12-30): group what the agents reported and fix what is worth fixing.

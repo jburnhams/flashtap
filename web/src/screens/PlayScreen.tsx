@@ -42,7 +42,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, ButtonLink, ChoiceGrid, DataView, Done, EmptyState, Field, format, isRefusal, NativeSelect, PageHeader, useLoad, useSearchParam, type Delivery, type Load } from 'strata-react'
-import { Board, NextAfter, pickMarks, PLAY_AREA, pictureNode, RoundSkeleton, Rounds, Say, TemplateBoard, type Answered, type Played, type RoundSource, type TemplateRoundOut } from '../../play'
+import { Board, Demonstrate, NextAfter, pickMarks, PLAY_AREA, pictureNode, RoundSkeleton, Rounds, Say, TemplateBoard, type Answered, type Played, type RoundSource, type TemplateRoundOut } from '../../play'
 import { answers, hearTake, playStep, activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepInk, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Listed, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { canDraw, GameOffer } from '../games'
 import { useVoice } from '../voice'
@@ -488,7 +488,11 @@ export function Planned({ learner, embedded }: { learner: LearnerRow; embedded?:
   return (
     <TalkProvider learner={learner.id}>
       <DataView state={session} isEmpty={() => false} skeleton={<RoundSkeleton />} empty={<EmptyState title="No session">The server started none.</EmptyState>}>
-        {s => <Decisions key={s.id} session={s} learner={learner} embedded={embedded} onOld={() => setVisit(newId())} />}
+        {s => (
+          <Demonstrate.Provider value={learner.id}>
+            <Decisions key={s.id} session={s} learner={learner} embedded={embedded} onOld={() => setVisit(newId())} />
+          </Demonstrate.Provider>
+        )}
       </DataView>
     </TalkProvider>
   )
