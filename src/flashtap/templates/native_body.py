@@ -11,7 +11,7 @@ import atexit
 import itertools
 import random
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from collections.abc import Generator as PyGenerator
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -872,6 +872,54 @@ def build_native_round(
         data_model=data_model,
     )
     return nudges.nudged(mode.value, made)
+
+
+def every_native_round(mode: Mode) -> Iterator[Round] | None:
+    """For a kind whose generator declares what fills it (`every`), one round for each filler at each step and by hand:
+    everything the kind can say. None for a kind that does not declare, whose lines have to be swept."""
+    from flashtap import kinds, rounds
+
+    spec = native_template(mode)
+    if spec is None:
+        return None
+    template = rounds.TEMPLATES[mode]
+    hashed = template_hash(spec)
+    words_shown = template.cue is kinds.words
+    levels = (None, *range(len(spec.steps)))
+    prepared = [
+        _prepared_spec(mode, hashed, level, rounds.MIN_CHOICES, template.read_aloud, template.hover, words_shown)
+        for level in levels
+    ]
+    # `use_wording` rewrites a round after its generator (`own_wording`), which `every` does not go through.
+    if any(
+        not hasattr(gen, "every") or (getattr(params, "use_wording", False) and not getattr(gen, "words_itself", False))
+        for _, gen, params, *_ in prepared
+    ):
+        return None
+
+    def made() -> Iterator[Round]:
+        for level, (_, gen, params, data, wording, step, read_aloud, say_on_hover) in zip(
+            levels, prepared, strict=True
+        ):
+            for built in gen.every(params, wording, step):
+                r = _built_to_round(
+                    mode,
+                    template.version,
+                    {},
+                    rounds.MIN_CHOICES,
+                    0,
+                    level,
+                    template.mechanic,
+                    [],
+                    built,
+                    read_aloud=read_aloud,
+                    say_on_hover=say_on_hover,
+                    data_model=data,
+                    checked=False,  # all the wrong answers at once is more than a board holds
+                )
+                yield nudges.nudged(mode.value, r)
+
+    return made()
 
 
 def as_learners_see(

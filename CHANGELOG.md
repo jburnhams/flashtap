@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-30: Spelling templates declare what they say
+
+The owner: Flashtap should know which voice clips it needs from the templates, not by generating rounds without end.
+First family: Spell the word and Spelled right.
+
+- `src/flashtap/templates/families/wave3_choose_literacy.py`: both generators have `every`, one round for each word
+  that can fill them (Spelled right with all its wrong spellings at once).
+- `src/flashtap/templates/domains/spelling.py`: `words_to_spell`, `words_to_recognise`, `every_spelled_right`; the
+  rounds a seed makes are unchanged.
+- `src/flashtap/templates/native_body.py`: `every_native_round` puts those through the same wording and nudges a
+  learner's round gets. A kind that declares nothing, or rewords with `use_wording`, is still swept.
+- `src/flashtap/voice.py`: the line sweep takes a declared kind's lines straight from it.
+- **new** `tests/unit/test_voice_declared.py`: every line a drawn round says is in the declaration.
+- `AGENTS.md`: how to declare.
+
 ## 2026-12-30: a voice build takes at most 4 processes
 
 - Asked (the owner, 2026-12-30): rounds were very slow to load; cap the voice build. A build set off by a deploy was
