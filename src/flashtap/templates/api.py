@@ -328,8 +328,12 @@ def answer_in_question(spec: dict[str, Any]) -> VerificationIssue | None:
         return None  # the schema check says what is wrong
     for step in cast("list[Any]", steps) or [{}]:
         over: Any = cast("dict[str, Any]", step).get("params") or {} if isinstance(step, dict) else {}
+        if not isinstance(over, dict):
+            return None
         params: dict[str, Any] = {**cast("dict[str, Any]", base), **cast("dict[str, Any]", over)}
         pool: Any = params.pop("one_of", None) or [{}]
+        if not isinstance(pool, list):
+            return None
         for entry in cast("list[Any]", pool):
             p: dict[str, Any] = {**params, **cast("dict[str, Any]", entry)} if isinstance(entry, dict) else params
             text = f"{p.get('question', '')} {p.get('say', '')}"
@@ -338,7 +342,8 @@ def answer_in_question(spec: dict[str, Any]) -> VerificationIssue | None:
                 return re.search(rf"(?<!\w){re.escape(str(tile))}(?!\w)", text, re.IGNORECASE) is not None
 
             answer = str(p.get("answer", ""))
-            if answer and said(answer) and not any(said(o) for o in p.get("others") or ()):
+            others: Any = p.get("others") or []
+            if answer and isinstance(others, list) and said(answer) and not any(map(said, cast("list[Any]", others))):
                 return VerificationIssue(
                     code=ANSWER_WARNING,
                     severity="warning",

@@ -153,7 +153,8 @@ def _which_noun(map_id: str, asked: str) -> str:
     words = set(re.findall(r"[a-z]+", asked.lower()))
     if wrong := [k for k in _KINDS if k != kind and words & {k, f"{k}s"}]:
         raise ValueError(f"`noun` says {wrong[0]!r}, but each place on the {map_id!r} map is a {kind}.")
-    return asked or f"a {kind}"
+    # The UK map's countries need saying which: Spain is a country too.
+    return asked or ("a country in the UK" if map_id == "uk" else f"a {kind}")
 
 
 def _option_verdict(key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:

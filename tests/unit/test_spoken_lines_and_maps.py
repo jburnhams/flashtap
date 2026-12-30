@@ -101,3 +101,21 @@ def test_a_heard_find_does_not_print_the_name() -> None:
     target = next(o for o in built.options if o.correct)
     assert built.prompt == "Listen, then find it on the map."
     assert target.label in built.say
+
+
+def test_punctuation_tiles_keep_a_name() -> None:
+    right, wrong = _choice(question="Which is a comma?", answer=",", others=(";",))
+    assert right == "“,” is right."
+    assert wrong.startswith("“;” is not right.")
+
+
+@pytest.mark.parametrize(
+    "spec",
+    [
+        {"steps": [{"params": 1}]},
+        {"steps": [{"params": {"one_of": 1}}]},
+        {"steps": [{"params": {"question": "cat?", "answer": "cat", "others": 1}}]},
+    ],
+)
+def test_answer_in_question_leaves_malformed_drafts_to_the_schema(spec: dict[str, Any]) -> None:
+    assert answer_in_question({"generator": {"ref": "flashtap.authored_choice@1"}, **spec}) is None

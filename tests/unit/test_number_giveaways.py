@@ -7,7 +7,17 @@ from collections.abc import Callable
 import pytest
 
 from flashtap.kinds import Body
-from flashtap.templates.domains import calculation, choose, counting, early, equations, fractions, quantity, structured
+from flashtap.templates.domains import (
+    calculation,
+    choose,
+    counting,
+    early,
+    equations,
+    fractions,
+    quantity,
+    structured,
+    timekeeping,
+)
 
 SEEDS = range(200)
 
@@ -82,3 +92,9 @@ def test_two_tile_same_number_is_not_told_by_the_spread() -> None:
     for seed in SEEDS:
         body = early.same_number(random.Random(seed), 2)
         assert [o.group.spread for o in body.options if o.group] == [True, True]
+
+
+def test_low_ceilings_still_fill_the_tiles() -> None:
+    for seed in SEEDS:
+        assert len(structured.blocks_for_number(random.Random(seed), 4, 12).options) == 4
+        assert len(timekeeping.how_long_digits(random.Random(seed), 8, 0).options) == 8

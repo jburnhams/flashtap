@@ -441,7 +441,7 @@ def _template_skills(spec: "RoundTemplate", summary: content.ContentSummary) -> 
                     "needs": [e.model_dump() for e in s.needs],
                     "leads_to": [e.model_dump() for e in s.leads_to],
                     # The graph's records carry the ids `traps` accepts; a pack's are titles only.
-                    "misconceptions": (card or {}).get("misconceptions") or s.misconceptions,
+                    "misconceptions": _with_pack_titles((card or {}).get("misconceptions", []), s.misconceptions),
                     "curriculum": [
                         {"curriculum": o.curriculum, "stage": o.stage, "area": o.area, "text": o.text}
                         for o in objectives
@@ -457,6 +457,14 @@ def _template_skills(spec: "RoundTemplate", summary: content.ContentSummary) -> 
         else:
             out.append({"id": link.skill, "role": link.role})
     return out
+
+
+def _with_pack_titles(graph: Sequence[dict[str, Any]], packed: Sequence[str]) -> list[Any]:
+    """The graph's records, then what only the pack names, so neither source hides the other."""
+    if not graph:
+        return list(packed)
+    known = {m["title"] for m in graph}
+    return [*graph, *({"title": t} for t in packed if t not in known)]
 
 
 def _bundle_card(b: bundle.Bundle, s: bundle.BundleSkill) -> dict[str, Any]:
@@ -514,11 +522,13 @@ def template_dossier(
     band_id = ordered_bands[band_idx].id if 0 <= band_idx < len(ordered_bands) else ""
     band_title = pathway.TITLES.get(band_id, band_id or "unbanded")
     # The pathway's titles describe the maths of each band, so another subject is told the graph's own title.
-    primary = b.skill(spec.curriculum.skills[0].skill) if spec.curriculum.skills else None
+    primary = b.skill(rt.primary_skill) if rt.primary_skill else None
     if primary is not None and primary.subject not in ("", "maths"):
-        own = next((i for i, x in enumerate(ordered_bands) if x.id == primary.band), None)
+        # An explicit override is where the scheduler puts it, so only its title is the graph's.
+        wanted = rt.band_override if any(x.id == rt.band_override for x in ordered_bands) else primary.band
+        own = next((i for i, x in enumerate(ordered_bands) if x.id == wanted), None)
         if own is not None:
-            band_idx, band_id, band_title = own, primary.band, ordered_bands[own].title
+            band_idx, band_id, band_title = own, wanted, ordered_bands[own].title
     names_mode = spec.generator.params.get("names_mode")
     return {
         "mode": spec.id,

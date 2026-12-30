@@ -344,6 +344,9 @@ def _how_long(rng: random.Random, choices: int, top: int | None, face: ClockFace
     # The slips: the end clock's own minutes (or hour) read as the length, then lengths next to the right one.
     read_end = end[1] if end[1] else end[0] * 60
     ordered = sorted({*_LONG[level], *_LONG_WRONG[level]})
+    if len(ordered) < choices:  # a low step with many tiles borrows other lengths
+        spare = [n for n in sorted(DURATIONS, reverse=True) if n not in ordered and n != 90]
+        ordered = sorted({*ordered, *spare[: choices - len(ordered)]})
     i = ordered.index(span)
     near = [ordered[j] for j in (i - 1, i + 1) if 0 <= j < len(ordered)]
     rng.shuffle(near)

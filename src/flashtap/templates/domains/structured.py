@@ -243,7 +243,9 @@ def blocks_for_number(rng: random.Random, choices: int, top: int | None = None) 
         ]
         if k
     ]
-    wrong += [(k, dx.NEAR_NUMBER) for k in dx.near_numbers(n, 10, min(n + 10, 99 if top is None else top), rng)[:6]]
+    ceiling = 99 if top is None else top
+    low = 10 if ceiling >= 10 + MOST else 1  # a low ceiling has too few two-digit numbers to fill the tiles
+    wrong += [(k, dx.NEAR_NUMBER) for k in dx.near_numbers(n, low, min(n + 10, ceiling), rng)[:6]]
     return Body(
         prompt=f"Which blocks show {n}?",
         say=f"Which blocks show {word(n)}?",

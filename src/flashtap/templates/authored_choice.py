@@ -110,7 +110,7 @@ def _quoted(tile: str, *, right: bool) -> str:
     if tile.endswith((".", "!", "?")):
         return f"Yes, that is right: {tile}" if right else f"Not this one: {tile}"
     # A tile that trails off in a comma would pause inside the quote.
-    return f"“{tile.rstrip(',;:')}” is {'right' if right else 'not right'}."
+    return f"“{tile.rstrip(',;:') or tile}” is {'right' if right else 'not right'}."
 
 
 def _names_tiles(line: object) -> bool:
@@ -179,7 +179,7 @@ class AuthoredChoiceGenerator:
             BuiltOption(
                 id=f"o{i}",
                 label=text,
-                word=text,
+                word=p.said.get(text) or text,  # what a tile read aloud or hovered says; `label` is printed
                 picture=picture_or_none(p.pictures.get(text, "")),
                 correct=text == p.answer,
                 feedback=right if text == p.answer else wrong(text),
@@ -195,8 +195,8 @@ class AuthoredChoiceGenerator:
             pictures=(picture,) if picture else (),
             options=options,
             answer=answer,
-            key={"option": answer, "word": p.answer},
-            target_word=p.answer,
+            key={"option": answer, "word": p.said.get(p.answer) or p.answer},
+            target_word=p.said.get(p.answer) or p.answer,
             stimulus={"mark": p.highlight} if p.highlight else {},
         )
         # A template has one `wording` for every question in the pool: its heading would hide what is asked, so it
