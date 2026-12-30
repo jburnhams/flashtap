@@ -15,8 +15,10 @@ from strata_python.clients.models import RoleSettings
 from strata_python.testing import sine_wav
 from strata_python.wav import WavError
 
+import tests._synthetic as syn
 from flashtap import blend, games, rounds, voice
 from flashtap.mechanics import Mode
+from flashtap.templates import native_body
 from flashtap.templates.domains import choose
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -506,3 +508,107 @@ def test_is_sweepable_empty_lesson_cache_and_empty_sweep(monkeypatch: pytest.Mon
     assert voice._is_sweepable(lesson_mode) is False
     with native_body.use_template_specs({}):
         assert voice.sweep_kinds([0]) == {}
+
+
+# A template that says what fills it (`every`) must list every line its rounds can say: the voice build no longer
+# looks for them by drawing rounds, so a line left out there is a line no clip is made for.
+
+DECLARED = [Mode.SPELL_WORD, Mode.SPELLED_RIGHT]
+
+
+@pytest.mark.parametrize("mode", DECLARED)
+def test_every_line_a_drawn_round_says_is_declared(mode: Mode) -> None:
+    with native_body.use_template_specs(syn.synthetic_templates_for_modes(DECLARED)):
+        declared = native_body.every_native_round(mode)
+        assert declared is not None
+        lines = {line for r in declared for line in voice.round_lines(r)}
+        drawn = [
+            rounds.at_level(mode, level, seed)
+            for level in range(len(rounds.TEMPLATES[mode].levels))
+            for seed in range(150)
+        ]
+        drawn += [rounds.generate(mode, c, seed) for c in (rounds.MIN_CHOICES, 4) for seed in range(150)]
+        assert {line for r in drawn for line in voice.round_lines(r)} <= lines
+        assert voice.sweep_kinds(range(3), range(3))[mode] == lines
+
+
+def test_a_template_with_spare_tiles_declares_every_letter_that_can_be_spare() -> None:
+    specs = syn.synthetic_templates_for_modes([Mode.SPELL_WORD])
+    spec = specs[Mode.SPELL_WORD.value]
+    generator = spec.generator.model_copy(update={"params": {**spec.generator.params, "spare_tiles": 2}})
+    with native_body.use_template_specs({Mode.SPELL_WORD.value: spec.model_copy(update={"generator": generator})}):
+        declared = native_body.every_native_round(Mode.SPELL_WORD)
+        assert declared is not None
+        said = {line for r in declared for line in voice.round_lines(r)}
+        drawn = [rounds.at_level(Mode.SPELL_WORD, 0, seed) for seed in range(200)]
+        assert {line for r in drawn for line in voice.round_lines(r)} <= said
+
+
+def test_a_kind_that_declares_nothing_or_rewords_after_is_swept() -> None:
+    specs = syn.synthetic_templates_for_modes([Mode.COUNTING, Mode.SPELLED_RIGHT])
+    spec = specs[Mode.SPELLED_RIGHT.value]
+    generator = spec.generator.model_copy(update={"params": {**spec.generator.params, "use_wording": True}})
+    specs = {**specs, Mode.SPELLED_RIGHT.value: spec.model_copy(update={"generator": generator})}
+    with native_body.use_template_specs(specs):
+        assert native_body.every_native_round(Mode.COUNTING) is None
+        assert native_body.every_native_round(Mode.SPELLED_RIGHT) is None
+    generator = spec.generator.model_copy(
+        update={"params": {**spec.generator.params, "wrong_for": {"letter_missing": "Listen again."}}}
+    )
+    reworded = {Mode.SPELLED_RIGHT.value: spec.model_copy(update={"generator": generator})}
+    with native_body.use_template_specs(reworded):
+        assert native_body.every_native_round(Mode.SPELLED_RIGHT) is None
+        swept = voice.sweep_kinds(range(100), range(100))[Mode.SPELLED_RIGHT]
+        assert any("Listen again." in line for line in swept)
+    with native_body.use_template_specs({}):
+        assert native_body.every_native_round(Mode.SPELL_WORD) is None
+
+
+def test_a_templates_filters_are_applied_to_what_it_declares() -> None:
+    specs = syn.synthetic_templates_for_modes(DECLARED)
+    filtered = {
+        kind: spec.model_copy(
+            update={
+                "generator": spec.generator.model_copy(
+                    update={
+                        "params": {**spec.generator.params, "not_words": ["cat"], "not_mistakes": ["letter_missing"]}
+                    }
+                )
+            }
+        )
+        for kind, spec in specs.items()
+    }
+    for mode in DECLARED:
+        with native_body.use_template_specs(filtered):
+            declared = native_body.every_native_round(mode)
+            assert declared is not None
+            made = list(declared)
+            assert not any(o.distractor == "letter_missing" for r in made for o in r.options)
+            lines = {line for r in made for line in voice.round_lines(r)}
+            assert not any(re.search(r"\bcat\b", line) for line in lines)
+            drawn = [rounds.at_level(mode, 0, seed) for seed in range(150)]
+            assert {line for r in drawn for line in voice.round_lines(r)} <= lines
+
+
+def test_a_templates_filters_drop_spare_tiles_and_rounds_left_without_a_choice() -> None:
+    specs = syn.synthetic_templates_for_modes(DECLARED)
+
+    def declared(kind: Mode, **params: object) -> list[rounds.Round]:
+        spec = specs[kind.value]
+        generator = spec.generator.model_copy(update={"params": {**spec.generator.params, **params}})
+        with native_body.use_template_specs({kind.value: spec.model_copy(update={"generator": generator})}):
+            made = native_body.every_native_round(kind)
+            assert made is not None
+            return list(made)
+
+    spare = [p for r in declared(Mode.SPELL_WORD, spare_tiles=2) for p in r.pieces if p.id.startswith("x")]
+    banned = spare[0].word
+    kept = declared(Mode.SPELL_WORD, spare_tiles=2, not_words=[banned])
+    assert kept
+    assert not any(p.word == banned for r in kept for p in r.pieces)
+    assert any(p.id.startswith("x") for r in kept for p in r.pieces)
+
+    # A short word has no missing-letter spelling, so banning the other slips leaves it nothing wrong to offer.
+    narrowed = declared(Mode.SPELLED_RIGHT, not_mistakes=["swapped_sounds", "letter_doubled", "wrong_vowel"])
+    assert narrowed
+    assert all(len(r.options) >= 2 for r in narrowed)
