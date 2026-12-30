@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { Picture, StrataQueryProvider } from 'strata-react'
 import { describe, expect, it } from 'vitest'
+import { pictureNode } from '../../play/Board'
 import { StoryPicture, SvgPicture } from '../../play/pictures'
 import { addresses, LibraryPictures } from '../../src/pictures'
 import { server } from '../utils/server'
@@ -44,5 +45,25 @@ describe('pictures from the library', () => {
     const story = view.container.querySelector('img[src*="name=story"]')!
     fireEvent.error(story)
     expect(view.container.querySelector('img[src*="speaker-high-volume"]')).not.toBeNull()
+  })
+
+  // A library drawing is 512px and a bundled one 128px, so a tile has to size both itself (jsdom has no layout).
+  it('sizes a tile picture by the type step, wherever the file comes from', async () => {
+    server.use(http.get('*/api/pictures/library', () => HttpResponse.json(library)))
+    const view = render(
+      <StrataQueryProvider>
+        <LibraryPictures>
+          {pictureNode('noto:green-apple')}
+          {pictureNode('noto:cat')}
+        </LibraryPictures>
+      </StrataQueryProvider>,
+    )
+    const drawn = () => [...view.container.querySelectorAll('img')]
+    await waitFor(() => expect(drawn()[0]!.getAttribute('src')).toContain('/etch/api/v1/concepts/7/'))
+    expect(drawn()[1]!.getAttribute('src')).toContain('pictures/noto/cat.svg')
+    for (const img of drawn()) {
+      expect(img).toHaveClass('size-[1em]')
+      expect(img).not.toHaveClass('h-full')
+    }
   })
 })

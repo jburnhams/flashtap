@@ -8,7 +8,7 @@ other (0.126.5).
 - `web/play/Board.tsx`: a tile's picture is sized by the type step (`size-[1em]`). `h-full w-full` had no height to
   fill, so each file drew at its own size: 512px for a library drawing, 128px for an emoji.
 - `web/play/WatchFirst.tsx`: the same for the example board's pictures.
-- `web/tests/unit/picture.test.ts` (**new**).
+- `web/tests/integration/library-pictures.test.tsx`: a library and a bundled tile picture are sized the same way.
 
 **Templates can fix more of a generator's rounds themselves.** The owner asked for agents to be able to fix rounds in
 the template where possible; authoring reports listed what they could not.
