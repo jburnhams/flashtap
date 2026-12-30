@@ -716,6 +716,12 @@ export const particleRound = http.get(at(paths.round), () => HttpResponse.json({
   drawing: { kind: 'particles', spacing: 'close', arrangement: 'jumbled', motion: 'slide' },
   options: ['solid', 'liquid', 'gas'].map(k => ({ ...roundFor('groups_of').options[0]!, id: k, picture: k, word: k, correct: k === 'liquid', distractor: k === 'liquid' ? '' : 'same_category', feedback: k === 'liquid' ? 'Yes! It is a liquid.' : 'No, look again.' })),
 }))
+/** A food web (`flashtap.food_web`): who eats the grass. */
+export const foodWebRound = http.get(at(paths.round), () => HttpResponse.json({
+  ...roundFor('groups_of'), prompt: 'Which one eats the grass?', say: 'Which one eats the grass?', answer: 'rabbit',
+  drawing: { kind: 'food_web', organisms: ['grass', 'rabbit', 'fox', 'snail'], arrows: [['grass', 'rabbit'], ['rabbit', 'fox'], ['grass', 'snail']].map(a => a as [string, string]) },
+  options: ['rabbit', 'fox'].map(k => ({ ...roundFor('groups_of').options[0]!, id: k, picture: k, word: k, correct: k === 'rabbit', distractor: k === 'rabbit' ? '' : 'same_category', feedback: k === 'rabbit' ? 'Yes! The rabbit eats the grass.' : 'No, follow the arrows.' })),
+}))
 /** An array of dots (`flashtap.array_count`), four rows of six. */
 export const arrayRound = http.get(at(paths.round), () => HttpResponse.json({
   ...roundFor('groups_of'), prompt: 'How many dots are there?', say: 'How many dots are there?', answer: 'n24',

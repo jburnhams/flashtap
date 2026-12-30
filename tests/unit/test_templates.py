@@ -160,7 +160,7 @@ def test_canonical_skill_and_icon_helpers() -> None:
 def test_all_registered_generators_covered_by_synthetic_templates() -> None:
     reg = default_registry()
     all_refs = {g.ref for g in reg.list()}
-    assert len(all_refs) == 126
+    assert len(all_refs) == 127
     assert {t.generator.ref for t in ALL_SYN_TEMPLATES} == all_refs
 
 
@@ -543,7 +543,7 @@ def test_templates_cli_in_process(tmp_path: Path, capsys: pytest.CaptureFixture[
 def test_default_registry_contains_all_generators() -> None:
     refs = {g["ref"] for g in default_registry().capabilities()}
     assert "flashtap.legacy" not in refs
-    assert len(refs) == 126
+    assert len(refs) == 127
 
 
 def test_array_count_offers_the_product_among_the_slips_an_array_invites() -> None:
@@ -638,3 +638,41 @@ def test_particle_state_shows_the_picture_of_the_state_that_is_right() -> None:
     built = gen.generate(ctx, params, gen.DataModel(), Wording(prompt="", say=""), two, random.Random(1))
     assert len(built.options) == 2
     assert gen.expected_cardinality(params, gen.DataModel(), two) == 3
+
+
+def test_food_web_asks_along_the_arrows_and_offers_the_arrow_read_backwards() -> None:
+    gen = default_registry().get("flashtap.food_web", 1)
+    arrows = (("grass", "rabbit"), ("rabbit", "fox"), ("grass", "snail"), ("snail", "bird"))
+    params, ctx = gen.ParamsModel(arrows=arrows), build_verification_context()
+    step = Step(label="s", scaffolding="supported", choices=3)
+    seen: set[str] = set()
+    for seed in range(60):
+        built = gen.generate(ctx, params, gen.DataModel(), Wording(prompt="", say=""), step, random.Random(seed))
+        subject = built.prompt.removeprefix("Which one eats the ").removeprefix("Which one does the ")
+        subject = subject.removesuffix("?").removesuffix(" eat")
+        asks_eater = built.prompt.startswith("Which one eats")
+        right = {(e if asks_eater else f) for f, e in arrows if (f if asks_eater else e) == subject}
+        backwards = {(f if asks_eater else e) for f, e in arrows if (e if asks_eater else f) == subject}
+        ids = [o.id for o in built.options]
+        assert len(ids) == 3
+        assert [i for i in ids if i in right] == [built.answer]
+        assert not backwards or backwards & set(ids)
+        for o in built.options:
+            if not o.correct:
+                assert o.distractor == ("other_side" if o.id in backwards else "same_category")
+                assert gen.check(built.key, {"option_id": o.id}).reason == o.distractor
+        assert gen.check(built.key, {"option_id": built.answer}).correct
+        seen.add(built.prompt)
+    assert any(p.startswith("Which one does") for p in seen)
+    assert gen.expected_cardinality(params, gen.DataModel(), step) == len(arrows) * 2
+    bad = [
+        (("a", "a"), ("a", "b")),
+        (("a", "b"), ("a", "b")),
+        (("a", "b"), ("b", "a")),
+        (("a", "b"), ("a", "b"), ("b", "c")),
+    ]
+    for web in bad:
+        with pytest.raises(ValueError, match=r"arrow|eat"):
+            gen.ParamsModel(arrows=web)
+    with pytest.raises(ValueError, match="3 to 6"):
+        gen.ParamsModel(arrows=(("a", "b"), ("c", "d"), ("e", "f"), ("g", "h")))
