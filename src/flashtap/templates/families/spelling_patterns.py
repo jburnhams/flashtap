@@ -165,17 +165,23 @@ class SpellingWord:
 
 
 def _live(packaged: dict[str, str], given: dict[str, str] | None) -> dict[str, str]:
-    """The live row when a round can be made of it (its spelling is in its word), else the packaged one."""
-    if not given or not all(given.get(k) for k in ("word", "sound", "spelling")):
+    """The live row when a round can be made of it, else the packaged one. The service is edited by hand, and a kept row
+    outlives a restart, so a sound with no other spellings here, or a spelling we do not know, must not get through."""
+    if not given:
         return packaged
-    pattern = given["spelling"].replace("-", "[^aeiou]+")
-    return given if re.search(pattern, given["word"], re.IGNORECASE) else packaged
+    word, sound, spelling = (given.get(k) for k in ("word", "sound", "spelling"))
+    if not word or not sound or not spelling or sound not in _SPELLINGS:
+        return packaged
+    if spelling not in _SPELLINGS[sound] and spelling != packaged["spelling"]:
+        return packaged
+    pattern = re.escape(spelling).replace(re.escape("-"), "[^aeiou]+")
+    return given if re.search(pattern, word, re.IGNORECASE) else packaged
 
 
 @cache
 def spelling_words() -> tuple[SpellingWord, ...]:
     """`spelling-words.csv`, with strata-taxonomy's live rows laid over it by `id`, joined with its provenance's skill.
-    A word the provenance does not know has no skill, so no group can ask it."""
+    A live id the snapshot lacks is not read: skills come only from the pinned provenance."""
     with (snapshots.SNAPSHOTS_DIR / "spelling-words.csv").open(encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
     live = wordsource.kept_spelling()

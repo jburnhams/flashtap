@@ -8,8 +8,8 @@ The owner: Flashtap should use strata-taxonomy directly. The spelling list was t
 the pinned copy.
 
 - `src/flashtap/wordsource.py`: the refresh keeps `spelling-words` beside the picture words.
-- `src/flashtap/templates/families/spelling_patterns.py`: live rows are laid over the pinned ones by id; a word with no
-  skill in the provenance is still not asked.
+- `src/flashtap/templates/families/spelling_patterns.py`: live rows are laid over the pinned ones by id; a live
+  row no round can be made of (unknown sound or spelling) leaves the pinned one in place.
 - `src/flashtap/voice.py`: a changed spelling list changes the voice fingerprint.
 - `docs/words.md`, `tests/unit/test_wordsource.py`.
 
