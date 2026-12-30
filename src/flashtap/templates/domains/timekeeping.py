@@ -475,6 +475,7 @@ EVENTS: tuple[Event, ...] = (
     Event("\U0001f4d6", "hear a bedtime story", "evening", 7),
     Event("\U0001f634", "sleep", "night", 8),
 )
+BEDTIME_STORY = next(e for e in EVENTS if e.doing == "hear a bedtime story")
 # What "When do you ...?" asks about: only what happens in one part of the day for everyone, so one answer is right.
 # Lunch falls at the turn of morning and afternoon; dinner is lunch in many homes and schools; a bedtime story may be
 # in the evening or at night; even the sun goes down in a winter afternoon. So nothing is asked about the evening,
@@ -527,6 +528,8 @@ def day_doing(rng: random.Random, choices: int) -> Body:
     right = [e for e in _PART_EVENTS if e.part == part]
     event = rng.choice(right)
     others = [e for e in _PART_EVENTS if e.part != part]
+    if part == "morning":  # many people are still asleep in the morning; a bedtime story is not then
+        others = [BEDTIME_STORY if e.doing == "sleep" else e for e in others]
     shown = [
         (event, ""),
         *dx.fill(rng, max(1, min(choices, 5) - 1), [], others, set(right)),

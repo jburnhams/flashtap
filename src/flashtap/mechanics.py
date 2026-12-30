@@ -535,10 +535,11 @@ class RekenrekDrawing(BaseModel):
 
 
 class BondDrawing(BaseModel):
-    """A number bond (`NumberBond`): the whole, and two parts, a `None` part left empty for the learner to find."""
+    """A number bond (`NumberBond`): the whole, and two parts. A `None` part or whole is left empty for the learner to
+    find (a hidden whole needs both parts)."""
 
     kind: Literal["bond"] = "bond"
-    whole: int = Field(ge=0, le=100)
+    whole: int | None = Field(ge=0, le=100)
     parts: list[int | None] = Field(min_length=2, max_length=2)
 
 
@@ -597,6 +598,13 @@ class ParticleDrawing(BaseModel):
     spacing: Literal["close", "apart"]
     arrangement: Literal["pattern", "jumbled"]
     motion: Literal["vibrate", "slide", "fly"]
+
+
+class DaylightDrawing(BaseModel):
+    """The tilted Earth on its way round a lamp (`DaylightModel`, only to look at)."""
+
+    kind: Literal["daylight"] = "daylight"
+    position: int = Field(ge=0, lt=360)
 
 
 class FoodWebDrawing(BaseModel):
@@ -658,6 +666,7 @@ Drawing = Annotated[
     | ArrayDrawing
     | FoodWebDrawing
     | ParticleDrawing
+    | DaylightDrawing
     | BookDrawing,
     Field(discriminator="kind"),
 ]
