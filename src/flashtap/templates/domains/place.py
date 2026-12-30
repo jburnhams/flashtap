@@ -8,7 +8,8 @@ step of difficulty (`rounds.Level`; None keeps the fixed range they had before s
   holds 4, so any 4 are right and 5 is not: stopping at the number is the skill (`maths.cardinality.give_n`).
 - **Order** (`sequence`): three to five different numerals into first, second... places, smallest first.
 - **Capitals** (`match_pairs`): each small letter onto its capital. The letters are chosen so that look-alikes (b and
-  d, m and w) meet in one round when they can, since telling them apart is what is being practised.
+  d, m and w) meet in one round when they can, since telling them apart is what is being practised. One small
+  letter more than there are capitals, or the last pair would answer itself.
 - **Sort by sound** (`sort`): pictures into two groups by their first sound, each group a letter. The two letters
   always stand for different sounds (never c and k), so every picture has one place.
 """
@@ -18,7 +19,7 @@ import random
 from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.kinds import Body
-from flashtap.mechanics import InvalidRound, Piece, Place
+from flashtap.mechanics import InvalidRound, Piece, Place, looks_solved
 
 GIVE_MOST = 5  # the asked-for number: up to five, the range `maths.cardinality.give_n` starts with
 PILE_MOST = 10
@@ -75,18 +76,23 @@ def capitals(rng: random.Random, choices: int) -> Body:
     alphabet = sorted({g.grapheme for g in lexicon.words().letters})
     first = rng.choice(alphabet)
     look = [(g, dx.CONFUSABLE_GRAPHEME) for g in dx.confusable_graphemes(first) if g in alphabet]
-    chosen = [first, *(g for g, _ in dx.fill(rng, k - 1, look, alphabet, {first}))]
+    drawn = [first, *(g for g, _ in dx.fill(rng, k, look, alphabet, {first}))]
+    spare, chosen = drawn[-1], drawn[:-1]  # one letter too many, so the last pair is still a choice
     rng.shuffle(chosen)
-    pieces = [Piece(id=f"small_{g}", picture=g, word=f"small {g}") for g in chosen]
+    pieces = [Piece(id=f"small_{g}", picture=g, word=f"small {g}") for g in [*chosen, spare]]
     rng.shuffle(pieces)
+    places = [
+        Place(id=f"capital_{g}", picture=g.upper(), word=f"capital {g.upper()}", takes=[f"small_{g}"], holds=1)
+        for g in chosen
+    ]
+    # The spare would otherwise hide that the matching letters read in the capitals' order.
+    while looks_solved([p for p in pieces if p.id != f"small_{spare}"], places):
+        rng.shuffle(pieces)
     return Body(
-        prompt="Put each small letter on its capital.",
+        prompt="Give each capital its small letter.",
         pieces=pieces,
-        places=[
-            Place(id=f"capital_{g}", picture=g.upper(), word=f"capital {g.upper()}", takes=[f"small_{g}"], holds=1)
-            for g in chosen
-        ],
-        done_feedback="Yes! Every letter is with its capital.",
+        places=places,
+        done_feedback="Yes! Each capital has its small letter.",
     )
 
 
