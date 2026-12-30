@@ -42,6 +42,17 @@ describe('Watch first', () => {
       expect(screen.queryByRole('heading', { name: 'Watch first' })).not.toBeInTheDocument()
     })
 
+    it('keeps what was watched by kind, not by mechanic', async () => {
+      const other = { ...give, mode: 'number_card' as typeof give.mode }
+      NEEDS_DEMO.add(other.mode)
+      const user = userEvent.setup()
+      const first = board('fox')
+      await user.click(screen.getByRole('button', { name: 'My turn' }))
+      first.unmount()
+      render(createElement(Demonstrate.Provider, { value: 'fox' }, createElement(Board, { round: other, onNext: () => undefined })))
+      expect(screen.getByRole('heading', { name: 'Watch first' })).toBeInTheDocument()
+    })
+
     it('shows none with no learner, or where the device cannot remember', () => {
       board('').unmount()
       expect(screen.queryByRole('heading', { name: 'Watch first' })).not.toBeInTheDocument()
