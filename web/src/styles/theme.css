@@ -41,3 +41,12 @@
   --type-title-size: clamp(1.0625rem, 0.95rem + 1vw, 1.375rem);
   --type-title-leading: 1.35;
 }
+
+/* A tile's picture drawn by the library. Its file may be 512px against an emoji's 128px, and `h-full w-full` leaves
+   each at about its own size, so one tile of two dwarfed the other (the owner, 2026-12-30). Held to what an emoji
+   draws at, less in a small tile. */
+img.tile-picture[src*='api/v1/'] {
+  width: max(8rem, calc(4em / 3));
+  max-width: 100%;
+  height: auto;
+}

@@ -465,9 +465,8 @@ function tilePicture(o: Option, over = false) {
  * emoji not yet switched, a numeral, a word) is drawn as it is. The tile is already named by its word, so the drawing
  * is hidden from a screen reader.
  */
-// An emoji's own 128px, less in a small tile, whatever the file: a library drawing is 512px, and `h-full w-full` in an
-// inline span (no size to fill) let each draw at its own, side by side.
-const PICTURE = 'mx-auto h-auto w-32 max-w-full object-contain'
+// `tile-picture` holds a library drawing to an emoji's size (src/styles/theme.css).
+export const PICTURE = 'tile-picture mx-auto h-full w-full object-contain'
 
 /**
  * What a tile's picture string is drawn as (`tileText`): a catalogue picture, a number sentence on one line (0.58.0, the owner:

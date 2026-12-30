@@ -48,7 +48,7 @@ describe('pictures from the library', () => {
   })
 
   // A library drawing is 512px and a bundled one 128px, so a tile has to size both itself (jsdom has no layout).
-  it('gives a tile picture one size, wherever the file comes from', async () => {
+  it('marks a tile picture to be held to one size, wherever the file comes from', async () => {
     server.use(http.get('*/api/pictures/library', () => HttpResponse.json(library)))
     const view = render(
       <StrataQueryProvider>
@@ -62,8 +62,7 @@ describe('pictures from the library', () => {
     await waitFor(() => expect(drawn()[0]!.getAttribute('src')).toContain('/etch/api/v1/concepts/7/'))
     expect(drawn()[1]!.getAttribute('src')).toContain('pictures/noto/cat.svg')
     for (const img of drawn()) {
-      expect(img).toHaveClass('w-32', 'max-w-full')
-      expect(img).not.toHaveClass('h-full')
+      expect(img).toHaveClass('tile-picture')
     }
   })
 })
