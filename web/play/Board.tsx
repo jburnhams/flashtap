@@ -141,7 +141,7 @@ type BoardProps = { round: Round; onNext: () => void; onAnswered?: OnAnswered; o
 export function Board(props: BoardProps) {
   const who = useContext(Demonstrate)
   const [watched, setWatched] = useState(false)
-  if (!watched && toWatch(who, props.round.mechanic)) return <WatchFirst who={who} mechanic={props.round.mechanic} onDone={() => setWatched(true)} />
+  if (!watched && toWatch(who, props.round.mode, props.round.mechanic)) return <WatchFirst who={who} mode={props.round.mode} mechanic={props.round.mechanic} onDone={() => setWatched(true)} />
   return <Played {...props} />
 }
 

@@ -41,29 +41,29 @@ export const EXAMPLES: Partial<Record<Mechanic, Example>> = {
 export const STEP_MS = 1500
 
 /** The kinds shown an example first: none. Add one only where the round's own instructions cannot say what to do. */
-export const NEEDS_DEMO = new Set<Mechanic>()
+export const NEEDS_DEMO = new Set<string>()
 
-const key = (who: string, mechanic: Mechanic) => `flashtap.watched.${who}.${mechanic}`
+const key = (who: string, mode: string) => `flashtap.watched.${who}.${mode}`
 
-/** Whether `who` has yet to watch `mechanic`'s example here. A device that cannot remember never shows one twice over. */
-export function toWatch(who: string, mechanic: Mechanic) {
-  if (!who || !NEEDS_DEMO.has(mechanic) || !EXAMPLES[mechanic]) return false
+/** Whether `who` has yet to watch an example for the kind `mode` here (the example is its `mechanic`'s). A device that cannot remember never shows one twice over. */
+export function toWatch(who: string, mode: string, mechanic: Mechanic) {
+  if (!who || !NEEDS_DEMO.has(mode) || !EXAMPLES[mechanic]) return false
   try {
-    return window.localStorage.getItem(key(who, mechanic)) === null
+    return window.localStorage.getItem(key(who, mode)) === null
   } catch {
     return false
   }
 }
 
-function watched(who: string, mechanic: Mechanic) {
+function watched(who: string, mode: string) {
   try {
-    window.localStorage.setItem(key(who, mechanic), '1')
+    window.localStorage.setItem(key(who, mode), '1')
   } catch {
     // nothing to remember it in: `toWatch` shows none there
   }
 }
 
-export function WatchFirst({ who, mechanic, onDone }: { who: string; mechanic: Mechanic; onDone: () => void }) {
+export function WatchFirst({ who, mode = mechanic, mechanic, onDone }: { who: string; mode?: string; mechanic: Mechanic; onDone: () => void }) {
   const example = EXAMPLES[mechanic] as Example
   const moves = example.pieces.flatMap(p => {
     const place = example.places.find(x => x.takes.split(' ').includes(p.id))
@@ -78,7 +78,7 @@ export function WatchFirst({ who, mechanic, onDone }: { who: string; mechanic: M
     return () => clearTimeout(timer)
   }, [made, moves.length])
   const done = () => {
-    watched(who, mechanic)
+    watched(who, mode)
     onDone()
   }
   const picture = (t: Thing) => (t.picture.includes(':') ? <Picture name={t.picture} label="" className="mx-auto h-full w-full object-contain" /> : t.picture)
