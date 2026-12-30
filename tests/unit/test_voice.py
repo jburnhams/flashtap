@@ -5,7 +5,8 @@
 import json
 import os
 import re
-from collections.abc import Callablefrom pathlib import Path
+from collections.abc import Callable
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
