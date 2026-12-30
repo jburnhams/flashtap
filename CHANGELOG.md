@@ -19,6 +19,12 @@
 - Tests: **new** `tests/unit/{test_number_giveaways,test_spoken_lines_and_maps,test_skill_dossier}.py`, and updates to
   the existing tests for the changed wording and versions.
 
+## 2026-12-30: a data protection note
+
+- Asked (the owner, 2026-12-30): build what learning-research's `design/unbuilt.md` lists; its S3.
+- Files: `docs/data-protection.md` (**new**: what is stored, why profiling is intrinsic, what a grown-up controls),
+  `AGENTS.md`.
+
 ## 2026-12-29: coverage data files out of the repo
 
 **Coverage files had been committed.** Asked: build the generators the agents asked for; this tidies three
