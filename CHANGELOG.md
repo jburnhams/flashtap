@@ -2,7 +2,7 @@
 
 ## 2026-12-30: reported wrong lines, labels and given-away answers
 
-A batch of problems the authoring and review agents reported.
+**Fix a batch of the problems the authoring and review agents reported.**
 
 - `templates/domains/place.py`, `families/maths_early_place.py`, `kinds/__init__.py`, `rounds.py`: letter box and first
   sounds say what to check after a wrong arrangement.
@@ -16,7 +16,9 @@ A batch of problems the authoring and review agents reported.
 - `templates/domains/timekeeping.py`: "sleep" is not a wrong answer for the morning.
 - `templates/track_b/literacy.py`: sentence reading takes its wrong pictures from the same category first; cluster
   reading no longer says "cluster".
-- `tests/unit/test_report_labels_and_answers.py` (**new**), `test_early.py`.
+- `rounds.py`: Shape twins and What might you be doing are version 3, as their rounds changed.
+- `tests/unit/test_report_labels_and_answers.py` (**new**): a check for each of these.
+- `tests/unit/test_early.py`: Which bond has no printed whole.
 
 ## 2026-12-30
 

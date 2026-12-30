@@ -682,7 +682,7 @@ TEMPLATES: dict[Mode, Template] = {
             tuple(Level(n, f"{n} pairs") for n in (2, 3)), held_out=True,
         ),
         Template(
-            Mode.SHAPE_TWINS, 2, Mechanic.MATCH_PAIRS, "Shape twins", "Put each shape on the same shape in another colour",
+            Mode.SHAPE_TWINS, 3, Mechanic.MATCH_PAIRS, "Shape twins", "Put each shape on the same shape in another colour",
             (("maths.geometry.same_shape", P),), _native_build,
             tuple(Level(n, f"{n} pairs") for n in (2, 3)), held_out=True,
         ),
@@ -778,7 +778,7 @@ TEMPLATES: dict[Mode, Template] = {
             read_aloud=True,
         ),
         Template(
-            Mode.DAY_DOING, 2, Mechanic.SELECT_ONE, "What might you be doing", "Told the part of the day, find something we do then",
+            Mode.DAY_DOING, 3, Mechanic.SELECT_ONE, "What might you be doing", "Told the part of the day, find something we do then",
             (("maths.time.day_parts", P),), _native_build, _picks(2, 3, 4), held_out=True, most=5,
             read_aloud=True,
         ),

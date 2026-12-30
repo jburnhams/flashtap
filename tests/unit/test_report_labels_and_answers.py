@@ -26,6 +26,17 @@ def test_equation_wrong_lines_say_what_to_check() -> None:
             assert all(o.feedback != "No, look again." for o in body.options)
 
 
+def test_equal_numbers_are_not_said_to_have_a_bigger_one() -> None:
+    equal = 0
+    for seed in SEEDS:
+        body = equations.sign(random.Random(seed), 3)
+        right = next(o for o in body.options if o.correct)
+        if right.id == "seq":
+            equal += 1
+            assert all("which number is bigger" not in o.feedback for o in body.options)
+    assert equal
+
+
 def test_which_bond_tiles_print_no_whole() -> None:
     for seed in SEEDS:
         body = early.which_bond(random.Random(seed), 3)

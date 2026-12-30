@@ -96,7 +96,11 @@ def sign(rng: random.Random, choices: int, top: int | None = None) -> Body:
                 picture=s,
                 word={LESS: "less than", MORE: "more than", SAME: "equals"}[s],
                 correct=s == right,
-                feedback=f"Yes! {sentence}" if s == right else "No, which number is bigger?",
+                feedback=f"Yes! {sentence}"
+                if s == right
+                else "No, which number is bigger?"
+                if right != SAME
+                else "No, compare them. Is one bigger, or are they the same?",
                 distractor=why,
                 reveal=f"The right one was {right}: {sentence[0].lower()}{sentence[1:]}" if s == right else "",
             )
