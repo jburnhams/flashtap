@@ -19,7 +19,7 @@ import random
 from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.kinds import Body
-from flashtap.mechanics import InvalidRound, Piece, Place
+from flashtap.mechanics import InvalidRound, Piece, Place, looks_solved
 
 GIVE_MOST = 5  # the asked-for number: up to five, the range `maths.cardinality.give_n` starts with
 PILE_MOST = 10
@@ -81,14 +81,18 @@ def capitals(rng: random.Random, choices: int) -> Body:
     rng.shuffle(chosen)
     pieces = [Piece(id=f"small_{g}", picture=g, word=f"small {g}") for g in [*chosen, spare]]
     rng.shuffle(pieces)
+    places = [
+        Place(id=f"capital_{g}", picture=g.upper(), word=f"capital {g.upper()}", takes=[f"small_{g}"], holds=1)
+        for g in chosen
+    ]
+    # The spare would otherwise hide that the matching letters read in the capitals' order.
+    while looks_solved([p for p in pieces if p.id != f"small_{spare}"], places):
+        rng.shuffle(pieces)
     return Body(
         prompt="Give each capital its small letter.",
         pieces=pieces,
-        places=[
-            Place(id=f"capital_{g}", picture=g.upper(), word=f"capital {g.upper()}", takes=[f"small_{g}"], holds=1)
-            for g in chosen
-        ],
-        done_feedback="Yes! Every letter is with its capital.",
+        places=places,
+        done_feedback="Yes! Each capital has its small letter.",
     )
 
 
