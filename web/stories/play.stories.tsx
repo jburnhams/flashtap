@@ -173,6 +173,7 @@ export const GroupsOf: Story = { render: () => <AppAt route="/" />, beforeEach: 
 export const BuildASentence: Story = { render: () => <AppAt route="/?mode=order" />, beforeEach: ({ msw }) => msw.use(sentenceRound) }
 export const ParticlesInABox: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(particleRound) }
 export const AFoodWeb: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(foodWebRound) }
+export const AFoodWebPhone: Story = { ...AFoodWeb, tags: ['visual-phone'] }
 export const ArrayOfDots: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(arrayRound) }
 export const BlocksForANumber: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(blocksForNumberRound) }
 export const LineForANumber: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(lineForNumberRound) }

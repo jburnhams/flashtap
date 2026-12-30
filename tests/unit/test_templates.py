@@ -654,6 +654,9 @@ def test_food_web_asks_along_the_arrows_and_offers_the_arrow_read_backwards() ->
         right = {(e if asks_eater else f) for f, e in arrows if (f if asks_eater else e) == subject}
         backwards = {(f if asks_eater else e) for f, e in arrows if (e if asks_eater else f) == subject}
         ids = [o.id for o in built.options]
+        drawing = built.stimulus["drawing"]
+        assert drawing["organisms"] == ["grass", "rabbit", "fox", "snail", "bird"]
+        assert [tuple(a) for a in drawing["arrows"]] == list(arrows)
         assert len(ids) == 3
         assert [i for i in ids if i in right] == [built.answer]
         assert not backwards or backwards & set(ids)
@@ -664,7 +667,12 @@ def test_food_web_asks_along_the_arrows_and_offers_the_arrow_read_backwards() ->
         assert gen.check(built.key, {"option_id": built.answer}).correct
         seen.add(built.prompt)
     assert any(p.startswith("Which one does") for p in seen)
-    assert gen.expected_cardinality(params, gen.DataModel(), step) == len(arrows) * 2
+    assert gen.expected_cardinality(params, gen.DataModel(), step) == len({name for arrow in arrows for name in arrow})
+    chain = gen.ParamsModel(arrows=(("grass", "rabbit"), ("rabbit", "fox")))
+    with pytest.raises(ValueError, match="different answers"):
+        gen.generate(ctx, chain, gen.DataModel(), Wording(prompt="", say=""), step, random.Random(1))
+    with pytest.raises(ValueError, match="spare spaces"):
+        gen.ParamsModel(arrows=(("grass", "rabbit"), ("rabbit ", "fox")))
     bad = [
         (("a", "a"), ("a", "b")),
         (("a", "b"), ("a", "b")),

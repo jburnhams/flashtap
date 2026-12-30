@@ -33,7 +33,9 @@ class FoodWebParams(BaseModel):
 
     @model_validator(mode="after")
     def _is_a_web(self) -> Self:
-        if any(not food.strip() or not eater.strip() or food == eater for food, eater in self.arrows):
+        if any(not name or name != " ".join(name.split()) for name in self.organisms):
+            raise ValueError("Each arrow joins named things, with no spare spaces in a name.")
+        if any(food == eater for food, eater in self.arrows):
             raise ValueError("Each arrow joins two different named things.")
         if len(set(self.arrows)) < len(self.arrows):
             raise ValueError("An arrow is given once.")
@@ -95,12 +97,16 @@ class FoodWebGenerator:
     ) -> BuiltRound:
         del ctx, data, wording
         p = cast("FoodWebParams", params)
-        verb, subject, answer, others = rng.choice(_asks(p))
+        choices = step.choices or rounds.MIN_CHOICES
+        asks = [a for a in _asks(p) if len(a[3]) >= choices - 1]
+        if not asks:
+            raise ValueError(f"No question about this web has {choices} different answers to offer.")
+        verb, subject, answer, others = rng.choice(asks)
         prompt = f"Which one eats the {subject}?" if verb == "eats" else f"Which one does the {subject} eat?"
         # The arrow read the wrong way comes first, so it is among the tiles whenever there is one.
         backwards = [o for o in others if ((o, subject) if verb == "eats" else (subject, o)) in p.arrows]
         rest = rng.sample([o for o in others if o not in backwards], len(others) - len(backwards))
-        wrong = (backwards + rest)[: (step.choices or rounds.MIN_CHOICES) - 1]
+        wrong = (backwards + rest)[: choices - 1]
         why = {o: dx.OTHER_SIDE if o in backwards else dx.SAME_CATEGORY for o in wrong}
         said = f"The {answer} eats the {subject}." if verb == "eats" else f"The {subject} eats the {answer}."
         shown = [answer, *wrong]
@@ -136,5 +142,6 @@ class FoodWebGenerator:
         return Verdict(False, 0.0, reason=reasons.get(chosen or ""))
 
     def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
-        del data, step
-        return len(_asks(cast("FoodWebParams", params)))
+        del data
+        choices = step.choices or rounds.MIN_CHOICES
+        return len({a[2] for a in _asks(cast("FoodWebParams", params)) if len(a[3]) >= choices - 1})

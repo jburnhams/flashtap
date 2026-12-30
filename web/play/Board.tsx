@@ -722,7 +722,7 @@ const DRAWN: Record<RoundDrawing['kind'], string> = {
 
 const SHOWN_WIDTH: Record<RoundDrawing['kind'], string> = {
   money: 'w-48', coins: 'w-96', solid: 'w-48', fill: 'w-48', turn: 'w-48', balance: 'w-80', length: 'w-96', ten_frame: 'w-80', rekenrek: 'w-96', bond: 'w-80',
-  tally: 'w-80', pictogram: 'w-96', base_ten: 'w-80', number_line: 'w-96', groups: 'w-96', array: 'w-80', food_web: 'w-96', particles: 'w-80', book: 'w-96',
+  tally: 'w-80', pictogram: 'w-96', base_ten: 'w-80', number_line: 'w-96', groups: 'w-96', array: 'w-80', food_web: 'w-96 max-w-full', particles: 'w-80', book: 'w-96',
 }
 
 /**
@@ -810,9 +810,9 @@ export function DrawingView({ drawing, label, className }: { drawing: RoundDrawi
     case 'food_web':
       // Only to look at (`inert`, as the book is): the picture is named by its arrows, which is all it shows.
       return (
-        <div role="img" aria-label={label && `${label}: ${drawing.arrows.map(([food, eater]) => `${eater} eats ${food}`).join(', ')}`} className={className}>
+        <div role="img" aria-label={`${label}: ${drawing.arrows.map(([food, eater]) => `${eater} eats ${food}`).join(', ')}`} className={className}>
           <div inert>
-            <FoodWeb label={label ?? 'Food web'} organisms={drawing.organisms.map(o => ({ id: o, label: o }))} arrows={drawing.arrows.map(([food, eater]) => [food, eater])} />
+            <FoodWeb label={label as string} organisms={drawing.organisms.map(o => ({ id: o, label: o }))} arrows={drawing.arrows.map(([food, eater]) => [food, eater])} />
           </div>
         </div>
       )
