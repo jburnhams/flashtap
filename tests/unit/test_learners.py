@@ -14,7 +14,7 @@ from flashtap import rounds
 from flashtap.learners import db as learner_db
 from flashtap.learners import store
 from flashtap.learners.estimators import BAYES, PLACE_GUESS, RULE
-from flashtap.learners.evidence import Event, Observation, SkillUse, Told, uses
+from flashtap.learners.evidence import Event, Observation, SkillUse, Told, Use, observations, uses
 from flashtap.learners.models import Attempt, Learner, Override, Sitting, Tombstone, utc
 from flashtap.learners.report import SkillInfo, State, differences, evidence_rows, skill_reports
 from flashtap.learners.transfer import Transfer, is_practice, is_transfer, passed, transfer
@@ -576,3 +576,19 @@ def test_a_right_answer_repeated_on_one_kind_and_step_counts_half():
     first = BAYES.estimate([once]).p
     fresh = BAYES.estimate([once, replace(again, repeat=False)]).p
     assert BAYES.estimate([once, again]).p == pytest.approx((first + fresh) / 2)
+
+
+def test_only_a_right_answer_after_one_on_the_same_kind_step_and_sitting_is_a_repeat():
+    def use(event_id: str, right: bool, session: str = "s1", mode: str = "counting") -> Use:
+        e = event(right=right, mode=mode).model_copy(update={"event_id": event_id, "session_id": session})
+        return Use(e, COUNT, "primary", True, "")
+
+    uses_ = [
+        use("miss", False),
+        use("first", True),
+        use("again", True),
+        use("missed again", False),
+        use("other sitting", True, session="s2"),
+        use("other kind", True, mode="quick_look"),
+    ]
+    assert [o.event_id for o in observations(uses_) if o.repeat] == ["again"]

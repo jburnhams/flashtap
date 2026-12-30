@@ -29,7 +29,7 @@ export const foxProfile: Profile = {
   "models": [
     {
       "model": "bkt@2",
-      "description": "Bayesian knowledge tracing: prior 0.2, learn 0.1, slip 0.1, guess 1 in the number of tiles"
+      "description": "Bayesian knowledge tracing: prior 0.2, learn 0.1, slip 0.1, guess 1 in the number of tiles; a right answer repeated on one kind and step in a sitting counts half"
     },
     {
       "model": "rule@1",
