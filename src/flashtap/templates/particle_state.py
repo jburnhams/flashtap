@@ -19,8 +19,8 @@ from flashtap.templates.registry import response_option
 
 # The shared table `check_particles` scores models against, so this round cannot drift from it.
 STATES: dict[str, ParticleDrawing] = {
-    state: ParticleDrawing.model_validate({"kind": "particles", **settings})
-    for state, settings in PARTICLE_STATES.items()
+    state: ParticleDrawing(spacing=s.spacing, arrangement=s.arrangement, motion=s.motion)
+    for state, s in PARTICLE_STATES.items()
 }
 _WHY = {
     "solid": "They are close together in a pattern, and only shake.",
