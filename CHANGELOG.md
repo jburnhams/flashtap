@@ -16,6 +16,12 @@ Asked: a break inside Tubes waited for Next to be tapped before going back.
 
 Files: `web/play/Board.tsx` (`HowWasIt` screen, `useFaces`, `useNextButton`, `FACE_WAIT`), `web/play/index.ts`, `src/flashtap/voice.py`, the face tests, `web/play/TemplateBoard.tsx`, `web/tests/integration/TemplateBoard.test.tsx`, `web/tests/integration/PlayScreen.test.tsx`, `src/flashtap/settings.py`, `docs/implementation-plan.md`, `docs/progress.md`.
 
+## 2026-12-30: Capitals has a spare letter
+
+- Asked (the owner, 2026-12-30): apply the recommendations on the agents' learnings; one said the last pair answers itself.
+- `templates/domains/place.py`, `rounds.py`: one small letter more than there are capitals, new prompt, version 3.
+- `tests/unit/test_rounds.py`.
+
 ## 2026-12-30: solid, liquid or gas from the particles
 
 - Asked (the owner, 2026-12-30): carry on with learning-research's `design/unbuilt.md`; next, the particle picture.

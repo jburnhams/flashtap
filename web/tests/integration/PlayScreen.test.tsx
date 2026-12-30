@@ -367,6 +367,25 @@ describe('Play, the new kinds of round', () => {
     expect(place('capital D')).not.toHaveTextContent('Not yet')
   })
 
+  it('can check capitals with the spare letter left in the pile', async () => {
+    const was = rounds.capitals
+    rounds.capitals = { ...was, pieces: [...was.pieces, { id: 'small_q', picture: 'q', word: 'small q', caption: '' }] }
+    try {
+      const { user } = openApp('/?mode=capitals')
+      await screen.findByRole('heading', { level: 1, name: 'Put each small letter on its capital.' })
+      expect(screen.getByRole('button', { name: 'Check' })).toBeEnabled()
+      for (const l of ['b', 'd', 'p', 'e']) {
+        await user.click(piece(`small ${l}`))
+        await user.click(place(`Put small ${l} in capital ${l.toUpperCase()}`))
+      }
+      await user.click(screen.getByRole('button', { name: 'Check' }))
+      expect(screen.getByText('That’s right.')).toBeInTheDocument()
+      expect(within(screen.getByRole('group', { name: 'Pictures to place' })).getByRole('button', { name: 'small q' })).toBeInTheDocument()
+    } finally {
+      rounds.capitals = was
+    }
+  })
+
   it('sorts pictures under the letters they start with', async () => {
     const { user } = openApp('/?mode=sort_sounds')
     await screen.findByRole('heading', { level: 1, name: 'Put each picture with the letter it starts with.' })
