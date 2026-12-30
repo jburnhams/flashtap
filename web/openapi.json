@@ -1053,6 +1053,44 @@
     "title": "ChosenIn",
     "type": "object"
    },
+   "CircuitDrawing": {
+    "description": "A cell, a switch and a lamp (`CircuitBench`, only to look at): the wires there are, and the switch.",
+    "properties": {
+     "kind": {
+      "const": "circuit",
+      "default": "circuit",
+      "title": "Kind",
+      "type": "string"
+     },
+     "on": {
+      "title": "On",
+      "type": "boolean"
+     },
+     "wires": {
+      "items": {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "string"
+        }
+       ],
+       "type": "array"
+      },
+      "title": "Wires",
+      "type": "array"
+     }
+    },
+    "required": [
+     "wires",
+     "on"
+    ],
+    "title": "CircuitDrawing",
+    "type": "object"
+   },
    "Clips": {
     "description": "Every line the journey may say: its generated clip's file name (`<hash>.wav`, as the voice store names it and\nR2 will), or the reason it has none.",
     "properties": {
@@ -5417,6 +5455,7 @@
           "base_ten": "#/components/schemas/BaseTenDrawing",
           "bond": "#/components/schemas/BondDrawing",
           "book": "#/components/schemas/BookDrawing",
+          "circuit": "#/components/schemas/CircuitDrawing",
           "coins": "#/components/schemas/CoinsDrawing",
           "daylight": "#/components/schemas/DaylightDrawing",
           "fill": "#/components/schemas/FillDrawing",
@@ -5492,6 +5531,9 @@
          },
          {
           "$ref": "#/components/schemas/DaylightDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/CircuitDrawing"
          },
          {
           "$ref": "#/components/schemas/BookDrawing"
@@ -6466,6 +6508,7 @@
           "base_ten": "#/components/schemas/BaseTenDrawing",
           "bond": "#/components/schemas/BondDrawing",
           "book": "#/components/schemas/BookDrawing",
+          "circuit": "#/components/schemas/CircuitDrawing",
           "coins": "#/components/schemas/CoinsDrawing",
           "daylight": "#/components/schemas/DaylightDrawing",
           "fill": "#/components/schemas/FillDrawing",
@@ -6541,6 +6584,9 @@
          },
          {
           "$ref": "#/components/schemas/DaylightDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/CircuitDrawing"
          },
          {
           "$ref": "#/components/schemas/BookDrawing"
@@ -7782,6 +7828,7 @@
           "base_ten": "#/components/schemas/BaseTenDrawing",
           "bond": "#/components/schemas/BondDrawing",
           "book": "#/components/schemas/BookDrawing",
+          "circuit": "#/components/schemas/CircuitDrawing",
           "coins": "#/components/schemas/CoinsDrawing",
           "daylight": "#/components/schemas/DaylightDrawing",
           "fill": "#/components/schemas/FillDrawing",
@@ -7857,6 +7904,9 @@
          },
          {
           "$ref": "#/components/schemas/DaylightDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/CircuitDrawing"
          },
          {
           "$ref": "#/components/schemas/BookDrawing"

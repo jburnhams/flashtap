@@ -606,6 +606,14 @@ class DaylightDrawing(BaseModel):
     position: int = Field(ge=0, lt=360)
 
 
+class CircuitDrawing(BaseModel):
+    """A cell, a switch and a lamp (`CircuitBench`, only to look at): the wires there are, and the switch."""
+
+    kind: Literal["circuit"] = "circuit"
+    wires: list[tuple[str, str]]
+    on: bool
+
+
 class FoodWebDrawing(BaseModel):
     """Who eats what (`FoodWeb`, read only): each arrow is `[food, eater]` among `organisms`."""
 
@@ -666,6 +674,7 @@ Drawing = Annotated[
     | FoodWebDrawing
     | ParticleDrawing
     | DaylightDrawing
+    | CircuitDrawing
     | BookDrawing,
     Field(discriminator="kind"),
 ]

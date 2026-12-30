@@ -112,6 +112,17 @@ describe('TemplateBoard', () => {
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
   })
 
+  it('draws the circuit of a template round without saying whether it lights', async () => {
+    const round = {
+      ...sampleScienceRound, scoring: 'option_match', interaction: 'select_one', prompt: 'Will the lamp light?',
+      stimulus: { mechanic: 'select_one', drawing: { kind: 'circuit', on: true, wires: [['cell.a', 'switch.a']] } },
+      options: [{ id: 'yes', label: 'yes', picture: null }, { id: 'no', label: 'no', picture: null }],
+    } as unknown as TemplateRoundOut
+    mount(<TemplateBoard round={round} onNext={() => undefined} />)
+    expect(await screen.findByRole('img', { name: 'A circuit: switch on, 1 wires' })).toBeInTheDocument()
+    expect(screen.queryByText(/: lit|not lit/)).not.toBeInTheDocument()
+  })
+
   it('gives a tally to read its tiles to pick from, not a box to type in', async () => {
     const tile = (id: string, correct: boolean) => ({ id, label: id, word: id, correct, feedback: id })
     const round = {

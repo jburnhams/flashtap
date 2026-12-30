@@ -160,7 +160,7 @@ def test_canonical_skill_and_icon_helpers() -> None:
 def test_all_registered_generators_covered_by_synthetic_templates() -> None:
     reg = default_registry()
     all_refs = {g.ref for g in reg.list()}
-    assert len(all_refs) == 128
+    assert len(all_refs) == 129
     assert {t.generator.ref for t in ALL_SYN_TEMPLATES} == all_refs
 
 
@@ -543,7 +543,7 @@ def test_templates_cli_in_process(tmp_path: Path, capsys: pytest.CaptureFixture[
 def test_default_registry_contains_all_generators() -> None:
     refs = {g["ref"] for g in default_registry().capabilities()}
     assert "flashtap.legacy" not in refs
-    assert len(refs) == 128
+    assert len(refs) == 129
 
 
 def test_array_count_offers_the_product_among_the_slips_an_array_invites() -> None:
@@ -706,3 +706,20 @@ def test_daylight_keys_the_half_the_earth_leans_towards_the_lamp() -> None:
     for bad in ((45,), (90, 90)):
         with pytest.raises(ValueError, match="given once"):
             gen.ParamsModel(positions=bad)
+
+
+def test_circuit_lights_only_with_a_whole_loop_and_the_switch_on() -> None:
+    gen = default_registry().get("flashtap.circuit", 1)
+    params, ctx = gen.ParamsModel(), build_verification_context()
+    step = Step(label="s", scaffolding="supported", choices=2)
+    seen = set()
+    for seed in range(60):
+        built = gen.generate(ctx, params, gen.DataModel(), Wording(prompt="", say=""), step, random.Random(seed))
+        drawing = built.stimulus["drawing"]
+        whole = len(drawing["wires"]) == 3 and drawing["on"]
+        assert built.answer == ("yes" if whole else "no")
+        assert gen.check(built.key, {"option_id": built.answer}).correct
+        assert gen.check(built.key, {"option_id": "maybe"}).reason == "other_side"
+        seen.add((len(drawing["wires"]), drawing["on"]))
+    assert seen == {(3, True), (3, False), (2, True)}
+    assert gen.expected_cardinality(params, gen.DataModel(), step) == 2
