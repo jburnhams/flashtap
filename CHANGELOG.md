@@ -2,6 +2,8 @@
 
 ## 2026-12-30: spelling words read live
 
+**Read the spelling words live from strata-taxonomy.**
+
 The owner: Flashtap should use strata-taxonomy directly. The spelling list was the one word list still read only from
 the pinned copy.
 
