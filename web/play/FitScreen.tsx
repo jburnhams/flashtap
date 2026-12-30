@@ -22,17 +22,17 @@ export function FitScreen({ children }: { children: ReactNode }) {
     /* v8 ignore next -- the ref is set by now, and every browser that runs the app has ResizeObserver */
     if (!el || typeof ResizeObserver === 'undefined') return
     const fit = () => {
-      el.style.transform = el.style.marginBottom = ''
+      // neither measure moves with the scale (its origin is the top), so it is set without being cleared first
       const top = el.getBoundingClientRect().top + window.scrollY
       const height = el.offsetHeight
       // the page's own space under the screen, which stays when the screen is drawn smaller
       let below = 0
       for (let up = el.parentElement; up; up = up.parentElement) below += parseFloat(getComputedStyle(up).paddingBottom) || 0
       const scale = fitScale(window.innerHeight, top, height, below)
-      if (scale === 1) return
+      el.style.willChange = scale === 1 ? '' : 'transform' // drawn as its own layer from the start, the same each time
       el.style.transformOrigin = 'top center'
-      el.style.transform = `scale(${scale})`
-      el.style.marginBottom = `${(scale - 1) * height}px`
+      el.style.transform = scale === 1 ? '' : `scale(${scale})`
+      el.style.marginBottom = scale === 1 ? '' : `${(scale - 1) * height}px`
     }
     const watch = new ResizeObserver(fit)
     watch.observe(el)
