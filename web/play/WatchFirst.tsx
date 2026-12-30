@@ -1,6 +1,7 @@
-// "Watch first" (learning-research flashtap-changes S1): before a learner's first round of a placing kind on this
-// device, the board shows a small worked example that moves by itself, then hands over. The example is made here,
-// never from the round about to be played, so it gives no answer away.
+// "Watch first" (learning-research flashtap-changes S1): a small worked example that moves by itself before a learner's
+// first round of a kind on this device, then hands over. Only for a kind whose instructions are not enough to say what
+// to do, which should be very rare (the owner, 2026-12-30): it is named in `NEEDS_DEMO`, which is empty. The example
+// is made here, never from the round about to be played, so it gives no answer away.
 import { createContext, useEffect, useState } from 'react'
 import { Button, PageHeader, PlaceBoard } from 'strata-react'
 import { Picture } from './Picture'
@@ -39,11 +40,14 @@ export const EXAMPLES: Partial<Record<Mechanic, Example>> = {
 
 export const STEP_MS = 1500
 
+/** The kinds shown an example first: none. Add one only where the round's own instructions cannot say what to do. */
+export const NEEDS_DEMO = new Set<Mechanic>()
+
 const key = (who: string, mechanic: Mechanic) => `flashtap.watched.${who}.${mechanic}`
 
 /** Whether `who` has yet to watch `mechanic`'s example here. A device that cannot remember never shows one twice over. */
 export function toWatch(who: string, mechanic: Mechanic) {
-  if (!who || !EXAMPLES[mechanic]) return false
+  if (!who || !NEEDS_DEMO.has(mechanic) || !EXAMPLES[mechanic]) return false
   try {
     return window.localStorage.getItem(key(who, mechanic)) === null
   } catch {

@@ -2,18 +2,28 @@ import { createElement } from 'react'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Board, Demonstrate, EXAMPLES, ProvideVoice, STEP_MS } from '../../play'
+import { Board, Demonstrate, EXAMPLES, NEEDS_DEMO, ProvideVoice, STEP_MS } from '../../play'
 import { rounds } from '../../src/mocks/fixtures'
 
 const give = rounds.give
 const board = (who: string) => render(createElement(Demonstrate.Provider, { value: who }, createElement(Board, { round: give, onNext: () => undefined })))
 
 describe('Watch first', () => {
-  beforeEach(() => window.localStorage.clear())
+  beforeEach(() => {
+    window.localStorage.clear()
+    for (const m of Object.keys(EXAMPLES)) NEEDS_DEMO.add(m as typeof give.mechanic)
+  })
   afterEach(() => {
+    NEEDS_DEMO.clear()
     window.localStorage.clear()
     vi.useRealTimers()
     vi.restoreAllMocks()
+  })
+
+  it('shows none for a kind whose instructions are enough, which is every kind today', () => {
+    NEEDS_DEMO.clear()
+    board('fox')
+    expect(screen.queryByRole('heading', { name: 'Watch first' })).not.toBeInTheDocument()
   })
 
   it('plays an example once for a learner, then hands over', async () => {
