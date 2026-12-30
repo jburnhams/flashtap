@@ -311,6 +311,35 @@
     "title": "ArrangedDisplay",
     "type": "object"
    },
+   "ArrayDrawing": {
+    "description": "Dots in equal rows and columns (`ArrayGrid`): multiplication as a thing to see.",
+    "properties": {
+     "columns": {
+      "maximum": 10.0,
+      "minimum": 1.0,
+      "title": "Columns",
+      "type": "integer"
+     },
+     "kind": {
+      "const": "array",
+      "default": "array",
+      "title": "Kind",
+      "type": "string"
+     },
+     "rows": {
+      "maximum": 10.0,
+      "minimum": 1.0,
+      "title": "Rows",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "rows",
+     "columns"
+    ],
+    "title": "ArrayDrawing",
+    "type": "object"
+   },
    "AttemptIn": {
     "description": "`POST /api/attempts`: one round answered, sent once the round is over (or left).",
     "properties": {
@@ -5320,6 +5349,7 @@
        {
         "discriminator": {
          "mapping": {
+          "array": "#/components/schemas/ArrayDrawing",
           "balance": "#/components/schemas/BalanceDrawing",
           "base_ten": "#/components/schemas/BaseTenDrawing",
           "bond": "#/components/schemas/BondDrawing",
@@ -5384,6 +5414,9 @@
          },
          {
           "$ref": "#/components/schemas/GroupsDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/ArrayDrawing"
          },
          {
           "$ref": "#/components/schemas/BookDrawing"
@@ -6310,6 +6343,7 @@
        {
         "discriminator": {
          "mapping": {
+          "array": "#/components/schemas/ArrayDrawing",
           "balance": "#/components/schemas/BalanceDrawing",
           "base_ten": "#/components/schemas/BaseTenDrawing",
           "bond": "#/components/schemas/BondDrawing",
@@ -6374,6 +6408,9 @@
          },
          {
           "$ref": "#/components/schemas/GroupsDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/ArrayDrawing"
          },
          {
           "$ref": "#/components/schemas/BookDrawing"
@@ -7577,6 +7614,7 @@
        {
         "discriminator": {
          "mapping": {
+          "array": "#/components/schemas/ArrayDrawing",
           "balance": "#/components/schemas/BalanceDrawing",
           "base_ten": "#/components/schemas/BaseTenDrawing",
           "bond": "#/components/schemas/BondDrawing",
@@ -7641,6 +7679,9 @@
          },
          {
           "$ref": "#/components/schemas/GroupsDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/ArrayDrawing"
          },
          {
           "$ref": "#/components/schemas/BookDrawing"
