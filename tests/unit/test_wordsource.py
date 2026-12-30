@@ -59,6 +59,29 @@ NAMES = {
     "toy sofa thing": (7, "", "variant"),
 }
 
+def test_the_spelling_list_is_read_live(live: None) -> None:
+    from flashtap.templates.families.spelling_patterns import spelling_words
+
+    first = spelling_words()[0]
+
+    class Spelling(Service):
+        def lists(self) -> tuple[ListSummary, ...]:
+            return (ListSummary("spelling-words", "learning", 1, "1", {}),)
+
+        def word_list(self, name: str) -> WordList:
+            if name != "spelling-words":
+                return WordList(name, "1", (), {}, {})
+            changed = {"word": first.word, "sound": "/x/", "spelling": first.spelling}
+            unknown = {"word": "zebra", "sound": "/z/", "spelling": "z"}
+            return WordList(name, "1", (item(first.id, **changed), item("unknown", **unknown)), {}, {})
+
+    assert wordsource.refresh(Spelling())
+    words = {w.id: w for w in spelling_words()}
+    assert words[first.id].sound == "/x/"
+    assert "unknown" not in words  # no skill says which group would ask it
+    assert not wordsource.refresh(Spelling())
+
+
 WHALE = {"word": "whale", "category": "animal", "tier": "1", "picture_ref": "whale"}
 
 

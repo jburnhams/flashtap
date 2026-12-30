@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-30: spelling words read live
+
+The owner: Flashtap should use strata-taxonomy directly. The spelling list was the one word list still read only from
+the pinned copy.
+
+- `src/flashtap/wordsource.py`: the refresh keeps `spelling-words` beside the picture words.
+- `src/flashtap/templates/families/spelling_patterns.py`: live rows are laid over the pinned ones by id; a word with no
+  skill in the provenance is still not asked.
+- `src/flashtap/voice.py`: a changed spelling list changes the voice fingerprint.
+- `docs/words.md`, `tests/unit/test_wordsource.py`.
+
 ## 2026-12-30
 
 **"Which one next?" plays the tapped round at once.** A tap on the choice of two was very slow to respond: the screen waited for the server to record the pick, though both rounds had arrived with the choice, and repeated taps queued more requests behind the first.

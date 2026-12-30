@@ -58,7 +58,7 @@ A picture can go by more than one name: `aliases = [{ word = "peanut", onset = "
 
 ## Read live
 
-With `FLASHTAP_LIVE_WORDS=1` the picture words come from strata-taxonomy (`STRATA_TAXONOMY_URL`), laid over the packaged snapshot, so a new word needs no change here. Without it (tests, CI, a fresh clone) only the snapshot is used. A new word has no sounds until learning-research gives it some, so only the kinds that need none draw it. Rounds are kept as served (`served.py`).
+With `FLASHTAP_LIVE_WORDS=1` the picture words come from strata-taxonomy (`STRATA_TAXONOMY_URL`), laid over the packaged snapshot, so a new word needs no change here. Without it (tests, CI, a fresh clone) only the snapshot is used. A new word has no sounds until learning-research gives it some, so only the kinds that need none draw it. Rounds are kept as served (`served.py`). The spelling words are read the same way: a live row replaces the packaged one with its id, and a new one is asked by nothing until learning-research gives it a skill.
 
 ## Sound words
 

@@ -32,7 +32,7 @@ from strata_python.templates import (
     Wording,
 )
 
-from flashtap import lexicon, snapshots
+from flashtap import lexicon, snapshots, wordsource
 from flashtap.mechanics import Mechanic, Mode
 from flashtap.templates.domains.spelling import REAL_WORDS
 
@@ -164,11 +164,22 @@ class SpellingWord:
     skill: str
 
 
+def _live(packaged: dict[str, str], given: dict[str, str] | None) -> dict[str, str]:
+    """The live row when a round can be made of it (its spelling is in its word), else the packaged one."""
+    if not given or not all(given.get(k) for k in ("word", "sound", "spelling")):
+        return packaged
+    pattern = given["spelling"].replace("-", "[^aeiou]+")
+    return given if re.search(pattern, given["word"], re.IGNORECASE) else packaged
+
+
 @cache
 def spelling_words() -> tuple[SpellingWord, ...]:
-    """`spelling-words.csv` joined by `id` with its provenance's skill."""
+    """`spelling-words.csv`, with strata-taxonomy's live rows laid over it by `id`, joined with its provenance's skill.
+    A word the provenance does not know has no skill, so no group can ask it."""
     with (snapshots.SNAPSHOTS_DIR / "spelling-words.csv").open(encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
+    live = wordsource.kept_spelling()
+    rows = [_live(r, live.get(r["id"])) for r in rows]
     raw = json.loads((snapshots.SNAPSHOTS_DIR / "spelling-words-provenance.json").read_text(encoding="utf-8"))
     skills: dict[str, str] = {}
     for w in cast("list[dict[str, Any]]", raw["words"]):
