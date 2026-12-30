@@ -295,6 +295,9 @@ _WEB = [
 ]
 _AFTER = {"variant": "after", "skill": "science.biology.life_cycles", "noun": "stage"}
 _cases("flashtap.phonics_group", _GROUP, graphemes=["ow"])
+_cases("flashtap.phonics_group", _GROUP, wrong_graphemes=["j", "v", "w", "qu"])
+_cases("flashtap.phonics_words", {"variant": "read_word"}, words=["cat", "dog", "pig", "bus"])
+_cases("flashtap.spelling_build", {}, words=["cat", "dog"])
 _cases("flashtap.cycle_wheel", {"variant": "after", "cycle_id": "cycle.seasons", "noun": "one"}, noun="season")
 _SEASONS = {"variant": "ring", "cycle_id": "cycle.seasons"}
 _cases("flashtap.cycle_wheel", _SEASONS, cycle_id="cycle.butterfly")

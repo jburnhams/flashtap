@@ -17,7 +17,7 @@ import random
 from collections.abc import Callable, Iterator, Mapping
 from typing import Any, Literal, cast
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from strata_python.exercises import Verdict, check_order
 from strata_python.templates import (
     BuiltOption,
@@ -36,7 +36,7 @@ from strata_python.templates import (
 from flashtap import kinds, lexicon, rounds
 from flashtap.kinds import Body
 from flashtap.mechanics import Mechanic, Mode, unsolved
-from flashtap.templates import helpers
+from flashtap.templates import helpers, own_words
 from flashtap.templates.domains import choose, er_words, opposites, print_concepts, spelling
 from flashtap.templates.registry import normalize_show, picture_or_none
 from flashtap.templates.worded import PLACEHOLDERS, worded
@@ -453,6 +453,23 @@ class SpellingBuildParams(BaseModel):
     top: int | None = None
     single_letters: bool = False  # only words spelt one letter a sound, with no digraph
     spare_tiles: int = Field(default=0, ge=0, le=3)  # letters that stay out, so the grapheme is chosen
+    words: tuple[own_words.OwnWord, ...] = ()
+    """The words to spell in place of the built-in ones, each with a picture and `parts` unless the app knows it."""
+
+    @model_validator(mode="after")
+    def _words_fit(self) -> SpellingBuildParams:
+        if self.words:
+            own_words.check_words(self.words)
+            own_words.things(self.words)
+            tiles = [own_words.parts(w) for w in self.words]
+            if self.single_letters and any(len(p) > 1 for word in tiles for p in word):
+                raise ValueError("words: single_letters is set, but a word has a tile of two letters or more.")
+        return self
+
+
+def _own(p: SpellingBuildParams) -> tuple[tuple[lexicon.Thing, tuple[str, ...]], ...]:
+    """A template's own words, each with its tiles."""
+    return tuple(zip(own_words.things(p.words), (own_words.parts(w) for w in p.words), strict=True))
 
 
 class SpellingBuildGenerator:
@@ -498,17 +515,23 @@ class SpellingBuildGenerator:
     ) -> BuiltRound:
         del ctx, data
         p = cast("SpellingBuildParams", params)
-        body = spelling.spell_word(rng, 0, p.top, single_letters=p.single_letters, spare_tiles=p.spare_tiles)
+        own = _own(p)
+        body = spelling.spell_word(rng, 0, p.top, single_letters=p.single_letters, spare_tiles=p.spare_tiles, own=own)
         return worded(self._made(body, step, rng), wording)
 
     def every(self, params: BaseModel, wording: Wording, step: Step) -> Iterator[BuiltRound]:
         """One round for each word: all this template can say (`native_body.every_native_round`)."""
         p = cast("SpellingBuildParams", params)
         rng = random.Random(0)
-        for word in spelling.words_to_spell(p.top, p.single_letters):
-            # More spares than there are letters, so every letter that could be a spare tile is laid out and said.
-            spare = len(lexicon.words().gpcs) if p.spare_tiles else 0
-            body = spelling.spell_word(rng, 0, p.top, single_letters=p.single_letters, spare_tiles=spare, word=word)
+        # More spares than there are letters, so every letter that could be a spare tile is laid out and said.
+        spare = len(lexicon.words().gpcs) if p.spare_tiles else 0
+        words = [{"own": (pair,)} for pair in _own(p)] or [
+            {"word": word} for word in spelling.words_to_spell(p.top, p.single_letters)
+        ]
+        for chosen in words:
+            body = spelling.spell_word(
+                rng, 0, p.top, single_letters=p.single_letters, spare_tiles=spare, **cast("dict[str, Any]", chosen)
+            )
             yield worded(self._made(body, step, rng), wording)
 
     def _made(self, body: Body, step: Step, rng: random.Random) -> BuiltRound:

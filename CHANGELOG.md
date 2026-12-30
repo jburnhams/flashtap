@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-30
+
+**"Which one next?" plays the tapped round at once.** A tap on the choice of two was very slow to respond: the screen waited for the server to record the pick, though both rounds had arrived with the choice, and repeated taps queued more requests behind the first.
+
+- `web/src/screens/PlayScreen.tsx`: the picked round is on screen at the tap; the pick is sent behind it, a refused one puts the server's own decision back, and no later decision is asked for while the pick is unsent.
+- `web/src/api.ts`: `keepPick` queues the pick with the answers, and `keepAttempt` takes the pick it must follow, so the server has the pick first, also when it was away.
+- `web/tests/integration/PlayScreen.test.tsx`: the pick plays with the server away and reaches it before the answer.
+
 ## 2026-12-30: Spelling templates declare what they say
 
 The owner: Flashtap should know which voice clips it needs from the templates, not by generating rounds without end.
@@ -30,6 +38,19 @@ for pictures to fit their container (0.126.5).
 - `web/play/FitScreen.tsx` (**new**), `PlayScreen.tsx`, `BreakScreen.tsx`, `web/tests/unit/fit-screen.test.ts`
   (**new**): the game screen never scrolls; where it is taller than the window it is all drawn smaller.
 - `web/tests/integration/library-pictures.test.tsx`: a library and a bundled tile picture are marked the same way.
+
+**A template's own words, and pictures that must exist.** Asked to fix the reports that reading and spelling rounds
+draw a fixed word pool (no -tion or -ture words) and that some pictures do not show their word.
+
+- `src/flashtap/templates/own_words.py` (**new**), `families/wave3_phonics.py`, `families/wave3_choose_literacy.py`,
+  `domains/phonics.py`, `domains/spelling.py`, `lexicon.py`: `words` on `phonics_words` (read, word for the picture,
+  tricky) and `spelling_build`; `wrong_graphemes` on `phonics_group`. Without them a seed's round is unchanged.
+- `templates/own_wording.py`: `pictures` refuses a `noto:` or `lucide:` id that is not in the catalogue. Correction:
+  the example below and in the docs named `noto:hen`, which does not exist; it is `noto:chicken`.
+- `docs/template-controls.md`: the new params.
+- `tests/unit/test_own_words.py` (**new**), `test_params_used.py`, `test_authoring_params.py`.
+- Picture words drawn oddly (chicken as a rooster, box as a package, fork with a knife, mother as a woman) are set in
+  the taxonomies `picture-words` list, which is copied here and not edited.
 
 **Step settings that did nothing, and "some weather".** Asked to fix the reports that a step's params and tiles were
 ignored and that lines misused articles.

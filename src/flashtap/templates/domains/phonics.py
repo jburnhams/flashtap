@@ -39,7 +39,7 @@ from flashtap import blend, lexicon
 from flashtap import distractors as dx
 from flashtap.content.model import GPC
 from flashtap.kinds import Body
-from flashtap.lexicon import Thing
+from flashtap.lexicon import Thing, enough_words
 from flashtap.mechanics import InvalidRound, Option, SentenceDisplay
 from flashtap.templates.domains.choose import sound_token
 
@@ -485,13 +485,19 @@ def count_sounds(rng: random.Random, choices: int, top: int | None = None) -> Bo
 # Read the word
 
 
-def read_word(rng: random.Random, choices: int, top: int | None = None) -> Body:
+def read_word(rng: random.Random, choices: int, top: int | None = None, own: tuple[Thing, ...] = ()) -> Body:
     top = ANY_WORD if top is None else top
-    pool = _word_pool(top)
-    if top >= SAME_START:  # a word some other picture starts like, so the first letter is never enough
-        pool = tuple(t for t in pool if _letter_mates(t))
-    answer = rng.choice(pool)
-    shown = _pictures(rng, answer, choices, top, _letter_mates(answer), dx.SAME_START)
+    if own:  # the list is the pool; `top` only says whether one that starts the same is laid beside it
+        answer, mates = _own_draw(rng, choices, own)
+        preferred = [(rng.choice(mates), dx.SAME_START)] if mates and top >= SAME_START else []
+        shown = [(answer, ""), *dx.fill(rng, min(choices, MOST) - 1, preferred, own, {answer})]
+        rng.shuffle(shown)
+    else:
+        pool = _word_pool(top)
+        if top >= SAME_START:  # a word some other picture starts like, so the first letter is never enough
+            pool = tuple(t for t in pool if _letter_mates(t))
+        answer = rng.choice(pool)
+        shown = _pictures(rng, answer, choices, top, _letter_mates(answer), dx.SAME_START)
     return Body(
         prompt="Read the word, then tap its picture.",  # the word is printed and never said: reading it is the skill
         show=answer.word,
@@ -534,12 +540,16 @@ def _word_options(shown: list[tuple[str, str]], word: str, success: str, capital
     ]
 
 
-def tricky_words(rng: random.Random, choices: int, top: int | None = None) -> Body:
+def tricky_words(rng: random.Random, choices: int, top: int | None = None, own: tuple[str, ...] = ()) -> Body:
     top = YEAR_1 if top is None else min(top, len(TRICKY) - 1)  # a stored step may ask past the last list
-    pool = tuple(w for ws in TRICKY[: top + 1] for w in ws)
-    # The newest list first, half the time: a step's own words are what it adds, and the earlier ones are met often.
-    word = rng.choice(TRICKY[top] if rng.random() < 0.5 else pool)
-    shown = _tricky(rng, word, choices, pool, top >= YEAR_1)
+    if own:
+        enough_words(len(own), min(choices, MOST))
+        pool, word = own, rng.choice(own)
+    else:
+        pool = tuple(w for ws in TRICKY[: top + 1] for w in ws)
+        # The newest list first, half the time: a step's own words are what it adds, and the earlier ones are met often.
+        word = rng.choice(TRICKY[top] if rng.random() < 0.5 else pool)
+    shown = _tricky(rng, word, choices, pool, bool(own) or top >= YEAR_1)
     return Body(
         prompt="Listen, then tap the word.",
         say=f"Find the word {word}. {word}.",
@@ -755,14 +765,27 @@ def sounds_picture(rng: random.Random, choices: int, top: int | None = None) -> 
     )
 
 
-def word_for_picture(rng: random.Random, choices: int) -> Body:
+def _own_draw(rng: random.Random, choices: int, own: tuple[Thing, ...]) -> tuple[Thing, list[Thing]]:
+    """The answer from a template's own words, and the others of them that start with its letter."""
+    enough_words(len(own), min(choices, MOST))
+    answer = rng.choice(own)
+    return answer, [o for o in own if o is not answer and o.word[0] == answer.word[0]]
+
+
+def word_for_picture(rng: random.Random, choices: int, own: tuple[Thing, ...] = ()) -> Body:
     """Read the word the other way round: the picture is given, and its word is found among written ones that start
     the same or rhyme with it."""
-    things = _things()
-    answer = rng.choice(things)
-    preferred = [(t, dx.SAME_START) for t in _letter_mates(answer)]
+    if own:
+        things = own
+        answer, mates = _own_draw(rng, choices, own)
+        alike = tuple(o for o in own if o is not answer and o.word[-2:] == answer.word[-2:] and o not in mates)
+    else:
+        things = _things()
+        answer = rng.choice(things)
+        mates, alike = list(_letter_mates(answer)), _rhymes(answer)
+    preferred = [(t, dx.SAME_START) for t in mates]
     rng.shuffle(preferred)
-    rhymes = [(t, dx.SAME_RIME) for t in _rhymes(answer)]
+    rhymes = [(t, dx.SPELT_ALIKE if own else dx.SAME_RIME) for t in alike]
     rng.shuffle(rhymes)
     # One that starts the same and one that rhymes, in turn, so four tiles have both
     mixed = [x for two in zip(preferred, rhymes, strict=False) for x in two]
@@ -1455,12 +1478,17 @@ def askable(group: str) -> list[GPC]:
 
 
 def group_sound(
-    group: str, rng: random.Random, choices: int, top: int | None = None, only: tuple[str, ...] = ()
+    group: str,
+    rng: random.Random,
+    choices: int,
+    top: int | None = None,
+    only: tuple[str, ...] = (),
+    wrong_from: tuple[str, ...] = (),
 ) -> Body:
     """Hear a sound and tap the letters that make it, over one group's graphemes (the group names the skill). Wrong
     answers are other Phase 3 letters: from the other groups, and from step 1 the group's own first, the letters
     nearest in sound (ow for oi), never ones that make the same sound. `only` asks just those letters of the
-    group."""
+    group. `wrong_from` draws the wrong tiles from those letters of the inventory alone."""
     top = GROUP_APART if top is None else top
     mine = GROUPS[group]
     answer = rng.choice([g for g in askable(group) if not only or g.grapheme in only])
@@ -1476,7 +1504,17 @@ def group_sound(
     if top >= GROUP_OWN:
         preferred += [(g, dx.RANDOM) for g in own]
     wanted = min(choices, MOST) - 1
-    wrong = dx.fill(rng, wanted, preferred, [*others, *own] if top >= GROUP_OWN else others, same_sound)
+    pool = [*others, *own] if top >= GROUP_OWN else others
+    if wrong_from:
+        # Any letter of the inventory may be listed, so one that makes the sound is looked for in all of it.
+        same_sound = {g.grapheme for g in lexicon.words().gpcs if g.phoneme == answer.phoneme} | {answer.grapheme}
+        pool = [g for g in dict.fromkeys(wrong_from) if g not in same_sound]
+        if len(pool) < wanted:
+            raise ValueError(
+                f"wrong_graphemes: too few for {wanted + 1} choices when the answer is {answer.grapheme!r}."
+            )
+        preferred = [(g, why) for g, why in preferred if g in pool]
+    wrong = dx.fill(rng, wanted, preferred, pool, same_sound)
     shown = [(answer.grapheme, ""), *wrong]
     rng.shuffle(shown)
     token = sound_token(answer.phoneme)

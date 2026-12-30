@@ -86,6 +86,12 @@ class Thing:
         return self.word[0].upper() + self.word[1:]
 
 
+def enough_words(count: int, tiles: int) -> None:
+    """Refuse a template's own word list that is shorter than a round's tiles."""
+    if count < tiles:
+        raise ValueError(f"words: {count} words are too few for {tiles} choices.")
+
+
 @dataclass(frozen=True)
 class Lexicon:
     """`everything` is the level 0 words, which every kind draws from, so a later word never changes a kind that does
