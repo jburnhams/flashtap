@@ -40,9 +40,16 @@ def unused_params(spec: Mapping[str, Any], ctx: VerificationContext) -> list[Ver
                 for seed in range(_SEEDS)
             ]
 
-        for name in sorted(params.keys() - _SKIPPED):
+        names = sorted(params.keys() - _SKIPPED)
+        if not names:
+            continue
+        try:
+            baseline = built(params)
+        except Exception:  # noqa: S112  # a round that fails to build is the sweep's to report
+            continue
+        for name in names:
             try:
-                same = built(params) == built({k: v for k, v in params.items() if k != name})
+                same = baseline == built({k: v for k, v in params.items() if k != name})
             except Exception:  # noqa: S112  # a round that fails to build is the sweep's to report
                 continue
             if same:

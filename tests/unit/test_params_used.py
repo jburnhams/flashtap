@@ -135,6 +135,8 @@ def test_top_changes_the_rounds_or_the_variant_is_listed_as_having_none(ref: str
     [
         ("flashtap.early_quantity", {"variant": "which_bond", "top": 20}, 20),
         ("flashtap.early_quantity", {"variant": "frame_for_number", "top": 5}, 5),
+        ("flashtap.early_quantity", {"variant": "frame_for_number", "top": 20}, 20),
+        ("flashtap.early_quantity", {"variant": "which_bond", "top": 5}, 5),
         ("flashtap.equations", {"variant": "make_balance", "top": 10}, 10),
         ("flashtap.counting_sequence", {"variant": "next_number", "top": 20}, 20),
     ],
@@ -146,12 +148,9 @@ def test_top_is_the_largest_number(ref: str, params: dict[str, Any], largest: in
     for seed in range(300):
         model = gen.ParamsModel.model_validate(params)
         built = gen.generate(VerificationContext(), model, gen.DataModel(), Wording(), step, random.Random(seed))
-        if params["variant"] == "which_bond":
-            seen.add(int(built.answer[1:]))
-        elif params["variant"] == "frame_for_number":
-            seen.add(int("".join(c for c in built.answer if c.isdigit())))
-        else:
-            seen.add(int("".join(c for c in built.answer if c.isdigit())))
+        seen.add(int("".join(c for c in built.answer if c.isdigit())))
+        for option in built.options:  # the wrong tiles keep within it too
+            assert int("".join(c for c in option.id if c.isdigit())) <= largest
     assert max(seen) <= largest
     assert max(seen) > largest - 3
 

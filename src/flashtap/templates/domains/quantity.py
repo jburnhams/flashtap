@@ -130,13 +130,14 @@ def how_many_more(rng: random.Random, choices: int, top: int | None = None) -> B
 
 def frame_for_number(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """Transfer for Match the number and Frames and numbers: a numeral, and frames to pick from."""
-    n = rng.randint(1, MATCH_TO_10 if top is None else top)  # `top`: the largest number asked for
-    wrong = [(k, dx.NEAR_NUMBER) for k in (n - 1, n + 1, n + 2, n - 2) if 1 <= k <= MATCH_TO_10]
+    high = MATCH_TO_10 if top is None else top  # `top`: the largest number on any frame
+    n = rng.randint(1, high)
+    wrong = [(k, dx.NEAR_NUMBER) for k in (n - 1, n + 1, n + 2, n - 2) if 1 <= k <= high]
     return Body(
         prompt="Which frame has this many?",
         say=f"Which frame has {n} counters?" if n != 1 else "Which frame has 1 counter?",
         show=str(n),
-        options=frame_tiles(rng, n, wrong, min(choices, MOST), f"{word(n).capitalize()} counters."),
+        options=frame_tiles(rng, n, wrong, min(choices, MOST), f"{word(n).capitalize()} counters.", high),
         answer=f"f{n}",
     )
 
