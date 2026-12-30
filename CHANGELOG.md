@@ -8,6 +8,12 @@
 - Files: `templates/food_web.py`, `templates/registry.py`, `mechanics.py`, `web/play/Board.tsx`, the API schema and
   types, a story, tests.
 
+## 2026-12-30: Capitals has a spare letter
+
+- Asked (the owner, 2026-12-30): apply the recommendations on the agents' learnings; one said the last pair answers itself.
+- `templates/domains/place.py`, `rounds.py`: one small letter more than there are capitals, new prompt, version 3.
+- `tests/unit/test_rounds.py`.
+
 ## 2026-12-30: solid, liquid or gas from the particles
 
 - Asked (the owner, 2026-12-30): carry on with learning-research's `design/unbuilt.md`; next, the particle picture.

@@ -9283,7 +9283,7 @@
   {
    "round": {
     "mode": "capitals",
-    "version": 2,
+    "version": 3,
     "content": {
      "literacy.early": 14,
      "phonics.letters_and_sounds": 6
@@ -9302,8 +9302,8 @@
       "role": "secondary"
      }
     ],
-    "prompt": "Put each small letter on its capital.",
-    "say": "Put each small letter on its capital.",
+    "prompt": "Give each capital its small letter.",
+    "say": "Give each capital its small letter.",
     "lead": [],
     "hear": "",
     "show": "",
@@ -9329,9 +9329,9 @@
     "answer": "",
     "pieces": [
      {
-      "id": "small_e",
-      "picture": "e",
-      "word": "small e",
+      "id": "small_c",
+      "picture": "c",
+      "word": "small c",
       "caption": "",
       "drawing": null
      },
@@ -9341,18 +9341,16 @@
       "word": "small u",
       "caption": "",
       "drawing": null
+     },
+     {
+      "id": "small_e",
+      "picture": "e",
+      "word": "small e",
+      "caption": "",
+      "drawing": null
      }
     ],
     "places": [
-     {
-      "id": "capital_u",
-      "picture": "U",
-      "word": "capital U",
-      "takes": [
-       "small_u"
-      ],
-      "holds": 1
-     },
      {
       "id": "capital_e",
       "picture": "E",
@@ -9361,9 +9359,18 @@
        "small_e"
       ],
       "holds": 1
+     },
+     {
+      "id": "capital_u",
+      "picture": "U",
+      "word": "capital U",
+      "takes": [
+       "small_u"
+      ],
+      "holds": 1
      }
     ],
-    "done_feedback": "Yes! Every letter is with its capital.",
+    "done_feedback": "Yes! Each capital has its small letter.",
     "miss": "",
     "tries": null,
     "read_aloud": false,
@@ -9373,8 +9380,8 @@
     {
      "first_answer": {
       "placement": {
-       "small_u": "capital_u",
-       "small_e": "capital_e"
+       "small_e": "capital_e",
+       "small_u": "capital_u"
       }
      },
      "right": true
@@ -9388,7 +9395,7 @@
     {
      "first_answer": {
       "placement": {
-       "no-such-piece": "capital_u"
+       "no-such-piece": "capital_e"
       }
      },
      "right": null
