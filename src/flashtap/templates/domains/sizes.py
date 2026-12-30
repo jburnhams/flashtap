@@ -64,7 +64,7 @@ def next_longer(rng: random.Random, choices: int) -> Body:
                 n,
                 look,
                 False,
-                "No, that one is shorter." if why == dx.SHORTER else "No, that one is too long: one comes before it.",
+                "No, look again." if why == dx.SHORTER else "No, that one is too long: one comes before it.",
                 why,
                 "",
             )

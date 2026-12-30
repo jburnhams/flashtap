@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import random
 
 import pytest
@@ -211,52 +212,27 @@ def test_expected_cardinality_and_unpinned_top_branches() -> None:
         random.Random(3),
     )
     assert dict_out.prompt == "Pick the commands."
+    led = tpl_commands.wording.model_copy(update={"lead": ("Told: {told}",)})
+    (line,) = robot_gen.generate(
+        ctx, family.RobotGridParams(variant="commands", drawn=False, top=0), empty, led, step2, random.Random(3)
+    ).lead
+    assert line.startswith("Told: ")
+    assert len(line) > len("Told: ")  # the robot and its goal are described
+    assert "{told}" not in line
     assert (
         family._robot_told(family._RobotShape(3, 3, 2, 1), (0, 0), frozenset({(1, 1)}), (2, 2)).count("is a wall") == 1  # pyright: ignore[reportPrivateUsage]
     )
 
 
-def test_robot_wrong_runs_and_plan_trapped_edge_cases() -> None:
-    shape = family._RobotShape(3, 3, 2, 0)  # pyright: ignore[reportPrivateUsage]
-    # First start (0, 0) is walled off at (1, 0) and (0, 1) so open_moves is empty and _robot_plan retries.
-    plan_rng = _FixedChoiceRng([(0, 0), (2, 2), "left", "up"])
-    start, chosen_walls, prog, end = family._robot_plan(plan_rng, family._RobotShape(3, 3, 2, 2))  # pyright: ignore[reportPrivateUsage]
-    assert start == (2, 2)
-    assert len(chosen_walls) == 2
-    assert len(prog) == 2
-    assert end != start
-
-    # Cover want larger than unique slips so the 200-iteration fill loop finishes naturally.
-    wrongs = family._robot_wrong_runs(random.Random(0), shape, frozenset(), (1, 1), ("up", "down"), 30)  # pyright: ignore[reportPrivateUsage]
-    assert wrongs
-    assert len(wrongs) < 30
-    assert all(family._robot_run(shape, frozenset(), (1, 1), p) != (1, 1) for p, _ in wrongs)  # pyright: ignore[reportPrivateUsage]
-
-    # Cover zero-wall grid where a slip ends on the same square as right (blocked by edge).
-    edge_wrongs = family._robot_wrong_runs(  # pyright: ignore[reportPrivateUsage]
-        random.Random(0), family._RobotShape(2, 1, 1, 0), frozenset(), (0, 0), ("right",), 1
-    )
-    assert edge_wrongs
-
-
-class _FixedChoiceRng(random.Random):
-    """Deterministic helper returning scripted starts before delegating to `random.Random`."""
-
-    def __init__(self, picks: list[object]) -> None:
-        super().__init__(0)
-        self._picks = list(picks)
-
-    def choice(self, seq: object) -> object:  # type: ignore[override]
-        if self._picks:
-            first = self._picks[0]
-            if isinstance(seq, list) and first in seq:
-                return self._picks.pop(0)
-        return super().choice(seq)  # type: ignore[arg-type]
-
-    def sample(self, population: object, k: int, *, counts: object = None) -> list[object]:  # type: ignore[override]
-        del counts
-        items: list[object] = list(population)  # type: ignore[call-overload]
-        # On the first attempt, wall off (0,0) so open_moves is empty and _robot_plan retries.
-        if k == 2 and (1, 0) in items and (0, 1) in items:
-            return [(1, 0), (0, 1)]
-        return items[:k]
+def test_robot_routes_need_their_walls_and_never_double_back() -> None:
+    shape = family._ROBOT_SHAPES[2]  # pyright: ignore[reportPrivateUsage]
+    for seed in range(200):
+        start, walls, program, end = family._robot_plan(random.Random(seed), shape)  # pyright: ignore[reportPrivateUsage]
+        assert family._robot_run(shape, walls, start, program) == end  # pyright: ignore[reportPrivateUsage]
+        assert len(program) == shape.moves
+        assert family._robot_distances(shape, walls, start)[end] == shape.moves  # pyright: ignore[reportPrivateUsage]
+        assert abs(end[0] - start[0]) + abs(end[1] - start[1]) < shape.moves  # the walls make the way round longer
+        assert all(family._ROBOT_BACK[a] != b for a, b in itertools.pairwise(program))  # pyright: ignore[reportPrivateUsage]
+        wrong = family._robot_wrong_runs(random.Random(seed), shape, walls, start, program, 3)  # pyright: ignore[reportPrivateUsage]
+        assert len({p for p, _ in wrong}) == 3
+        assert all(len(p) == len(program) and family._robot_run(shape, walls, start, p) != end for p, _ in wrong)  # pyright: ignore[reportPrivateUsage]

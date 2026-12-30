@@ -81,6 +81,8 @@ _HEARD: dict[str, str] = {
     ),
     "sounds_picture": "Say the word slowly and count each sound.",
     "roman_clock": "Look at the short hand first, then the long hand.",
+    "hear_higher": "Listen to the sounds again, then have another go.",
+    "hear_louder": "Listen to the sounds again, then have another go.",
 }
 NUDGES: dict[str, str] = {kind: nudge for nudge, kinds in _GROUPS for kind in kinds} | _HEARD
 
@@ -101,6 +103,10 @@ VARIANT_NUDGES: dict[str, str] = {
     "missing_month": "Say the months in order and listen for where you are.",
     "same_sound": "Read each word aloud and listen for the same sound.",
     "hear_word": "Say the word slowly, then look at each letter.",
+    "how_full": "Look at how high the water is.",
+    "long_or_short": "Look at how far it reaches.",
+    "quick_dots": "Picture the dots again, and count in small groups.",
+    "predict_float": "Think about whether it is heavy for its size.",
 }
 # What the tapped tile says about the slip: said instead of the kind's nudge, and true of every round that offers it.
 SLIPS: dict[str, str] = {

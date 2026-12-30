@@ -148,7 +148,7 @@ def count_on(rng: random.Random, choices: int, top: int | None = None) -> Body:
     preferred = [(n - 10 * step, dx.WRONG_TEN), *([(n + 10 * step, dx.WRONG_TEN)] if n % 10 == 0 else [])]
     if back:
         preferred.insert(0, (run[gap - 1] + 1 if gap else n + 2, dx.WRONG_WAY))
-    shown = _numerals(rng, n, choices, preferred, 0, high)
+    shown = _numerals(rng, n, choices, preferred, 0, high, frozenset(run))  # a number on the board is no free answer
     way = "Count back. " if back else ""
     return _run(run, gap, f"{way}Which number is missing?", f"{way}Which number is missing?", n, shown)
 
@@ -192,7 +192,7 @@ def count_steps(rng: random.Random, choices: int, top: int | None = None) -> Bod
     others = [s for s in (2, 5, 10) if s != step]
     sign = -1 if back else 1
     preferred = [(before + sign, dx.IN_ONES), *((before + sign * s, dx.NEAR_NUMBER) for s in others)]
-    shown = _numerals(rng, n, choices, preferred, 0, high)
+    shown = _numerals(rng, n, choices, preferred, 0, high, frozenset(run))  # a number on the board is no free answer
     way = " back" if back else ""
     return _run(
         run,
@@ -273,14 +273,15 @@ def number_words(rng: random.Random, choices: int, top: int | None = None) -> Bo
     )
 
 
-def word_to_number(rng: random.Random, choices: int) -> Body:
+def word_to_number(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """Transfer for Number words: the word written (and not said), the numeral to pick."""
-    n = rng.randint(13, 19) if rng.random() < 0.5 else rng.randint(1, 20)
+    most = 20 if top is None else max(top, choices)
+    n = rng.randint(13, min(19, most)) if most >= 13 and rng.random() < 0.5 else rng.randint(1, min(20, most))
     preferred: list[tuple[int, str]] = []
     twin = teen_twin(n)
     if twin is not None:
         preferred.append((twin, dx.TEEN_TY))
-    shown = _numerals(rng, n, choices, preferred, 0, 90)
+    shown = _numerals(rng, n, choices, preferred, 0, 90 if top is None else most)
     return Body(
         prompt="Which number is this word?",
         say="Which number is this word?",

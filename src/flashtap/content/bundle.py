@@ -66,7 +66,19 @@ class BundleSkill(_Lenient):
     id: str
     title: str
     band: str
+    subject: str = ""
+    strand: str = ""
+    description: str = ""
     aliases: dict[str, str] = Field(default_factory=dict[str, str])
+
+
+class BundleMisconception(_Lenient):
+    """A named error of the research graph; its `id` is what a template step's `traps` may name."""
+
+    id: str
+    title: str
+    skills: tuple[str, ...] = ()
+    description: str = ""
 
 
 class BundleEdge(_Lenient):
@@ -97,6 +109,14 @@ class Bundle(_Lenient):
     skills: tuple[BundleSkill, ...]
     edges: tuple[BundleEdge, ...]
     objectives: tuple[BundleObjective, ...] = ()
+    misconceptions: tuple[BundleMisconception, ...] = ()
+
+    def skill(self, skill_id: str) -> BundleSkill | None:
+        """A skill by its research id, else by the Flashtap id it is known as."""
+        return next(
+            (s for s in self.skills if s.id == skill_id),
+            next((s for s in self.skills if s.aliases.get("flashtap") == skill_id), None),
+        )
 
     def flashtap_ids(self) -> dict[str, str]:
         """Flashtap's skill id for each bundle skill that has one."""

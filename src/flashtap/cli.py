@@ -299,7 +299,16 @@ def cmd_kinds_sources(args: argparse.Namespace) -> int:
     _utf8()
     out = Path(args.out)
     got: list[dict[str, Any]]
-    if args.template_file:
+    if args.skill:
+        if args.mode or args.template_file:
+            print("flashtap kinds: --skill is for a template that does not exist yet: give it alone", file=sys.stderr)
+            return 2
+        try:
+            got = kitsources.sources_for_skills(args.skill)
+        except ValueError as e:
+            print(f"flashtap kinds: {e}", file=sys.stderr)
+            return 2
+    elif args.template_file:
         try:
             raw = json.loads(Path(args.template_file).read_text(encoding="utf-8"))
             spec = RoundTemplate.model_validate(raw)
@@ -1487,6 +1496,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     kx.add_argument("mode", nargs="?", default="", help="a kind value or DB template id")
     kx.add_argument("--template-file", help="a RoundTemplate JSON file to build sources from")
+    kx.add_argument(
+        "--skill", action="append", default=[], help="a curriculum skill id, for a new template; repeatable"
+    )
     kx.add_argument("--out", required=True, help="folder to write sources.json into")
     kx.set_defaults(fn=cmd_kinds_sources)
     kseed = ksub.add_parser(
