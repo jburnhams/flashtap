@@ -35,6 +35,7 @@ Every other path serves the web app (`src/flashtap/server/static/index.html` whe
 else the plain stand-in `landing.html`), so a reload or a shared link opens that screen: the app routes in the browser."""
 
 import asyncio
+import logging
 import os
 import re
 from collections.abc import AsyncGenerator, Callable, Sequence
@@ -46,6 +47,7 @@ from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 from strata_python import web
 from strata_python.db.web import DbSession, add_database, database
 from strata_python.tasks.queue import Queue
@@ -67,8 +69,8 @@ from flashtap import (
     voice,
     wordsource,
 )
-from flashtap.engine import appraisal, learned, model, outline, sessions
-from flashtap.engine.policy import Config
+from flashtap.engine import appraisal, held, learned, model, outline, sessions
+from flashtap.engine.policy import Action, Config
 from flashtap.learners import db as learner_db
 from flashtap.learners import ink, store
 from flashtap.learners.evidence import Told
@@ -311,8 +313,7 @@ def add_learner_routes(app: FastAPI, skills: list[SkillInfo], *, voice_store: vo
 def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> None:
     """The adaptive engine's routes (src/flashtap/engine/; spec §15's /v1 contracts under /api)."""
 
-    @app.post("/api/v1/sessions", response_model=sessions.SessionInfo, status_code=201)
-    def post_session(body: sessions.SessionIn, s: Db) -> sessions.SessionInfo:  # pyright: ignore[reportUnusedFunction]
+    def new_session(s: Session, learner_id: str, broken: list[str]) -> sessions.SessionInfo:
         eng = database(app).engine()
         db_live = templates_api.live_ids(eng)
         trial_max_active = settings.trial_max_active()
@@ -341,11 +342,27 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> N
             trial_max_active=trial_max_active,
             trial_max_per_band=trial_max_per_band,
             trial_candidates=trial_candidates,
+            broken=broken,
         )
         # The voice is made for the kinds learners can reach (jobs.voice_build), and a session is where a learner moves
         # on: one more build after it, which makes nothing when every reachable line already has its clip.
         jobs.queue_learner_build(job_queue(app))
-        return sessions.start(s, body.learner_id, config)
+        return sessions.start(s, learner_id, config)
+
+    def hold_next_session(s: Session, learner_id: str) -> None:
+        """A session has ended: make the next one's first round now, so the next load has it (engine/held.py)."""
+        try:
+            if not held.waiting(s, learner_id):
+                sessions.next_decision(s, new_session(s, learner_id, []).id, 0, g, titles)
+        except Exception:  # the next load makes it instead; this request has already been answered in full
+            s.rollback()
+            logging.getLogger(__name__).exception("could not make the next session's first round ahead")
+
+    @app.post("/api/v1/sessions", response_model=sessions.SessionInfo, status_code=201)
+    def post_session(body: sessions.SessionIn, s: Db) -> sessions.SessionInfo:  # pyright: ignore[reportUnusedFunction]
+        # A round still unanswered is played on from, from the database alone (engine/held.py).
+        resumed, broken = held.resume(s, body.learner_id)
+        return resumed or new_session(s, body.learner_id, broken)
 
     @app.get("/api/v1/kinds/status", response_model=list[kindstatus.KindStatus])
     def get_kind_status(s: Db) -> list[kindstatus.KindStatus]:  # pyright: ignore[reportUnusedFunction]
@@ -389,6 +406,8 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> N
         out = sessions.next_decision(s, session_id, body.seq, g, titles)
         if body.games and out.picked is None:
             out.game = games.invite(s, session_id, out.seq, out.action, out.rounds_played, g)
+        if out.action is Action.END:
+            hold_next_session(s, sessions.learner_of(s, session_id))
         return out
 
     def at_games[T](ask: Callable[[], T]) -> T:

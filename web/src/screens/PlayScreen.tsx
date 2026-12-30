@@ -473,12 +473,20 @@ export function Game({ mode, learner, session, rateEvery, embedded }: { mode: Mo
 
 /** A session the engine plans for `learner`: started once per visit, then one decision after another. */
 export function Planned({ learner, embedded }: { learner: LearnerRow; embedded?: Embedded }) {
-  const [visit] = useState(newId)
-  const session = useLoad({ queryKey: keys.session(learner.id, visit), queryFn: () => api.startSession(learner.id), staleTime: Infinity })
+  const [visit, setVisit] = useState(newId)
+  const queryClient = useQueryClient()
+  // The server may hand back the round held from before (a refresh, or one made ahead): it is put where its decision
+  // would be fetched, so it is on screen with this one request.
+  const start = async () => {
+    const s = await api.startSession(learner.id)
+    if (s.resume) queryClient.setQueryData(keys.next(s.id, s.resume.seq), s.resume.next)
+    return s
+  }
+  const session = useLoad({ queryKey: keys.session(learner.id, visit), queryFn: start, staleTime: Infinity })
   return (
     <TalkProvider learner={learner.id}>
       <DataView state={session} isEmpty={() => false} skeleton={<RoundSkeleton />} empty={<EmptyState title="No session">The server started none.</EmptyState>}>
-        {s => <Decisions session={s} learner={learner} embedded={embedded} />}
+        {s => <Decisions key={s.id} session={s} learner={learner} embedded={embedded} onOld={() => setVisit(newId())} />}
       </DataView>
     </TalkProvider>
   )
@@ -500,8 +508,8 @@ function nextOrAway(session: string, seq: number, games: boolean): Promise<Next 
 const REPLY_AT_MOST = 2000
 
 /** Decision `seq` of the session, asked for by number so a retry returns the same one; each Next asks for the one after. */
-function Decisions({ session, learner, embedded }: { session: SessionInfo; learner: LearnerRow; embedded?: Embedded }) {
-  const [seq, setSeq] = useState(0)
+function Decisions({ session, learner, embedded, onOld }: { session: SessionInfo; learner: LearnerRow; embedded?: Embedded; onOld: () => void }) {
+  const [seq, setSeq] = useState(session.resume?.seq ?? 0)
   const queryClient = useQueryClient()
   // A game may go before a round, on a device that can draw one. Not inside another app: a sitting there is a few rounds.
   const [games] = useState(() => (embedded ? Promise.resolve(false) : canDraw()))
@@ -523,7 +531,9 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
     // Waited on once: a later step (Keep playing on a break) must not wait on the same reply again.
     const held = sending.current
     sending.current = []
-    void Promise.race([Promise.allSettled(held), waited]).then(() => setSeq(seq + 1))
+    // A held round from a session whose time is up is that session's last: what follows it is a new session.
+    const old = session.resume?.last === true && seq === session.resume.seq
+    void Promise.race([Promise.allSettled(held), waited]).then(() => (old ? onOld() : setSeq(seq + 1)))
     return true
   }
   const last = useRef('') // the last answer kept: a face is offered only after one

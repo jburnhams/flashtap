@@ -3866,6 +3866,17 @@ export interface components {
             simulation: components["schemas"]["SimReport"] | null;
         };
         /**
+         * Resume
+         * @description The round held from before, still unanswered: play it as decision `seq` of this session.
+         */
+        Resume: {
+            /** Last */
+            last: boolean;
+            next: components["schemas"]["Next"];
+            /** Seq */
+            seq: number;
+        };
+        /**
          * RingPicture
          * @description A ring of cards, as strata-react's `CycleWheel` draws it (0.99.0: the seasons, a life cycle): `anchor` is the card
          *     fixed in the first slot, at the top, and the round's `places` are the other slots in the order round the ring, so the
@@ -4267,6 +4278,7 @@ export interface components {
             learner_id: string;
             /** Policy */
             policy: string;
+            resume?: components["schemas"]["Resume"] | null;
             /**
              * Started At
              * Format: date-time

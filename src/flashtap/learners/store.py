@@ -32,6 +32,7 @@ from flashtap.learners.models import (
     Attempt,
     Decision,
     GamePlay,
+    HeldRound,
     Learner,
     Override,
     PlayerEvent,
@@ -154,6 +155,7 @@ def delete_learner(db: Session, learner_id: str) -> None:
     db.execute(delete(Tombstone).where(Tombstone.event_id.in_(attempts)))
     db.execute(delete(Rating).where(Rating.learner_id == learner_id))
     db.execute(delete(Override).where(Override.learner_id == learner_id))
+    db.execute(delete(HeldRound).where(HeldRound.learner_id == learner_id))
     db.execute(delete(Attempt).where(Attempt.learner_id == learner_id))
     db.execute(delete(Decision).where(Decision.learner_id == learner_id))
     db.execute(delete(Sitting).where(Sitting.learner_id == learner_id))

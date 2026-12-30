@@ -1,0 +1,126 @@
+"""The held round (engine/held.py): a reload shows the same round, an answer replaces it, a stuck one is left."""
+
+from collections.abc import Iterator
+from datetime import timedelta
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session
+
+from flashtap.engine import held
+from flashtap.learners import store
+from flashtap.learners.models import HeldRound
+from flashtap.mechanics import Mode
+from flashtap.server.app import create_app
+from flashtap.templates import native_body
+from tests import _synthetic as syn
+
+
+@pytest.fixture
+def client(db_env: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    monkeypatch.setenv("FLASHTAP_CHOICE_EVERY", "0")  # a plain round each time
+    specs = syn.synthetic_templates_for_modes([Mode.COUNTING, Mode.COLOURS, Mode.SHAPES])
+    syn.seed_synthetic_db(
+        create_engine(db_env), templates=list(specs.values()), live_ids=list(specs), include_overlays=False
+    )
+    with native_body.use_template_specs(specs), TestClient(create_app()) as c:
+        yield c
+
+
+def _learner(client: TestClient) -> str:
+    return client.post("/api/learners", json={"nickname": "Fox"}).json()["id"]
+
+
+def _start(client: TestClient, learner: str) -> dict[str, Any]:
+    return client.post("/api/v1/sessions", json={"learner_id": learner}).json()
+
+
+def _next(client: TestClient, session: str, seq: int) -> dict[str, Any]:
+    r = client.post(f"/api/v1/sessions/{session}/next", json={"seq": seq})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _answer(client: TestClient, learner: str, d: dict[str, Any]) -> None:
+    r = d["round"]
+    first = {"option": r["options"][0]["id"]} if r["options"] else {"placement": {}}
+    body = {k: r[k] for k in ("mode", "version", "content", "choices", "seed", "level")}
+    now = store.now().isoformat()
+    sent = client.post(
+        "/api/attempts",
+        json=body
+        | {"event_id": f"e-{d['id']}"[:36], "learner_id": learner, "session_id": d["session_id"], "asked": "next"}
+        | {"presented_at": now, "answered_at": now, "first_answer": first, "tries": 1, "outcome": "missed"}
+        | {"decision_id": d["id"]},
+    )
+    assert sent.status_code == 200, sent.text
+
+
+def test_reloads_show_the_same_round_until_it_is_answered(client: TestClient) -> None:
+    learner = _learner(client)
+    first = _start(client, learner)
+    assert first["resume"] is None
+    d = _next(client, first["id"], 0)
+    for _ in range(2):
+        again = _start(client, learner)
+        assert again["id"] == first["id"]
+        assert again["resume"]["seq"] == 0
+        assert again["resume"]["next"]["round"] == d["round"]
+        assert again["resume"]["last"] is False
+    _answer(client, learner, d)
+    assert _start(client, learner)["resume"] is None
+
+
+def test_the_round_made_after_an_answer_is_held(client: TestClient) -> None:
+    learner = _learner(client)
+    session = _start(client, learner)["id"]
+    _answer(client, learner, _next(client, session, 0))
+    after = _next(client, session, 1)
+    resumed = _start(client, learner)["resume"]
+    assert resumed["seq"] == 1
+    assert resumed["next"]["id"] == after["id"]
+
+
+def test_a_round_reloaded_five_times_is_left_on_the_sixth(client: TestClient) -> None:
+    learner = _learner(client)
+    session = _start(client, learner)["id"]
+    d = _next(client, session, 0)
+    for _ in range(held.LOADS):
+        assert _start(client, learner)["id"] == session
+    fresh = _start(client, learner)
+    assert fresh["id"] != session
+    assert fresh["resume"] is None
+    assert fresh["config"]["broken"] == [d["round"]["mode"]]
+    assert _next(client, fresh["id"], 0)["round"]["mode"] != d["round"]["mode"]
+
+
+def test_the_end_of_a_session_makes_the_next_ones_first_round(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("FLASHTAP_SESSION_ROUNDS", "1")
+    learner = _learner(client)
+    session = _start(client, learner)["id"]
+    _answer(client, learner, _next(client, session, 0))
+    assert _next(client, session, 1)["action"] == "end"
+    ahead = _start(client, learner)
+    assert ahead["id"] != session
+    assert ahead["resume"]["seq"] == 0
+
+
+def test_a_held_round_from_an_old_session_is_its_last(client: TestClient, db_env: str) -> None:
+    learner = _learner(client)
+    session = _start(client, learner)["id"]
+    _next(client, session, 0)
+    from strata_python.db.web import database
+
+    with Session(database(client.app).engine()) as db:  # pyright: ignore[reportArgumentType]
+        info, broken = held.resume(db, learner, at=store.now() + timedelta(days=1))
+        assert broken == []
+        assert info is not None
+        assert info.resume is not None
+        assert info.resume.last
+        client.delete(f"/api/learners/{learner}")
+        db.expire_all()
+        assert db.scalar(select(HeldRound)) is None

@@ -25,7 +25,7 @@ from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
 from flashtap import rounds, served
-from flashtap.engine import shared, simulate
+from flashtap.engine import held, shared, simulate
 from flashtap.engine.evaluate import Score, scores
 from flashtap.engine.model import Graph, fold
 from flashtap.engine.policy import (
@@ -66,6 +66,14 @@ class SessionIn(BaseModel):
     learner_id: str = IdText
 
 
+class Resume(BaseModel):
+    """The round held from before, still unanswered: play it as decision `seq` of this session."""
+
+    seq: int
+    next: "Next"
+    last: bool  # the session's time is up: start a new one after this round
+
+
 class SessionInfo(BaseModel):
     """`POST /api/v1/sessions`: the session, the policy that will plan it and the settings it runs with."""
 
@@ -74,6 +82,7 @@ class SessionInfo(BaseModel):
     policy: str
     config: Config
     started_at: datetime
+    resume: Resume | None = None
 
 
 class NextIn(BaseModel):
@@ -122,6 +131,9 @@ class Next(BaseModel):
     rate: bool = False  # ask how the round was (three faces) once it is over
     game: GameOut | None = None  # a stand-alone game offered before the round (`games.py`)
 
+
+SessionInfo.model_rebuild()
+Resume.model_rebuild()
 
 log_ = logging.getLogger(__name__)
 MAX_SKIPS = 3  # kinds skipped for one decision before the failure is raised
@@ -359,6 +371,10 @@ def _short_of_pictures(out: Next, c: Choice, config: Config) -> list[str]:
     return [m for m in short if m not in config.broken]
 
 
+def learner_of(db: Session, session_id: str) -> str:
+    return _sitting(db, session_id)[0].learner_id
+
+
 def next_decision(
     db: Session, session_id: str, seq: int, g: Graph, titles: dict[str, str], at: datetime | None = None
 ) -> Next:
@@ -445,6 +461,7 @@ def next_decision(
                 db.commit()
                 continue
             db.add(_row(d, c, sitting.learner_id))
+            held.keep(db, sitting.learner_id, out)
             db.commit()  # the unique (session, seq) backs up the lock
         except Exception as e:
             db.rollback()
@@ -500,7 +517,9 @@ def pick(
         shared.log_pick(db, x, offer, x.offers[offer]["mode"], picked_at)
     made = _logged(db, session_id)
     templates = load_runtime_templates(_engine_of(db))
-    return _out(db, made[seq], made, config, titles, templates)
+    out = _out(db, made[seq], made, config, titles, templates)
+    held.picked(db, sitting.learner_id, out)
+    return out
 
 
 class SimulatedIn(BaseModel):

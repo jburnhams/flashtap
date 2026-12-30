@@ -560,6 +560,21 @@ describe('Play, chosen for them', () => {
     }
   })
 
+  it('shows the round the server held without asking for one, and starts afresh after it when its session is old', async () => {
+    let starts = 0
+    server.use(http.post('*/api/v1/sessions', () => {
+      const resume = starts++ === 0 ? { seq: 1, next: decisionFor(1), last: true } : null
+      return HttpResponse.json({ id: SESSION, learner_id: FOX, policy: 'utility@4', config: {}, started_at: '2026-11-23T09:00:00Z', resume }, { status: 201 })
+    }))
+    mock.plan = ['counting', 'matching', 'end']
+    const { user } = openApp(`/?mode=next&learner=${FOX}`)
+    await user.click(await screen.findByRole('row', { name: tile('cow') }))
+    expect(mock.nextRequests).not.toContain(1)
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await waitFor(() => expect(starts).toBe(2))
+    expect(await screen.findByRole('heading', { level: 1, name: 'How many apples are there?' })).toBeInTheDocument()
+  })
+
   it('asks who is playing before choosing for them', async () => {
     openApp('/?mode=next')
     expect(await screen.findByText('Choose who is playing')).toBeInTheDocument()

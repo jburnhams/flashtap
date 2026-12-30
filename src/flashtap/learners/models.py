@@ -98,6 +98,19 @@ class Sitting(Base):
     config: Mapped[dict[str, Any] | None] = mapped_column(default=None)
 
 
+class HeldRound(Base):
+    """The engine's round a learner has been given and not yet answered, as it was sent, so the next page load shows
+    it at once and a refresh cannot swap it for another (`engine/held.py`). One per learner."""
+
+    __tablename__ = "held_rounds"
+
+    learner_id: Mapped[str] = mapped_column(ForeignKey("learners.id", ondelete="CASCADE"), primary_key=True)
+    session_id: Mapped[str] = mapped_column(ForeignKey("sessions.id", ondelete="CASCADE"), index=True)
+    seq: Mapped[int]
+    loads: Mapped[int]  # page loads it has been shown again on
+    payload: Mapped[dict[str, Any]]  # the `engine.sessions.Next` that was sent
+
+
 class Attempt(Base):
     __tablename__ = "attempts"
     __table_args__ = (Index("ix_attempts_learner_id_presented_at", "learner_id", "presented_at"),)

@@ -71,7 +71,7 @@ export type AttemptIn = Omit<Schema<'AttemptIn'>, 'first_answer'> & { first_answ
 export type PlayChoice = Mode | 'next'
 export const isPlayChoice = (v: string | null): v is PlayChoice => v === 'next' || isMode(v)
 /** `POST /api/v1/sessions`: a session the engine plans, with the settings it runs with. */
-export type SessionInfo = Schema<'SessionInfo'>
+export type SessionInfo = Omit<Schema<'SessionInfo'>, 'resume'> & { resume?: { seq: number; next: Next; last: boolean } | null }
 /** One of the two rounds a choice offers, with its picture and name for the learner. */
 export type OfferOut = Omit<Schema<'OfferOut'>, 'round' | 'template_round'> & { round: Round | null; template_round?: TemplateRoundOut | null }
 /** `POST /api/v1/sessions/{id}/next`: a round, a choice of two, an offered break or the end, with why
@@ -277,7 +277,7 @@ export const api = {
   profile: (id: string) => http.get('/api/learners/{learner_id}/profile', { path: { learner_id: id } }),
   score: (id: string) => http.get('/api/learners/{learner_id}/score', { path: { learner_id: id } }),
   evidence: (id: string, skill: string) => http.get('/api/learners/{learner_id}/skills/{skill}/evidence', { path: { learner_id: id, skill } }),
-  startSession: (learnerId: string) => http.post('/api/v1/sessions', { json: { learner_id: learnerId } }),
+  startSession: (learnerId: string) => http.post('/api/v1/sessions', { json: { learner_id: learnerId } }) as Promise<SessionInfo>,
   // The server answers a round's played kind (never Mixed), as for `round` above.
   // `games`: this device can draw one, so the server may offer one before the round.
   next: (sessionId: string, seq: number, games = false) => http.post('/api/v1/sessions/{session_id}/next', { path: { session_id: sessionId }, json: { seq, games } }) as Promise<Next>,
