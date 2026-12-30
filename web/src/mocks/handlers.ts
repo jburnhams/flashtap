@@ -710,6 +710,12 @@ export const sentenceRound = http.get(at(paths.round), () => {
     done_feedback: 'Yes! The dog ran.',
   })
 })
+/** Particles in a box (`flashtap.particle_state`): a liquid. */
+export const particleRound = http.get(at(paths.round), () => HttpResponse.json({
+  ...roundFor('groups_of'), prompt: 'Is this a solid, a liquid or a gas?', say: 'Is this a solid, a liquid or a gas?', answer: 'liquid',
+  drawing: { kind: 'particles', spacing: 'close', arrangement: 'jumbled', motion: 'slide' },
+  options: ['solid', 'liquid', 'gas'].map(k => ({ ...roundFor('groups_of').options[0]!, id: k, picture: k, word: k, correct: k === 'liquid', distractor: k === 'liquid' ? '' : 'same_category', feedback: k === 'liquid' ? 'Yes! It is a liquid.' : 'No, look again.' })),
+}))
 /** An array of dots (`flashtap.array_count`), four rows of six. */
 export const arrayRound = http.get(at(paths.round), () => HttpResponse.json({
   ...roundFor('groups_of'), prompt: 'How many dots are there?', say: 'How many dots are there?', answer: 'n24',

@@ -79,6 +79,16 @@ describe('TemplateBoard', () => {
     expect(await screen.findByRole('img', { name: '4 rows with 6 dots in each' })).toBeInTheDocument()
   })
 
+  it('draws the particles of a template round from its stimulus', async () => {
+    const round = {
+      ...sampleScienceRound, scoring: 'option_match', interaction: 'select_one', prompt: 'Is this a solid, a liquid or a gas?',
+      stimulus: { mechanic: 'select_one', drawing: { kind: 'particles', spacing: 'apart', arrangement: 'jumbled', motion: 'fly' } },
+      options: [{ id: 'gas', label: 'gas', picture: null }, { id: 'solid', label: 'solid', picture: null }],
+    } as unknown as TemplateRoundOut
+    mount(<TemplateBoard round={round} onNext={() => undefined} />)
+    expect(await screen.findByRole('img', { name: /^Particles in a box/ })).toBeInTheDocument()
+  })
+
   it('gives a tally to read its tiles to pick from, not a box to type in', async () => {
     const tile = (id: string, correct: boolean) => ({ id, label: id, word: id, correct, feedback: id })
     const round = {
