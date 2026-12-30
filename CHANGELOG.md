@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-30: naming a thing with a key
+
+- Asked (the owner, 2026-12-30): carry on with learning-research's `design/unbuilt.md`; next, `BranchingKey`.
+- New generator `flashtap.sorting_key@1`: a yes/no key to read, a thing described by what it has, one tap on its name.
+  New drawing kind `key`. No learner gets it until a template using it is saved and trialled.
+- Files: `templates/sorting_key.py`, `templates/registry.py`, `mechanics.py`, `web/play/Board.tsx`, the API schema and
+  types, stories, tests.
+
 ## 2026-12-30: will the lamp light
 
 - Asked (the owner, 2026-12-30): carry on with learning-research's `design/unbuilt.md`; next, `CircuitBench`.

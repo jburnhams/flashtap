@@ -127,6 +127,17 @@ describe('TemplateBoard', () => {
     expect(document.querySelector('[data-lit]')).toBeNull()
   })
 
+  it('draws the key of a template round to read, with nothing to change', async () => {
+    const round = {
+      ...sampleScienceRound, scoring: 'option_match', interaction: 'select_one', prompt: 'It has legs. Which animal is it?',
+      stimulus: { mechanic: 'select_one', drawing: { kind: 'key', key: { ask: 'Does it have legs?', yes: { name: 'bee' }, no: { name: 'worm' } } } },
+      options: [{ id: 'bee', label: 'bee', picture: null }, { id: 'worm', label: 'worm', picture: null }],
+    } as unknown as TemplateRoundOut
+    mount(<TemplateBoard round={round} onNext={() => undefined} />)
+    expect(await screen.findByText('Does it have legs?')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+
   it('gives a tally to read its tiles to pick from, not a box to type in', async () => {
     const tile = (id: string, correct: boolean) => ({ id, label: id, word: id, correct, feedback: id })
     const round = {

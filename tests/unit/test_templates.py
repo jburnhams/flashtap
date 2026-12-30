@@ -160,7 +160,7 @@ def test_canonical_skill_and_icon_helpers() -> None:
 def test_all_registered_generators_covered_by_synthetic_templates() -> None:
     reg = default_registry()
     all_refs = {g.ref for g in reg.list()}
-    assert len(all_refs) == 129
+    assert len(all_refs) == 130
     assert {t.generator.ref for t in ALL_SYN_TEMPLATES} == all_refs
 
 
@@ -543,7 +543,7 @@ def test_templates_cli_in_process(tmp_path: Path, capsys: pytest.CaptureFixture[
 def test_default_registry_contains_all_generators() -> None:
     refs = {g["ref"] for g in default_registry().capabilities()}
     assert "flashtap.legacy" not in refs
-    assert len(refs) == 129
+    assert len(refs) == 130
 
 
 def test_array_count_offers_the_product_among_the_slips_an_array_invites() -> None:
@@ -723,3 +723,29 @@ def test_circuit_lights_only_with_a_whole_loop_and_the_switch_on() -> None:
         seen.add((len(drawing["wires"]), drawing["on"]))
     assert seen == {(3, True), (3, False), (2, True)}
     assert gen.expected_cardinality(params, gen.DataModel(), step) == 2
+
+
+def test_sorting_key_says_the_way_to_the_name_that_is_right() -> None:
+    gen = default_registry().get("flashtap.sorting_key", 1)
+    ctx = build_verification_context()
+    legs = {"ask": "Legs?", "yes_says": "It has legs.", "no_says": "It has no legs."}
+    shell = {"ask": "Shell?", "yes_says": "It has a shell.", "no_says": "It has no shell."}
+    tree = {**legs, "yes": {"name": "bee"}, "no": {**shell, "yes": {"name": "snail"}, "no": {"name": "worm"}}}
+    params = gen.ParamsModel(key=tree)
+    step = Step(label="s", scaffolding="supported", choices=3)
+    said = {}
+    for seed in range(40):
+        built = gen.generate(ctx, params, gen.DataModel(), Wording(prompt="", say=""), step, random.Random(seed))
+        said[built.answer] = built.prompt
+        assert built.stimulus["drawing"]["key"]["no"]["ask"] == "Shell?"
+        assert gen.check(built.key, {"option_id": built.answer}).correct
+        assert gen.check(built.key, {"option_id": "cat"}).reason == "same_category"
+    assert said["snail"] == "It has no legs. It has a shell. Which animal is it?"
+    assert set(said) == {"bee", "snail", "worm"}
+    assert gen.expected_cardinality(params, gen.DataModel(), step) == 3
+    with pytest.raises(ValueError, match="3 to 6"):
+        gen.ParamsModel(key={**legs, "yes": {"name": "bee"}, "no": {"name": "worm"}})
+    with pytest.raises(ValueError, match="once"):
+        gen.ParamsModel(
+            key={**legs, "yes": {"name": "bee"}, "no": {**shell, "yes": {"name": "bee"}, "no": {"name": "worm"}}}
+        )
