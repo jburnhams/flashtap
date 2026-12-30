@@ -793,7 +793,7 @@ export function DrawingView({ drawing, label, className }: { drawing: RoundDrawi
     case 'groups':
       return <EqualGroups groups={drawing.groups} perGroup={drawing.per_group} label={label} className={className} />
     case 'array':
-      return <ArrayGrid rows={drawing.rows} columns={drawing.columns} label={label} className={className} />
+      return <ArrayGrid rows={drawing.rows} columns={drawing.columns} label={label && `${drawing.rows} rows with ${drawing.columns} dots in each`} className={className} />
     case 'book':
       // Only to look at: its parts are buttons for a round that taps them (strata-react 2.4.3 `BookScene`), here the
       // answer is a tile, so the scene is `inert` and out of the Tab path.

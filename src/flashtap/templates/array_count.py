@@ -1,7 +1,7 @@
 """`flashtap.array_count`: how many dots in an array (strata-react's `ArrayGrid`), one tap on a numeral.
 
 The wrong numerals are the slips an array invites: the sides added instead of counted over, a row or a column missed
-or counted twice, and a near number.
+or counted twice, and a near number. A number that is two slips at once always takes the first one's reason.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from strata_python.templates import BuiltOption, BuiltRound, EmptyModel, Step, V
 from flashtap import distractors as dx
 from flashtap import rounds
 from flashtap.mechanics import ArrayDrawing
+from flashtap.templates.registry import response_option
 
 
 class ArrayCountParams(BaseModel):
@@ -68,13 +69,12 @@ class ArrayCountGenerator:
         rows, columns = rng.randint(2, p.max_rows), rng.randint(2, p.max_columns)
         n = rows * columns
         choices = step.choices or rounds.MIN_CHOICES
-        slips = [(rows + columns, dx.WRONG_OPERATION), (n - columns, dx.NEAR_NUMBER), (n + columns, dx.NEAR_NUMBER)]
-        slips += [(n - 1, dx.NEAR_NUMBER), (n + 1, dx.NEAR_NUMBER)]
-        rng.shuffle(slips)
-        wrong: dict[int, str] = {}
-        for k, why in slips:
-            if k > 0 and k != n and len(wrong) < choices - 1:
-                wrong.setdefault(k, why)
+        # The reason is fixed by the number (the sum first), and only which numbers are shown is drawn.
+        slips: dict[int, str] = {rows + columns: dx.WRONG_OPERATION}
+        for k in (n - columns, n + columns, n - rows, n + rows, n - 1, n + 1):
+            slips.setdefault(k, dx.NEAR_NUMBER)
+        offered = [k for k in slips if k > 0 and k != n]
+        wrong = {k: slips[k] for k in rng.sample(offered, min(choices - 1, len(offered)))}
         k = n + 2
         while len(wrong) < choices - 1:
             wrong.setdefault(k, dx.RANDOM)
@@ -106,11 +106,11 @@ class ArrayCountGenerator:
         )
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
-        chosen = response.get("option_id", response.get("option"))
+        chosen = response_option(response)
         if chosen == key.get("option"):
             return Verdict(True, 1.0)
         reasons = cast("Mapping[str, str]", key.get("distractors", {}))
-        return Verdict(False, 0.0, reason=reasons.get(str(chosen)))
+        return Verdict(False, 0.0, reason=reasons.get(chosen or ""))
 
     def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
         del data, step

@@ -551,20 +551,27 @@ def test_array_count_offers_the_product_among_the_slips_an_array_invites() -> No
     gen = reg.get("flashtap.array_count", 1)
     params = gen.ParamsModel(max_rows=5, max_columns=5)
     ctx = build_verification_context()
-    for seed in range(30):
-        built = gen.generate(
-            ctx,
-            params,
-            gen.DataModel(),
-            Wording(prompt="", say=""),
-            Step(label="s", scaffolding="supported", choices=4),
-            random.Random(seed),
-        )
-        drawing = built.stimulus["drawing"]
-        n = drawing["rows"] * drawing["columns"]
+
+    def build(choices: int, seed: int) -> Any:
+        step = Step(label="s", scaffolding="supported", choices=choices)
+        return gen.generate(ctx, params, gen.DataModel(), Wording(prompt="", say=""), step, random.Random(seed))
+
+    for seed in range(60):
+        built = build(4, seed)
+        rows, columns = built.stimulus["drawing"]["rows"], built.stimulus["drawing"]["columns"]
+        n = rows * columns
+        near = {n - columns, n + columns, n - rows, n + rows, n - 1, n + 1}
         assert built.answer == f"n{n}"
         assert len({o.label for o in built.options}) == 4
         assert [o.label for o in built.options if o.correct] == [str(n)]
-        assert gen.check(built.key, {"option_id": f"n{n}"}).correct
-        wrong = next(o for o in built.options if not o.correct)
-        assert gen.check(built.key, {"option_id": wrong.id}).reason == wrong.distractor
+        for o in built.options:
+            if not o.correct:
+                k = int(o.label)
+                assert o.distractor == ("wrong_operation" if k == rows + columns else "near_number")
+                assert k == rows + columns or k in near
+                assert gen.check(built.key, {"option_id": o.id}).reason == o.distractor
+        assert gen.check(built.key, {"option_id": None, "option": f"n{n}"}).correct
+
+        full = build(8, seed)
+        assert len({o.label for o in full.options}) == 8
+        assert all(int(o.label) > 0 for o in full.options)

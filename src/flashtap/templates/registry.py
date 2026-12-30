@@ -310,7 +310,7 @@ def default_registry() -> GeneratorRegistry:
     reg.register(AuthoredBuildGenerator())
     reg.register(AuthoredSortGenerator())
     reg.register(AuthoredChoiceGenerator())
-    reg.register(ArrayCountGenerator())
+    reg.register(OwnWording(ArrayCountGenerator()))
     for gen in (*ALL_GENERATORS, *TRACK_B_GENERATORS):
         reg.register(OwnWording(gen))
     register_mep_generators(reg)  # strata-python's generators read `wording` themselves
