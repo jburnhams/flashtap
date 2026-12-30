@@ -445,7 +445,8 @@ def resolve_template_spec(
 def _variant(spec: RoundTemplate, level: int) -> str:
     """Which kind of its generator a template is (`variant`, `mode` or `kind` in its params): what picks its nudge."""
     base = spec.steps[level] if 0 <= level < len(spec.steps) else None
-    params = base.params if base is not None else {}
+    # A template of its own names the kind once, on the generator, as often as on each step.
+    params = {**spec.generator.params, **(base.params if base is not None else {})}
     return next((str(params[k]) for k in ("variant", "mode", "kind") if isinstance(params.get(k), str)), "")
 
 

@@ -7,6 +7,7 @@ adding Flashtap's `sync_legacy` `kindstatus` sync, `status` endpoint, and `Templ
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Literal, cast
 
@@ -293,22 +294,60 @@ def verify_spec(
 
 
 def _with_undescribed(report: VerificationReport, spec: dict[str, Any]) -> VerificationReport:
-    if climb := only_adds_tiles(spec):
-        report = report.model_copy(update={"issues": [*report.issues, climb]})
+    if advice := [i for i in (only_adds_tiles(spec), answer_in_question(spec)) if i]:
+        report = report.model_copy(update={"issues": [*report.issues, *advice]})
     if undescribed := wanted.underspecified(spec):
         return report.model_copy(update={"ok": False, "issues": [*report.issues, *undescribed]})
     return report
 
 
 CLIMB_WARNING = "STEPS_ONLY_ADD_TILES"
+ANSWER_WARNING = "ANSWER_IN_QUESTION"
+# Advice to the author: not a fault that holds a kind back from a trial.
+ADVICE = (CLIMB_WARNING, ANSWER_WARNING)
 
 
 def summary_of(report: VerificationReport) -> dict[str, Any]:
-    """`verification_summary` with the ladder advice left out of the warning count, which a clean review needs at
-    zero: it is advice to the author, not a fault that holds a kind back from a trial."""
+    """`verification_summary` with advice left out of the warning count, which a clean review needs at zero."""
     summary = verification_summary(report)
-    summary["warnings"] -= sum(1 for i in report.issues if i.code == CLIMB_WARNING)
+    summary["warnings"] -= sum(1 for i in report.issues if i.code in ADVICE)
     return summary
+
+
+def answer_in_question(spec: dict[str, Any]) -> VerificationIssue | None:
+    """A warning for an `authored_choice` question that holds its answer and none of the other tiles. `say` replaces
+    only what is spoken, so the question is printed all the same."""
+    generator: Any = spec.get("generator")
+    if not isinstance(generator, dict) or not str(cast("dict[str, Any]", generator).get("ref", "")).startswith(
+        "flashtap.authored_choice@"
+    ):
+        return None
+    base: Any = cast("dict[str, Any]", generator).get("params") or {}
+    steps: Any = spec.get("steps") or []
+    if not isinstance(base, dict) or not isinstance(steps, list):
+        return None  # the schema check says what is wrong
+    for step in cast("list[Any]", steps) or [{}]:
+        over: Any = cast("dict[str, Any]", step).get("params") or {} if isinstance(step, dict) else {}
+        params: dict[str, Any] = {**cast("dict[str, Any]", base), **cast("dict[str, Any]", over)}
+        pool: Any = params.pop("one_of", None) or [{}]
+        for entry in cast("list[Any]", pool):
+            p: dict[str, Any] = {**params, **cast("dict[str, Any]", entry)} if isinstance(entry, dict) else params
+            text = f"{p.get('question', '')} {p.get('say', '')}"
+
+            def said(tile: object, text: str = text) -> bool:
+                return re.search(rf"(?<!\w){re.escape(str(tile))}(?!\w)", text, re.IGNORECASE) is not None
+
+            answer = str(p.get("answer", ""))
+            if answer and said(answer) and not any(said(o) for o in p.get("others") or ()):
+                return VerificationIssue(
+                    code=ANSWER_WARNING,
+                    severity="warning",
+                    stage="distribution",
+                    path="/generator/params",
+                    message=f"The answer {answer!r} is in the question, so it can be picked by matching.",
+                    hint="Reword `question`: `say` changes only what is spoken, and `question` is still printed.",
+                )
+    return None
 
 
 def only_adds_tiles(spec: dict[str, Any]) -> VerificationIssue | None:

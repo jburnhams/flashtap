@@ -8,6 +8,7 @@ Migrates eight modes across two generators:
 from __future__ import annotations
 
 import random
+import re
 from collections.abc import Mapping
 from typing import Any, Literal, cast
 
@@ -98,7 +99,7 @@ _WHERE: dict[str, dict[str, str]] = {
 
 def _hints(map_id: str, said: Mapping[str, str], labels: list[str]) -> dict[str, str]:
     """Each place's hint: the template's own (matched by name, however it is cased) over the ones held here."""
-    by_name = {label.casefold(): label for label in labels}
+    by_name = {name.casefold(): label for label in labels for name in (label, _called(label))}
     if stray := sorted(k for k in said if k.casefold() not in by_name):
         raise ValueError(
             f"`hints` names places not on the {map_id!r} map: {', '.join(stray)}. It has {', '.join(labels)}."
@@ -127,9 +128,32 @@ def _join_with_and(labels: list[str]) -> str:
     return ", ".join(labels[:-1]) + f" and {labels[-1]}"
 
 
+# A place Etch labels by one name that a young learner knows by another. The id and Etch's label stay as they are.
+_CALLED = {"Oceania": "Australia"}
+# What the places of a map are, for "Which of these is …?".
+_WHICH = {"uk": "country", "world": "continent"}
+_KINDS = ("country", "continent", "ocean", "sea", "island")
+
+
+def _called(label: str) -> str:
+    return _CALLED.get(label, label)
+
+
 def _named(label: str) -> str:
     """A place as it is said in a sentence: seas and oceans take "the"."""
-    return f"the {label}" if label.endswith(("Ocean", "Sea", "Channel")) else label
+    return f"the {label}" if label.endswith(("Ocean", "Sea", "Channel")) else _called(label)
+
+
+def _which_noun(map_id: str, asked: str) -> str:
+    """The noun of a `which` round: the map says what its places are, so a template cannot ask which is "ocean" of
+    the continents."""
+    kind = _WHICH.get(map_id)
+    if kind is None:
+        return asked
+    words = set(re.findall(r"[a-z]+", asked.lower()))
+    if wrong := [k for k in _KINDS if k != kind and words & {k, f"{k}s"}]:
+        raise ValueError(f"`noun` says {wrong[0]!r}, but each place on the {map_id!r} map is a {kind}.")
+    return asked or f"a {kind}"
 
 
 def _option_verdict(key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
@@ -347,12 +371,14 @@ class HotspotMapGenerator:
                 others = [g for g in map_pic.regions if g is not target]
                 kept = {target.id, *(g.id for g in rng.sample(others, max(1, step.choices - 1)))}
                 map_pic = map_pic.model_copy(update={"regions": [g for g in map_pic.regions if g.id in kept]})
-            prompt = f"Find {_named(target.label)} on the map."
+            say = f"Find {_named(target.label)} on the map."
+            # Heard only: the printed name would be the word to match.
+            prompt = "Listen, then find it on the map." if step.aids.hide_cue else say
             options = tuple(
                 BuiltOption(
                     id=g.id,
-                    label=g.label,
-                    word=g.label,
+                    label=_called(g.label),
+                    word=_called(g.label),
                     picture=picture_or_none(g.label),
                     correct=g is target,
                     feedback="Yes!"
@@ -368,7 +394,7 @@ class HotspotMapGenerator:
             }
             return BuiltRound(
                 prompt=prompt,
-                say=prompt,
+                say=say,
                 pictures=(f"map:{p.map_id}",),
                 options=options,
                 answer=target.id,
@@ -385,9 +411,11 @@ class HotspotMapGenerator:
                 raise ValueError(f"variant='name' colours in one place of {', '.join(_NAMED)}, not {p.map_id!r}.")
             if not map_pic.image:
                 raise ValueError("variant='name' needs strata-etch to colour the place in, and it is not answering.")
-            target = rng.choice(map_pic.regions)
-            others = [g for g in map_pic.regions if g is not target]
-            shown_places = [target, *rng.sample(others, max(1, min(choices, len(map_pic.regions)) - 1))]
+            # The sea map's ocean is no sea, and the question asks for one.
+            places = [g for g in map_pic.regions if not (p.map_id == "uk-seas" and g.label.endswith("Ocean"))]
+            target = rng.choice(places)
+            others = [g for g in places if g is not target]
+            shown_places = [target, *rng.sample(others, max(1, min(choices, len(places)) - 1))]
             rng.shuffle(shown_places)
             picture = etchmaps.coloured(map_pic, target.label)
             prompt = f"Which {p.noun.strip() or _NAMED[p.map_id]} is coloured in?"
@@ -398,8 +426,8 @@ class HotspotMapGenerator:
                 options=tuple(
                     BuiltOption(
                         id=g.id,
-                        label=g.label,
-                        word=g.label,
+                        label=_called(g.label),
+                        word=_called(g.label),
                         correct=g is target,
                         # Where the tapped place really is, so it can be told apart from the coloured one.
                         feedback="Yes!"
@@ -418,9 +446,9 @@ class HotspotMapGenerator:
                 },
                 stimulus={"show": picture},
             )
-        if any(_named(g.label) != g.label for g in map_pic.regions):
+        if any(_named(g.label) != _called(g.label) for g in map_pic.regions):
             raise ValueError("variant='which' is for maps of countries or continents: the wrong words are countries.")
-        noun = p.noun.strip()
+        noun = _which_noun(p.map_id, p.noun.strip())
         if not noun:
             raise ValueError("variant='which' requires a non-empty noun.")
         target = rng.choice(map_pic.regions)
@@ -437,13 +465,13 @@ class HotspotMapGenerator:
             built_opts.append(
                 BuiltOption(
                     id=opt_id,
-                    label=label,
-                    word=label,
+                    label=_called(label),
+                    word=_called(label),
                     picture=picture_or_none(label),
                     correct=is_right,
-                    feedback="Yes!" if is_right else f"No, {label} is not {noun}.",
+                    feedback="Yes!" if is_right else f"No, {_called(label)} is not {noun}.",
                     distractor=None if is_right else "other_place",
-                    reveal=target.label,
+                    reveal=_called(target.label),
                 )
             )
         return BuiltRound(

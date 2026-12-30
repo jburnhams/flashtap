@@ -67,6 +67,11 @@ class AuthoredChoiceParams(PooledParams):
         description="A hint for one wrong tile, by its text, where wrong tiles have different faults; `hint` for the rest.",
     )
 
+    said: dict[str, str] = Field(
+        default_factory=dict,
+        description="What is said for a tile whose text does not read aloud well (such as `|||||`), by that text.",
+    )
+
     @model_validator(mode="after")
     def _tiles_differ(self) -> Self:
         # Case counts: `monday` against `Monday` is the question in a capital-letter round.
@@ -79,6 +84,8 @@ class AuthoredChoiceParams(PooledParams):
             raise ValueError("`pictures` gives a picture for every tile, by its text, or for none.")
         if any(picture_or_none(ref) is None for ref in self.pictures.values()):
             raise ValueError("Each of `pictures` is one name with its set, such as `noto:cat` or `picture:kite`.")
+        if unknown := sorted(set(self.said) - set(tiles)):
+            raise ValueError(f"`said` names tiles that are not there: {', '.join(unknown)}.")
         stray = sorted(set(self.hints) - set(self.others))
         if stray:
             raise ValueError(f"`hints` names tiles that are not in `others`: {', '.join(stray)}.")
@@ -97,15 +104,13 @@ class AuthoredChoiceParams(PooledParams):
 
 
 def _quoted(tile: str, *, right: bool) -> str:
-    """The spoken line naming `tile` as right or wrong. A tile with its own end stop is a sentence or a question, so it
-    follows a colon rather than running on from the first word."""
-    lead = "Yes" if right else "Not"
+    """The spoken line naming `tile` as right or wrong. The tile is quoted, so that "are not" is heard as the answer
+    and not as part of the sentence ("Yes, are not."). A tile with its own end stop is a sentence or a question, so it
+    follows a colon."""
     if tile.endswith((".", "!", "?")):
-        return f"{lead}: {tile}"
-    if right:
-        return f"{lead}, {tile}."
-    # A wrong tile that trails off in a comma already pauses before the hint.
-    return f"{lead} {tile}{'' if tile.endswith((',', ';', ':')) else '.'}"
+        return f"Yes, that is right: {tile}" if right else f"Not this one: {tile}"
+    # A tile that trails off in a comma would pause inside the quote.
+    return f"“{tile.rstrip(',;:')}” is {'right' if right else 'not right'}."
 
 
 def _names_tiles(line: object) -> bool:
@@ -156,15 +161,17 @@ class AuthoredChoiceGenerator:
         tiles = [p.answer, *rng.sample(p.others, min(choices - 1, len(p.others)))]
         rng.shuffle(tiles)
         # A tile that is a sentence brings its own stop.
-        right = _quoted(p.answer, right=True)
-        right += f" {p.why}" if p.why else ""
+        right = _quoted(p.said.get(p.answer) or p.answer, right=True)
+        # The line has already said it is right.
+        why = re.sub(r"^Yes[.!,]\s+", "", p.why)
+        right += f" {why[:1].upper()}{why[1:]}" if why else ""
 
         # A printed gap would be read out as a run of underscores.
         spoken = re.sub(r"_{2,}", "blank", p.question)
 
         def wrong(text: str) -> str:
             # A tile may be a sentence or a capitalised phrase, so it is quoted by its own stop and not run on.
-            said = _quoted(text, right=False)
+            said = _quoted(p.said.get(text) or text, right=False)
             # A hint is enough to go on with: the whole question again after it is too long to listen to.
             return f"{said} {p.hints.get(text) or p.hint or f'Have another go. {spoken}'}"
 
