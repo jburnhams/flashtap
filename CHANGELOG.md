@@ -19,6 +19,15 @@
   **new** `tests/unit/test_held.py`, `tests/integration/test_server_api.py`,
   `web/tests/integration/PlayScreen.test.tsx`.
 
+## 2026-12-30: no demonstration unless a round needs one
+
+- Asked (the owner, 2026-12-30): the "watch first" examples with My turn seemed needless; show one only where the
+  instructions are not enough, which should be very rare.
+- No kind now shows one. `NEEDS_DEMO` in `web/play/WatchFirst.tsx` names the kinds that do, and is empty; the
+  examples and the component stay for the rare case, named by kind (not by mechanic, which several kinds share). Replaces that day's "watch first" behaviour below.
+- Files: `web/play/WatchFirst.tsx`, `web/play/Board.tsx`, `web/play/index.ts`,
+  `web/tests/integration/watch-first.test.tsx`, `web/tests/utils/setup.ts`, `web/.storybook/preview.tsx`.
+
 ## 2026-12-30: the array grid gets a round
 
 - Asked (the owner, 2026-12-30): build what learning-research's `design/unbuilt.md` lists, which includes the
