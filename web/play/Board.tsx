@@ -42,6 +42,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, DotArrangement, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type TileGroup } from './round'
 import { Picture } from './Picture'
+import { Demonstrate, toWatch, WatchFirst } from './WatchFirst'
 import { longestSharedWord, PICTURE_NAME, promptSize, sharedWordSize, tileText } from './fit'
 import { Addresses, StoryPicture, SvgPicture } from './pictures'
 import { useTalk } from './talk'
@@ -134,7 +135,17 @@ export function Say({ text, verb }: { text: string; verb: string }) {
 }
 
 /** A round, answered by a tap or by an arrangement as its mechanic says. */
-export function Board({ round, onNext, onAnswered, onRated }: { round: Round; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
+type BoardProps = { round: Round; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }
+
+/** A round's board, after the worked example where this learner has yet to watch one (`WatchFirst`). */
+export function Board(props: BoardProps) {
+  const who = useContext(Demonstrate)
+  const [watched, setWatched] = useState(false)
+  if (!watched && toWatch(who, props.round.mechanic)) return <WatchFirst who={who} mechanic={props.round.mechanic} onDone={() => setWatched(true)} />
+  return <Played {...props} />
+}
+
+function Played({ round, onNext, onAnswered, onRated }: BoardProps) {
   const voice = useVoice()
   // The talk is read through a ref: its pools arriving mid-round must not say the prompt again (they wait for the next).
   const latestTalk = useTalk()
