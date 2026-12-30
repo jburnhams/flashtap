@@ -14,7 +14,7 @@ the pinned copy.
 - `src/flashtap/wordsource.py` also: a rejected picture list no longer hides that the spelling or sound words changed.
 - `docs/words.md`: how the spelling words are read live, and what is not read.
 - `tests/unit/test_wordsource.py`: the live list and its fingerprint, rows that are refused, the list's own spellings, and
-  a spelling change beside a rejected picture list.
+  a spelling change beside a rejected picture list; also an unknown id left unread and an unchanged refresh.
 
 ## 2026-12-30: reported wrong lines, labels and given-away answers
 
