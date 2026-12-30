@@ -661,7 +661,7 @@ function Arranged({ display }: { display: Extract<RoundDisplay, { kind: 'arrange
   const box = 'w-96 max-w-full justify-self-center'
   if (display.dots) return <DotArrangement dots={display.points} label="Some dots" className={box} />
   return (
-    <div className={cn('relative aspect-square type-title', box)} aria-hidden>
+    <div className={cn('relative aspect-square type-title', box)} data-arranged aria-hidden>
       {display.items.map((item, i) => (
         // Placed by a transform of a full-size layer, in percentages of the box, so no size needs measuring.
         <span key={i} className="pointer-events-none absolute inset-0" style={{ transform: `translate(${(display.points[i]![0] - 0.5) * 100}%, ${(display.points[i]![1] - 0.5) * 100}%)` }}>
@@ -673,11 +673,10 @@ function Arranged({ display }: { display: Extract<RoundDisplay, { kind: 'arrange
 }
 
 /** Typed round display payload, replacing hardcoded `round.mode` branches and magic string separators. */
-function DisplayView({ display }: { display: RoundDisplay }) {
+function DisplayView({ display }: { display: Exclude<RoundDisplay, { kind: 'arranged' }> }) {
   switch (display.kind) {
     case 'take_away': return <TakeAwayView items={display.items} />
     case 'rows': return <RowsView rows={display.rows} />
-    case 'arranged': return <Arranged display={display} />
     case 'picture_row': return <PictureRow items={display.items} />
     case 'groups': return <GroupsView groups={display.groups} />
     case 'sentence': return <div className="type-title justify-self-center text-center py-6" aria-hidden>{display.text}</div>
