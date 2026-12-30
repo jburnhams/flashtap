@@ -89,6 +89,13 @@ def past_to(t: Time) -> Time | None:
     return (_wrap(h - 1), 60 - m) if m < 30 else (_wrap(h + 1), 60 - m)
 
 
+def new_minutes(step: int) -> tuple[int, ...]:
+    """The minutes a step (0 o'clock and half past, 1 quarters, 2 fives) asks that the step before did not, so that every
+    round of a step practises what it adds."""
+    sets = (HOUR_MINUTES[1], QUARTER_MINUTES[1], FIVE_MINUTES[1])
+    return tuple(m for m in sets[step] if step == 0 or m not in sets[step - 1])
+
+
 def wrong_times(
     rng: random.Random, answer: Time, choices: int, minutes: Sequence[int], *, own_minutes: bool = False
 ) -> list[tuple[Time, str]]:

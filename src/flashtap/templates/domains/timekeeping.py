@@ -46,6 +46,7 @@ from flashtap.templates.domains.clocks import (
     HOURS,
     QUARTER_MINUTES,
     Time,
+    new_minutes,
     past_to,
     swapped,
     words,
@@ -178,9 +179,10 @@ def set_cue(body: Body, level: int | None) -> Body:
 def digits_for_clock(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """The other way: an analogue clock shown, the digital clock found."""
     # A ladder's first steps: o'clock and half past, then the quarters, then every five minutes.
-    minutes = FIVE_MINUTES[1] if top is None else (HOUR_MINUTES[1], QUARTER_MINUTES[1], FIVE_MINUTES[1])[min(top, 2)]
-    answer: Time = (rng.choice(HOURS), rng.choice(minutes))
-    shown = [(answer, ""), *wrong_times(rng, answer, choices, minutes)]
+    step = 2 if top is None else min(top, 2)
+    minutes = (HOUR_MINUTES[1], QUARTER_MINUTES[1], FIVE_MINUTES[1])[step]
+    answer: Time = (rng.choice(HOURS), rng.choice(new_minutes(step)))
+    shown = [(answer, ""), *wrong_times(rng, answer, choices, minutes, own_minutes=True)]
     rng.shuffle(shown)
     return Body(
         prompt="Which digital clock shows the same time?",
@@ -259,8 +261,7 @@ SPANS: tuple[tuple[Span, ...], ...] = (
     (Span(60, "an hour"), Span(120, "two hours")),
     (Span(30, "half an hour"), Span(60, "an hour")),
     (Span(15, "a quarter of an hour"), Span(30, "half an hour"), Span(45, "three quarters of an hour")),
-    (Span(5, "five minutes"), Span(10, "ten minutes"), Span(20, "twenty minutes"), Span(25, "twenty-five minutes"),
-     Span(90, "an hour and a half")),
+    (Span(5, "five minutes"), Span(10, "ten minutes"), Span(20, "twenty minutes"), Span(25, "twenty-five minutes")),
 )  # fmt: skip
 # The times a Later step starts from: o'clock for whole hours, the halves for half an hour, the quarters, then fives.
 _STARTS = (HOUR_MINUTES[0], HOUR_MINUTES[1], QUARTER_MINUTES[1], FIVE_MINUTES[1])
@@ -327,6 +328,8 @@ DURATIONS: dict[int, str] = {
 }
 # The intervals a How long step asks for: whole hours, then halves, quarters, then fives.
 _LONG = ((60, 120, 180), (30, 60, 90), (15, 30, 45), (5, 10, 20, 25, 35, 40, 50, 55))
+# One more length each step may offer as a wrong answer, so there are enough without leaving the step's size of length.
+_LONG_WRONG = ((240,), (120,), (60,), ())
 
 
 def duration_said(n: int) -> str:
@@ -340,12 +343,15 @@ def _how_long(rng: random.Random, choices: int, top: int | None, face: ClockFace
     end = add(start, span)
     # The slips: the end clock's own minutes (or hour) read as the length, then lengths next to the right one.
     read_end = end[1] if end[1] else end[0] * 60
-    ordered = sorted(DURATIONS)
+    ordered = sorted({*_LONG[level], *_LONG_WRONG[level]})
+    if len(ordered) < choices:  # a low step with many tiles borrows other lengths
+        spare = [n for n in sorted(DURATIONS, reverse=True) if n not in ordered and n != 90]
+        ordered = sorted({*ordered, *spare[: choices - len(ordered)]})
     i = ordered.index(span)
     near = [ordered[j] for j in (i - 1, i + 1) if 0 <= j < len(ordered)]
     rng.shuffle(near)
     preferred: list[tuple[int, str]] = [
-        *([(read_end, dx.END_TIME)] if read_end in DURATIONS and read_end != span else []),
+        *([(read_end, dx.END_TIME)] if read_end in ordered and read_end != span else []),
         *((n, dx.NEAR_NUMBER) for n in near),
     ]
     shown = [(span, ""), *dx.fill(rng, choices - 1, preferred, ordered, {span})]
@@ -395,7 +401,7 @@ FACTS: tuple[Fact, ...] = (
     Fact(30, "minutes", "half an hour", 2),
     Fact(15, "minutes", "a quarter of an hour", 2),
     Fact(52, "weeks", "a year", 3),
-    Fact(365, "days", "a year", 3),
+    Fact(365, "days", "a year that is not a leap year", 3),
 )
 # Wrong answers a learner gives on the hundred: an hour of 100 minutes, a minute of 100 seconds (counting time in tens,
 # `maths.time.misconception.decimal_time`).
@@ -454,12 +460,12 @@ class Event(NamedTuple):
 # A day's events, in order. A bath was one (0.34.0) until the owner, 2026-12-01: "you can have a bath anytime"; an
 # event here is one every child does at one point in the day, so its order is not a household's habit.
 EVENTS: tuple[Event, ...] = (
-    Event("noto:alarm-clock", "wake up", "morning", 0),
+    Event("\u23f0", "wake up", "morning", 0),
     Event("\U0001f963", "eat breakfast", "morning", 1),
     Event("\U0001f3eb", "go to school", "morning", 2),
     Event("\U0001f96a", "eat lunch", "afternoon", 3),
     Event("\U0001f3e1", "go home from school", "afternoon", 4),
-    Event("\U0001f35d", "eat dinner", "evening", 5),
+    Event("\U0001f35d", "have tea", "evening", 5),
     Event("\U0001f4d6", "hear a bedtime story", "evening", 7),
     Event("\U0001f634", "sleep", "night", 8),
 )
@@ -656,8 +662,8 @@ def roman_number(rng: random.Random, choices: int) -> Body:
     shown = [(n, ""), *dx.fill(rng, choices - 1, preferred, list(HOURS), {n})]
     rng.shuffle(shown)
     return Body(
-        prompt=f"Which number is {roman(n)} on a clock?",
-        say="Which number is this on a clock?",
+        prompt=f"Which number is {roman(n)}?",
+        say="Which number is this?",
         show=roman(n),
         options=[
             Option(

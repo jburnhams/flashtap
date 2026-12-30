@@ -422,24 +422,26 @@ def _template_skills(spec: "RoundTemplate", summary: content.ContentSummary) -> 
     by_id = {s.id: s for s in summary.skills}
     objectives = list(summary.objectives)
     b = bundle.load()
-    bundle_skills = {s.id: s for s in b.skills}
     out: list[dict[str, Any]] = []
     for link in spec.curriculum.skills:
         packed = pack_skill(link.skill)
         s = by_id.get(packed) or by_id.get(link.skill)
+        bs = b.skill(link.skill)
+        card = _bundle_card(b, bs) if bs is not None else None
         if s is not None:
             out.append(
                 {
                     "id": link.skill,
                     "role": link.role,
                     "title": s.title,
-                    "description": s.description,
+                    "description": s.description or (card or {}).get("description", ""),
                     "domain": s.domain,
                     "strand": s.strand,
                     "stages": s.stages,
                     "needs": [e.model_dump() for e in s.needs],
                     "leads_to": [e.model_dump() for e in s.leads_to],
-                    "misconceptions": s.misconceptions,
+                    # The graph's records carry the ids `traps` accepts; a pack's are titles only.
+                    "misconceptions": _with_pack_titles((card or {}).get("misconceptions", []), s.misconceptions),
                     "curriculum": [
                         {"curriculum": o.curriculum, "stage": o.stage, "area": o.area, "text": o.text}
                         for o in objectives
@@ -448,27 +450,58 @@ def _template_skills(spec: "RoundTemplate", summary: content.ContentSummary) -> 
                 }
             )
             continue
-        bs = bundle_skills.get(link.skill)
-        if bs is not None:
-            parts = bs.id.split(".")
-            out.append(
-                {
-                    "id": bs.id,
-                    "role": link.role,
-                    "title": bs.title,
-                    "description": "",
-                    "domain": parts[0],
-                    "strand": ".".join(parts[:2]) if len(parts) >= 2 else parts[0],
-                    "stages": [bs.band],
-                    "needs": [],
-                    "leads_to": [],
-                    "misconceptions": list(spec.curriculum.misconceptions),
-                    "curriculum": [],
-                }
-            )
+        if card is not None:
+            known = {m["id"] for m in card["misconceptions"]}
+            named = [{"id": m} for m in spec.curriculum.misconceptions if m not in known]
+            out.append({**card, "role": link.role, "misconceptions": [*card["misconceptions"], *named]})
         else:
             out.append({"id": link.skill, "role": link.role})
     return out
+
+
+def _with_pack_titles(graph: Sequence[dict[str, Any]], packed: Sequence[str]) -> list[Any]:
+    """The graph's records, then what only the pack names, so neither source hides the other."""
+    if not graph:
+        return list(packed)
+    known = {m["title"] for m in graph}
+    return [*graph, *({"title": t} for t in packed if t not in known)]
+
+
+def _bundle_card(b: bundle.Bundle, s: bundle.BundleSkill) -> dict[str, Any]:
+    """What the research graph says of a skill: enough to check a line or choose a trap without any other source."""
+    domain = s.subject or s.id.split(".")[0]
+    return {
+        "id": s.id,
+        "title": s.title,
+        "description": s.description,
+        "domain": domain,
+        "strand": s.strand or ".".join(s.id.split(".")[:2]),
+        "stages": [s.band],
+        "needs": [],
+        "leads_to": [],
+        "misconceptions": [
+            {"id": m.id, "title": m.title, "description": m.description} for m in b.misconceptions if s.id in m.skills
+        ],
+        "curriculum": [
+            {"curriculum": o.framework, "stage": o.stage, "area": o.area, "text": o.text}
+            for o in b.objectives
+            if s.id in o.skills
+        ][:12],
+    }
+
+
+def skills_dossier(skill_ids: "Sequence[str]") -> dict[str, Any]:
+    """The dossier of skills alone, for a template that does not exist yet."""
+    b = bundle.load()
+    bands = {x.id: x for x in b.bands}
+    out: list[dict[str, Any]] = []
+    for skill_id in skill_ids:
+        s = b.skill(skill_id)
+        if s is None:
+            raise ValueError(f"{skill_id!r} is not a skill of the curriculum bundle")
+        band = bands.get(s.band)
+        out.append({**_bundle_card(b, s), "band": {"id": s.band, "title": band.title if band else s.band}})
+    return {"skills": out}
 
 
 def template_dossier(
@@ -488,6 +521,14 @@ def template_dossier(
     band_idx = band_of_template(rt)
     band_id = ordered_bands[band_idx].id if 0 <= band_idx < len(ordered_bands) else ""
     band_title = pathway.TITLES.get(band_id, band_id or "unbanded")
+    # The pathway's titles describe the maths of each band, so another subject is told the graph's own title.
+    primary = b.skill(rt.primary_skill) if rt.primary_skill else None
+    if primary is not None and primary.subject not in ("", "maths"):
+        # An explicit override is where the scheduler puts it (clamped to its last band), so only the title changes.
+        overridden = any(x.id == rt.band_override for x in ordered_bands) and bool(band_id)
+        own = band_idx if overridden else next((i for i, x in enumerate(ordered_bands) if x.id == primary.band), None)
+        if own is not None:
+            band_idx, band_id, band_title = own, ordered_bands[own].id, ordered_bands[own].title
     names_mode = spec.generator.params.get("names_mode")
     return {
         "mode": spec.id,
@@ -508,7 +549,7 @@ def template_dossier(
         "disabled": status == "retired",
         "read_aloud": any(s.aids.read_aloud for s in spec.steps),
         "hover": any(s.aids.say_on_hover for s in spec.steps),
-        "band": {"index": band_idx, "title": band_title, "of": len(ordered_bands)},
+        "band": {"index": band_idx, "id": band_id, "title": band_title, "of": len(ordered_bands)},
         "skills": _template_skills(spec, summary),
         "levels": [
             {

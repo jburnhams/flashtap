@@ -171,8 +171,10 @@ def _numerals(
 ) -> list[tuple[int, str]]:
     choices = min(choices, MOST)
     near = dx.near_numbers(n, 0, whole, rng)
-    preferred = [(whole, dx.WHOLE_AMOUNT), *more, *((k, dx.NEAR_NUMBER) for k in near)]
-    return [(n, ""), *dx.fill(rng, choices - 1, preferred, range(whole + 1), {n})]
+    preferred = [*more, *((k, dx.NEAR_NUMBER) for k in near)]
+    if choices > 2:  # the whole as the only other tile is always the larger: "tap the smaller" would win
+        return [(n, ""), *dx.fill(rng, choices - 1, [(whole, dx.WHOLE_AMOUNT), *preferred], range(whole + 1), {n})]
+    return [(n, ""), *dx.fill(rng, choices - 1, preferred, range(whole), {n, whole})]
 
 
 def _count(prompt: str, say: str, show: str, n: int, shown: list[tuple[int, str]], done: str) -> Body:

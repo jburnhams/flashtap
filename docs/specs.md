@@ -42,3 +42,6 @@ colour: "That one is {colour}. Look again." ("The {word} is" goes wrong on grape
 `DIR/sources.json` via `src/flashtap/kitsources.py`: the `kind-dossier` plus, for `one_category` and
 `one_category_heard`, the `word-table` up to the highest level the kind's steps open. The former `kinds check --spec`,
 `kinds adopt`, `kinds kit --spec`, and `templates parity` commands have been removed.
+
+`flashtap kinds sources --skill ID [--skill ID ...] --out DIR` writes the dossier of those curriculum skills alone
+(description, band, curriculum text, misconception ids), for a template that does not exist yet.
