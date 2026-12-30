@@ -89,6 +89,16 @@ describe('TemplateBoard', () => {
     expect(await screen.findByRole('img', { name: /^Particles in a box: .*fly about$/ })).toBeInTheDocument()
   })
 
+  it('draws the food web of a template round and names it by its arrows', async () => {
+    const round = {
+      ...sampleScienceRound, scoring: 'option_match', interaction: 'select_one', prompt: 'Which one eats the grass?',
+      stimulus: { mechanic: 'select_one', drawing: { kind: 'food_web', organisms: ['grass', 'rabbit', 'fox'], arrows: [['grass', 'rabbit'], ['rabbit', 'fox']] } },
+      options: [{ id: 'rabbit', label: 'rabbit', picture: null }, { id: 'fox', label: 'fox', picture: null }],
+    } as unknown as TemplateRoundOut
+    mount(<TemplateBoard round={round} onNext={() => undefined} />)
+    expect(await screen.findByRole('img', { name: 'Food web: rabbit eats grass, fox eats rabbit' })).toBeInTheDocument()
+  })
+
   it('gives a tally to read its tiles to pick from, not a box to type in', async () => {
     const tile = (id: string, correct: boolean) => ({ id, label: id, word: id, correct, feedback: id })
     const round = {
