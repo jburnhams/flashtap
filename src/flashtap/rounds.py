@@ -682,7 +682,7 @@ TEMPLATES: dict[Mode, Template] = {
             tuple(Level(n, f"{n} pairs") for n in (2, 3)), held_out=True,
         ),
         Template(
-            Mode.SHAPE_TWINS, 2, Mechanic.MATCH_PAIRS, "Shape twins", "Put each shape on the same shape in another colour",
+            Mode.SHAPE_TWINS, 3, Mechanic.MATCH_PAIRS, "Shape twins", "Put each shape on the same shape in another colour",
             (("maths.geometry.same_shape", P),), _native_build,
             tuple(Level(n, f"{n} pairs") for n in (2, 3)), held_out=True,
         ),
@@ -778,7 +778,7 @@ TEMPLATES: dict[Mode, Template] = {
             read_aloud=True,
         ),
         Template(
-            Mode.DAY_DOING, 2, Mechanic.SELECT_ONE, "What might you be doing", "Told the part of the day, find something we do then",
+            Mode.DAY_DOING, 3, Mechanic.SELECT_ONE, "What might you be doing", "Told the part of the day, find something we do then",
             (("maths.time.day_parts", P),), _native_build, _picks(2, 3, 4), held_out=True, most=5,
             read_aloud=True,
         ),
@@ -1608,7 +1608,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.numerals.zero", P),), _native_build, _picks(2, 3), held_out=True, most=3,
         ),
         Template(
-            Mode.WHICH_BOND, 1, Mechanic.SELECT_ONE, "Which bond", "Find the number bond whose parts make the whole",
+            Mode.WHICH_BOND, 2, Mechanic.SELECT_ONE, "Which bond", "Find the number bond whose parts make the whole",
             (("maths.composition.part_whole", P),), _native_build, _picks(2, 3), held_out=True, most=3,
         ),
         Template(
@@ -2544,6 +2544,7 @@ def generate(
             pieces=pieces,
             places=b.places,
             done_feedback=b.done_feedback,
+            miss=b.miss,
             read_aloud=(t.read_aloud and not unaided) or b.read_aloud,
             say_on_hover=((t.read_aloud or t.hover) and not unaided) or b.say_on_hover,
         )

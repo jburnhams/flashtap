@@ -1,5 +1,33 @@
 # Changelog
 
+## 2026-12-30: reported wrong lines, labels and given-away answers
+
+**Fix a batch of the problems the authoring and review agents reported.**
+
+- `templates/domains/place.py`, `families/maths_early_place.py`, `kinds/__init__.py`, `rounds.py`: letter box and first
+  sounds say what to check after a wrong arrangement.
+- `templates/domains/everyday.py`: a middle gap "fills the gap", not "carries the pattern on".
+- `templates/domains/equations.py`: a wrong line for each kind of sum in place of "No, look again.".
+- `templates/families/fractions_measures_space.py`: Worth more says "more" or "the most" as asked; the glasses of the
+  most-water step have different screen-reader names.
+- `templates/domains/early.py`, `mechanics.py`, `web/openapi.json`, `web/src/api.generated.ts`: Which bond leaves the
+  whole empty, so it cannot be matched to the counters.
+- `templates/domains/starter.py`: two shape pairs never use a one-colour shape (three pairs still need the diamond).
+- `templates/domains/timekeeping.py`: "sleep" is not a wrong answer for the morning.
+- `templates/track_b/literacy.py`: sentence reading takes its wrong pictures from the same category first; cluster
+  reading no longer says "cluster".
+- `rounds.py`: Shape twins, What might you be doing and Which bond have a new version, as their rounds changed.
+- `tests/unit/test_report_labels_and_answers.py` (**new**): a check for each of these.
+- `tests/unit/test_early.py`: Which bond has no printed whole.
+
+## 2026-12-30: which half has the longer day
+
+- Asked (the owner, 2026-12-30): carry on with learning-research's `design/unbuilt.md`; next, `DaylightModel`.
+- New generator `flashtap.daylight@1`: the tilted Earth on its way round a lamp, one tap on which half has the longer
+  day. New drawing kind `daylight`. No learner gets it until a template using it is saved and trialled.
+- Files: `templates/daylight.py`, `templates/registry.py`, `mechanics.py`, `web/play/Board.tsx`, the API schema and
+  types, stories, tests.
+
 ## 2026-12-30
 
 **"Which one next?" plays the tapped round at once.** A tap on the choice of two was very slow to respond: the screen waited for the server to record the pick, though both rounds had arrived with the choice, and repeated taps queued more requests behind the first.

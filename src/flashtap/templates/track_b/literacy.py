@@ -213,11 +213,10 @@ class ClusterDecodeGenerator:
                 )
             )
         rng.shuffle(opts)
-        pos_label = "starting" if p.position == "initial" else "ending"
         prompt = f"Read the word and tap its picture: {answer.word}"
         return BuiltRound(
             prompt=prompt,
-            say=f"Read the word with the {pos_label} cluster and tap the picture.",
+            say="Read the word, then tap its picture.",
             pictures=(),
             options=tuple(opts),
             answer=answer.word,
@@ -308,7 +307,12 @@ class SentenceReadGenerator:
         n = step.choices or 3
         _sid, target_word, target_pic, sentence = rng.choice(pool)
         all_pics = {w: pic for _i, w, pic, _s in _sentence_entries() if w != target_word}
-        wrong_words = rng.sample(sorted(all_pics), n - 1)
+        # The same kind of thing first (another animal for an animal): an unrelated picture is ruled out by one word.
+        kind = {t.word: t.category for t in lexicon.words().everything}
+        near = [w for w in sorted(all_pics) if kind[w] == kind[target_word]]
+        far = [w for w in sorted(all_pics) if kind[w] != kind[target_word]]
+        wrong_words = rng.sample(near, min(n - 1, len(near)))
+        wrong_words += rng.sample(far, n - 1 - len(wrong_words))
         opts: list[BuiltOption] = [
             BuiltOption(
                 id=target_word,

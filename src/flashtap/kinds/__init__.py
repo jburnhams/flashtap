@@ -56,6 +56,7 @@ class Body:
     pieces: list[Piece] = field(default_factory=list[Piece])
     places: list[Place] = field(default_factory=list[Place])
     done_feedback: str = ""
+    miss: str = ""  # a place round: said after "Not yet." (`Round.miss`)
     read_aloud: bool = False  # the tiles are read once in turn after the prompt (`Round.read_aloud`)
     say_on_hover: bool = False  # a tile says its word when a mouse comes over it (`Round.say_on_hover`)
     # What this round is about, for a template's own lines to name ({word}, {letters}, {sound}).

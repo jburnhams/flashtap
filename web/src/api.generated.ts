@@ -1577,7 +1577,8 @@ export interface components {
         };
         /**
          * BondDrawing
-         * @description A number bond (`NumberBond`): the whole, and two parts, a `None` part left empty for the learner to find.
+         * @description A number bond (`NumberBond`): the whole, and two parts. A `None` part or whole is left empty for the learner to
+         *     find (a hidden whole needs both parts).
          */
         BondDrawing: {
             /**
@@ -1588,7 +1589,7 @@ export interface components {
             /** Parts */
             parts: (number | null)[];
             /** Whole */
-            whole: number;
+            whole: number | null;
         };
         /**
          * BookDrawing
@@ -1923,6 +1924,19 @@ export interface components {
             right: number;
             /** Rounds */
             rounds: number;
+        };
+        /**
+         * DaylightDrawing
+         * @description The tilted Earth on its way round a lamp (`DaylightModel`, only to look at).
+         */
+        DaylightDrawing: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "daylight";
+            /** Position */
+            position: number;
         };
         /** EdgeRow */
         EdgeRow: {
@@ -3162,7 +3176,7 @@ export interface components {
              */
             distractor: string;
             /** Drawing */
-            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["BookDrawing"]) | null;
+            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["DaylightDrawing"] | components["schemas"]["BookDrawing"]) | null;
             /** Feedback */
             feedback: string;
             fraction?: components["schemas"]["Fraction"] | null;
@@ -3534,7 +3548,7 @@ export interface components {
              */
             caption: string;
             /** Drawing */
-            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["BookDrawing"]) | null;
+            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["DaylightDrawing"] | components["schemas"]["BookDrawing"]) | null;
             /** Id */
             id: string;
             /** Picture */
@@ -4003,7 +4017,7 @@ export interface components {
              */
             done_feedback: string;
             /** Drawing */
-            drawing: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["BookDrawing"]) | null;
+            drawing: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["DaylightDrawing"] | components["schemas"]["BookDrawing"]) | null;
             experiment: components["schemas"]["ExperimentPicture"] | null;
             /** Exposure Ms */
             exposure_ms: number | null;
