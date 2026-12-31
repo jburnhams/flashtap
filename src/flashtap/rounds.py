@@ -1510,9 +1510,11 @@ TEMPLATES: dict[Mode, Template] = {
             _steps((2, "to 50", 50), (3, "to 50", 50), (4, "to 99", 99)), held_out=True, most=structured.MOST, read_aloud=True,
         ),
         Template(
-            Mode.LINE_FOR_NUMBER, 1, Mechanic.SELECT_ONE, "Line for a number", "See a number and find the number line with the dot on it",
+            Mode.LINE_FOR_NUMBER, 2, Mechanic.SELECT_ONE, "Line for a number", "See a number and find the number line with the dot on it",
             (("maths.place_value.number_line", P),), _native_build,
-            _steps((2, "to 10", 10), (3, "to 10", 10), (4, "to 20", 20)), held_out=True, most=structured.MOST, read_aloud=True,
+            # to 100 at the top, as the skill and the practice kind it checks say (version 2)
+            _steps((2, "to 10", structured.LINE_TO_10), (3, "to 20", structured.LINE_TO_20), (4, "to 100", structured.LINE_TO_100)),
+            held_out=True, most=structured.MOST, read_aloud=True,
         ),
         Template(
             Mode.GROUPS_SUM, 1, Mechanic.SELECT_ONE, "Add the groups", "See a sum of equal numbers and find the total",

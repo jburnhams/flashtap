@@ -11,6 +11,8 @@ The owner, on round reviews that found skills credited for more than their round
   is fifteen").
 - `packs/maths-structure.toml` (version 3): the tally skill; the pictogram skill's title and description drop tallies.
 - **New** `packs/grammar.toml`: `english.grammar.terminology_ks1`, which templates could credit but no pack listed.
+- `rounds.py`, `templates/domains/structured.py`: "Line for a number" goes to 100 at its top step (version 2), as its
+  skill says; it stopped at 20.
 - `engine/pathway.py`: the band L1.3 is named for its groups and charts as well as the clock.
 - `docs/implementation-plan.md`: the halves of skills with no round yet.
 - `tests/unit/test_builds.py` and **new** `tests/unit/test_skill_credit.py`.
