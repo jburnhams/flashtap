@@ -241,7 +241,8 @@ def words() -> Lexicon:
         parts = w.segments or ((w.onset,) if w.onset else ())
         resolved = tuple(g for g in (r.resolve(s) for s in parts) if g is not None)
         gpcs_by_id[w.id] = resolved
-        onset_by_id[w.id] = resolved[0] if resolved else None
+        # the first segment's or none: a later sound must not be asked as the one the word starts with
+        onset_by_id[w.id] = r.resolve(parts[0]) if parts else None
         for other_id in w.related_confusables:
             confusables_by_id.setdefault(other_id, set()).add(w.id)
     things = tuple(
@@ -261,7 +262,8 @@ def words() -> Lexicon:
             confusable_ids=frozenset(id_map[cid] for cid in confusables_by_id[w.id] - {w.id} if cid in id_map),
             colour=w.colour or None,
             shape=w.shape or None,
-            sounds=gpcs_by_id[w.id] if w.segments else (),
+            # part of a word's sounds would be blended as another word, so it is all of them or none
+            sounds=gpcs_by_id[w.id] if w.segments and len(gpcs_by_id[w.id]) == len(w.segments) else (),
             sentences=said.get(id_map[w.id], ()) if w.word == snapshots.packaged_words().get(w.id, w.word) else (),
             level=w.tier,
         )

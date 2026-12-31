@@ -180,20 +180,60 @@ def _live(packaged: dict[str, str], given: dict[str, str] | None) -> dict[str, s
     return given if re.search(pattern, word, re.IGNORECASE) else packaged
 
 
+def _skill(given: dict[str, str] | None, pinned: str, known: set[str]) -> str | None:
+    """The word's group: the pinned one unless the service holds its provenance, and then the one skill it gives, or
+    None when there are no rounds for what it gives."""
+    if not given or "provenance" not in given:
+        return pinned
+    held = cast("dict[str, Any]", json.loads(given["provenance"]))
+    skills = [str(s).removeprefix(_SKILL_PREFIX) for s in cast("list[Any]", held.get("skills", []))]
+    return skills[0] if len(skills) == 1 and skills[0] in known else None
+
+
 @cache
 def spelling_words() -> tuple[SpellingWord, ...]:
-    """`spelling-words.csv`, with strata-taxonomy's live rows laid over it by `id`, joined with its provenance's skill.
-    A live id the snapshot lacks is not read: skills come only from the pinned provenance."""
+    """`spelling-words.csv` and its provenance's skill, with strata-taxonomy's live rows and skills laid over them by
+    `id`. A live id the snapshot lacks is not read: what else a word sounds like (`sail`, `sale`) is reviewed here word
+    by word, so a new one needs a snapshot update, or a right answer could be marked wrong."""
     with (snapshots.SNAPSHOTS_DIR / "spelling-words.csv").open(encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
-    live = wordsource.kept_spelling()
-    rows = [_live(r, live.get(r["id"])) for r in rows]
     raw = json.loads((snapshots.SNAPSHOTS_DIR / "spelling-words-provenance.json").read_text(encoding="utf-8"))
     skills: dict[str, str] = {}
     for w in cast("list[dict[str, Any]]", raw["words"]):
         (skill,) = cast("list[str]", w["skills"])  # a second skill would need a second group: fail, never drop it
         skills[str(w["id"])] = skill.removeprefix(_SKILL_PREFIX)
-    return tuple(SpellingWord(r["id"], r["word"], r["sound"], r["spelling"], skills[r["id"]]) for r in rows)
+    known = set(skills.values())
+    live = wordsource.kept_spelling()
+
+    def place(reverted: set[str]) -> list[SpellingWord]:
+        out: list[SpellingWord] = []
+        for r in rows:
+            given = None if r["id"] in reverted else live.get(r["id"])
+            row = _live(r, given)
+            if skill := _skill(given if row is given else None, skills[r["id"]], known):
+                out.append(SpellingWord(row["id"], row["word"], row["sound"], row["spelling"], skill))
+        return out
+
+    # A template may name a group's spelling or sound, so the service can never leave one with no words, or a spelling
+    # with none this mechanic can ask: the pinned words that held it come back. Again until it holds, since a word coming back leaves the group it had moved to.
+    pinned = place(set(skills))
+    held = _covered(pinned)
+    reverted: set[str] = set()
+    while missing := held - _covered(out := place(reverted)):
+        back = {w.id for w in pinned if _covered([w]) & missing} - reverted
+        if not back:
+            break
+        reverted |= back
+    return tuple(out)
+
+
+def _covered(words: list[SpellingWord]) -> set[tuple[str, str, str]]:
+    """What templates can name of these words: the spellings and sounds `sound_reading` reads, and the spellings this
+    mechanic can make a round of."""
+    out = {("spelling", w.skill, w.spelling) for w in words} | {("sound", w.skill, w.sound) for w in words}
+    return out | {
+        ("asked", w.skill, w.spelling) for w in words if (w.skill, w.spelling) not in _NOT_ASKED and wrong_spellings(w)
+    }
 
 
 @cache
@@ -228,7 +268,10 @@ def respell(word: str, old: str, new: str) -> str:
 @cache
 def _real_words() -> frozenset[str]:
     words = lexicon.words()
-    known = {t.word for t in (*words.everything, *words.later)} | {w.word for w in spelling_words()} | REAL_WORDS
+    with (snapshots.SNAPSHOTS_DIR / "spelling-words.csv").open(encoding="utf-8", newline="") as f:
+        spelling = {r["word"] for r in csv.DictReader(f)}
+    spelling |= {row["word"] for row in wordsource.kept_spelling().values() if row.get("word")}
+    known = {t.word for t in (*words.everything, *words.later)} | spelling | REAL_WORDS
     known |= _OTHER_WORDS
     return frozenset(w.lower() for w in known)
 
