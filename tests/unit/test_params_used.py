@@ -77,7 +77,8 @@ DATA: dict[str, dict[str, Any]] = {
 
 
 def _ref(ref: str) -> Any:
-    return default_registry().get(ref, 1)
+    """The newest version: the one a template being written now takes."""
+    return [g for g in default_registry().list() if g.ref == ref][-1]
 
 
 def _variants(ref: str) -> list[dict[str, Any]]:
@@ -342,12 +343,14 @@ _NEEDED = {"cycle_id", "noun", "arrows"}
 
 def _params() -> list[tuple[str, str]]:
     return sorted(
-        (ref, name)
-        for (ref, _), gen in default_registry()._items.items()
-        if ref.startswith("flashtap.")
-        # `top` and the variant have tests of their own, above.
-        for name in gen.ParamsModel.model_fields
-        if name not in CONTROLS and name not in ("top", *_VARIANT_KEYS)
+        {
+            (ref, name)
+            for ref, gen in ((g.ref, _ref(g.ref)) for g in default_registry().list())
+            if ref.startswith("flashtap.")
+            # `top` and the variant have tests of their own, above.
+            for name in gen.ParamsModel.model_fields
+            if name not in CONTROLS and name not in ("top", *_VARIANT_KEYS)
+        }
     )
 
 

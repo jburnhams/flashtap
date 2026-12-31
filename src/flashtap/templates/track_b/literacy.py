@@ -600,28 +600,25 @@ class GraphemeSoundGenerator:
             raise ValueError(f"choices ({n}) exceeds available grapheme sound options ({max_options}).")
         # Every tile is a number and its sound is only heard: a sound spelt out ("zzzz" beside "zed" and "zuh") picks
         # itself out by its shape. A grapheme of these probes is also how its pure sound is written in IPA.
+        # The ids, the draws from `rng` and their order are version 1's first ones: a board served before the tiles
+        # became numbers is rebuilt from its seed to mark the tap, so none of them may change under this version.
         pure = f"/{probe.grapheme}/"
-        # (what is heard, the mistake, what a tap on it says)
-        heard: list[tuple[str, str | None, str]] = [
-            (pure, None, f"Yes! Keep the sound pure: {pure}"),
-            (
-                probe.letter_name,
-                "misc.english.letter_name_for_sound",
-                f"That is the letter name, not its sound. Its sound is {pure}",
-            ),
+        name_slip, schwa_slip = "misc.english.letter_name_for_sound", "misc.english.added_schwa"
+        # (id, what is heard, the mistake, what a tap on it says)
+        heard: list[tuple[str, str, str | None, str]] = [
+            ("pure", pure, None, f"Yes! Keep the sound pure: {pure}"),
+            ("name", probe.letter_name, name_slip, f"That is the letter name, not its sound. Its sound is {pure}"),
         ]
         if p.include_schwa_trap and n >= 3:
-            heard.append((probe.schwa, "misc.english.added_schwa", f"No extra 'uh' at the end. Say {pure}"))
-        others = [x.grapheme for x in _SOUND_PROBES if x.grapheme != probe.grapheme]
-        heard += [
-            (f"/{g}/", "wrong_grapheme", f"That sound belongs to the letter {g}.")
-            for g in rng.sample(others, max(0, n - len(heard)))
-        ]
+            heard.append(("schwa", probe.schwa, schwa_slip, f"No extra 'uh' at the end. Say {pure}"))
+        while len(heard) < n:
+            g = rng.choice([x for x in _SOUND_PROBES if x.grapheme != probe.grapheme]).grapheme
+            if all(h[0] != f"other_{g}" for h in heard):
+                heard.append((f"other_{g}", f"/{g}/", "wrong_grapheme", f"That sound belongs to the letter {g}."))
         rng.shuffle(heard)
         opts: list[BuiltOption] = []
         distractors: dict[str, str] = {}
-        for number, (word, mistake, feedback) in enumerate(heard, start=1):
-            oid = f"s_{number}"
+        for number, (oid, word, mistake, feedback) in enumerate(heard, start=1):
             if mistake is not None:
                 distractors[oid] = mistake
             opts.append(

@@ -53,16 +53,60 @@ def test_one_bead_is_singular() -> None:
 
 
 def test_a_wrong_count_of_sounds_names_the_word_and_its_count() -> None:
+    by_word = {t.word: t for t in phonics._things()}  # pyright: ignore[reportPrivateUsage]
+    for word, count in (("cat", 3), ("fish", 3), ("dog", 3)):
+        assert phonics.counted(by_word[word]) == f"No, {word} has {count} sounds."
     body = phonics.sounds_picture(random.Random(1), 4)
     for o in body.options:
         if not o.correct:
-            assert o.feedback.startswith(f"No, {o.word} has ")
+            assert o.feedback == phonics.counted(by_word[o.word])
 
 
 def test_a_wrong_th_names_both_th_sounds() -> None:
+    breathy = {t.word for t in th_sounds._th_words()[0]}  # pyright: ignore[reportPrivateUsage]
+
+    def like(word: str, is_breathy: bool) -> str:
+        first, second = ("thin", "thumb") if is_breathy else ("this", "that")
+        return f"the th in {second if word == first else first}"
+
+    seen = 0
     for seed in range(40):
-        for body in (th_sounds.th_sound(random.Random(seed), 3), th_sounds.same_th(random.Random(seed), 3)):
-            for o in body.options:
-                if o.distractor == "other_th":
-                    assert "the th in th" in o.feedback
-                    assert f"{o.word} has the th in {o.word}." not in o.feedback
+        body = th_sounds.th_sound(random.Random(seed), 3)
+        for o in body.options:
+            if o.distractor == "other_th":
+                has = o.word in breathy
+                assert o.feedback == f"No, {o.word} has {like(o.word, has)}. Listen for {like(o.word, not has)}."
+                seen += 1
+        body = th_sounds.same_th(random.Random(seed), 3)
+        cue = body.prompt.removeprefix("Which one has the same th as ").removesuffix("?")
+        for o in body.options:
+            if not o.correct:
+                assert (
+                    o.feedback
+                    == f"No, {o.word} has {like(o.word, o.word in breathy)}, {cue} {like(cue, cue in breathy)}."
+                )
+                seen += 1
+    assert seen
+
+
+def test_a_story_plural_settles_the_number() -> None:
+    assert _asked(_story("octopus", "they", "octopuses"), "Then octopus was tiny. How are they now?") == (
+        "Then the octopus was tiny. How is the octopus now?"
+    )
+
+
+def test_a_name_keeps_its_capital_even_where_the_story_has_the_same_word() -> None:
+    story = Story(
+        id="s",
+        title="S",
+        level="L0.1",
+        sentences=(Sentence(id="s1", text="The sun rose. Rose picked a flower.", paragraph="p1"),),
+        entities=(Entity(id="e", name="Rose", kind="character"),),
+    )
+    assert _mid_sentence(story, "Rose picked a flower.") == "Rose picked a flower"
+
+
+def test_a_state_with_a_full_stop_in_it_is_kept_whole() -> None:
+    assert _asked(_story("lamb", "they"), "Then lamb was in Mr. Fox's den. How are they now?") == (
+        "Then the lamb was in Mr. Fox's den. How is the lamb now?"
+    )

@@ -472,11 +472,14 @@ def _with_articles(story: Story, item: Item) -> Item:
         start = f"Then {told} was "
         if not item.prompt.startswith(start):
             continue
-        many = common and (e.plural == e.name or (e.pronoun == "they" and e.name.endswith("s")))
+        # A plural the story gives settles the number: an octopus called "they" is one, whatever its last letter.
+        by_name = e.pronoun == "they" and e.name.endswith("s")
+        many = common and (e.plural == e.name if e.plural else by_name)
         if not (many or (common and e.kind == "character")):
             break
         named = f"{e.article} {e.name}".strip()
-        before = item.prompt.removeprefix(start).split(". ")[0]
+        # Cut at the question, not the first full stop: the state may hold one ("Mr. Fox's den").
+        before = item.prompt.removeprefix(start).rsplit(". ", 1)[0]
         ask = f"How are {named} now?" if many else f"How is {named} now?"
         if e.kind != "character":
             ask = "What are they now?"
@@ -489,7 +492,14 @@ def _mid_sentence(story: Story, text: str) -> str:
     in lower case (so a name keeps its capital), and a bare thing given its article ("then the barn")."""
     text = text.strip().rstrip(".")
     first = text.split(" ", 1)[0]
-    if first[:1].isupper() and re.search(rf"\b{re.escape(first.lower())}\b", " ".join(s.text for s in story.sentences)):
+    named = first not in ("A", "An", "The") and any(
+        e.name[:1].isupper() and first in e.name.split() for e in story.entities
+    )
+    if (
+        first[:1].isupper()
+        and not named
+        and re.search(rf"\b{re.escape(first.lower())}\b", " ".join(s.text for s in story.sentences))
+    ):
         text = text[0].lower() + text[1:]
     for e in story.entities:
         if e.name[:1].islower() and e.article and re.match(rf"{re.escape(e.name)}\b", text):

@@ -276,10 +276,11 @@ class ClockReadGenerator:
         wrong_tpl = wrong_tpl or "No, that’s {option_time}."
         # Finding a clock needs the time asked for: "What time is it?" over four clocks asks nothing.
         if p.direction == "find":
-            find = f"Find {said}."
             if "{time}" not in _plain_text(wording.prompt):
-                prompt_text = find
-                say_text = say_text if "{time}" in say_tpl else find
+                prompt_text = f"Find {said}."
+            # Each line is checked on its own: a printed "Find {time}." does nothing for a learner who only listens.
+            if "{time}" not in say_tpl:
+                say_text = prompt_text
         options: list[BuiltOption] = []
         distractors: dict[str, str] = {}
         for t, why in shown:

@@ -27,6 +27,7 @@ from strata_python.templates import (
     drawn,
 )
 
+from flashtap.english import plural_of
 from flashtap.mechanics import Mechanic, Mode
 from flashtap.templates.registry import picture_or_none
 from flashtap.templates.worded import PLACEHOLDERS, worded
@@ -72,9 +73,27 @@ class AuthoredSortParams(PooledParams):
         return self
 
 
+# Plurals no rule makes, matched at the end of a name so "snowman" and "snowmen" agree too.
+_IRREGULAR = {
+    "mouse": "mice", "goose": "geese", "foot": "feet", "tooth": "teeth", "man": "men", "child": "children",
+    "person": "people", "leaf": "leaves", "loaf": "loaves", "knife": "knives", "wolf": "wolves", "scarf": "scarves",
+    "shelf": "shelves", "half": "halves", "cactus": "cacti", "octopus": "octopi",
+}  # fmt: skip
+
+
+# Names that are everyday words too ("A solid can be picked up."): only "a can", "the cans" and the like mean the thing.
+_ALSO_WORDS = frozenset({"can", "may", "will", "saw", "fly", "watch", "park", "left", "rose", "ring"})
+
+
 def _names(line: str, thing: str) -> bool:
     """Whether `line` talks of `thing`, one or several."""
-    return re.search(rf"(?<!\w){re.escape(thing)}(?:e?s)?(?!\w)", line, re.IGNORECASE) is not None
+    forms = [thing, plural_of(thing), f"{thing}es"]
+    forms += [thing[: -len(one)] + many for one, many in _IRREGULAR.items() if thing.lower().endswith(one)]
+    lead = r"(?:a|an|the|this|that|one|each|every)\s+" if thing.lower() in _ALSO_WORDS else ""
+    pattern = rf"(?<!\w){lead}(?:{'|'.join(map(re.escape, forms))})(?!\w)"
+    if lead:  # its plural after a number or "and" is the thing as well
+        pattern += rf"|(?<!\w){re.escape(plural_of(thing))}(?!\w)"
+    return re.search(pattern, line, re.IGNORECASE) is not None
 
 
 class AuthoredSortGenerator:
@@ -120,17 +139,15 @@ class AuthoredSortGenerator:
         names = list(p.groups)
         held = sum(len(items) for items in p.groups.values())
         total = max(len(names), min(step.choices or DEFAULT, MOST, held))
-        # A thing the `why` or `hint` names is drawn first, so the line talks about what is on the board.
-        named = {t for items in p.groups.values() for t in items if _names(f"{p.why} {p.hint}", t)}
         # One from every group, then the rest from whatever is left, so how many each holds is not the same each time.
-        left = {n: sorted(rng.sample(p.groups[n], len(p.groups[n])), key=named.__contains__) for n in names}
+        left = {n: rng.sample(p.groups[n], len(p.groups[n])) for n in names}
         taken = [(left[n].pop(), n) for n in names]
         spare = [(t, n) for n in names for t in left[n]]
-        first = [s for s in spare if s[0] in named][: total - len(taken)]
-        taken += first
-        taken += rng.sample([s for s in spare if s not in first], total - len(taken))
-        # More named than the board holds: a line naming something absent is dropped.
-        absent = named - {t for t, _ in taken}
+        taken += rng.sample(spare, total - len(taken))
+        # A line naming a thing not drawn is dropped. The draw itself must not lean towards named things: pieces are
+        # `i0`, `i1`, ... by position, so a board already served would be marked against other things.
+        drawn_things = {t for t, _ in taken}
+        absent = [t for items in p.groups.values() for t in items if t not in drawn_things]
         why, hint = ("" if any(_names(line, t) for t in absent) else line for line in (p.why, p.hint))
         rng.shuffle(taken)
         pieces = {f"i{i}": (thing, f"g{names.index(n)}") for i, (thing, n) in enumerate(taken)}

@@ -2,7 +2,7 @@
 
 Migrates 19 practice modes off `flashtap.legacy`:
 - `flashtap.fraction_shape@1`: `halves`, `quarters`
-- `flashtap.fraction_give@1`: `half_of`, `quarter_of` (`give_n`, `arrangement_match`)
+- `flashtap.fraction_give@1` and `@2` (`count` sets the pieces): `half_of`, `quarter_of` (`give_n`, `arrangement_match`)
 - `flashtap.fair_share@1`: `fair_share`
 - `flashtap.measure_pick@1`: `longer`, `heavier`, `fuller`
 - `flashtap.money_pick@1`: `find_coin`, `worth_more`, `pay_exactly`
@@ -345,8 +345,8 @@ class FractionGiveParams(BaseModel):
     )
     count: int | None = Field(
         default=None,
-        description="The exact number of things to share, so that many pieces are drawn. A number that is not a "
-        "multiple of `parts` (or is less than it) is ignored.",
+        description="The exact number of things to share, so that many pieces are drawn. Read by version 2 of the "
+        "generator only. A number that is not a multiple of `parts` (or is less than it) is ignored.",
     )
 
 
@@ -380,6 +380,11 @@ class FractionGiveGenerator:
         del params, data
         return frozenset()
 
+    def _exact(self, params: FractionGiveParams) -> int | None:
+        """Version 1 always drew the amount from `top`; rounds it served are rebuilt that way to be marked."""
+        del params
+        return None
+
     def generate(
         self,
         ctx: VerificationContext,
@@ -392,9 +397,7 @@ class FractionGiveGenerator:
         del ctx, data, wording, step
         p = cast("FractionGiveParams", params)
         first = fractions.HALF_FIRST if p.parts == 2 else fractions.QUARTER_FIRST
-        # An unshareable `count` is ignored, not refused, so a stored template still loads; the unused-param warning
-        # tells its author.
-        exact = p.count if p.count is not None and p.count >= p.parts and p.count % p.parts == 0 else None
+        exact = self._exact(p)
         most = first if p.top is None else p.top
         whole = exact if exact is not None else rng.choice(range(p.parts, most + 1, p.parts))
         thing = rng.choice(lexicon.words().countable)
@@ -475,6 +478,19 @@ class FractionGiveGenerator:
             invalid=({"placement": {}},),
             traps=tuple(traps),
         )
+
+
+class FractionGiveCountGenerator(FractionGiveGenerator):
+    """`flashtap.fraction_give@2`: as version 1, and `count` sets the pieces drawn. A new version, not a change to the
+    first: the same seed makes other pieces, and a template moves to it by being saved again."""
+
+    version = 2
+
+    def _exact(self, params: FractionGiveParams) -> int | None:
+        # An unshareable `count` is ignored, not refused, so a stored template still loads; the unused-param warning
+        # tells its author.
+        count = params.count
+        return count if count is not None and count >= params.parts and count % params.parts == 0 else None
 
 
 # ------------------------------------------------------------------------------------------------ fractions: fair_share
@@ -2143,6 +2159,7 @@ class SizeArrangeGenerator:
 GENERATORS: tuple[Generator, ...] = (
     FractionShapeGenerator(),
     FractionGiveGenerator(),
+    FractionGiveCountGenerator(),
     FairShareGenerator(),
     MeasurePickGenerator(),
     MoneyPickGenerator(),

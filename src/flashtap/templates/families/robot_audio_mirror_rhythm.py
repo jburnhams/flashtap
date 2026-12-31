@@ -298,8 +298,12 @@ class RobotGridGenerator:
         success_text = success_text or "Yes! That’s right."
         asked = "Which moves get the robot to the star?" if p.variant == "commands" else "Where does the robot stop?"
         wrong_text = wrong_text or f"No, not that one. {asked} Follow the moves one at a time."
+        prompt_tpl, say_tpl = _plain_text(wording.prompt), _plain_text(wording.say)
+        lead_tpl = wording.lead if isinstance(wording.lead, (list, tuple)) else next(iter(wording.lead.values()), ())
+        # Only what is rendered counts: a later wording variant is never shown.
+        rendered = " ".join((prompt_tpl, say_tpl, *lead_tpl))
         # A round whose words never give the board away (`{told}`) is drawn whatever `drawn` says, or it has no answer.
-        drawn_board = p.drawn or "{told}" not in f"{wording.prompt} {wording.say} {wording.lead}"
+        drawn_board = p.drawn or "{told}" not in rendered
         options: list[BuiltOption] = []
         distractors: dict[str, str] = {}
 
@@ -368,8 +372,12 @@ class RobotGridGenerator:
             mode = Mode.ROBOT_ENDS if p.drawn else Mode.ROBOT_WHERE
             grid = _robot_grid(shape, start, walls, star) if drawn_board else None
 
-        prompt_text = _plain_text(wording.prompt).format(**fields)
-        say_text = _plain_text(wording.say).format(**fields)
+        prompt_text = prompt_tpl.format(**fields)
+        say_text = say_tpl.format(**fields)
+        # Where the robot stops cannot be told from the board alone, so the moves are given when the words leave them out.
+        if p.variant != "commands" and "{commands}" not in rendered:
+            moves = f"The moves are: {fields['commands']}."
+            prompt_text, say_text = (f"{line} {moves}".strip() for line in (prompt_text, say_text))
         stimulus: dict[str, Any] = {"mode": mode.value, "mechanic": "select_one"}
         if grid is not None:
             stimulus["grid"] = grid.model_dump(mode="json")
@@ -380,12 +388,7 @@ class RobotGridGenerator:
             answer=answer_id,
             key={"option": answer_id, "distractors": distractors},
             stimulus=stimulus,
-            lead=tuple(
-                line.format(**fields)
-                for line in (
-                    wording.lead if isinstance(wording.lead, (list, tuple)) else next(iter(wording.lead.values()), ())
-                )
-            ),
+            lead=tuple(line.format(**fields) for line in lead_tpl),
         )
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:

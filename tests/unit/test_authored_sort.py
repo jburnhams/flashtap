@@ -85,3 +85,16 @@ def test_a_template_of_it_passes_the_sweep_and_reaches_the_board() -> None:
     shown = built_round_to_api(build_template_round(None, template.id, level=0, seed=3, spec_override=template))
     assert shown.interaction == "sort"
     assert len(shown.places) == 2
+
+
+@pytest.mark.parametrize(
+    ("why", "names_it"), [("You can sort these.", False), ("A can is solid.", True), ("Cans roll.", True)]
+)
+def test_an_everyday_word_names_a_thing_only_as_a_noun(why: str, names_it: bool) -> None:
+    drawn = set()
+    for seed in range(40):
+        built = _build({"groups": SHAPES, "why": why}, seed)[1]
+        there = "can" in {p.word for p in built.pieces}
+        assert built.done_feedback.endswith(why) == (there or not names_it)
+        drawn.add(there)
+    assert drawn == {True, False}
