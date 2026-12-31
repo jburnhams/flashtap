@@ -2,6 +2,10 @@
 
 ## 2026-12-31: a gap is a pause, spellings are not read out, and a kit lists a repeated line
 
+**CI: the web coverage gate passes again** (`claude/project-thread-se4xss`): the toolchain update on main stopped honouring a coverage ignore written inside JSX.
+
+- `web/play/WatchFirst.tsx`: the locked example board's no-op handler is a named constant with the ignore on it.
+
 **Three faults from agent reports about heard authored_choice rounds (2087, 2222, 2223).**
 
 - `templates/authored_choice.py`: a printed gap (`___`) is said as a pause ("..."), not "blank", in the question,

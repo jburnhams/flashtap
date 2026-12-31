@@ -41,6 +41,9 @@ export const EXAMPLES: Partial<Record<Mechanic, Example>> = {
 
 export const STEP_MS = 1500
 
+/* v8 ignore next -- the example's board is locked and inert: nothing can move */
+const nothing = () => undefined
+
 /** The kinds shown an example first: none. Add one only where the round's own instructions cannot say what to do. */
 export const NEEDS_DEMO = new Set<string>()
 
@@ -98,8 +101,7 @@ export function WatchFirst({ who, mechanic, mode = mechanic, onDone }: { who: st
           placeLabel={p => p.word}
           renderPlace={example.places.some(p => p.picture) ? picture : undefined}
           placement={Object.fromEntries(moves.slice(0, made))}
-          /* v8 ignore next -- the board is locked and inert: nothing can move */
-          onMove={() => undefined}
+          onMove={nothing}
           pileLabel="Example pictures"
           marks={{ held: 'Picked up', right: 'Right', wrong: 'Not yet' }}
           locked
