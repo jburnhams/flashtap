@@ -2461,6 +2461,18 @@
       "title": "Next After",
       "type": "integer"
      },
+     "picker": {
+      "enum": [
+       "on",
+       "off"
+      ],
+      "title": "Picker",
+      "type": "string"
+     },
+     "picker_weights": {
+      "title": "Picker Weights",
+      "type": "string"
+     },
      "rate_every": {
       "maximum": 20.0,
       "minimum": 0.0,
@@ -2513,7 +2525,9 @@
      "trial_max_per_band",
      "made_floor",
      "made_factor",
-     "made_shares"
+     "made_shares",
+     "picker",
+     "picker_weights"
     ],
     "title": "FlashtapSettings",
     "type": "object"
@@ -12068,7 +12082,10 @@
      "taste_of_harder",
      "warm_up",
      "trial_calibration",
-     "trial_ramp"
+     "trial_ramp",
+     "made_ahead",
+     "gentle_opener",
+     "seen_again"
     ],
     "title": "Why",
     "type": "string"
