@@ -22,7 +22,7 @@ def test_groups_of_says_the_multiplication_fact() -> None:
         assert isinstance(made.drawing, GroupsDrawing)
         groups, per = made.drawing.groups, made.drawing.per_group
         g, p, n = word(groups).capitalize(), word(per), word(groups * per)
-        expected = f"{g} groups of {p} make {n}. {g} times {p} is {n}."
+        expected = f"Yes! {g} groups of {p} make {n}. {g} times {p} is {n}."
         assert next(o.feedback for o in made.options if o.correct) == expected
 
 
