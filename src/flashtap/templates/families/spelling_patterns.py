@@ -214,21 +214,26 @@ def spelling_words() -> tuple[SpellingWord, ...]:
                 out.append(SpellingWord(row["id"], row["word"], row["sound"], row["spelling"], skill))
         return out
 
-    # A template may name a group's spelling, so the service can never leave one with nothing to ask: the pinned words
-    # of that spelling come back. Again until it holds, since a word coming back leaves the group it had moved to.
-    asked = _askable(place(set(skills)))
+    # A template may name a group's spelling or sound, so the service can never leave one with no words, or a spelling
+    # with none this mechanic can ask: the pinned words that held it come back. Again until it holds, since a word coming back leaves the group it had moved to.
+    pinned = place(set(skills))
+    held = _covered(pinned)
     reverted: set[str] = set()
-    while missing := asked - _askable(out := place(reverted)):
-        back = {r["id"] for r in rows if (skills[r["id"]], r["spelling"]) in missing} - reverted
+    while missing := held - _covered(out := place(reverted)):
+        back = {w.id for w in pinned if _covered([w]) & missing} - reverted
         if not back:
             break
         reverted |= back
     return tuple(out)
 
 
-def _askable(words: list[SpellingWord]) -> set[tuple[str, str]]:
-    """The (group, spelling) pairs a round can be made of."""
-    return {(w.skill, w.spelling) for w in words if (w.skill, w.spelling) not in _NOT_ASKED and wrong_spellings(w)}
+def _covered(words: list[SpellingWord]) -> set[tuple[str, str, str]]:
+    """What templates can name of these words: the spellings and sounds `sound_reading` reads, and the spellings this
+    mechanic can make a round of."""
+    out = {("spelling", w.skill, w.spelling) for w in words} | {("sound", w.skill, w.sound) for w in words}
+    return out | {
+        ("asked", w.skill, w.spelling) for w in words if (w.skill, w.spelling) not in _NOT_ASKED and wrong_spellings(w)
+    }
 
 
 @cache

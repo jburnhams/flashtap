@@ -89,9 +89,6 @@ def kept_spelling() -> Rows:
         return {}
 
 
-PROVENANCE = ("sources", "skills", "phonics")  # where a word comes from and how it sounds
-
-
 def _texts(value: object) -> list[str]:
     return [v for v in cast("list[object]", value) if isinstance(v, str)] if isinstance(value, list) else []
 

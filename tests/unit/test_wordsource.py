@@ -415,11 +415,25 @@ def test_a_word_no_round_can_ask_does_not_hold_a_spelling_and_a_word_put_back_is
 
 
 @pytest.mark.usefixtures("live")
+def test_a_spelling_only_sound_reading_asks_keeps_its_words() -> None:
+    from flashtap.templates.families.sound_reading import SoundReadingParams
+    from flashtap.templates.families.spelling_patterns import spelling_words
+
+    wor = [w for w in spelling_words() if (w.skill, w.spelling) == ("gpc_alt_er", "wor")]
+    assert wor
+    rows = [sourced(item(w.id, word=w.word, sound=w.sound, spelling=w.spelling), skills=["no.rounds"]) for w in wor]
+    assert wordsource.refresh(Spelling(*rows))
+    SoundReadingParams(group="gpc_alt_er", variant="hear_word", spellings=("wor",))
+
+
+@pytest.mark.usefixtures("live")
 def test_phonics_of_the_wrong_shape_alone_leave_the_pinned_provenance() -> None:
     from flashtap import snapshots
 
     pinned = next(w for w in snapshots.load_picture_words() if w.id == "cat")
-    wordsource.refresh(Service(sourced(item("cat", word="cat"), phonics={"segments": [1]})))
+    row = item("cat", **{**WHALE, "word": "cat", "picture_ref": pinned.picture_ref})  # a row the loader takes
+    assert wordsource.refresh(Service(sourced(row, phonics={"segments": [1]})))
+    assert "provenance" not in wordsource.kept()["cat"]
     got = next(w for w in snapshots.load_picture_words() if w.id == "cat")
     assert (got.segments, got.sources, got.skills) == (pinned.segments, pinned.sources, pinned.skills)
 
