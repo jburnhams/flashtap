@@ -180,20 +180,38 @@ def _live(packaged: dict[str, str], given: dict[str, str] | None) -> dict[str, s
     return given if re.search(pattern, word, re.IGNORECASE) else packaged
 
 
+def _skill(given: dict[str, str] | None, known: set[str]) -> str | None:
+    """The one skill the service holds for a word, if it is one there are rounds for."""
+    held = cast("dict[str, Any]", json.loads((given or {}).get("provenance", "{}")))
+    skills = [str(s).removeprefix(_SKILL_PREFIX) for s in cast("list[Any]", held.get("skills", []))]
+    return skills[0] if len(skills) == 1 and skills[0] in known else None
+
+
 @cache
 def spelling_words() -> tuple[SpellingWord, ...]:
-    """`spelling-words.csv`, with strata-taxonomy's live rows laid over it by `id`, joined with its provenance's skill.
-    A live id the snapshot lacks is not read: skills come only from the pinned provenance."""
+    """`spelling-words.csv` and its provenance's skill, with strata-taxonomy's live rows and skills laid over them by
+    `id`. A live word the snapshot lacks is read when a round can be made of it and it has a skill there are rounds for."""
     with (snapshots.SNAPSHOTS_DIR / "spelling-words.csv").open(encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
-    live = wordsource.kept_spelling()
-    rows = [_live(r, live.get(r["id"])) for r in rows]
     raw = json.loads((snapshots.SNAPSHOTS_DIR / "spelling-words-provenance.json").read_text(encoding="utf-8"))
     skills: dict[str, str] = {}
     for w in cast("list[dict[str, Any]]", raw["words"]):
         (skill,) = cast("list[str]", w["skills"])  # a second skill would need a second group: fail, never drop it
         skills[str(w["id"])] = skill.removeprefix(_SKILL_PREFIX)
-    return tuple(SpellingWord(r["id"], r["word"], r["sound"], r["spelling"], skills[r["id"]]) for r in rows)
+    known = set(skills.values())
+    live = wordsource.kept_spelling()
+    out: list[SpellingWord] = []
+    for r in rows:
+        given = live.get(r["id"])
+        row = _live(r, given)
+        skill = (_skill(given, known) if row is given else None) or skills[r["id"]]
+        out.append(SpellingWord(r["id"], row["word"], row["sound"], row["spelling"], skill))
+    for key, given in live.items():
+        if key in skills or given.get("status") == "deprecated" or not _live({}, given):
+            continue
+        if skill := _skill(given, known):
+            out.append(SpellingWord(key, given["word"], given["sound"], given["spelling"], skill))
+    return tuple(out)
 
 
 @cache

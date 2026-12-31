@@ -2,7 +2,8 @@
 
 On by default at runtime (set `FLASHTAP_LIVE_WORDS=0` to stay strictly on the packaged snapshot, as offline tests do).
 On, the words are the snapshot with the service's rows laid over it by id (a word is deprecated there, never deleted),
-American words shown as their British ones (the `american-words` list). The last answer is kept in the app's home, so
+American words shown as their British ones (the `american-words` list). The service also gives each word's sources,
+skills and phonics, which win over the pinned provenance. The last answer is kept in the app's home, so
 a start with the service down, and the job processes, use the same words as the server.
 
 A change of words changes what a seed gives, so each round is kept as it was served (served.py) and judged against
@@ -22,7 +23,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from strata_python.client import Rejected, Unavailable
-from strata_python.clients.taxonomy import Concept, TaxonomyClient
+from strata_python.clients.taxonomy import Concept, ListItem, TaxonomyClient
 from strata_python.files import write_bytes_atomic
 
 LIST = "picture-words"
@@ -88,12 +89,27 @@ def kept_spelling() -> Rows:
         return {}
 
 
+PROVENANCE = ("sources", "skills", "phonics")  # where a word comes from and how it sounds
+
+
+def _with_provenance(row: dict[str, str], item: ListItem, *, phonics: bool = True) -> dict[str, str]:
+    """The row with what the service holds of the word's provenance, as one JSON cell, so that it is kept and compared
+    with the rest of the row. A service that holds none leaves the row as it was, and the pinned provenance stands."""
+    row.pop("provenance", None)  # ours alone, never a column of the list
+    held = {k: item.raw[k] for k in PROVENANCE if item.raw.get(k) and (phonics or k != "phonics")}
+    if held:
+        row["provenance"] = json.dumps(held, ensure_ascii=False, sort_keys=True)
+    return row
+
+
 def _refresh_spelling(client: TaxonomyClient) -> bool:
     """Keep the spelling list; True when it changed. A service without it leaves the words held."""
     try:
         if not any(x.name == SPELLING for x in client.lists()):
             return False
-        rows = {item.id: {**item.fields, "id": item.id} for item in client.word_list(SPELLING).items}
+        rows = {
+            item.id: _with_provenance({**item.fields, "id": item.id}, item) for item in client.word_list(SPELLING).items
+        }
     except (Rejected, Unavailable) as e:
         log.warning("strata-taxonomy did not give the spelling words, so the ones held are kept: %s", e)
         return False
@@ -221,9 +237,11 @@ def fetch(client: TaxonomyClient, has: Has = _etch_has) -> Rows:
         row = {**item.fields, "id": item.id}
         row.pop("concept", None)  # these two are ours alone, from what strata-taxonomy and Etch say
         row.pop("tags", None)
-        if british := american.get(row.get("word", "")):
+        british = american.get(row.get("word", ""))
+        if british:
             row["word"] = british
-        rows[item.id] = row
+        # The phonics held are those of the American spelling, so they are not the British word's.
+        rows[item.id] = _with_provenance(row, item, phonics=not british)
     _from_library(client, rows, has)
     return rows
 

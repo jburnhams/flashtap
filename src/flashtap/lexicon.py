@@ -261,7 +261,8 @@ def words() -> Lexicon:
             confusable_ids=frozenset(id_map[cid] for cid in confusables_by_id[w.id] - {w.id} if cid in id_map),
             colour=w.colour or None,
             shape=w.shape or None,
-            sounds=gpcs_by_id[w.id] if w.segments else (),
+            # part of a word's sounds would be blended as another word, so it is all of them or none
+            sounds=gpcs_by_id[w.id] if w.segments and len(gpcs_by_id[w.id]) == len(w.segments) else (),
             sentences=said.get(id_map[w.id], ()) if w.word == snapshots.packaged_words().get(w.id, w.word) else (),
             level=w.tier,
         )

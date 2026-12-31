@@ -62,6 +62,8 @@ With `FLASHTAP_LIVE_WORDS=1` the picture words come from strata-taxonomy (`STRAT
 
 ## Sound words
 
+Read live, the picture and spelling words come with their sources, skills and phonics from strata-taxonomy, where those two lists are now written (`taxonomy switch` there); the pinned copies in `src/flashtap/snapshots/` are for a start without the service.
+
 Read live, Flashtap also takes words from strata-taxonomy's word search (`/api/v1/words`) for the sound kinds: Sound talk, Rhyme, Count the sounds, Read the word, the robot kinds, the start sound kinds, "th" and building words. Matching, colours and the other category kinds keep to the reviewed words.
 
 - A word is kept when it is one lower-case word, is usually learnt by 8, has British sounds, and has a picture (bundled, or drawn by strata-etch). The `describing` and `materials` groups are left out, because their pictures cannot be told apart from pictures of other things.
