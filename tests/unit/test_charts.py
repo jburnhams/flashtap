@@ -140,7 +140,10 @@ def test_equal_groups_total_the_answer_and_the_groups_counted_are_a_named_slip(t
     assert eval(sum_.prompt.removeprefix("What is ").removesuffix("?")) == int(sum_.answer)  # noqa: S307 (digits and +)
     right = next(o for o in sum_.options if o.correct)
     added = [int(n) for n in sum_.prompt.removeprefix("What is ").removesuffix("?").split(" + ")]
-    assert right.feedback == f"Yes! {word(len(added)).capitalize()} times {word(added[0])} is {word(sum(added))}."
+    assert (
+        right.feedback
+        == f"Yes! {sum_.prompt.removeprefix('What is ').removesuffix('?')} makes {word(sum(added))}. {word(len(added)).capitalize()} times {word(added[0])} is {word(sum(added))}."
+    )
 
 
 @pytest.mark.parametrize("seed", SEEDS)
