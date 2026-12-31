@@ -1113,7 +1113,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=phonics.MOST,
         ),
         Template(
-            Mode.CLUSTER_SOUNDS_PICTURE, 1, Mechanic.SELECT_ONE, "Cluster sounds to picture", "Find the picture whose word has so many sounds",
+            Mode.CLUSTER_SOUNDS_PICTURE, 2, Mechanic.SELECT_ONE, "Cluster sounds to picture", "Find the picture whose word has so many sounds",
             (("literacy.phonemic.segment_clusters_oral", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=phonics.MOST,
         ),
@@ -1289,7 +1289,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=phonics.ODD_MOST,
         ),
         Template(
-            Mode.SOUNDS_PICTURE, 1, Mechanic.SELECT_ONE, "Sounds to picture", "Find the picture whose word has so many sounds",
+            Mode.SOUNDS_PICTURE, 2, Mechanic.SELECT_ONE, "Sounds to picture", "Find the picture whose word has so many sounds",
             (("literacy.phonemic.segment_oral", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=phonics.MOST,
         ),
@@ -1403,7 +1403,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=structured.MOST,
         ),
         Template(
-            Mode.REKENREK, 1, Mechanic.SELECT_ONE, "Rekenrek: how many", "See beads slid along a rekenrek and find how many",
+            Mode.REKENREK, 2, Mechanic.SELECT_ONE, "Rekenrek: how many", "See beads slid along a rekenrek and find how many",
             (("maths.composition.bonds_to_10", P),), _native_build,  # ten as five and five: the rekenrek's point
             _steps((2, "to 10", structured.REKENREK_TO_10), (3, "to 10", structured.REKENREK_TO_10),
                    (3, "to 20", structured.REKENREK_TO_20), (4, "to 20", structured.REKENREK_TO_20)),
@@ -1680,14 +1680,14 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         # The two sounds of th (0.77.0, kinds/th_sounds.py): `th_voiced_unvoiced` (L0.4), with a held-out form.
         Template(
-            Mode.TH_SOUND, 1, Mechanic.AUDIO_RESPOND, "Breathy or voiced th", "Hear the sound of th in thumb or feather and tap a picture with it",
+            Mode.TH_SOUND, 2, Mechanic.AUDIO_RESPOND, "Breathy or voiced th", "Hear the sound of th in thumb or feather and tap a picture with it",
             (("literacy.gpc.th_voiced_unvoiced", P),), _native_build,
             _steps((2, "no other th", th_sounds.NONE), (3, "one with the other th", th_sounds.ONE),
                    (3, "all with th", th_sounds.ALL)),
             most=th_sounds.MOST,
         ),
         Template(
-            Mode.SAME_TH, 1, Mechanic.SELECT_ONE, "Same th", "Hear a picture's word and find the one whose th sounds the same",
+            Mode.SAME_TH, 2, Mechanic.SELECT_ONE, "Same th", "Hear a picture's word and find the one whose th sounds the same",
             (("literacy.gpc.th_voiced_unvoiced", P),), _native_build, _picks(2, 3), held_out=True,
             most=th_sounds.MOST,
         ),
@@ -1764,7 +1764,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("problem_fix", rng, ch)), _picks(2), most=2,
         ),
         Template(
-            Mode.STORY_CHANGE, 1, Mechanic.AUDIO_RESPOND, "Then and now", "Hear a story and tap how a thing is now that it was another way",
+            Mode.STORY_CHANGE, 2, Mechanic.AUDIO_RESPOND, "Then and now", "Hear a story and tap how a thing is now that it was another way",
             (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("change", rng, ch)), _picks(2), most=2,
         ),
         # Find it on the map (0.98.0, kinds/maps.py): one step each, since every region of the map is in play; the steps'
@@ -1952,11 +1952,11 @@ TEMPLATES: dict[Mode, Template] = {
             (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("compare", rng, ch)), _picks(2), most=2,
         ),
         Template(
-            Mode.STORY_ORDER, 1, Mechanic.SEQUENCE, "Story in order", "Hear a story and put what happened in order",
+            Mode.STORY_ORDER, 2, Mechanic.SEQUENCE, "Story in order", "Hear a story and put what happened in order",
             (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("order", rng, ch)), tuple(Level(n, f"{n} events") for n in (3, 4, 5)),
         ),
         Template(
-            Mode.STORY_ROUTE, 1, Mechanic.SEQUENCE, "Where the story went", "Hear a story and put the places in the order they went",
+            Mode.STORY_ROUTE, 2, Mechanic.SEQUENCE, "Where the story went", "Hear a story and put the places in the order they went",
             (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("route", rng, ch)), tuple(Level(n, f"{n} places") for n in (3,)),  # the library gives every place the story visits: the shipped stories visit three
         ),
         Template(
@@ -1985,7 +1985,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=everyday.MOST,
         ),
         Template(
-            Mode.PAY_EXACTLY, 1, Mechanic.SELECT_ONE, "Pay exactly", "Find the coins that pay an amount up to 10p",
+            Mode.PAY_EXACTLY, 2, Mechanic.SELECT_ONE, "Pay exactly", "Find the coins that pay an amount up to 10p",
             (("maths.money.pay", P),), _native_build,
             _steps((2, "to 5p", everyday.PAY_TO_5), (3, "to 5p", everyday.PAY_TO_5),
                    (3, "to 10p", everyday.PAY_TO_10), (3, "to 10p, up to four coins", everyday.PAY_FOUR_COINS)),

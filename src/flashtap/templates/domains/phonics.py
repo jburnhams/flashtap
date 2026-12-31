@@ -742,6 +742,13 @@ def _families() -> tuple[tuple[Thing, ...], ...]:
     return tuple(sorted((tuple(f) for f in families.values() if len(f) >= 2), key=lambda f: f[0].id))
 
 
+def counted(t: Thing) -> str:
+    """A wrong tap in a count-the-sounds round names the word that was counted and its count: "No, that's a light."
+    over a light bulb teaches nothing about sounds, and no article suits every picture."""
+    n = len(t.sounds)
+    return f"No, {t.word} has {n} {'sound' if n == 1 else 'sounds'}."
+
+
 def sounds_picture(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """Count the sounds the other way round: the number is given, and the learner finds the word with that many."""
     things = tuple(t for t in _things() if not any(g.grapheme == "x" for g in t.sounds))
@@ -758,7 +765,7 @@ def sounds_picture(rng: random.Random, choices: int, top: int | None = None) -> 
         prompt=f"Which picture has {n} sounds?",
         say=f"Which picture has {n} sounds?",
         show=str(n),
-        options=picture_options(shown, answer, f"Yes! {said(answer)}, {answer.word}."),
+        options=picture_options(shown, answer, f"Yes! {said(answer)}, {answer.word}.", counted),
         answer=answer.id,
         read_aloud=True,  # the words are heard to count their sounds; they are never written
         say_on_hover=True,
