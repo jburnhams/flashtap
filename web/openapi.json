@@ -10188,8 +10188,7 @@
       "type": "integer"
      },
      "tile": {
-      "maxLength": 64,
-      "minLength": 1,
+      "maxLength": 256,
       "title": "Tile",
       "type": "string"
      }
