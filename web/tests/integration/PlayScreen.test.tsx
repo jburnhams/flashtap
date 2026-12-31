@@ -4,9 +4,9 @@ import { answers, type AttemptIn, type Next } from '../../src/api'
 import { modeLabel } from '../../src/screens/PlayScreen'
 import { rounds } from '../../src/mocks/fixtures'
 import { storyQuestionRound, attemptRefused, attemptUnreachable, decisionFor, handlers, learnersError, nextChoice, nextError, nextUnreachable, pickFails, quickLookGoes, ratingRefused, roundError, roundUnreachable, scoreError, scoreLoading, SESSION, sessionError, talkError, talkWritten, voiceLoading } from '../../src/mocks/handlers'
-import { act, openApp, screen, waitFor, within } from '../utils/render'
+import { act, fireEvent, openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
-import { PROMPT_AT_MOST } from '../../play/Board'
+import { cut, PROMPT_AT_MOST } from '../../play/Board'
 import { expectOneFilledButton, installFakeSpeech } from 'strata-react/testing'
 import { stopSpeaking } from 'strata-react'
 
@@ -399,6 +399,13 @@ describe('Play, the new kinds of round', () => {
 })
 
 describe('Play records rounds for the learner playing', () => {
+  it('cuts a tile id for the tap summary by whole characters, never through one', () => {
+    const face = '\u{1f600}'
+    expect(cut('duck')).toBe('duck')
+    expect(cut('x'.repeat(255) + face + 'tail')).toBe('x'.repeat(255) + face) // 256 characters as the server counts
+    expect(Array.from(cut(face.repeat(300)))).toHaveLength(256)
+  })
+
   const FOX = 'a'.repeat(32)
 
   it('records nothing while nobody is chosen', async () => {
@@ -410,6 +417,52 @@ describe('Play records rounds for the learner playing', () => {
     await screen.findByRole('row', { name: tile('pig') })
     expect(mock.attempts).toEqual([])
   })
+
+  it('sends how the round was tapped: presses on the shut board, when it opened, each tile and what pressed', async () => {
+    const speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
+    try {
+      const { user } = openApp(`/?mode=mixed&learner=${FOX}`)
+      const board = (await screen.findByRole('grid', { name: 'Choices' })).closest('section') as HTMLElement
+      // the board is shut while the prompt is said: each press on it is counted and answers nothing
+      fireEvent.pointerDown(board, { pointerType: 'touch' })
+      fireEvent.pointerDown(board, { pointerType: 'touch' })
+      fireEvent.pointerDown(board, { pointerType: '' }) // a press that does not say what made it still counts
+      expect(mock.attempts).toEqual([])
+      // the device's clock steps back while the round is up: no time in the summary may fall before 0
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(0)
+      speech.finish()
+      await waitFor(() => expect(board.querySelector('[data-waiting]')).toBeNull())
+      clock.mockRestore()
+      await user.click(screen.getByRole('row', { name: tile('duck') }))
+      speech.finish()
+      await user.click(screen.getByRole('row', { name: tile('cow') }))
+      await vi.waitFor(() => expect(mock.attempts).toHaveLength(1))
+      const { taps } = mock.attempts[0]
+      expect(taps).toMatchObject({ shut: 3, pointer: 'mouse', taps: [{ tile: 'duck' }, { tile: 'cow' }] })
+      expect(taps!.opened).toBe(0)
+      expect(taps!.taps![0].at).toBeGreaterThanOrEqual(taps!.opened!)
+    } finally {
+      speech.uninstall()
+    }
+  })
+
+  it('counts a tap before a quick look has shown as a press on a shut board, and opens once it has', async () => {
+    server.use(quickLookGoes)
+    const { user } = openApp(`/?mode=quick_look&learner=${FOX}`)
+    await waitFor(() => expect(document.querySelector('[data-glimpse]')?.getAttribute('data-glimpse')).toBe('counting'))
+    await user.click(screen.getByRole('row', { name: tile('3') })) // a guess at pictures not yet seen
+    await waitFor(() => expect(document.querySelector('[data-glimpse]')?.getAttribute('data-glimpse')).toBe('gone'), { timeout: 5000 })
+    await user.click(screen.getByRole('row', { name: tile('3') }))
+    await vi.waitFor(() => expect(mock.attempts).toHaveLength(1))
+    const { taps } = mock.attempts[0]
+    // no press ever landed on the board outside a tile: the kind of pointer is read on the way down to the tile
+    expect(taps).toMatchObject({ shut: 1, pointer: 'mouse' })
+    expect(taps!.taps).toHaveLength(1)
+    expect(taps!.opened).toBeGreaterThan(1000) // after the 3-2-1, not when the prompt was said
+    // a press after the report has gone changes nothing in it
+    fireEvent.pointerDown(screen.getByRole('grid', { name: 'Choices' }), { pointerType: 'pen' })
+    expect(mock.attempts[0].taps!.pointer).toBe('mouse')
+  }, 10_000)
 
   it('sends the first answer, the tries and how the round ended, once', async () => {
     const { user, router } = openApp('/?mode=mixed')

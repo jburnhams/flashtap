@@ -1524,6 +1524,7 @@ export interface components {
             snapshots?: {
                 [key: string]: string;
             } | null;
+            taps?: components["schemas"]["TapSummary"] | null;
             /** Tries */
             tries: number;
             /** Version */
@@ -1942,6 +1943,11 @@ export interface components {
             right: number;
             /** Rounds */
             rounds: number;
+            /**
+             * Rushed
+             * @default 0
+             */
+            rushed: number;
         };
         /**
          * DaylightDrawing
@@ -2053,6 +2059,10 @@ export interface components {
             struck?: string | null;
             /** Struck At */
             struck_at?: string | null;
+            /** Taps */
+            taps?: {
+                [key: string]: unknown;
+            } | null;
             /** Traps */
             traps?: {
                 [key: string]: string[];
@@ -3695,6 +3705,7 @@ export interface components {
             snapshots?: {
                 [key: string]: string;
             } | null;
+            taps?: components["schemas"]["TapSummary"] | null;
             /** Tries */
             tries: number;
             /** Version */
@@ -4858,6 +4869,34 @@ export interface components {
              * @enum {string}
              */
             kind: "tally";
+        };
+        /**
+         * Tap
+         * @description One tap that counted: when, and which tile.
+         */
+        Tap: {
+            /** At */
+            at: number;
+            /** Tile */
+            tile: string;
+        };
+        /**
+         * TapSummary
+         * @description What the board saw of one round's taps. Absent on a round that keeps none (an arrangement, a template board,
+         *     the player, and every answer from before 0.128.0), which then gives no evidence of hurry either way.
+         */
+        TapSummary: {
+            /** Opened */
+            opened?: number | null;
+            /** Pointer */
+            pointer?: ("mouse" | "touch" | "pen") | null;
+            /**
+             * Shut
+             * @default 0
+             */
+            shut: number;
+            /** Taps */
+            taps?: components["schemas"]["Tap"][];
         };
         /**
          * Task

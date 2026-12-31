@@ -1,5 +1,38 @@
 # Changelog
 
+## 2026-12-31: how a round was tapped, and the rushed mark (0.128.0)
+
+**Tap summary with each answer on a board of tiles, and a rushed mark for an answer and a sitting**
+
+Carrying on with learning-research `design/flashtap-way-forward.md`: its "Tap and pointer tracking" says the rushed
+mark is built before the picker, and that recording starts before phase 1's changes so before and after can be
+compared. This records and marks; nothing yet weighs a rushed miss differently (that is the picker's).
+
+- **New** `learners/taps.py`: `TapSummary` (presses on the shut board, when it opened, each tap's time and tile, the
+  pointer kind), `rushed` (three or more presses on the shut board, or a miss under 1.5 s after it opened) and
+  `sitting_rushed` (at least three rushed answers that are at least a third of those with a summary; these two
+  thresholds are this change's own first guess, not the plan's).
+- `learners/models.py`, **new** migration `20261231_4a4bffb5828d`: `attempts.taps`, nullable.
+- `learners/store.py`: `AttemptIn.taps`, stored with the attempt and no part of what makes two sendings the same
+  event; `learners/evidence.py`: `Event.taps`, so it is in a learner's export.
+- `engine/appraisal.py`: `Day.rushed`, the day's rushed sittings; `web/src/screens/AppraisalViews.tsx` shows it as
+  a column of Days played.
+- `web/play/Board.tsx`: the choice board keeps the summary (`useAttempt`'s `tracked`); `web/play/round.ts`: `Taps`.
+  `web/player/source.ts` leaves it out of what goes to the player.
+  Review fix: its times are held at 0 and above as well as under the ceiling, so a device clock stepped back
+  mid-round cannot have the server refuse the answer.
+  Review fixes: the pointer kind is read as a press goes down to a tile (a tile keeps its press from bubbling),
+  and not after the report has gone; a quick look opens once its pictures have shown, and a tap before that is a
+  press on a shut board; a tile id may be as long as 256 and the board cuts a longer one by whole characters; a sitting is judged
+  whole and counted on the day it began (`taps.rushed_days`), so one that runs past midnight is not cut in two.
+- Not built, from the plan's list: speech position at the first tap, speaker and tile-listen taps, taps in the
+  settle after a miss, the mouse's travel and hover, summaries on arrangements and template boards, the weekly
+  report's figures.
+- `docs/data-protection.md`: what is kept and why. `web/openapi.json`, `web/src/api.generated.ts`,
+  `web/src/mocks/pathway.ts` regenerated or updated.
+- **New** `tests/unit/test_taps.py`; `tests/unit/test_teacher.py`, `web/tests/integration/PlayScreen.test.tsx` and
+  `PlayerScreen.test.tsx` extended.
+
 ## 2026-12-31: a gap is a pause, spellings are not read out, and a kit lists a repeated line
 
 **Three faults from agent reports about heard authored_choice rounds (2087, 2222, 2223).**

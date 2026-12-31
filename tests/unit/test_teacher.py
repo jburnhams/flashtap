@@ -53,7 +53,13 @@ def test_the_pathway_over_http(client):
 
 
 def play(
-    client: TestClient, learner: str, rights: list[bool], *, ago: timedelta = timedelta(hours=1), first: int = 0
+    client: TestClient,
+    learner: str,
+    rights: list[bool],
+    *,
+    ago: timedelta = timedelta(hours=1),
+    first: int = 0,
+    taps: dict[str, object] | None = None,
 ) -> None:
     at = datetime.now(UTC) - ago
     for n, right in enumerate(rights, first):
@@ -76,6 +82,7 @@ def play(
             "first_answer": {"option": option},
             "tries": 1 if right else 2,
             "outcome": "right",
+            **({"taps": taps} if taps is not None else {}),
         }
         assert client.post("/api/attempts", json=body).status_code == 200
 
@@ -113,10 +120,14 @@ def test_the_appraisal_names_what_is_strong_and_what_is_not(client):
     assert a["recent"][0]["name"] == "Counting"
     assert a["recent"][0]["at"] > a["recent"][-1]["at"]  # newest first
     assert sum(d["rounds"] for d in a["days"]) == 8
+    assert sum(d["rushed"] for d in a["days"]) == 0  # boards that kept no taps say nothing of hurry
 
     fox = client.post("/api/learners", json={"nickname": "Fox"}).json()["id"]
-    play(client, fox, [False] * 6, ago=timedelta(hours=2))
+    play(client, fox, [False] * 6, ago=timedelta(hours=2), taps={"shut": 4, "opened": 900})
     b = client.get(f"/api/v1/learners/{fox}/appraisal").json()
+    # One sitting, tapped on a shut board throughout: counted once, on the day it began, even if it ran past midnight.
+    assert min(b["days"], key=lambda d: d["date"])["rushed"] == 1
+    assert sum(d["rushed"] for d in b["days"]) == 1
     assert any(i["tone"] == "gap" and "none counted yet" in i["text"] for i in b["items"])
     assert b["standing"]["steady"] == "struggling"
 
@@ -130,6 +141,13 @@ def test_the_appraisal_names_what_is_strong_and_what_is_not(client):
     assert both[0]["looks"] == 0
     assert both[1]["standing"]["steady"] == "struggling"
     assert both[1]["looks"] == sum(i["tone"] in ("gap", "watch") for i in b["items"]) >= 1
+
+
+def test_the_longest_tile_id_the_board_sends_goes_through_the_api(client):
+    hen = client.post("/api/learners", json={"nickname": "Hen"}).json()["id"]
+    # 256 characters as the server counts them, the last outside the basic plane (two code units in a browser).
+    play(client, hen, [True], taps={"taps": [{"at": 5, "tile": "x" * 255 + "\U0001f600"}]})
+    assert client.get(f"/api/v1/learners/{hen}/appraisal").json()["standing"]["week"] == 1
 
 
 def test_what_is_open_to_a_learner_is_listed_next(client):

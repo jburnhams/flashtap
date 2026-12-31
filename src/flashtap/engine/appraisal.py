@@ -13,7 +13,7 @@ and speed is shown beside a skill and never as a judgement of it (§10).
 
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from enum import StrEnum
 
 from sqlalchemy.orm import Session
@@ -23,7 +23,7 @@ from flashtap import rounds
 from flashtap.engine import pathway, policy
 from flashtap.engine.model import SHAPE, Graph, Knowledge, fold
 from flashtap.engine.replay import as_of
-from flashtap.learners import store
+from flashtap.learners import store, taps
 from flashtap.learners.evidence import Event, told_as_of
 from flashtap.learners.misconceptions import MisconceptionReport, MisconceptionStatus
 from flashtap.learners.report import ENOUGH, SkillInfo, SkillReport, State, skill_reports
@@ -71,6 +71,8 @@ class Day(ApiModel):
     date: str
     rounds: int
     right: int
+    # Sittings that day whose answers were rushed (learners/taps.py): a fact about the sitting, never about the learner.
+    rushed: int = 0
 
 
 class Standing(ApiModel):
@@ -315,6 +317,7 @@ def appraise(db: Session, learner_id: str, g: Graph, skills: list[SkillInfo]) ->
         if e.presented_at >= now - timedelta(days=DAYS):
             days[e.presented_at.date().isoformat()] += 1
             rights[e.presented_at.date().isoformat()] += e.first_correct
+    hurried = taps.rushed_days((e.session_id, e.presented_at.date(), e.taps, e.first_correct) for e in played)
     return Appraisal(
         learner_id=learner_id,
         nickname=row.nickname,
@@ -334,7 +337,10 @@ def appraise(db: Session, learner_id: str, g: Graph, skills: list[SkillInfo]) ->
             )
             for e in reversed(log[-RECENT_ROUNDS:])
         ],
-        days=[Day(date=d, rounds=n, right=rights[d]) for d, n in sorted(days.items(), reverse=True)],
+        days=[
+            Day(date=d, rounds=n, right=rights[d], rushed=hurried[date.fromisoformat(d)])
+            for d, n in sorted(days.items(), reverse=True)
+        ],
     )
 
 

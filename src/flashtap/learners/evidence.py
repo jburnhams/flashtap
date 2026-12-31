@@ -70,6 +70,8 @@ class Event(BaseModel):
     distractor: str | None = None
     traps: dict[str, list[str]] | None = None
     trial: bool = False  # canary trial round (review-and-trial.md): isolated from BKT, stairs, and pathway bands
+    # How the round was tapped (learners/taps.py), as stored; None where the board kept none. No estimate reads it.
+    taps: dict[str, object] | None = None
 
     @property
     def seconds(self) -> float:

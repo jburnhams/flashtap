@@ -48,6 +48,7 @@ describe('the player', () => {
     await user.click(screen.getByRole('row', { name: tile('cow') }))
     await waitFor(() => expect(playerMock.answers).toHaveLength(1))
     expect(playerMock.answers[0]).toMatchObject({ play: 'play-0', first_answer: { option: rounds.matching.answer }, tries: 1, outcome: 'right' })
+    expect(playerMock.answers[0]).not.toHaveProperty('taps') // how it was tapped never goes to the player's copy
     await user.click(screen.getByRole('button', { name: /^Next/ }))
     expect(await screen.findByRole('heading', { level: 1, name: rounds.colours.prompt })).toBeInTheDocument()
     expect(playerMock.served).toEqual([first, { visit: first.visit, n: 1 }]) // one visit, each round asked for once

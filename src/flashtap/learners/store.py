@@ -52,6 +52,7 @@ from flashtap.learners.report import (
     known_misconceptions,
     skill_reports,
 )
+from flashtap.learners.taps import TapSummary
 from flashtap.mechanics import PLACE, SEED_LIMIT, Mode, arranged_right
 
 IdText = Field(pattern=rf"^[0-9a-fA-F-]{{8,{ID_LENGTH}}}$")  # a UUID, with or without its dashes
@@ -213,6 +214,9 @@ class AttemptIn(BaseModel):
     tries: int = Field(ge=1, le=100)
     outcome: Literal["right", "missed", "left"]
     decision_id: str | None = IdOrNone  # the engine's decision this round answers (POST /api/v1/sessions/{id}/next)
+    # How the round was tapped (learners/taps.py); None from a board that keeps none. Never part of what makes two
+    # sendings the same event (`_same`): it describes the answer, it is not the answer.
+    taps: TapSummary | None = None
 
 
 class Ack(BaseModel):
@@ -394,6 +398,7 @@ def _row_template(a: AttemptIn, built: Any, right: bool, received: datetime, *, 
         distractor=tapped.distractor if tapped is not None else None,
         traps=None,
         trial=trial,
+        taps=a.taps.model_dump() if a.taps is not None else None,
     )
 
 
@@ -452,6 +457,7 @@ def _row(a: AttemptIn, r: rounds.Round, right: bool, received: datetime, *, tria
         distractor=tapped.distractor if tapped is not None else None,
         traps=mistakes.traps(r) if tapped is not None else None,
         trial=trial,
+        taps=a.taps.model_dump() if a.taps is not None else None,
     )
 
 
@@ -760,6 +766,7 @@ def events(db: Session, learner_id: str) -> list[Event]:
             distractor=x.distractor,
             traps=x.traps,
             trial=bool(x.trial),
+            taps=x.taps,
         )
         for x, reason, struck_at in db.execute(q).all()
     ]

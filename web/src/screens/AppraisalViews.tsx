@@ -91,7 +91,8 @@ const roundColumns: Column<Seen>[] = [
 const dayColumns: Column<Appraisal['days'][number]>[] = [
   { key: 'date', header: 'Day', value: d => new Date(d.date), cell: d => format.day(`${d.date}T12:00:00Z`) },
   { key: 'rounds', header: 'Rounds', numeric: true, value: d => d.rounds, cell: d => format.integer(d.rounds) },
-  { key: 'right', header: 'Right first time', numeric: true, value: d => d.right, cell: d => `${format.integer(d.right)} of ${format.integer(d.rounds)}` },
+  { key: 'right', header: 'Right first time', numeric: true, value: d => d.right, cell: d => `${format.integer(d.right)} of ${format.integer(d.rounds)}` },  // A fact about the sitting, not the learner: how many of that day's sittings were tapped in a hurry.
+  { key: 'rushed', header: 'Rushed sittings', numeric: true, value: d => d.rushed, cell: d => format.integer(d.rushed) },
 ]
 
 export function RecentView({ id, name }: { id: string; name: string }) {

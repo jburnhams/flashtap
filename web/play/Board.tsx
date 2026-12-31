@@ -40,7 +40,7 @@
 import { ArrowRight, Check } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ArrayGrid, BranchingKey, CircuitBench, DaylightModel, FoodWeb, ParticleBox, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, Dialog, ChoiceGrid, CycleWheel, DotArrangement, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SentenceBuilder, CAPITAL_KEY, STOP_KEY, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
-import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type TileGroup } from './round'
+import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type Taps, type TileGroup } from './round'
 import { Picture } from './Picture'
 import { Demonstrate, toWatch, WatchFirst } from './WatchFirst'
 import { fitGrid, longestSharedWord, PICTURE_NAME, promptSize, sharedWordSize, tileText } from './fit'
@@ -120,25 +120,49 @@ export function useFaces(onRated: ((v: Face) => Promise<unknown>) | undefined, o
  * of page is) reports it as left, as long as there was a first answer. The report function is read
  * through a ref, so a new one on each render does not count as leaving.
  */
-function useAttempt(report: OnAnswered | undefined) {
+function useAttempt(report: OnAnswered | undefined, tracked = false) {
   const latest = useRef(report)
   useEffect(() => { latest.current = report })
   // One mutable record per round, made once when the round appears (a lazy state initialiser, not a ref read in render).
-  const [log] = useState(() => ({ presented: new Date().toISOString(), first: null as { answer: FirstAnswer; at: string; right: boolean } | null, tries: 0, sent: false }))
+  // `taps` is how it was tapped (src/flashtap/learners/taps.py), kept only by a board that says so (`tracked`): taps on
+  // the shut board, when it opened, each tap on a tile, and what pressed last. A summary, never where the pointer went.
+  const [log] = useState(() => ({ presented: new Date().toISOString(), began: Date.now(), first: null as { answer: FirstAnswer; at: string; right: boolean } | null, tries: 0, sent: false, taps: { shut: 0, opened: null, taps: [], pointer: null } as Required<Taps> }))
+  // Held inside the server's bounds at both ends: a device clock stepped back mid-round must not give a time before 0,
+  // which would refuse the whole answer for the sake of its summary.
+  const since = useCallback(() => Math.max(0, Math.min(Date.now() - log.began, LONGEST_MS)), [log])
   const ended = useCallback((outcome: Answered['outcome']) => {
     const x = log
     if (x.sent || !x.first) return
     x.sent = true
-    latest.current?.({ first_answer: x.first.answer, tries: x.tries, outcome, presented_at: x.presented, answered_at: x.first.at }, x.first.right)
-  }, [log])
+    latest.current?.({ first_answer: x.first.answer, tries: x.tries, outcome, presented_at: x.presented, answered_at: x.first.at, ...(tracked && { taps: x.taps }) }, x.first.right)
+  }, [log, tracked])
   useEffect(() => () => ended('left'), [ended])
   const answered = (answer: FirstAnswer, right: boolean) => {
     const x = log
     x.tries += 1
     x.first ??= { answer, at: new Date().toISOString(), right }
+    if ('option' in answer && x.taps.taps.length < MOST_TAPS) x.taps.taps.push({ at: since(), tile: cut(answer.option) })
   }
-  return { answered, ended }
+  /** The board began to take taps: the first time counts, since a round opens once. */
+  const opened = useCallback(() => { log.taps.opened ??= since() }, [log, since])
+  /** A press anywhere on the board, seen on its way down (a tile keeps its own press from bubbling): what made it.
+   * Nothing after the report has gone can change what was reported. */
+  const pressed = (kind: string) => {
+    if (!log.sent && (kind === 'mouse' || kind === 'touch' || kind === 'pen')) log.taps.pointer = kind
+  }
+  /** One more press the board could not count: on it while shut, or on a tile before a quick look had shown. */
+  const shut = () => { log.taps.shut = Math.min(log.taps.shut + 1, MOST_SHUT) }
+  return { answered, ended, opened, pressed, shut }
 }
+
+/** The server's bounds on a tap summary (src/flashtap/learners/taps.py): one past them would refuse the whole answer. */
+const LONGEST_MS = 3_600_000
+const MOST_TAPS = 50
+const MOST_SHUT = 1000
+const LONGEST_TILE = 256
+/** An id cut to the server's length by whole characters, as the server counts them: a cut by code unit could leave
+ * half of one, which the server refuses. */
+export const cut = (id: string) => Array.from(id).slice(0, LONGEST_TILE).join('')
 
 /** Say it again, from the clips where they cover it: named by the words it says (a sound by its description). */
 export function Say({ text, verb }: { text: string; verb: string }) {
@@ -291,7 +315,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
   // A quick look takes no answer until its pictures have shown once: a tap during the first 3-2-1 would be a guess at
   // pictures not yet seen, counted as a first answer (Codex on #64).
   const [seen, setSeen] = useState(round.exposure_ms === null)
-  const attempt = useAttempt(onAnswered)
+  const attempt = useAttempt(onAnswered, true)
   const state = outcome(round, turn)
   const done = state !== 'playing'
   // A question set out in steps (`round.lead`, 0.44.0; the owner, 2026-11-30: "explain the premise in a couple of
@@ -302,6 +326,9 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
   // Every round's board waits, in its place and inert, until the prompt has been said (the owner, 2026-12-03): a tap or
   // a mouse passing over it before then would cut the prompt off, or answer a question not yet heard.
   const waiting = !prompted && !done
+  const { opened } = attempt
+  // Open is when a tap can count: the prompt said and, on a quick look, the pictures shown once.
+  useEffect(() => { if (prompted && seen) opened() }, [prompted, seen, opened])
 
   // ChoiceGrid draws the state and refuses a second tap on a closed tile; the answer key stays here.
   const tileState = (o: Option): ChoiceState =>
@@ -311,7 +338,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
   const talk = useTalk()
   const reading = useReading(round, round.options, prompted, done)
   const tap = (id: string) => { // only an open tile reaches here: ChoiceGrid closes tapped tiles and, once answered, every tile
-    if (!seen) return
+    if (!seen) return attempt.shut() // a guess at pictures not yet seen: counted as a press on a shut board
     reading.stop()
     const next = { tapped: [...turn.tapped, id] }
     setTurn(next)
@@ -338,6 +365,9 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
       aria-labelledby="prompt"
       className={cn('grid gap-6', fit && 'fit-board', fit && round.show !== '' && 'fit-lead')}
       style={fit ? (fitGrid(n) as CSSProperties) : undefined}
+      // A press on the shut board lands here, on the nearest thing that is not inert: counted, and nothing else.
+      onPointerDownCapture={e => attempt.pressed(e.pointerType)}
+      onPointerDown={() => { if (waiting) attempt.shut() }}
     >
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} title={staged ? round.lead.join(' ') : round.prompt} />
       {(round.show || round.display || round.clock || round.fraction || round.drawing) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}

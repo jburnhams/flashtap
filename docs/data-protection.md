@@ -13,6 +13,10 @@ In the learner database (`src/flashtap/learners/models.py` is the whole list):
 - A learner: a random id, a nickname a grown-up chose, and when it was made. No age, birth date, year group, school,
   photo or contact details.
 - Sessions, and each answer: the round, the first answer, the number of tries and the times.
+- With an answer on a board of tiles, how it was tapped (`learners/taps.py`): presses while the board took none, when
+  it opened, each tap's time and tile, and whether a mouse, a finger or a pen pressed. It is a small summary: where
+  the pointer went is never taken. It is kept to tell hurry from not knowing, is in the learner's export, is deleted
+  with the learner, and is not sent to the player's copy.
 - The engine's choices with their reasons, stand-alone games played, and a grown-up's "can do it" or "not yet" with
   any note written with it.
 - Face ratings and picks between two activities.
@@ -42,7 +46,8 @@ Outside the database:
 
 Choosing practice by what the learner can already do is what the app is for, so it is intrinsic to the service and not
 an extra such as advertising or recommendation. It feeds nothing else: no advertising, no comparison between learners,
-no streaks, and no label of a child in any report (reports name skills).
+no streaks, and no label of a child in any report (reports name skills). A sitting tapped in a hurry is shown as a
+count of rushed sittings by day, a fact about the sitting and not a description of the learner.
 
 ## What a grown-up controls
 

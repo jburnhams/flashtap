@@ -70,8 +70,8 @@ export const appraisals: Record<string, Appraisal> = {
       { event_id: 'e1', at: '2026-11-11T09:22:00Z', mode: 'matching', name: 'Matching', level: 1, right: true, tries: 1, seconds: 2.1, struck: true },
     ],
     days: [
-      { date: '2026-11-11', rounds: 12, right: 9 },
-      { date: '2026-11-10', rounds: 6, right: 5 },
+      { date: '2026-11-11', rounds: 12, right: 9, rushed: 1 },
+      { date: '2026-11-10', rounds: 6, right: 5, rushed: 0 },
     ],
   },
   [OWL]: { learner_id: OWL, nickname: 'Owl', standing: owlStanding, items: [{ tone: 'next', skill: 'language.vocabulary.receptive', title: 'Find the picture for a spoken word', mode: 'matching', text: 'Open to them now.' }], recent: [], days: [] },
