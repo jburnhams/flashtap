@@ -2229,6 +2229,8 @@ export interface components {
             session_minutes: number;
             /** Session Rounds */
             session_rounds: number;
+            /** Settle Ms */
+            settle_ms: number;
             /** Trial Max Active */
             trial_max_active: number;
             /** Trial Max Per Band */

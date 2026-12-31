@@ -3,7 +3,11 @@
   mode      which kind of round to play by default: matching, colours, shapes, letters, counting or mixed (default: mixed).
   choices   how many pictures or numbers a round offers, 2 to 8 (default: 4). For rounds the grown-up picks: the engine
             ("Chosen for them") sets each round's step of difficulty from the learner's answers (rounds.Level).
-  tries     taps allowed before a round counts as missed, 0 for no limit (default: 0). Kept below the number of choices.
+  tries     taps allowed before a round counts as missed, 0 for no limit (default: 2). Kept below the number of
+            choices, so the default gives no second try at two tiles and one at three or more: with two tiles a second
+            try is free, the only tile left being the answer (learning-research design/flashtap-way-forward.md, phase 1).
+  settle_ms   milliseconds after a wrong tap in which taps on the tiles are ignored, 0 to 3000 (default: 700), so a
+            burst of taps cannot run through the tiles.
   next_after  seconds Next counts down once a round is over before the next round comes by itself, 0 to wait for a
             tap on Next (default: 3). The three faces' own screen counts 5 longer.
 
@@ -66,7 +70,8 @@ SETTINGS = Settings(
         # app's generated type names the kinds. numbers: choices and tries are sent as JSON numbers with their limits.
         Setting("mode", default=Mode.MIXED.value, choices=[m.value for m in Mode]),
         Setting("choices", default="4", normalise=whole_between(MIN_CHOICES, MAX_CHOICES)),
-        Setting("tries", default="0", normalise=whole_between(0, MAX_CHOICES - 1)),
+        Setting("tries", default="2", normalise=whole_between(0, MAX_CHOICES - 1)),
+        Setting("settle_ms", default="700", normalise=whole_between(0, 3000)),
         Setting("next_after", default="3", normalise=whole_between(0, 10)),
         Setting("session_rounds", default="20", normalise=whole_between(1, 100)),
         Setting("session_minutes", default="15", normalise=whole_between(1, 120)),
@@ -98,6 +103,10 @@ def choices() -> int:
 
 def tries() -> int:
     return SETTINGS.get_int("tries")
+
+
+def settle_ms() -> int:
+    return SETTINGS.get_int("settle_ms")
 
 
 def next_after() -> int:

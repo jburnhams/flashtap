@@ -5,7 +5,10 @@ import type { GameOut, GameStanding, Made, Mechanic, ModeInfo, Round, Settings }
 
 // next_after is 0 here, where the server's default is 3: a finished round then waits for Next, so a test, story or
 // screenshot of one stays on it. Tests of the countdown set it (tests/integration/PlayScreen.test.tsx).
-export const defaultSettings: Settings = { mode: 'mixed', choices: 4, tries: 0, next_after: 0, session_rounds: 20, session_minutes: 15, break_every: 10, choice_every: 5, rate_every: 4, games_every: 1, trial_max_active: 4, trial_max_per_band: 2, made_floor: 40, made_factor: 2, made_shares: 'reading=35,number=30,measures=10,stories=10,world=10,other=5' }
+// settle_ms is 0 here too, where the server's default is 700: a test that taps a wrong tile and then the right one
+// does not have to wait out the settle; the test of the settle sets it. tries is 0 (the server's default is 2), so a
+// test chooses whether its round has a limit.
+export const defaultSettings: Settings = { mode: 'mixed', choices: 4, tries: 0, settle_ms: 0, next_after: 0, session_rounds: 20, session_minutes: 15, break_every: 10, choice_every: 5, rate_every: 4, games_every: 1, trial_max_active: 4, trial_max_per_band: 2, made_floor: 40, made_factor: 2, made_shares: 'reading=35,number=30,measures=10,stories=10,world=10,other=5' }
 
 export const modes: ModeInfo[] = [
   { mode: 'same_picture', name: 'Same animal', description: 'See an animal and tap the same one', mechanic: 'select_one' },

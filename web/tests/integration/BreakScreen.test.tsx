@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { learnersError, nextUnreachable } from '../../src/mocks/handlers'
 import { openApp, screen } from '../utils/render'
 import { mock, server } from '../utils/server'
+import { RIGHT_CEILING, rightFrom } from '../../src/screens/BreakScreen'
 
 const FOX = 'a'.repeat(32)
 const tile = (word: string) => new RegExp(`^${word}(,|$)`)
@@ -39,6 +40,32 @@ describe('Break, Play inside another app', () => {
     } finally {
       land()
     }
+  })
+
+  it('ends on right first answers when the link asks for them, however few rounds that took', async () => {
+    const { user } = openApp(`/break?learner=${FOX}&mode=matching&right=2`)
+    for (const n of [1, 2]) {
+      await user.click(await screen.findByRole('row', { name: tile('cow') }))
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      if (n < 2) await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument())
+    }
+    expect(await over('2\\srounds')).toBeInTheDocument()
+  })
+
+  it('does not count a round missed first time, and stops at the ceiling', async () => {
+    const { user } = openApp(`/break?learner=${FOX}&mode=matching&right=1&rounds=2`)
+    for (const n of [1, 2]) {
+      await user.click(await screen.findByRole('row', { name: tile('duck') }))
+      await user.click(screen.getByRole('row', { name: tile('cow') }))
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      if (n < 2) await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument())
+    }
+    expect(await over('2\\srounds')).toBeInTheDocument()
+  })
+
+  it('reads how many right the link asks for, and gives such a break six rounds at most', () => {
+    expect([rightFrom('3'), rightFrom(''), rightFrom('0'), rightFrom('x'), rightFrom('1.5')]).toEqual([3, 0, 0, 0, 0])
+    expect(RIGHT_CEILING).toBe(6)
   })
 
   it('ends when the engine offers a break or ends the session', async () => {

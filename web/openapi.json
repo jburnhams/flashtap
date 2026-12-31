@@ -2479,6 +2479,12 @@
       "title": "Session Rounds",
       "type": "integer"
      },
+     "settle_ms": {
+      "maximum": 3000.0,
+      "minimum": 0.0,
+      "title": "Settle Ms",
+      "type": "integer"
+     },
      "trial_max_active": {
       "maximum": 20.0,
       "minimum": 0.0,
@@ -2502,6 +2508,7 @@
      "mode",
      "choices",
      "tries",
+     "settle_ms",
      "next_after",
      "session_rounds",
      "session_minutes",

@@ -31,7 +31,7 @@ uv run flashtap engine learn              # the same on simulated learners, and 
 uv run flashtap voice status             # the recorded voice: sentences and sounds with a clip, what is not made yet
 uv run flashtap talk write               # fill the pools of varied lines (serve also queues this at every start); talk list, talk strike "<line>"
 uv run flashtap voice build              # make the missing clips now (serve also queues this at every start) (STRATA_MODELS_URL; --voice bf_emma, --limit N for a first listen)
-uv run flashtap set choices 6             # settings: mode, choices (2-8), tries (0 = no limit), next_after (seconds Next counts down, 0 = wait for a tap), session_rounds, session_minutes, break_every, choice_every, rate_every, games_every (sessions between offers of a game, 0 = never)
+uv run flashtap set choices 6             # settings: mode, choices (2-8), tries (taps before a round is missed, default 2: none spare at two tiles, one at three or more; 0 = no limit), settle_ms (taps ignored for this long after a wrong one, default 700), next_after (seconds Next counts down, 0 = wait for a tap), session_rounds, session_minutes, break_every, choice_every, rate_every, games_every (sessions between offers of a game, 0 = never)
 uv run flashtap doctor                    # check the environment
 ```
 

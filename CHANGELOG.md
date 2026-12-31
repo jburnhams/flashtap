@@ -1,5 +1,32 @@
 # Changelog
 
+## 2026-12-31: guessing pays less (0.130.0)
+
+**A break ends on right first answers, no spare try at two tiles, a shorter wait for the board and a settle after a miss**
+
+The rest of phase 1 of learning-research `design/flashtap-way-forward.md` ("Stop rewarding guessing"), first part:
+steps 1 and 2 and, from "Taps, speech and the ready light", the 4 second escape and the settle after a miss. Not in
+this change: the question that follows a miss at the same kind and step (step 2's engine rule), the three layers of
+instruction and the rules for when a board opens (they need a short cue stored on each template), the ready light
+(strata-react's `ReadyLight`, once released), and steps 5 to 8. 0.129.0 is the picker's (#419).
+
+- `web/src/screens/BreakScreen.tsx`: `/break?...&right=3` ends the break once that many first answers this visit were
+  right, read on Next, with a ceiling of `rounds` when the link gives it and `RIGHT_CEILING` (6) when it does not. A
+  link with no `right` ends on rounds as before. The link itself is set in the app that shows the break, which has to
+  add `right=3`. `web/src/score.tsx`: `useRightThisVisit`.
+- `src/flashtap/settings.py`: `tries` defaults to 2 (was 0, no limit), which `rounds.tries_allowed` already turns into
+  one tap at two tiles and two at three or more. **A deployment that saved `tries` keeps its value**: run
+  `flashtap set tries 2` there. **New** setting `settle_ms` (0 to 3000, default 700).
+- `web/play/Board.tsx`: `PROMPT_AT_MOST` is 4 seconds (was 20); a tap on a tile within the settle after a wrong tap is
+  not an answer and is counted as a press on a shut board (`Settle` context, `SETTLE_MS`); `web/play/index.ts` exports
+  them, and Play and Break give the setting.
+- `web/openapi.json`, `web/src/api.generated.ts`: regenerated for `settle_ms`. `web/src/mocks/fixtures.ts`: `settle_ms`
+  0, as `next_after` is, so a test need not wait it out.
+- Tests: `web/tests/integration/BreakScreen.test.tsx` (ends on rights, a miss is not counted, the ceiling),
+  `PlayScreen.test.tsx` (the settle), `tests/unit/test_settings.py`, `tests/unit/test_server.py` (the defaults, one
+  try at two tiles).
+- `README.md`, `docs/overview.md`, `docs/night-job.md`.
+
 ## 2026-12-31: how a round was tapped, and the rushed mark (0.128.0)
 
 **Tap summary with each answer on a board of tiles, and a rushed mark for an answer and a sitting**
