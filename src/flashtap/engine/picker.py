@@ -1,7 +1,8 @@
 """Flashtap's own picker: which of the rounds made overnight a learner plays next (`docs/night-job.md`).
 
 The night job (`made.py`) leaves each learner a set of rounds, built and checked. While a set has rounds the picker
-only chooses among them, so nothing is built while a learner waits. The engine (`policy.decide`) still says when a
+only chooses among them, so nothing new is made up while a learner waits: the chosen round is still built again from
+its stored seed, once to check it is as it was made and once to serve it (`sessions._picked`). The engine (`policy.decide`) still says when a
 session breaks, ends or offers a choice of two; where it would play a round, the picker's round is played instead.
 
 Two numbers, both plain enough to read off a log:
@@ -39,6 +40,7 @@ from flashtap.engine import correction, made
 from flashtap.learners import taps
 from flashtap.learners.models import Attempt, MadeRound, Tombstone, utc
 from flashtap.learners.store import Event
+from flashtap.settings import PICKER_WEIGHTS
 
 POLICY = "picker@1"
 TARGET = 0.75  # the share of right first answers a day should come to
@@ -62,7 +64,7 @@ STUCK_OVER = timedelta(days=14)
 STUCK_FOR = timedelta(days=7)
 AGAIN_AFTER = 5  # a round answered in the last five is not shown when the set goes round
 FACTORS = ("learning", "rate", "area", "variety", "miss")
-DEFAULT_WEIGHTS = "learning=1,rate=1,area=0.5,variety=2,miss=1"
+DEFAULT_WEIGHTS = PICKER_WEIGHTS  # one list, kept with the setting
 LOGGED_IN_FULL = 10  # candidates whose factors are logged; the rest keep their chance and score
 
 
@@ -357,6 +359,7 @@ def pick(
     form: tuple[correction.Correction, Mapping[str, Sequence[bool]], Sequence[bool]] | None = None,
     skip: frozenset[str] = frozenset(),
     opening: bool = False,
+    record: Mapping[tuple[str, int | None], tuple[int, int]] | None = None,
 ) -> Picked | None:
     """The made round `learner_id` plays next, or None when they have no good set (the engine then carries on) or
     nothing in it may be played. `skip` names made rounds already found not to build as they were made."""
@@ -380,7 +383,8 @@ def pick(
         key,
         shares=shares,
         weights=weights,
-        record=records(db, {(r.mode, r.level) for r in rows}),
+        # Read once for a decision that picks more than once (`sessions._picked`): it is a count over all play.
+        record=records(db, {(r.mode, r.level) for r in rows}) if record is None else record,
         form=form,
         again=again,
         opening=opening,

@@ -33,6 +33,11 @@ the stuck rule in the night job, one session a day, the weekly report).
   answer that made twelve and rests the kind a week from it, at step 0 whatever is left in the set; a set going
   round again takes the first round that may be played, in order, and is never called a gentle opener. Tests for
   each in `tests/unit/test_picker.py`, the taken-back one now by taking the real template back to draft.
+- Review (strata-agent, PR 419): a kind's record across all play is read once for a decision, not once for each
+  made round tried, over a new index on `attempts (mode, level)` (`learners/models.py`, **new** migration
+  `20261231_282e1517eadd`); the default weights are one list, `settings.PICKER_WEIGHTS`; the `seen_again` sentence
+  no longer says every round was played, since some may have been withdrawn (`engine/policy.py`); `picker.py`'s
+  opening says the chosen round is still built again to check and to serve it; the record's test has two learners.
 
 ## 2026-12-31: how a round was tapped, and the rushed mark (0.128.0)
 

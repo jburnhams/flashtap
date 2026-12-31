@@ -2163,7 +2163,7 @@ _SAY: dict[Why, str] = {
     Why.TRIAL_RAMP: "A carefully limited trial of a newly reviewed round.",
     Why.MADE: "One of the rounds made ready for today: {skill}.",
     Why.GENTLE: "The first after some time away, so one that is likely to go right.",
-    Why.AGAIN: "Every round made for today has been played, so this one has come round again.",
+    Why.AGAIN: "No round made for today is left to play for the first time, so this one has come round again.",
 }
 
 

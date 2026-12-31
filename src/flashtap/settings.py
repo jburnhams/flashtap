@@ -65,6 +65,11 @@ def _shares(text: str) -> str:
     return ",".join(f"{k}={v:g}" for k, v in seen.items())
 
 
+# What each of the picker's factors counts for unless set: the one list, which `engine/picker.py` also fills a part
+# setting from. Here because the engine imports this module.
+PICKER_WEIGHTS = "learning=1,rate=1,area=0.5,variety=2,miss=1"
+
+
 def _weights(text: str) -> str:
     """`factor=number` pairs with commas between; `engine/picker.py` `parse_weights` reads them and names the factors."""
     from flashtap.engine.picker import _pairs  # pyright: ignore[reportPrivateUsage]  # here: the engine imports this
@@ -98,7 +103,7 @@ SETTINGS = Settings(
             "made_shares", default="reading=35,number=30,measures=10,stories=10,world=10,other=5", normalise=_shares
         ),
         Setting("picker", default="on", choices=["on", "off"]),
-        Setting("picker_weights", default="learning=1,rate=1,area=0.5,variety=2,miss=1", normalise=_weights),
+        Setting("picker_weights", default=PICKER_WEIGHTS, normalise=_weights),
     ],
     numbers=True,
 )

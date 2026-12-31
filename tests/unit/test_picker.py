@@ -507,8 +507,19 @@ def test_the_kinds_record_is_read_across_all_play(client: TestClient) -> None:
     d = _next(client, session, 0)
     _answer(client, learner, d, right=True)
     key = (d["round"]["mode"], d["round"]["level"])
+    other = _learner(client, "Owl")
+    with _db(client) as db:  # the same round answered by another learner, missed
+        first = db.scalars(select(Decision).where(Decision.id == d["id"])).one()
+        row = db.get_one(MadeRound, first.picker["made"])  # pyright: ignore[reportOptionalSubscript]
+        row.state, row.played_at = made.UNPLAYED, None
+        row.learner_id = other
+        db.get_one(made.MadeSet, row.set_id).learner_id = other
+        db.commit()
+    again = _next(client, _session(client, other), 0)
+    assert (again["round"]["mode"], again["round"]["level"]) == key
+    _answer(client, other, again, right=False)
     with _db(client) as db:
-        assert picker.records(db, {key, ("none", 0)}) == {key: (1, 1)}
+        assert picker.records(db, {key, ("none", 0)}) == {key: (2, 1)}
         assert picker.records(db, set()) == {}
 
 

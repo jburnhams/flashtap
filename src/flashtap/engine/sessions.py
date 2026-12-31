@@ -512,6 +512,7 @@ def _picked(
     form = shared.form_at(db, learner_id, when)
     shares = made.parse_shares(settings.made_shares())
     weights = picker.parse_weights(settings.picker_weights())
+    record = picker.records(db, {(r.mode, r.level) for r in made.rounds_of(db, current.id)})
     for _ in range(PICK_TRIES):
         p = picker.pick(
             db,
@@ -524,6 +525,7 @@ def _picked(
             form=form,
             skip=frozenset(skip),
             opening=opening,
+            record=record,
         )
         if p is None:
             return None
