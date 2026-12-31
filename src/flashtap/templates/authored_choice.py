@@ -120,8 +120,10 @@ def _quoted(tile: str, *, right: bool) -> str:
 def _paused(line: str) -> str:
     """`line` as it is said: a printed gap (`___`) is a pause, not the word "blank" ("I ate blank biscuit") and not a
     run of underscores. "..." ends a clip (`voice.segments`), so the pause is real in the recorded voice too."""
-    # Letters stuck to a gap ("___s") go with it: said alone they would be read as a letter's name.
-    said = re.sub(r"[ \t]*_{2,}\w*(?:\.(?!\.))?", " ...", line)
+    # An ending stuck to a gap ("___s") goes with it, since alone it is read as a letter's name. Anything else
+    # stuck to one is a unit or digits ("___cm", "___000") and is still said.
+    said = re.sub(r"[ \t]*_{2,}(?:(?:s|es|d|ed|ing|er|est|ly)(?![A-Za-z0-9]))?(?:\.(?!\.))?", " ...", line)
+    said = re.sub(r"\.\.\.(?=\w)", "... ", said)
     return said.strip() if said != line else line
 
 

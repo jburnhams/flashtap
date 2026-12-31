@@ -230,3 +230,9 @@ def test_a_template_kit_lists_the_question_in_order_and_a_heard_line_as_said_bef
     said = json.loads((folder / "kit.json").read_text(encoding="utf-8"))["rounds"][0]["said"]
     assert [s["line"] for s in said[:2]] == ["Rain, go away.", "Rain, go away."]
     assert [s["before_answer"] for s in said if s["line"] == "Drip drop."] == [True]
+
+
+def test_a_built_in_rounds_replayed_line_is_said_before_the_tap() -> None:
+    [first] = reviewkit.sample(Mode.COUNTING, (1,), (0,))
+    r = first.model_copy(update={"hear": "Drip drop."})
+    assert "Drip drop." in reviewkit._asked(r)  # pyright: ignore[reportPrivateUsage]

@@ -220,12 +220,20 @@ def test_picture_tiles_are_still_named() -> None:
     assert "quiet_tiles" not in built.stimulus
 
 
-def test_a_gap_takes_the_letters_stuck_to_it() -> None:
+@pytest.mark.parametrize(
+    ("question", "said"),
+    [
+        ("Find the ___s.", "Find the ..."),
+        ("It is ___cm long.", "It is ... cm long."),
+        ("Read ___000 aloud.", "Read ... 000 aloud."),
+    ],
+)
+def test_a_gap_takes_an_ending_stuck_to_it_and_nothing_else(question: str, said: str) -> None:
     generator = default_registry().get("flashtap.authored_choice", 1)
-    params = generator.ParamsModel.model_validate({"question": "Find the ___s.", "answer": "cats", "others": ["pig"]})
+    params = generator.ParamsModel.model_validate({"question": question, "answer": "cats", "others": ["pig"]})
     step = Step.model_construct(id="s", choices=None, params={}, level=0)
     built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
-    assert built.say == "Find the ..."
+    assert built.say == said
 
 
 def test_only_the_tiles_drawn_decide_whether_they_are_read() -> None:
