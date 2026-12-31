@@ -297,6 +297,7 @@ def make(
     floor: int,
     shares: Mapping[str, float],
     pictures: Callable[[Mapping[str, Any]], bool | None] | None = None,
+    voiced: Callable[[Mapping[str, Any]], list[str]] | None = None,
 ) -> Made:
     """Make `learner_id`'s next set and commit it. `pictures` says whether every picture a built round draws is
     there, or None when that could not be found out (`ready.answer` on the served shapes by default)."""
@@ -352,6 +353,12 @@ def make(
                 if there is False
                 else "strata-etch did not say its pictures are there."
             )
+        if not wrong and voiced is not None:
+            # last, since it costs the most: every line as one whole clip, there, of a sensible length and heard back
+            try:
+                wrong.extend(voiced(payload))
+            except Exception as e:  # its lines could not be worked out: the round's fault, not the night's
+                wrong.append(f"Its voice could not be checked: {type(e).__name__}: {e}")
         if wrong:
             out.dropped.setdefault(c.mode, []).extend(wrong)
             failed[(c.mode, slot.level)] += 1
@@ -456,6 +463,7 @@ def make_all(
     floor: int,
     shares: Mapping[str, float],
     only: Sequence[str] | None = None,
+    voiced: Callable[[Mapping[str, Any]], list[str]] | None = None,
 ) -> list[Made]:
     """A set for every learner who is due one (or for `only`). One learner's failure does not stop the others: whatever
     goes wrong for one (their log, a template, the engine's choice) is that learner's failed night, recorded where it
@@ -463,7 +471,7 @@ def make_all(
     out: list[Made] = []
     for lid in only if only is not None else due(db, now):
         try:
-            out.append(make(db, lid, g, config, now, factor=factor, floor=floor, shares=shares))
+            out.append(make(db, lid, g, config, now, factor=factor, floor=floor, shares=shares, voiced=voiced))
         except Exception as e:
             db.rollback()
             failed = Made(

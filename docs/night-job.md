@@ -42,6 +42,39 @@ from the learner's own (one easier, the same, one harder), the engine's chance o
 and whether it was played. It is deleted with the learner
 (`docs/data-protection.md`) and is not part of an export or of the player's sync.
 
+## Built (0.130.0): every line as one whole clip, checked
+
+Code: `voice.py` (`made_lines`, `build`'s `whole`, `check_whole`, `MadeVoice`); `made.make`'s `voiced`.
+
+The last check on a made round is its voice (plan steps 6 and 7). Every line the round can say (the question, what the
+speaker replays, each tile's answer, the reveal after a miss, tile names where they are read out) is made as one clip,
+with no head joined to a closing noun. Clips are kept by their text, so a line said on an earlier night, or already
+voiced whole by the voice build, is not made again. Both players say a line's own clip before any join, so nothing in
+play changes for this.
+
+| Check | A round is dropped when |
+| --- | --- |
+| There | a line has no clip (strata-models refused it or failed) |
+| Length | a made clip is under 0.1 s, or over 3 s plus 1 s for each word |
+| Heard back | not yet: see below |
+
+Each new clip of words is played back to strata-models' `transcribe` role once, and what it heard is kept on the clip
+(`heard` in the voice manifest). A line heard as other words (capitals and punctuation aside) is counted and the first
+ten are named in the job's result and by `flashtap rounds make`. It does **not** drop the round yet
+(`voice.HEARD_DROPS`): a recogniser is weakest on one word out of any sentence, which is most of what a reading round
+says, and how often it is the clip that is wrong has to be seen on real nights first. A lone sound, a blend and a
+person's recording are not played back. A recording is never judged on its length either.
+
+The job's result gains `voice`: `checked`, `lines` (said by the night's rounds), `made` (clips made tonight),
+`misheard`, `misheard_first` and `unheard` (the recogniser did not answer; tried again the next night).
+
+When strata-models does not answer as the job starts, `voice` is `{"checked": false}`: the rounds are still made and
+are said as they are today (a head and a noun joined, or the browser's voice). A set is not failed for it, so one
+night without the GPU does not leave a learner on yesterday's rounds.
+
+The voice build's sweep of everything a template could say still runs: the present engine still builds rounds in play
+for a learner with no set, and those need its clips.
+
 ## Not built yet
 
 In the plan's order. Each is a later change.
@@ -50,9 +83,9 @@ In the plan's order. Each is a later change.
   each choice, and serving play from the set. Until then the set is not used.
 - **Which rounds, in full**: ready drafts on watch, the hold list, bands by area with a soft edge, the waves' order,
   ten rounds fit to open with, the limit on negative rounds (which needs the `negative` mark of phase 1).
-- **Voice in full**: every line of a made round as one whole clip, heard back by the speech model.
-- **Checks**: clips present and of a sensible length; the three layers of instruction; wrong tiles that differ in
-  meaning, not only in look.
+- **Voice**: a misheard clip dropping its round, once real nights say how to set that check; the voice build's
+  sweep retired with the present engine.
+- **Checks**: the three layers of instruction; wrong tiles that differ in meaning, not only in look.
 - **The agent review** of rounds on watch and one in ten of the rest.
 - **A first set when a learner is added**, the rebuild in three sizes (withdraw, quick, full) with its button, and a
   failure shown to the grown-up beyond the job's result.

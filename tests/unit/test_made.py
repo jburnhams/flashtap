@@ -236,6 +236,7 @@ def test_the_night_job_makes_every_due_set_and_is_due_once_a_night(
     assert done.result["learners"] == 1
     assert done.result["made"] >= 6
     assert done.result["failed"] == []
+    assert done.result["voice"] == {"checked": False}  # no strata-models here: the rounds are made all the same
     db.expire_all()
     assert made.current(db, fox) is not None
     last = jobs.last_made()

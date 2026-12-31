@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-31: whole voice clips for the rounds made overnight (0.130.0)
+
+**Every line of a made round is one whole clip, made and checked by the night job**
+
+Carrying on with learning-research `design/flashtap-way-forward.md`, phase 2 steps 6 and 7: no line of a made round
+is joined from a head and a closing noun, and every clip is there, of a sensible length and heard back by the speech
+model. One part differs from the plan on purpose: a clip heard back as other words is counted and named, and does not
+drop its round yet (`voice.HEARD_DROPS`), until real nights show how often the recogniser, not the clip, is wrong.
+
+- `voice.py`: `build` takes `whole` (no line cut; a clip the line already has is kept whatever its ends);
+  `made_lines` (every line a stored made round says; a template's round is built again for what stays on the server);
+  `check_whole` (make, then there, length, heard back); `MadeVoice` and `made_voice` (the night's check and its
+  counts; None when strata-models does not answer); `Clip.heard` and `Store.note_heard`; `template_lines` split so
+  a made round's own aids decide whether tiles are said.
+- `engine/made.py`: `make` and `make_all` take `voiced`, the last check on a round; a round whose lines cannot be
+  worked out is dropped, not the night.
+- `jobs.py`: `rounds_make` runs the check and reports `voice` in its result. `cli.py`: `flashtap rounds make` does
+  the same and prints the counts and the first lines misheard.
+- **New** `tests/unit/test_made_voice.py`; `tests/unit/test_made.py`: the job's result without strata-models.
+- `docs/night-job.md`: what is built, and what is left of the voice; `README.md`, `AGENTS.md`.
+- `pyproject.toml`, `uv.lock`: 0.130.0.
+
 ## 2026-12-31: how a round was tapped, and the rushed mark (0.128.0)
 
 **Tap summary with each answer on a board of tiles, and a rushed mark for an answer and a sitting**
