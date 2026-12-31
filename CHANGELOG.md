@@ -23,8 +23,9 @@ what is built and what is not.
   updated.
 - **New** `tests/unit/test_made.py`; `tests/integration/test_cli_end_to_end.py`: the two commands as a subprocess;
   `tests/unit/test_jobs.py`, `test_server.py`: the job queued at start and the three settings; `web/src/mocks/fixtures.ts`.
-## 2026-12-31: a multiplication fact in Add the groups, and plain words for a departing plane
 - Review fixes: `learners/store.py` `delete_learner` now deletes a learner's made rounds and sets itself (it had relied on the cascade, which that function says it does not trust); `made.make_all` keeps one learner's error from stopping the others and records it as their failed night; the shares setting reads the area names from `engine/made.py` (`AREA_NAMES`) instead of a second list.
+
+## 2026-12-31: a multiplication fact in Add the groups, and plain words for a departing plane
 
 **Two faults from agent reports.**
 
