@@ -615,6 +615,27 @@ class CircuitDrawing(BaseModel):
     on: bool
 
 
+class KeyDrawingName(BaseModel):
+    """An end of a key: a name."""
+
+    name: str
+
+
+class KeyDrawingAsk(BaseModel):
+    """A question of a key, with where yes and no lead."""
+
+    ask: str
+    yes: "KeyDrawingAsk | KeyDrawingName"
+    no: "KeyDrawingAsk | KeyDrawingName"
+
+
+class KeyDrawing(BaseModel):
+    """A yes/no key (`BranchingKey`, only to read)."""
+
+    kind: Literal["key"] = "key"
+    key: KeyDrawingAsk
+
+
 class FoodWebDrawing(BaseModel):
     """Who eats what (`FoodWeb`, read only): each arrow is `[food, eater]` among `organisms`."""
 
@@ -676,6 +697,7 @@ Drawing = Annotated[
     | ParticleDrawing
     | DaylightDrawing
     | CircuitDrawing
+    | KeyDrawing
     | BookDrawing,
     Field(discriminator="kind"),
 ]

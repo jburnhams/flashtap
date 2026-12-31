@@ -2556,6 +2556,38 @@ export interface components {
             tries: number;
         };
         /**
+         * KeyDrawing
+         * @description A yes/no key (`BranchingKey`, only to read).
+         */
+        KeyDrawing: {
+            key: components["schemas"]["KeyDrawingAsk"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "key";
+        };
+        /**
+         * KeyDrawingAsk
+         * @description A question of a key, with where yes and no lead.
+         */
+        KeyDrawingAsk: {
+            /** Ask */
+            ask: string;
+            /** No */
+            no: components["schemas"]["KeyDrawingAsk"] | components["schemas"]["KeyDrawingName"];
+            /** Yes */
+            yes: components["schemas"]["KeyDrawingAsk"] | components["schemas"]["KeyDrawingName"];
+        };
+        /**
+         * KeyDrawingName
+         * @description An end of a key: a name.
+         */
+        KeyDrawingName: {
+            /** Name */
+            name: string;
+        };
+        /**
          * KindDetail
          * @description Everything known about one kind, for the grown-up reviewing it before it goes live.
          */
@@ -3194,7 +3226,7 @@ export interface components {
              */
             distractor: string;
             /** Drawing */
-            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["DaylightDrawing"] | components["schemas"]["CircuitDrawing"] | components["schemas"]["BookDrawing"]) | null;
+            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["DaylightDrawing"] | components["schemas"]["CircuitDrawing"] | components["schemas"]["KeyDrawing"] | components["schemas"]["BookDrawing"]) | null;
             /** Feedback */
             feedback: string;
             fraction?: components["schemas"]["Fraction"] | null;
@@ -3566,7 +3598,7 @@ export interface components {
              */
             caption: string;
             /** Drawing */
-            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["DaylightDrawing"] | components["schemas"]["CircuitDrawing"] | components["schemas"]["BookDrawing"]) | null;
+            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["DaylightDrawing"] | components["schemas"]["CircuitDrawing"] | components["schemas"]["KeyDrawing"] | components["schemas"]["BookDrawing"]) | null;
             /** Id */
             id: string;
             /** Picture */
@@ -4035,7 +4067,7 @@ export interface components {
              */
             done_feedback: string;
             /** Drawing */
-            drawing: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["DaylightDrawing"] | components["schemas"]["CircuitDrawing"] | components["schemas"]["BookDrawing"]) | null;
+            drawing: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["DaylightDrawing"] | components["schemas"]["CircuitDrawing"] | components["schemas"]["KeyDrawing"] | components["schemas"]["BookDrawing"]) | null;
             experiment: components["schemas"]["ExperimentPicture"] | null;
             /** Exposure Ms */
             exposure_ms: number | null;

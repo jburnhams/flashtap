@@ -35,6 +35,14 @@ The owner asked to keep fixing the open reports.
 - **New** `tests/unit/test_tile_giveaways.py`, `test_wording_reports.py`, `test_wrong_tap_reports.py`; other tests
   updated.
 
+## 2026-12-30: naming a thing with a key
+
+- Asked (the owner, 2026-12-30): carry on with learning-research's `design/unbuilt.md`; next, `BranchingKey`.
+- New generator `flashtap.sorting_key@1`: a yes/no key to read, a thing described by what it has, one tap on its name.
+  New drawing kind `key`. No learner gets it until a template using it is saved and trialled.
+- Files: `templates/sorting_key.py`, `templates/registry.py`, `mechanics.py`, `web/play/Board.tsx`, the API schema and
+  types, stories, tests.
+
 ## 2026-12-30: spelling words read live
 
 **Read the spelling words live from strata-taxonomy.**
