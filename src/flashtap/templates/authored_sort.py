@@ -7,6 +7,7 @@ property (flat and solid shapes, living and not, metal and wood) had no way to a
 from __future__ import annotations
 
 import random
+import re
 from collections.abc import Mapping
 from typing import Any, Self, cast
 
@@ -71,6 +72,11 @@ class AuthoredSortParams(PooledParams):
         return self
 
 
+def _names(line: str, thing: str) -> bool:
+    """Whether `line` talks of `thing`, one or several."""
+    return re.search(rf"(?<!\w){re.escape(thing)}(?:e?s)?(?!\w)", line, re.IGNORECASE) is not None
+
+
 class AuthoredSortGenerator:
     ref = "flashtap.authored_sort"
     version = 1
@@ -114,11 +120,18 @@ class AuthoredSortGenerator:
         names = list(p.groups)
         held = sum(len(items) for items in p.groups.values())
         total = max(len(names), min(step.choices or DEFAULT, MOST, held))
+        # A thing the `why` or `hint` names is drawn first, so the line talks about what is on the board.
+        named = {t for items in p.groups.values() for t in items if _names(f"{p.why} {p.hint}", t)}
         # One from every group, then the rest from whatever is left, so how many each holds is not the same each time.
-        left = {n: rng.sample(p.groups[n], len(p.groups[n])) for n in names}
+        left = {n: sorted(rng.sample(p.groups[n], len(p.groups[n])), key=named.__contains__) for n in names}
         taken = [(left[n].pop(), n) for n in names]
         spare = [(t, n) for n in names for t in left[n]]
-        taken += rng.sample(spare, total - len(taken))
+        first = [s for s in spare if s[0] in named][: total - len(taken)]
+        taken += first
+        taken += rng.sample([s for s in spare if s not in first], total - len(taken))
+        # More named than the board holds: a line naming something absent is dropped.
+        absent = named - {t for t, _ in taken}
+        why, hint = ("" if any(_names(line, t) for t in absent) else line for line in (p.why, p.hint))
         rng.shuffle(taken)
         pieces = {f"i{i}": (thing, f"g{names.index(n)}") for i, (thing, n) in enumerate(taken)}
         places = tuple(
@@ -134,14 +147,14 @@ class AuthoredSortGenerator:
         )
         expected = {k: at for k, (_, at) in pieces.items()}
         prompt = p.question or f"Sort them: {' or '.join(names)}."
-        done = "Yes! They are all in the right groups." + (f" {p.why}" if p.why else "")
+        done = "Yes! They are all in the right groups." + (f" {why}" if why else "")
         stimulus: dict[str, Any] = {
             "mode": Mode.SORT_IN_TWO.value,
             "mechanic": Mechanic.SORT.value,
             "place_pictures": {plc.id: plc.picture or "" for plc in places},
         }
-        if p.hint:
-            stimulus["miss"] = p.hint
+        if hint:
+            stimulus["miss"] = hint
         built = BuiltRound(
             prompt=prompt,
             say=prompt,

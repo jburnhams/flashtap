@@ -460,7 +460,7 @@ TEMPLATES: dict[Mode, Template] = {
             cue=dates.cue, read_aloud=True,
         ),
         Template(
-            Mode.MISSING_DAY, 3, Mechanic.FILL_MISSING, "Missing day", "Find the day missing from a run",
+            Mode.MISSING_DAY, 4, Mechanic.FILL_MISSING, "Missing day", "Find the day missing from a run",
             (("maths.time.day_before_after", P), ("maths.time.days_order", S)), _native_build,
             _aided(_dates((2, "from Monday, 2 to pick from", 0, N), (3, "from Monday, 3 to pick from", 0, N),
                    (3, "from Monday, 3 to pick from", 0, X), (3, "from any day, 3 to pick from", 6, X),
@@ -485,7 +485,7 @@ TEMPLATES: dict[Mode, Template] = {
             cue=dates.cue, read_aloud=True,
         ),
         Template(
-            Mode.MISSING_MONTH, 2, Mechanic.FILL_MISSING, "Missing month", "Find the month missing from a run",
+            Mode.MISSING_MONTH, 3, Mechanic.FILL_MISSING, "Missing month", "Find the month missing from a run",
             (("maths.time.month_before_after", P), ("maths.time.months_order", S)), _native_build,
             _aided(_dates((2, "from January, 2 to pick from", 0, PIC), (3, "from January, 3 to pick from", 0, PIC),
                    (3, "from January, 3 to pick from", 0, N), (3, "from January, 3 to pick from", 0, X),
@@ -595,7 +595,7 @@ TEMPLATES: dict[Mode, Template] = {
                    (4, "any time of day", 2)),
         ),
         Template(
-            Mode.ROMAN_CLOCK, 2, Mechanic.SELECT_ONE, "Roman numerals", "Hear a time and tap the clock with Roman numerals that shows it",
+            Mode.ROMAN_CLOCK, 3, Mechanic.SELECT_ONE, "Roman numerals", "Hear a time and tap the clock with Roman numerals that shows it",
             (("maths.time.roman", P), ("maths.time.five_minutes", S)), _native_build,
             _timed((2, "o’clock and half past", 0, ALL), (3, "o’clock and half past", 0, ALL), (3, "every quarter", 1, ALL),
                    (4, "every quarter", 1, ALL), (4, "every five minutes", 2, ALL)),
@@ -699,27 +699,27 @@ TEMPLATES: dict[Mode, Template] = {
         # Days and months' transfer kinds (0.32.0): one end of a set picked, a neighbour asked straight out, and today
         # found from yesterday or tomorrow.
         Template(
-            Mode.FIRST_DAY, 1, Mechanic.SELECT_ONE, "First day", "Tap which of the days shown comes first or last in the week",
+            Mode.FIRST_DAY, 2, Mechanic.SELECT_ONE, "First day", "Tap which of the days shown comes first or last in the week",
             (("maths.time.days_order", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True, most=7,
         ),
         Template(
-            Mode.DAY_AFTER, 2, Mechanic.SELECT_ONE, "Day after", "Find the day after or before another",
+            Mode.DAY_AFTER, 3, Mechanic.SELECT_ONE, "Day after", "Find the day after or before another",
             (("maths.time.day_before_after", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True, most=6,
         ),
         Template(
-            Mode.TODAY, 3, Mechanic.SELECT_ONE, "Today", "Hear yesterday or tomorrow and find today",
+            Mode.TODAY, 4, Mechanic.SELECT_ONE, "Today", "Hear yesterday or tomorrow and find today",
             (("maths.time.yesterday_tomorrow", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True, most=6,
         ),
         Template(
-            Mode.FIRST_MONTH, 1, Mechanic.SELECT_ONE, "First month", "Tap which of the months shown comes first or last in the year",
+            Mode.FIRST_MONTH, 2, Mechanic.SELECT_ONE, "First month", "Tap which of the months shown comes first or last in the year",
             (("maths.time.months_order", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True,
         ),
         Template(
-            Mode.MONTH_AFTER, 2, Mechanic.SELECT_ONE, "Month after", "Find the month after or before another",
+            Mode.MONTH_AFTER, 3, Mechanic.SELECT_ONE, "Month after", "Find the month after or before another",
             (("maths.time.month_before_after", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True,
         ),
@@ -793,7 +793,7 @@ TEMPLATES: dict[Mode, Template] = {
             read_aloud=True,
         ),
         Template(
-            Mode.ROMAN_NUMBER, 2, Mechanic.SELECT_ONE, "Roman numbers", "See a Roman numeral from a clock and find its number",
+            Mode.ROMAN_NUMBER, 3, Mechanic.SELECT_ONE, "Roman numbers", "See a Roman numeral from a clock and find its number",
             (("maths.time.roman", P),), _native_build, _picks(2, 3, 4), held_out=True,
         ),
         # Halves and quarters (0.35.0, packs/fractions.toml, kinds/fractions.py): of a shape, of an amount, and sharing
@@ -1259,7 +1259,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("literacy.phonemic.blend_oral", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
-            Mode.ROBOT_BITS, 1, Mechanic.AUDIO_RESPOND, "Robot bits", "See a picture, hear a robot say its first sound and the rest and say if it is right",
+            Mode.ROBOT_BITS, 2, Mechanic.AUDIO_RESPOND, "Robot bits", "See a picture, hear a robot say its first sound and the rest and say if it is right",
             (("literacy.phonemic.blend_onset_rime", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
@@ -1460,7 +1460,7 @@ TEMPLATES: dict[Mode, Template] = {
         # Pictures of how a number or a count is made (0.57.0, kinds/charts.py and kinds/structured.py): a tally and a
         # pictogram to read, tens and ones as blocks, a dot on a number line, and equal groups.
         Template(
-            Mode.TALLY_COUNT, 1, Mechanic.SELECT_ONE, "Count the tally", "See tally marks in bundles of five and find how many",
+            Mode.TALLY_COUNT, 2, Mechanic.SELECT_ONE, "Count the tally", "See tally marks in bundles of five and find how many",
             (("maths.data.pictogram_scaled", P),), _native_build,
             _steps((2, "to 10", charts.TALLY_TO_10), (3, "to 10", charts.TALLY_TO_10),
                    (3, "to 20", charts.TALLY_TO_20), (4, "to 30", charts.TALLY_TO_30)),
@@ -1573,7 +1573,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.equality.unknown", P),), _native_build, _picks(2, 3), held_out=True, most=3,
         ),
         Template(
-            Mode.TEN_APART, 1, Mechanic.SELECT_ONE, "Ten apart", "Find the two numbers that are ten apart",
+            Mode.TEN_APART, 2, Mechanic.SELECT_ONE, "Ten apart", "Find the two numbers that are ten apart",
             (("maths.place_value.ten_more_less", P),), _native_build, _picks(2, 3), held_out=True, most=3,
         ),
         # The early number kinds (0.58.0, kinds/early.py): zero, two parts, five and some more, the same number however

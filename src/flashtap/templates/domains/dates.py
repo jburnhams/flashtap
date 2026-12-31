@@ -101,8 +101,27 @@ def _span(names: Sequence[str]) -> str:
     return "week" if names is DAYS else "year"
 
 
+def wrong_line(names: Sequence[str], tapped: int, answer: int, question: str) -> str:
+    """Where the tapped name sits, to teach the order, then the question again. A neighbour that is the answer is left
+    out, so the line never names it."""
+    n = len(names)
+    before, after = (tapped - 1) % n, (tapped + 1) % n
+    if answer == before:
+        place = f"comes just before {names[after]}"
+    elif answer == after:
+        place = f"comes just after {names[before]}"
+    else:
+        place = f"comes between {names[before]} and {names[after]}"
+    return f"No, that's {names[tapped]}. {names[tapped]} {place}. {question}"
+
+
 def _options(
-    names: Sequence[str], shown: Sequence[tuple[int, str]], answer: int, success: str, reveal: str = ""
+    names: Sequence[str],
+    shown: Sequence[tuple[int, str]],
+    answer: int,
+    success: str,
+    question: str,
+    reveal: str = "",
 ) -> list[Option]:
     return [
         Option(
@@ -110,7 +129,7 @@ def _options(
             picture=names[i],
             word=names[i],
             correct=i == answer,
-            feedback=success if i == answer else f"No, that's {names[i]}.",
+            feedback=success if i == answer else wrong_line(names, i, answer, question),
             distractor=why,
             # said on a miss: "The right one was the Monday" is what the general sentence would make of a name
             reveal=(reveal or f"The right one was {names[i]}.") if i == answer else "",
@@ -156,9 +175,10 @@ def _first(rng: random.Random, names: Sequence[str], choices: int) -> Body:
     what, span = _word(names), _span(names)
     # "Of these": the key is the end among the names shown, so asked of the whole week it would mark Friday as last
     # with Sunday off the board.
+    prompt = f"Which of these {what}s comes {end} in the {span}?"
     return Body(
-        prompt=f"Which of these {what}s comes {end} in the {span}?",
-        options=_options(names, shown, answer, f"Yes! Of these, {names[answer]} comes {end}."),
+        prompt=prompt,
+        options=_options(names, shown, answer, f"Yes! Of these, {names[answer]} comes {end}.", prompt),
         answer=_id(names, answer),
     )
 
@@ -179,10 +199,11 @@ def _after(rng: random.Random, names: Sequence[str], choices: int) -> Body:
     other = (given + (-1 if after else 1)) % n
     word = "after" if after else "before"
     shown = _with(rng, names, answer, choices, [(other, dx.OTHER_SIDE)], given)
+    prompt = f"What {_word(names)} comes {word} {names[given]}?"
     return Body(
-        prompt=f"What {_word(names)} comes {word} {names[given]}?",
+        prompt=prompt,
         show=names[given],
-        options=_options(names, shown, answer, f"Yes! {names[answer]} comes {word} {names[given]}."),
+        options=_options(names, shown, answer, f"Yes! {names[answer]} comes {word} {names[given]}.", prompt),
         answer=_id(names, answer),
     )
 
@@ -204,10 +225,11 @@ def today(rng: random.Random, choices: int) -> Body:
     wrong_way = (given + (-1 if from_yesterday else 1)) % n
     shown = _with(rng, DAYS, answer, choices, [(wrong_way, dx.OTHER_SIDE)], given)
     clue = f"Pretend yesterday was {DAYS[given]}." if from_yesterday else f"Pretend tomorrow is {DAYS[given]}."
+    prompt = f"{clue} What day is it today?"
     return Body(
-        prompt=f"{clue} What day is it today?",
+        prompt=prompt,
         show=DAYS[given],
-        options=_options(DAYS, shown, answer, f"Yes! Today would be {DAYS[answer]}."),
+        options=_options(DAYS, shown, answer, f"Yes! Today would be {DAYS[answer]}.", prompt),
         answer=_id(DAYS, answer),
     )
 
