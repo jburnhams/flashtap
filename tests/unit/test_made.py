@@ -456,3 +456,296 @@ def test_the_night_is_counted_from_three_by_the_local_clock_when_the_clocks_chan
     assert not jobs.make_due(
         datetime(2026, 9, 27, 4, 0, tzinfo=chatham), datetime(2026, 9, 27, 3, 46, tzinfo=chatham), chatham
     )
+
+
+# The stuck rule, a first set, and the rebuild by hand.
+
+
+def _missed(mode: str, n: int = 12) -> Any:
+    from types import SimpleNamespace
+
+    # what `picker.answers` reads of an event: twelve first answers at the lowest step, every one wrong
+    return [
+        SimpleNamespace(
+            mode=mode,
+            level=0,
+            first_correct=False,
+            answered_at=NOW - timedelta(days=1, minutes=i),
+            taps=None,
+            skills=[SimpleNamespace(skill="maths.b", role="primary")],
+            options=3,
+            struck=None,
+            trial=False,
+        )
+        for i in range(n)
+    ]
+
+
+def test_a_stuck_kind_is_not_made_and_the_kinds_it_rests_on_take_its_place() -> None:
+    from flashtap.engine.policy import SetAside
+
+    g = model.Graph(
+        skills=("maths.a", "maths.b", "maths.c", "maths.z"),
+        before={"maths.b": frozenset({"maths.a", "maths.z"})},
+        after={"maths.a": frozenset({"maths.b"}), "maths.z": frozenset({"maths.b"})},
+    )
+    cands = [
+        _cand("b", "maths.b", 5.0, level=0),
+        _cand("a", "maths.a", 1.0).model_copy(update={"set_aside": SetAside.REPEAT}),  # only spaced out
+        _cand("a2", "maths.a", 7.0),
+        _cand("z", "maths.z", 1.0).model_copy(update={"set_aside": SetAside.DISABLED}),  # closed stays closed
+        _cand("c", "maths.c", 1.0).model_copy(update={"set_aside": SetAside.REPEAT}),  # nothing stuck rests on it
+        _cand("d", "maths.c", 2.0),
+    ]
+    open_, stuck = made.without_stuck(cands, _missed("b"), g, NOW)
+    assert stuck == ["b"]
+    assert [(c.mode, c.utility, c.set_aside) for c in open_] == [("a", 5.0, None), ("a2", 7.0, None), ("d", 2.0, None)]
+    # too few answers to call it stuck: the plan is the engine's open candidates, as before
+    open_, stuck = made.without_stuck(cands, _missed("b", 11), g, NOW)
+    assert (stuck, [c.mode for c in open_]) == ([], ["b", "a2", "d"])
+
+
+def test_a_set_names_the_kinds_left_out_as_stuck(db: Session) -> None:
+    from flashtap.learners.models import Attempt, Sitting
+
+    learner = _learner(db)
+    first = _make(db, learner)
+    kind = _most(db, first.set_id)
+    shown = next(r for r in made.rounds_of(db, first.set_id) if r.mode == kind)
+    skill = shown.payload["round"]["skills"]
+    at = NOW + timedelta(hours=8)
+    db.add(Sitting(id="a" * 32, learner_id=learner, started_at=at, last_at=at))
+    db.flush()
+    for i in range(12):  # twelve first answers at the kind's lowest step, every one wrong
+        when = at + timedelta(minutes=i)
+        db.add(
+            Attempt(
+                event_id=f"{i:032x}",
+                learner_id=learner,
+                session_id="a" * 32,
+                mode=kind,
+                version=shown.version,
+                choices=3,
+                seed=i,
+                level=0,
+                content={},
+                mechanic="choose",
+                options=3,
+                skills=skill,
+                asked="next",
+                presented_at=when,
+                answered_at=when,
+                received_at=when,
+                first_answer={"option": "a"},
+                first_correct=False,
+                tries=1,
+                outcome="missed",
+            )
+        )
+    db.commit()
+    out = _make(db, learner, now=NOW + timedelta(days=1))
+    assert out.status == made.GOOD
+    assert out.stuck == [kind]
+    assert out.counts()["stuck"] == 1
+    assert kind not in {r.mode for r in made.rounds_of(db, out.set_id)}
+    again = _make(db, learner, now=NOW + timedelta(days=9))  # the week over, it is made again
+    assert again.stuck == []
+
+
+def _play(db: Session, row: MadeRound) -> None:
+    row.state, row.played_at = made.PLAYED, NOW
+    db.commit()
+
+
+def test_withdraw_takes_named_kinds_out_of_the_set_in_play_and_makes_nothing(db: Session) -> None:
+    learner = _learner(db)
+    first = _make(db, learner)
+    kind = _most(db, first.set_id)
+    counting = [r for r in made.rounds_of(db, first.set_id) if r.mode == kind]
+    assert len(counting) >= 2
+    played = counting[0].id
+    _play(db, counting[0])
+    others = len(made.rounds_of(db, first.set_id)) - len(counting)
+    out = made.withdraw(db, learner, [kind])
+    assert (out.size, out.withdrawn, out.made) == (made.WITHDRAW, len(counting), 0)
+    left = made.rounds_of(db, first.set_id)
+    assert len(left) == others + 1
+    kept = next(r for r in left if r.mode == kind)
+    assert (kept.id, kept.state) == (played, made.WITHDRAWN)  # its record stays; it cannot be picked again
+    assert made.withdraw(db, learner, [kind]).withdrawn == 0
+    with pytest.raises(ValueError, match="Name the templates"):
+        made.withdraw(db, learner, [])
+    assert made.withdraw(db, _learner(db, "Hen"), ["counting"]).withdrawn == 0  # no set: nothing to take out
+
+
+def _most(db: Session, set_id: str) -> str:
+    """The kind a set holds most rounds of."""
+    return Counter(r.mode for r in made.rounds_of(db, set_id)).most_common(1)[0][0]
+
+
+def _quick(db: Session, learner: str, **kw: Any) -> made.Made:
+    args: dict[str, Any] = {"factor": 2, "floor": 6, "shares": SHARES} | kw
+    return made.quick(db, learner, model.graph(), _config(), NOW + timedelta(hours=6), **args)
+
+
+def test_quick_makes_again_only_what_no_longer_builds_as_it_was_made(
+    db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from flashtap.engine import sessions
+
+    learner = _learner(db)
+    first = _make(db, learner)
+    before = {r.id: r.payload for r in made.rounds_of(db, first.set_id)}
+    same = _quick(db, learner)
+    assert (same.size, same.made, same.carried, same.dropped) == (made.QUICK, 0, len(before), {})
+    assert {r.id for r in made.rounds_of(db, first.set_id)} == set(before)
+
+    kind = _most(db, first.set_id)
+    shapes = [r for r in made.rounds_of(db, first.set_id) if r.mode == kind]
+    assert len(shapes) >= 2
+    shown = shapes[0].id
+    _play(db, shapes[0])
+    real = sessions.build_round
+
+    def build(s: Session, mode: str, *rest: Any) -> Any:
+        r, tr = real(s, mode, *rest)
+        if mode == kind and r is not None:
+            r = r.model_copy(update={"prompt": f"{r.prompt} Look closely."})  # the template's line was fixed
+        return r, tr
+
+    monkeypatch.setattr(sessions, "build_round", build)
+    out = _quick(db, learner)
+    assert out.status == made.GOOD
+    assert out.made == len(shapes) - 1
+    assert out.carried == len(before) - len(shapes)
+    rows = made.rounds_of(db, first.set_id)  # the same set: play carries on through it
+    assert made.current(db, learner).id == first.set_id  # type: ignore[union-attr]
+    for r in rows:
+        if r.mode != kind:
+            assert (r.quick, r.payload) == (False, before[r.id])
+        elif r.id == shown:
+            assert (r.state, r.payload) == (made.PLAYED, before[shown])  # a played round is never touched
+        else:
+            assert r.quick
+            assert r.payload["round"]["prompt"].endswith("Look closely.")
+            assert r.id not in before
+
+    # the next night makes a quick rebuild's rounds again and carries the rest
+    night = _make(db, learner, now=NOW + timedelta(days=1))
+    assert night.carried > 0
+    assert not any(r.quick for r in made.rounds_of(db, night.set_id))
+
+
+def test_quick_for_named_kinds_makes_rounds_of_one_the_set_has_none_of(db: Session) -> None:
+    learner = _learner(db)
+    first = _make(db, learner)
+    kind = _most(db, first.set_id)
+    made.withdraw(db, learner, [kind])
+    others = len(made.rounds_of(db, first.set_id))
+    out = _quick(db, learner, names=[kind])
+    assert out.made >= 1
+    assert out.carried == 0  # only the named kind was looked at
+    rows = made.rounds_of(db, first.set_id)
+    new = [r for r in rows if r.mode == kind]
+    assert len(rows) == others + out.made == others + len(new)
+    assert all(r.quick and r.spread == 0 and made.problems(r.payload) == [] for r in new)
+
+
+def test_quick_drops_a_round_that_no_longer_passes_and_a_kind_no_longer_played(
+    db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    learner = _learner(db)
+    first = _make(db, learner)
+    n = len(made.rounds_of(db, first.set_id))
+    kind = _most(db, first.set_id)
+    counting = sum(1 for r in made.rounds_of(db, first.set_id) if r.mode == kind)
+    gone = made.quick(
+        db,
+        learner,
+        model.graph(),
+        Config(choices=3, tries=0, live=[m.value for m in MODES if m.value != kind]),
+        NOW + timedelta(hours=6),
+        factor=2,
+        floor=6,
+        shares=SHARES,
+    )
+    assert gone.dropped[kind][0] == "It is not played now."
+    assert len(made.rounds_of(db, first.set_id)) == n - counting
+    out = _quick(db, learner, pictures=lambda _: False)
+    assert out.made == 0
+    assert made.rounds_of(db, first.set_id, made.UNPLAYED) == []
+    assert "A picture it draws is missing." in next(iter(out.dropped.values()))
+
+
+def test_a_new_learners_first_set_is_the_quick_size(db: Session) -> None:
+    learner = _learner(db)
+    out = _quick(db, learner)
+    assert (out.size, out.status) == (made.QUICK, made.GOOD)
+    rows = made.rounds_of(db, out.set_id)
+    assert len(rows) == out.made >= 6
+    assert all(r.quick for r in rows)
+
+
+def test_rebuild_runs_each_size_and_a_failure_leaves_the_set_as_it_was(db: Session) -> None:
+    learner = _learner(db)
+    args: dict[str, Any] = {"factor": 2, "floor": 6, "shares": SHARES}
+    g, later = model.graph(), NOW + timedelta(hours=6)
+    full = made.rebuild(db, g, _config(), NOW, made.FULL, **args)
+    assert [(d.size, d.status) for d in full] == [(made.FULL, made.GOOD)]
+    held = {r.id for r in made.rounds_of(db, full[0].set_id)}
+    with pytest.raises(ValueError, match="withdraw, quick, full"):
+        made.rebuild(db, g, _config(), later, "huge", **args)
+    with pytest.raises(ValueError, match="Name the templates"):
+        made.rebuild(db, g, _config(), later, made.WITHDRAW, **args)
+    failed = made.rebuild(db, g, _config(), later, made.QUICK, only=["nobody", learner], **args)
+    assert [(d.status, d.size) for d in failed] == [(made.FAILED, made.QUICK), (made.GOOD, made.QUICK)]
+    assert "The quick rebuild failed and the set stays as it was" in (failed[0].reason or "")
+    assert {r.id for r in made.rounds_of(db, full[0].set_id)} == held
+    out = made.rebuild(db, g, _config(), later, made.WITHDRAW, names=[_most(db, full[0].set_id)], **args)
+    assert out[0].withdrawn > 0
+
+
+def test_adding_a_learner_queues_their_first_set_and_the_rebuild_runs_by_hand(
+    db: Session, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from fastapi.testclient import TestClient
+
+    from flashtap import cli, jobs
+    from flashtap.server.app import create_app, job_queue
+
+    monkeypatch.setenv("FLASHTAP_MADE_FLOOR", "6")
+    app = create_app()
+    with TestClient(app) as client:
+        fox = client.post("/api/learners", json={"nickname": "Fox"}).json()["id"]
+    q = job_queue(app)
+    done = None
+    while (step := q.step(jobs.HANDLERS)) is not None:  # the voice build and the night job are queued beside it
+        job = q.get(step.id)
+        if job is not None and job.kind == jobs.ROUNDS_MAKE and job.options.get("learners") == [fox]:
+            assert job.options["size"] == made.QUICK
+            done = job
+            break
+    assert done is not None
+    assert (done.state, done.result["size"], done.result["failed"]) == ("done", made.QUICK, [])
+    assert done.result["made"] >= 6
+    db.expire_all()
+    cur = made.current(db, fox)
+    assert cur is not None
+    assert all(r.quick for r in made.rounds_of(db, cur.id))
+
+    assert cli.main(["rounds", "rebuild", "withdraw"]) == 1
+    assert "Name the templates to withdraw." in capsys.readouterr().err
+    assert cli.main(["rounds", "rebuild", "quick", "--learner", "Fox"]) == 0
+    assert "Fox: good, 0 made, " in capsys.readouterr().out
+    assert cli.main(["rounds", "rebuild", "withdraw", "--template", _most(db, cur.id)]) == 0
+    assert "Fox: good, " in (said := capsys.readouterr().out)
+    assert "withdrawn" in said
+    assert cli.main(["rounds", "rebuild", "full", "--learner", "Fox"]) == 0
+    assert "carried" in capsys.readouterr().out
+
+    q.enqueue(jobs.ROUNDS_MAKE, {"size": "huge"})
+    step = q.step(jobs.HANDLERS)
+    assert step is not None
+    bad = q.get(step.id)
+    assert bad is not None
+    assert (bad.state, bad.result["failed"]) == ("done", ["A rebuild is one of withdraw, quick, full, not 'huge'."])

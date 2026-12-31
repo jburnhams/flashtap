@@ -22,6 +22,12 @@ What a night does for one learner (`make`):
    it builds exactly as it did; otherwise it goes.
 8. **When the night fails**: fewer rounds than the floor is a failed set, kept only as a record. The last good set
    stays as it was.
+9. **Stuck** (`without_stuck`): a kind the picker's rule calls stuck is not made, and the kinds on the skills it
+   rests on are made in its place.
+
+The same work by hand, in three sizes (`rebuild`): **withdraw** takes named kinds out of the set in play, **quick**
+makes again only the rounds that no longer build as they were stored (or the named kinds'), and **full** is the night
+job. A new learner's first set is the quick size, which for a learner with no set makes a whole one.
 """
 
 import math
@@ -33,12 +39,12 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any, cast
 
-from sqlalchemy import CursorResult, select, update
+from sqlalchemy import CursorResult, delete, select, update
 from sqlalchemy.orm import Session
 
 from flashtap.engine import sessions
 from flashtap.engine.model import Graph, fold
-from flashtap.engine.policy import Candidate, Config, decide
+from flashtap.engine.policy import CLOSED, Candidate, Config, decide
 from flashtap.engine.replay import as_of, past_of
 from flashtap.engine.template_policy import step_counts_of
 from flashtap.learners import store
@@ -58,6 +64,9 @@ PLAYED_WITHIN = timedelta(days=14)  # a learner away longer gets no new set; the
 SPREAD = (0, -1, 1)  # the learner's step first, then one easier, then one harder
 PER_STEP = 2  # rounds of one kind at one step, at most: more of a kind is the same question again
 SEED_LIMIT = 2**31
+WITHDRAW, QUICK, FULL = "withdraw", "quick", "full"
+SIZES = (WITHDRAW, QUICK, FULL)
+AGAIN_TRIES = 3  # fresh seeds a quick rebuild gives a round that no longer builds as it was stored
 
 # The plan's areas, by skill id prefix, first match wins. Anything else is "other".
 AREAS: tuple[tuple[str, str], ...] = (
@@ -229,6 +238,9 @@ class Made:
     carried: int = 0
     dropped: dict[str, list[str]] = field(default_factory=dict[str, list[str]])  # kind -> why its rounds were dropped
     reason: str | None = None
+    stuck: list[str] = field(default_factory=list[str])  # kinds left out as stuck (`picker.stuck`)
+    withdrawn: int = 0  # rounds a rebuild by hand took out of the set
+    size: str = FULL
 
     def counts(self) -> dict[str, int]:
         return {
@@ -236,6 +248,7 @@ class Made:
             "made": self.made,
             "carried": self.carried,
             "dropped": sum(len(v) for v in self.dropped.values()),
+            "stuck": len(self.stuck),
         }
 
 
@@ -286,6 +299,125 @@ def _facts(payload: Mapping[str, Any]) -> tuple[int, int, int | None]:
     return tr["template_version"], tr["choices"], tr["level"]
 
 
+def without_stuck(
+    cands: Sequence[Candidate], log: Sequence[Event], g: Graph, now: datetime
+) -> tuple[list[Candidate], list[str]]:
+    """The candidates a set is made from, and the kinds left out as stuck. A stuck kind (the picker's rule: 12 first
+    answers at its lowest step in a fortnight, no better than a lucky tap) is not made, since the picker would not
+    play it for a week. The kinds on the skills it rests on are made in its place: those the engine had only spaced
+    out join the plan, and each is weighed at least as the stuck kind was, so its rounds take the places left."""
+    from flashtap.engine import picker  # here, not at the top: the picker reads this module
+
+    by_mode: defaultdict[str, list[picker.Answer]] = defaultdict(list)
+    for a in picker.answers(log):
+        by_mode[a.mode].append(a)
+    gone = [
+        c
+        for c in cands
+        if c.set_aside not in CLOSED and picker.stuck(by_mode[c.mode], None if c.level is None else 0, now)
+    ]
+    if not gone:
+        return [c for c in cands if c.set_aside is None], []
+    names = {c.mode for c in gone}
+    lift: dict[str, float] = {}  # skill a stuck kind rests on -> the most a stuck kind over it was weighed
+    for c in gone:
+        for q in g.before.get(c.skill, frozenset()):
+            lift[q] = max(lift.get(q, c.utility), c.utility)
+    out: list[Candidate] = []
+    for c in cands:
+        if c.mode in names:
+            continue
+        if c.skill in lift and c.set_aside not in CLOSED:
+            out.append(c.model_copy(update={"utility": max(c.utility, lift[c.skill]), "set_aside": None}))
+        elif c.set_aside is None:
+            out.append(c)
+    return out, sorted(names)
+
+
+@dataclass
+class _Night:
+    """What every round of one learner's build reads: the engine, the templates and the candidates."""
+
+    db: Session
+    engine: Any
+    expanded: Mapping[str, Any]
+    steps: Mapping[str, int]
+    config: Config
+    open: list[Candidate]
+    stuck: list[str]
+    log: Sequence[Event]
+    pictures: Callable[[Mapping[str, Any]], bool | None]
+
+    def build(self, slot: Slot, seed: int) -> tuple[dict[str, Any], list[str]]:
+        """The round of `slot` with `seed`, and what is wrong with it (empty when it may be played). Raises when it
+        does not build at all."""
+        c = slot.cand
+        with native_body.use_engine_if_unscoped(lambda: self.engine):
+            tpl = self.expanded.get(c.mode)
+            # a step lays out its own number of tiles, as a decision of the engine's does
+            laid = tpl.step_choices(slot.level, self.config.choices) if tpl is not None else self.config.choices
+            payload = _payload(self.db, slot, laid, seed, self.config)
+        level = _facts(payload)[2]
+        wrong = problems(payload)
+        if level != slot.level:
+            wrong.append(f"It was built at step {level}, not {slot.level}.")
+        if not wrong and (there := self.pictures(payload)) is not True:
+            # Not known is not there: play may show such a round, since the board can still draw, but a set is kept.
+            wrong.append(
+                "A picture it draws is missing."
+                if there is False
+                else "strata-etch did not say its pictures are there."
+            )
+        return payload, wrong
+
+    def row(
+        self, slot: Slot, seed: int, payload: dict[str, Any], set_id: str, learner_id: str, quick: bool
+    ) -> MadeRound:
+        c = slot.cand
+        version, choices, level = _facts(payload)
+        return MadeRound(
+            id=uuid.uuid4().hex,
+            set_id=set_id,
+            learner_id=learner_id,
+            mode=c.mode,
+            template_id=c.template_id,
+            target_skill=c.target_skill,
+            version=version,
+            choices=choices,
+            seed=seed,
+            level=level,
+            skill=c.skill,
+            area=slot.area,
+            spread=slot.spread,
+            p_right=c.p_right,
+            payload=payload,
+            quick=quick,
+        )
+
+
+def _night(
+    db: Session,
+    learner_id: str,
+    g: Graph,
+    config: Config,
+    now: datetime,
+    key: str,
+    pictures: Callable[[Mapping[str, Any]], bool | None] | None,
+) -> tuple[_Night, list[Candidate]]:
+    """The build's context, and every candidate the engine weighed (set aside or not)."""
+    log = store.events(db, learner_id)
+    engine = sessions.engine_of(db)
+    templates = load_runtime_templates(engine)
+    expanded = {t.key: t for t in expand_candidates(templates)}
+    steps = step_counts_of(list(expanded.values()))
+    config = config.model_copy(update={"choice_every": 0, "rate_every": 0})  # a set is plain rounds
+    k = fold(as_of(log, now), g, told=told_as_of(store.told(db, learner_id), now), step_counts=steps)
+    with native_body.use_engine_if_unscoped(lambda: engine):
+        choice = decide(k, past_of(now, [], log, key, now, 0), config, f"{key}:0", now, templates=templates)
+    open_, stuck = without_stuck(choice.candidates, log, g, now)
+    return _Night(db, engine, expanded, steps, config, open_, stuck, log, pictures or _pictures), choice.candidates
+
+
 def make(
     db: Session,
     learner_id: str,
@@ -297,28 +429,23 @@ def make(
     floor: int,
     shares: Mapping[str, float],
     pictures: Callable[[Mapping[str, Any]], bool | None] | None = None,
+    quick: bool = False,
 ) -> Made:
     """Make `learner_id`'s next set and commit it. `pictures` says whether every picture a built round draws is
-    there, or None when that could not be found out (`ready.answer` on the served shapes by default)."""
+    there, or None when that could not be found out (`ready.answer` on the served shapes by default). `quick` marks
+    every new round as made by a quick rebuild (a new learner's first set)."""
     store.get_learner(db, learner_id)
-    log = store.events(db, learner_id)
-    engine = sessions.engine_of(db)
-    templates = load_runtime_templates(engine)
-    expanded = {t.key: t for t in expand_candidates(templates)}
-    steps = step_counts_of(list(expanded.values()))
     set_id = uuid.uuid4().hex
-    config = config.model_copy(update={"choice_every": 0, "rate_every": 0})  # a set is plain rounds
-    k = fold(as_of(log, now), g, told=told_as_of(store.told(db, learner_id), now), step_counts=steps)
-    with native_body.use_engine_if_unscoped(lambda: engine):
-        choice = decide(k, past_of(now, [], log, set_id, now, 0), config, f"{set_id}:0", now, templates=templates)
-    open_ = [c for c in choice.candidates if c.set_aside is None]
-    n = wanted(log, now, factor=factor, floor=floor)
-    out = Made(learner_id=learner_id, set_id=set_id, status=GOOD, wanted=n)
+    night, _ = _night(db, learner_id, g, config, now, set_id, pictures)
+    open_, steps = night.open, night.steps
+    n = wanted(night.log, now, factor=factor, floor=floor)
+    out = Made(learner_id=learner_id, set_id=set_id, status=GOOD, wanted=n, stuck=night.stuck)
     last = current(db, learner_id)
     source = last.id if last is not None else None  # read now: the set carried rounds must still be in when they move
     old: defaultdict[tuple[str, int | None], list[MadeRound]] = defaultdict(list)
     for row in rounds_of(db, last.id, UNPLAYED) if last is not None else []:
-        old[(row.mode, row.level)].append(row)
+        if not row.quick:  # a quick rebuild's round was played from unreviewed: the night makes it again
+            old[(row.mode, row.level)].append(row)
     rng = random.Random(set_id)  # noqa: S311 - a seed for a round, nothing secret
     kept: list[MadeRound] = []
     fresh: list[MadeRound] = []
@@ -332,56 +459,23 @@ def make(
         before = old[(c.mode, slot.level)].pop() if old[(c.mode, slot.level)] else None
         seed = before.seed if before is not None else rng.randrange(SEED_LIMIT)
         try:
-            with native_body.use_engine_if_unscoped(lambda: engine):
-                tpl = expanded.get(c.mode)
-                # a step lays out its own number of tiles, as a decision of the engine's does
-                laid = tpl.step_choices(slot.level, config.choices) if tpl is not None else config.choices
-                payload = _payload(db, slot, laid, seed, config)
+            payload, wrong = night.build(slot, seed)
         except Exception as e:  # any failure to build is the kind's: drop the round, name it, carry on with the rest
             out.dropped.setdefault(c.mode, []).append(f"{type(e).__name__}: {e}")
             failed[(c.mode, slot.level)] += 1
             return
-        version, choices, level = _facts(payload)
-        wrong = problems(payload)
-        if level != slot.level:
-            wrong.append(f"It was built at step {level}, not {slot.level}.")
-        if not wrong and (there := (pictures or _pictures)(payload)) is not True:
-            # Not known is not there: play may show such a round, since the board can still draw, but a set is kept.
-            wrong.append(
-                "A picture it draws is missing."
-                if there is False
-                else "strata-etch did not say its pictures are there."
-            )
         if wrong:
             out.dropped.setdefault(c.mode, []).extend(wrong)
             failed[(c.mode, slot.level)] += 1
             return
-        shown = f"{c.mode}|{level}|{payload!r}"
+        shown = f"{c.mode}|{slot.level}|{payload!r}"
         if shown in seen:
             return
         seen.add(shown)
         if before is not None and before.payload == payload:
             kept.append(before)
             return
-        fresh.append(
-            MadeRound(
-                id=uuid.uuid4().hex,
-                set_id=set_id,
-                learner_id=learner_id,
-                mode=c.mode,
-                template_id=c.template_id,
-                target_skill=c.target_skill,
-                version=version,
-                choices=choices,
-                seed=seed,
-                level=level,
-                skill=c.skill,
-                area=slot.area,
-                spread=slot.spread,
-                p_right=c.p_right,
-                payload=payload,
-            )
-        )
+        fresh.append(night.row(slot, seed, payload, set_id, learner_id, quick))
 
     tried: Counter[tuple[str, int | None]] = Counter()
     first = plan(open_, steps, shares, n)
@@ -484,4 +578,164 @@ def make_all(
             except Exception:
                 db.rollback()
             out.append(failed)
+    return out
+
+
+def named(row: MadeRound | Candidate, names: Sequence[str]) -> bool:
+    """Whether `row` is of a kind in `names`: by the candidate's key, or by the template it is made from."""
+    return row.mode in names or (row.template_id is not None and row.template_id in names)
+
+
+def withdraw(db: Session, learner_id: str, names: Sequence[str]) -> Made:
+    """The withdraw size: the named kinds leave the set in play at once. Their unplayed rounds are removed; a played
+    one keeps its row, which its decision points to, and is never picked again, even when the set goes round.
+    Nothing is made."""
+    if not names:
+        raise ValueError("Name the templates to withdraw.")
+    cur = current(db, learner_id)
+    out = Made(learner_id, cur.id if cur is not None else "", GOOD, 0, size=WITHDRAW)
+    if cur is None:
+        return out
+    for row in rounds_of(db, cur.id):
+        if not named(row, names) or row.state == WITHDRAWN:
+            continue
+        if row.state == UNPLAYED:
+            db.delete(row)
+        else:
+            row.state = WITHDRAWN
+        out.withdrawn += 1
+    db.commit()
+    return out
+
+
+def quick(
+    db: Session,
+    learner_id: str,
+    g: Graph,
+    config: Config,
+    now: datetime,
+    *,
+    names: Sequence[str] = (),
+    factor: int,
+    floor: int,
+    shares: Mapping[str, float],
+    pictures: Callable[[Mapping[str, Any]], bool | None] | None = None,
+) -> Made:
+    """The quick size: every unplayed round of the set in play (or only the named kinds') is built again as it was
+    made. One that builds the same and still passes the checks stays. One that does not (its template, a picture or
+    a line changed) is made again with a fresh seed, checked, and put in its place in the same set, marked `quick`;
+    with nothing that passes, it goes. A named kind the set holds no unplayed round of gets rounds at the learner's
+    step. Played rounds are not touched, and everything lands in one commit, so play carries on through it. A learner
+    with no set gets a whole first one."""
+    store.get_learner(db, learner_id)
+    cur = current(db, learner_id)
+    if cur is None:
+        out = make(
+            db, learner_id, g, config, now, factor=factor, floor=floor, shares=shares, pictures=pictures, quick=True
+        )
+        out.size = QUICK
+        return out
+    night, weighed = _night(db, learner_id, g, config, now, f"{cur.id}:quick:{now.isoformat()}", pictures)
+    playable = {c.mode: c for c in weighed if c.set_aside not in CLOSED and c.mode not in night.stuck}
+    out = Made(learner_id, cur.id, GOOD, 0, stuck=night.stuck, size=QUICK)
+    rng = random.Random(f"{cur.id}:{now.isoformat()}")  # noqa: S311 - a seed for a round, nothing secret
+    rows = rounds_of(db, cur.id, UNPLAYED)
+    seen = {f"{r.mode}|{r.level}|{r.payload!r}" for r in rows}
+    fresh: list[tuple[MadeRound | None, MadeRound]] = []  # (the round it takes the place of, the new round)
+    gone: list[MadeRound] = []
+
+    def again(slot: Slot, first: int | None) -> tuple[int, dict[str, Any]] | None:
+        """A round of `slot` that passes: with seed `first` where it has one, then with fresh ones."""
+        why: list[str] = []
+        for seed in [*([first] if first is not None else []), *(rng.randrange(SEED_LIMIT) for _ in range(AGAIN_TRIES))]:
+            try:
+                payload, wrong = night.build(slot, seed)
+            except Exception as e:
+                why = [f"{type(e).__name__}: {e}"]
+                continue
+            shown = f"{slot.cand.mode}|{slot.level}|{payload!r}"
+            if wrong:
+                why = wrong
+            elif seed == first or shown not in seen:
+                seen.add(shown)
+                return seed, payload
+        if why:
+            out.dropped.setdefault(slot.cand.mode, []).extend(why)
+        return None
+
+    for row in rows:
+        if names and not named(row, names):
+            continue
+        c = playable.get(row.mode)
+        if c is None:
+            out.dropped.setdefault(row.mode, []).append("It is not played now.")
+            gone.append(row)
+            continue
+        slot = Slot(c, row.level, row.spread, row.area)
+        got = again(slot, row.seed)
+        if got is None:
+            gone.append(row)
+        elif got[1] == row.payload:
+            out.carried += 1
+        else:
+            fresh.append((row, night.row(slot, got[0], got[1], cur.id, learner_id, True)))
+    if names:
+        held = {r.mode for r in rows}
+        new = [c for c in night.open if named(c, names) and c.mode not in held]
+        for slot in plan(new, night.steps, shares, PER_STEP * len(new), PER_STEP):
+            if slot.spread == 0 and (got := again(slot, None)) is not None:
+                fresh.append((None, night.row(slot, got[0], got[1], cur.id, learner_id, True)))
+    for before, row in fresh:
+        # Only while the old round is still unplayed: one picked while this ran was shown, and stays as it was shown.
+        if before is None or _take(db, before):
+            db.add(row)
+            out.made += 1
+    for row in gone:
+        _take(db, row)
+    db.commit()
+    return out
+
+
+def _take(db: Session, row: MadeRound) -> bool:
+    took = db.execute(
+        delete(MadeRound)
+        .where(MadeRound.id == row.id, MadeRound.state == UNPLAYED)
+        .execution_options(synchronize_session=False)
+    )
+    return cast("CursorResult[Any]", took).rowcount == 1
+
+
+def rebuild(
+    db: Session,
+    g: Graph,
+    config: Config,
+    now: datetime,
+    size: str,
+    *,
+    names: Sequence[str] = (),
+    only: Sequence[str] | None = None,
+    factor: int,
+    floor: int,
+    shares: Mapping[str, float],
+) -> list[Made]:
+    """The job by hand in one of three sizes (`SIZES`), for `only` or for everyone it applies to: withdraw and quick
+    for every learner, full for every learner who is due a set. A rebuild that fails for a learner leaves their set
+    as it was and says why."""
+    if size not in SIZES:
+        raise ValueError(f"A rebuild is one of {', '.join(SIZES)}, not {size!r}.")
+    if size == WITHDRAW and not names:
+        raise ValueError("Name the templates to withdraw.")
+    if size == FULL:
+        return make_all(db, g, config, now, factor=factor, floor=floor, shares=shares, only=only)
+    out: list[Made] = []
+    for lid in only if only is not None else [x.id for x in store.list_learners(db)]:
+        try:
+            if size == WITHDRAW:
+                out.append(withdraw(db, lid, names))
+            else:
+                out.append(quick(db, lid, g, config, now, names=names, factor=factor, floor=floor, shares=shares))
+        except Exception as e:
+            db.rollback()
+            why = f"The {size} rebuild failed and the set stays as it was: {type(e).__name__}: {e}"
+            out.append(Made(lid, "", FAILED, 0, reason=why, size=size))
     return out

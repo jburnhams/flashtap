@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026-12-31: the stuck rule at night, a first set, and the rebuild by hand (0.130.0)
+
+**The night job leaves a stuck kind out and makes what it rests on; a new learner gets a set at once; a rebuild runs in three sizes**
+
+Three items of `docs/night-job.md` "Not built yet", from learning-research `design/flashtap-way-forward.md` phase 2
+(the night job's steps 1 and 12, and "A stuck rule"). The rebuild's button on the grown-up's page is not built: there
+is no route for it yet.
+
+- `engine/made.py`: **new** `without_stuck` (a kind `picker.stuck` names is not made; kinds on its prerequisite skills
+  that the engine had only spaced out join the plan, weighed at least as the stuck kind was), `withdraw`, `quick`,
+  `rebuild` and `named`; building and checking one round moved out of `make` into `_Night.build`, which `quick`
+  shares; `make` no longer carries a round marked `quick`, and takes `quick=True` for a first set; `Made` gains
+  `stuck`, `withdrawn` and `size`, and its counts `stuck`.
+- `learners/models.py` and **new** migration `7d113162be41`: `made_rounds.quick`.
+- `jobs.py`: `rounds_make` reads `size` and `templates`, names stuck kinds and withdrawn rounds in its result, and
+  answers a size it cannot run in its result (a retry would not mend it); only a full run for everyone counts as the
+  night's; **new** `queue_first_set`.
+- `server/app.py`: adding a learner queues their first set.
+- `cli.py`: **new** `flashtap rounds rebuild withdraw|quick|full [--template T] [--learner NAME]`; `rounds make`
+  names stuck kinds.
+- `docs/night-job.md`, `docs/implementation-plan.md`, `AGENTS.md`.
+- `tests/unit/test_made.py`: the stuck rule on candidates and on stored answers, each size, the first set through
+  the route and the job, the command.
+
 ## 2026-12-31: play from the rounds made overnight (0.129.0)
 
 **Flashtap's own picker chooses each round from the learner's made set, and logs what it weighed**

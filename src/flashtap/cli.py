@@ -173,7 +173,8 @@ def cmd_learners_list(args: argparse.Namespace) -> int:
 
 
 def cmd_rounds_make(args: argparse.Namespace) -> int:
-    """The night job by hand (`engine/made.py`): a set for one learner, or for everyone who is due one."""
+    """The night job by hand (`engine/made.py`): a set for one learner, or for everyone who is due one. As
+    `rounds rebuild SIZE` it is the rebuild in one of its three sizes (`made.rebuild`)."""
     from datetime import UTC, datetime
 
     from sqlalchemy.orm import Session
@@ -196,27 +197,40 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
                     print(f"no learner {args.learner}: `flashtap learners list` names them", file=sys.stderr)
                     return 1
             live = templates_api.live_ids(engine)
-            done = made.make_all(
-                s,
-                model.graph(),
-                journey.config(live if live is not None else kindstatus.live_modes(s)),
-                datetime.now(UTC),
-                factor=settings.made_factor(),
-                floor=settings.made_floor(),
-                shares=made.parse_shares(settings.made_shares()),
-                only=only,
-            )
+            size: str = getattr(args, "size", made.FULL)
+            try:
+                done = made.rebuild(
+                    s,
+                    model.graph(),
+                    journey.config(live if live is not None else kindstatus.live_modes(s)),
+                    datetime.now(UTC),
+                    size,
+                    names=list(getattr(args, "template", None) or []),
+                    only=only,
+                    factor=settings.made_factor(),
+                    floor=settings.made_floor(),
+                    shares=made.parse_shares(settings.made_shares()),
+                )
+            except ValueError as e:
+                print(str(e), file=sys.stderr)
+                return 1
     finally:
         engine.dispose()
     for d in done:
         c = d.counts()
-        print(f"{names[d.learner_id]}: {d.status}, {c['made']} made, {c['carried']} carried, {c['dropped']} dropped")
+        if d.size == made.WITHDRAW:
+            print(f"{names[d.learner_id]}: {d.status}, {d.withdrawn} withdrawn")
+        else:
+            kept = "kept" if d.size == made.QUICK and d.wanted == 0 else "carried"  # a quick rebuild stays in its set
+            print(f"{names[d.learner_id]}: {d.status}, {c['made']} made, {c['carried']} {kept}, {c['dropped']} dropped")
+        for kind in d.stuck:
+            print(f"  stuck {kind}: not made; the kinds it rests on are made in its place")
         for kind, why in sorted(d.dropped.items()):
             print(f"  dropped {kind}: {why[0]}")
         if d.reason:
             print(f"  {d.reason}")
     if not done:
-        print("no learner is due a set")
+        print("no learner is due a set" if size == made.FULL else "no learners yet")
     return 1 if any(d.status == made.FAILED for d in done) else 0
 
 
@@ -1397,6 +1411,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     rm = rdsub.add_parser("make", help="make the next set now; exit 1 if a learner's set failed")
     rm.add_argument("--learner", help="a nickname or id; without it, every learner who is due a set")
     rm.set_defaults(fn=cmd_rounds_make)
+    rr = rdsub.add_parser(
+        "rebuild",
+        help="withdraw: take templates out of the set in play; quick: make again what changed; full: the night job",
+    )
+    rr.add_argument("size", choices=("withdraw", "quick", "full"))
+    rr.add_argument(
+        "--template",
+        action="append",
+        help="a kind or template id, repeatable: needed by withdraw; quick without it checks every unplayed round",
+    )
+    rr.add_argument("--learner", help="a nickname or id; without it, every learner (full: every learner who is due)")
+    rr.set_defaults(fn=cmd_rounds_make)
     rl = rdsub.add_parser("made", help="each learner's set in play and what is left of it")
     rl.set_defaults(fn=cmd_rounds_made)
     en = sub.add_parser("engine", help="the adaptive engine")
