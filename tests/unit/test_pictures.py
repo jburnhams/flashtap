@@ -70,6 +70,12 @@ def test_only_accepted_titles_are_marked_checked_and_the_catalogue_holds_them() 
     assert pick(random.Random(2), category, checked=True).plural_checked
 
 
+def test_the_departing_plane_is_named_in_plain_words() -> None:
+    # A screen reader says the title, and the picture set's own label is not what a child would call it.
+    title = next(p for p in catalogue() if p.id == "noto:airplane-departure")
+    assert (title.title_singular, title.title_plural) == ("aeroplane taking off", "aeroplanes taking off")
+
+
 def test_pick_refuses_an_empty_pool_rather_than_returning_nothing() -> None:
     with pytest.raises(ValueError, match="no picture"):
         pick(random.Random(3), "animals-nature", avoid=frozenset(p.id for p in catalogue()))

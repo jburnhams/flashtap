@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-31: a multiplication fact in Add the groups, and plain words for a departing plane
+
+**Two faults from agent reports.**
+
+- `templates/domains/structured.py`: a right answer in Add the groups also says the multiplication fact ("Three times
+  five is fifteen"), as Groups of does.
+- `rounds.py`: `groups_sum` version 2.
+- `pictures/catalogue.json`, `pictures/plural_checks.json`: the 🛫 picture is titled "aeroplane taking off", not
+  "airplane departure", so a screen reader says plain words. Its id and name are unchanged, so a rebuild keeps it.
+- `tests/unit/test_charts.py`, `test_pictures.py`: cover both.
+
 ## 2026-12-31: rounds are credited with the skill they show
 
 The owner, on round reviews that found skills credited for more than their rounds test: credit what rounds show.

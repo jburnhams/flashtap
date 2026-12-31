@@ -137,6 +137,9 @@ def test_equal_groups_total_the_answer_and_the_groups_counted_are_a_named_slip(t
             assert int(o.word) == b.drawing.per_group
     sum_ = structured.groups_sum(random.Random(seed), 4, top)
     assert eval(sum_.prompt.removeprefix("What is ").removesuffix("?")) == int(sum_.answer)  # noqa: S307 (digits and +)
+    right = next(o for o in sum_.options if o.correct)
+    assert " times " in right.feedback
+    assert right.feedback.count(" is ") == 1
 
 
 @pytest.mark.parametrize("seed", SEEDS)

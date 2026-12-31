@@ -24658,9 +24658,9 @@
    "accepted_kind": "noun",
    "accepted_basis": "name",
    "accepted_by": "name: claude-haiku-5-5-api (agreed with the catalogue; owner: counts as checked)",
-   "title_singular": "airplane departure",
-   "title_plural": "airplane departures",
-   "title_by": "name"
+   "title_singular": "aeroplane taking off",
+   "title_plural": "aeroplanes taking off",
+   "title_by": "report: said in plain words"
   },
   {
    "id": "noto:alarm-clock",
