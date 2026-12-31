@@ -32,7 +32,7 @@ from strata_python.templates import (
     Wording,
 )
 
-from flashtap import lexicon, snapshots
+from flashtap import lexicon, snapshots, wordsource
 from flashtap.mechanics import Mechanic, Mode
 from flashtap.templates.domains.spelling import REAL_WORDS
 
@@ -67,6 +67,8 @@ _SPELLINGS: Mapping[str, tuple[str, ...]] = {
 }
 # The list writes the sound of `war` and `towards` as /ɔː/ spelt `ar`, which `or` and `aw` also spell.
 _AR_SPELLINGS = ("ar", "or", "aw")
+# The list's own two ways of writing a sound that `_SPELLINGS` does not offer as a tile.
+_LIST_ONLY = frozenset({("/ɔː/", "ar"), ("/ɜː/", "wor")})
 
 # Words a respelling can land on, many of them sounding the same (pair and pare, meet and meat), read off every
 # candidate of every listed word by eye: a learner who only hears the word could rightly tap one, so none is offered.
@@ -164,11 +166,28 @@ class SpellingWord:
     skill: str
 
 
+def _live(packaged: dict[str, str], given: dict[str, str] | None) -> dict[str, str]:
+    """The live row when a round can be made of it, else the packaged one. The service is edited by hand, and a kept row
+    outlives a restart, so a sound with no other spellings here, or a spelling we do not know, must not get through."""
+    if not given:
+        return packaged
+    word, sound, spelling = (given.get(k) for k in ("word", "sound", "spelling"))
+    if not word or not sound or not spelling or sound not in _SPELLINGS:
+        return packaged
+    if spelling not in _SPELLINGS[sound] and (sound, spelling) not in _LIST_ONLY:
+        return packaged
+    pattern = re.escape(spelling).replace(re.escape("-"), "[^aeiou]+")
+    return given if re.search(pattern, word, re.IGNORECASE) else packaged
+
+
 @cache
 def spelling_words() -> tuple[SpellingWord, ...]:
-    """`spelling-words.csv` joined by `id` with its provenance's skill."""
+    """`spelling-words.csv`, with strata-taxonomy's live rows laid over it by `id`, joined with its provenance's skill.
+    A live id the snapshot lacks is not read: skills come only from the pinned provenance."""
     with (snapshots.SNAPSHOTS_DIR / "spelling-words.csv").open(encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
+    live = wordsource.kept_spelling()
+    rows = [_live(r, live.get(r["id"])) for r in rows]
     raw = json.loads((snapshots.SNAPSHOTS_DIR / "spelling-words-provenance.json").read_text(encoding="utf-8"))
     skills: dict[str, str] = {}
     for w in cast("list[dict[str, Any]]", raw["words"]):

@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 from strata_python.client import Unavailable
-from strata_python.clients.taxonomy import WordListEntry, WordPage, WordRecord
+from strata_python.clients.taxonomy import ListItem, WordListEntry, WordPage, WordRecord
 
 from flashtap import content, lexicon, snapshots, soundwords, wordsource
 from flashtap.pictures import library
@@ -130,6 +130,23 @@ def test_refreshed_sound_words_reach_the_sound_kinds_alone(monkeypatch: pytest.M
     client._down = True
     assert not wordsource.refresh(client, lambda concept, tags: True)  # type: ignore[arg-type]  # the ones held are kept
     assert list(wordsource.kept_sounds()) == ["mop", "rug"]
+
+
+@pytest.mark.usefixtures("live")
+def test_a_sound_change_is_reported_when_the_picture_words_are_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    class Refused(_Service):
+        def word_list(self, name: str) -> Any:
+            fields = {"id": "narwhal", "word": "narwhal", "category": "animal", "tier": "1", "picture_ref": "whale"}
+            return SimpleNamespace(items=(ListItem("narwhal", "narwhal", None, (), fields, None, None, ()),))
+
+    def refuse() -> None:
+        raise ValueError("unusable")
+
+    monkeypatch.setattr(wordsource, "drawn_by_etch", lambda: True)
+    monkeypatch.setattr(lexicon, "words", refuse)
+    assert wordsource.refresh(Refused(_word("mop", "home")), lambda concept, tags: True)  # type: ignore[arg-type]
+    assert not wordsource.kept()
+    assert list(wordsource.kept_sounds()) == ["mop"]
 
 
 def test_no_sound_words_without_live_words_or_from_a_bad_file(monkeypatch: pytest.MonkeyPatch, live: Path) -> None:

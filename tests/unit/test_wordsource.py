@@ -59,6 +59,90 @@ NAMES = {
     "toy sofa thing": (7, "", "variant"),
 }
 
+
+class Spelling(Service):
+    """A service whose spelling list holds these rows."""
+
+    def __init__(self, *rows: ListItem) -> None:
+        super().__init__()
+        self.rows = rows
+
+    def lists(self) -> tuple[ListSummary, ...]:
+        return (ListSummary("spelling-words", "learning", 1, "1", {}),)
+
+    def word_list(self, name: str) -> WordList:
+        return WordList(name, "1", self.rows if name == "spelling-words" else (), {}, {})
+
+
+def test_the_spelling_list_is_read_live(live: None) -> None:
+    from flashtap import voice
+    from flashtap.templates.families.spelling_patterns import spelling_words
+
+    first = spelling_words()[0]
+    before = voice.fingerprint()
+    changed = item(first.id, word=f"{first.word}s", sound=first.sound, spelling=first.spelling)
+    new = item("unknown", word="rain", sound="/eɪ/", spelling="ai")
+    service = Spelling(changed, new)
+
+    assert wordsource.refresh(service)
+    words = {w.id: w for w in spelling_words()}
+    assert words[first.id].word == f"{first.word}s"
+    assert "unknown" not in words  # an id the snapshot lacks has no pinned skill
+    assert voice.fingerprint() != before  # so its clips are made
+    assert not wordsource.refresh(service)
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"sound": "/x/"},  # no other spellings of it are known
+        {"spelling": "("},
+        {"word": "zzz"},  # the spelling is not in the word
+        {"word": ""},
+    ],
+)
+def test_a_live_spelling_row_no_round_can_be_made_of_is_not_used(live: None, fields: dict[str, str]) -> None:
+    from flashtap.templates.families.spelling_patterns import spelling_words, wrong_spellings
+
+    first = spelling_words()[0]
+    row = {"word": first.word, "sound": first.sound, "spelling": first.spelling} | fields
+    assert wordsource.refresh(Spelling(item(first.id, **row)))  # kept, so the overlay is what refuses it
+    words = spelling_words()
+    assert words[0] == first
+    assert wrong_spellings(words[0]) == wrong_spellings(first)
+
+
+@pytest.mark.parametrize(("sound", "spelling", "word_"), [("/ɔː/", "ar", "ward"), ("/ɜː/", "wor", "worst")])
+def test_a_live_row_in_the_lists_own_spelling_is_used(live: None, sound: str, spelling: str, word_: str) -> None:
+    from flashtap.templates.families.spelling_patterns import spelling_words
+
+    first = spelling_words()[0]
+    assert wordsource.refresh(Spelling(item(first.id, word=word_, sound=sound, spelling=spelling)))
+    assert spelling_words()[0].word == word_
+
+
+def test_a_spelling_change_is_reported_when_the_picture_words_are_refused(
+    live: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from flashtap.templates.families.spelling_patterns import spelling_words
+
+    first = spelling_words()[0]
+    changed = item(first.id, word=f"{first.word}s", sound=first.sound, spelling=first.spelling)
+
+    class Both(Spelling):
+        def word_list(self, name: str) -> WordList:
+            if name == "spelling-words":
+                return super().word_list(name)
+            return WordList(name, "1", (item("narwhal", **{**WHALE, "word": "narwhal"}),), {}, {})
+
+    def refuse() -> None:
+        raise ValueError("unusable")
+
+    monkeypatch.setattr(lexicon, "words", refuse)
+    assert wordsource.refresh(Both(changed))
+    assert not wordsource.kept()
+
+
 WHALE = {"word": "whale", "category": "animal", "tier": "1", "picture_ref": "whale"}
 
 

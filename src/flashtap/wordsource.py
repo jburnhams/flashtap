@@ -27,6 +27,7 @@ from strata_python.files import write_bytes_atomic
 
 LIST = "picture-words"
 AMERICAN = "american-words"
+SPELLING = "spelling-words"
 OLDEST = 8.0  # years: a word usually learnt later than this is not offered
 # Looked at picture by picture: these cannot be told apart from a picture of something else ("big", "silver", "son").
 UNCLEAR_GROUPS = frozenset({"describing", "materials"})
@@ -72,6 +73,36 @@ def kept_sounds() -> Rows:
     except ValueError:
         log.warning("The kept word list at %s is not JSON; using the packaged words.", path)
         return {}
+
+
+@cache
+def kept_spelling() -> Rows:
+    """The spelling words the service last gave, by id."""
+    path = _path(SPELLING)
+    if not enabled() or not path.is_file():
+        return {}
+    try:
+        return cast("Rows", json.loads(path.read_text(encoding="utf-8")))
+    except ValueError:
+        log.warning("The kept word list at %s is not JSON; using the packaged words.", path)
+        return {}
+
+
+def _refresh_spelling(client: TaxonomyClient) -> bool:
+    """Keep the spelling list; True when it changed. A service without it leaves the words held."""
+    try:
+        if not any(x.name == SPELLING for x in client.lists()):
+            return False
+        rows = {item.id: {**item.fields, "id": item.id} for item in client.word_list(SPELLING).items}
+    except (Rejected, Unavailable) as e:
+        log.warning("strata-taxonomy did not give the spelling words, so the ones held are kept: %s", e)
+        return False
+    if not rows or rows == kept_spelling():
+        return False
+    path = _path(SPELLING)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_bytes_atomic(path, json.dumps(rows, ensure_ascii=False).encode("utf-8"))
+    return True
 
 
 def fetch_sounds(
@@ -244,10 +275,11 @@ def refresh(client: TaxonomyClient | None = None, has: Has = _etch_has) -> bool:
 
     world_changed = worldfacts.refresh(tx, concepts=concepts) if concepts is not None else False
     picturecolours.refresh_canonical(tx)
+    spelled = _refresh_spelling(tx)
     if not rows or rows == before:
-        if sounding or world_changed:
+        if sounding or world_changed or spelled:
             forget()
-        return sounding
+        return sounding or spelled
     path = _path()
     path.parent.mkdir(parents=True, exist_ok=True)
     write_bytes_atomic(path, json.dumps(rows, ensure_ascii=False).encode("utf-8"))
@@ -263,5 +295,5 @@ def refresh(client: TaxonomyClient | None = None, has: Has = _etch_has) -> bool:
         else:
             path.unlink()
         forget()
-        return False
+        return sounding or spelled  # those were kept, whatever became of the picture words
     return True

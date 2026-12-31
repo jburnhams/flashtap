@@ -542,7 +542,11 @@ def fingerprint() -> str:
     from flashtap.templates.families import overlays as ov_fam
 
     h = hashlib.sha256(_source_fingerprint())
-    for live in (wordsource.kept(), wordsource.kept_sounds()):  # words read live change what rounds say
+    for live in (
+        wordsource.kept(),
+        wordsource.kept_sounds(),
+        wordsource.kept_spelling(),
+    ):  # words read live change what rounds say
         h.update(json.dumps(live, sort_keys=True).encode())
     try:
         catalog = native_body.load_active_runtime_templates()
