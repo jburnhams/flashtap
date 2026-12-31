@@ -111,6 +111,43 @@ class HeldRound(Base):
     payload: Mapped[dict[str, Any]]  # the `engine.sessions.Next` that was sent
 
 
+class MadeSet(Base):
+    """One run of the night job for one learner (`engine/made.py`): the rounds made ahead for their next day. Kept
+    whether it was good or failed, so the counts of every night can be reported; only a good one is played from."""
+
+    __tablename__ = "made_sets"
+    id: Mapped[str] = mapped_column(String(ID_LENGTH), primary_key=True)
+    learner_id: Mapped[str] = mapped_column(ForeignKey("learners.id", ondelete="CASCADE"), index=True)
+    made_at: Mapped[datetime]
+    status: Mapped[str] = mapped_column(String(16))  # "good", or "failed": too few rounds passed, the last good stays
+    counts: Mapped[dict[str, int]]  # wanted, made, carried, dropped
+    reason: Mapped[str | None] = mapped_column(default=None)  # why it failed, for the grown-up
+
+
+class MadeRound(Base):
+    """One round made ahead, fixed: what rebuilds it, what it shows (`payload`, exactly as it will be sent) and
+    whether it has been played. A carried round keeps its row and moves to the newer set."""
+
+    __tablename__ = "made_rounds"
+    id: Mapped[str] = mapped_column(String(ID_LENGTH), primary_key=True)
+    set_id: Mapped[str] = mapped_column(ForeignKey("made_sets.id", ondelete="CASCADE"), index=True)
+    learner_id: Mapped[str] = mapped_column(ForeignKey("learners.id", ondelete="CASCADE"), index=True)
+    mode: Mapped[str] = mapped_column(String(MODE_LENGTH))  # the engine's candidate key: a kind, or template:skill
+    template_id: Mapped[str | None] = mapped_column(String(MODE_LENGTH))
+    target_skill: Mapped[str | None]
+    version: Mapped[int]
+    choices: Mapped[int]
+    seed: Mapped[int]
+    level: Mapped[int | None]
+    skill: Mapped[str]
+    area: Mapped[str] = mapped_column(String(40))  # the share of the set it was made under (`made.AREAS`)
+    spread: Mapped[int]  # -1 a step below the learner's, 0 at it, 1 above
+    p_right: Mapped[float] = mapped_column(Float)  # the engine's chance of a right first answer at the learner's step
+    payload: Mapped[dict[str, Any]]  # {"round": ...} or {"template_round": ...}, as `sessions.Next` sends them
+    state: Mapped[str] = mapped_column(String(16), default="unplayed")  # unplayed, played or withdrawn
+    played_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
 class Attempt(Base):
     __tablename__ = "attempts"
     __table_args__ = (Index("ix_attempts_learner_id_presented_at", "learner_id", "presented_at"),)

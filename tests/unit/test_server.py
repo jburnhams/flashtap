@@ -192,6 +192,9 @@ def test_settings_refuse_a_bad_value(client):
         "next_after": 3,
         "trial_max_active": 4,
         "trial_max_per_band": 2,
+        "made_floor": 40,
+        "made_factor": 2,
+        "made_shares": "reading=35,number=30,measures=10,stories=10,world=10,other=5",
     }  # numbers: Settings(numbers=True)
 
 

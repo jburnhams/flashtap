@@ -977,6 +977,9 @@ def run_jobs(app: FastAPI, *, isolate: bool = True) -> FastAPI:
             ticker = Ticker(3600, lambda: jobs.queue_player_sync(job_queue(app)), name="player-sync", immediately=True)
             if sync.is_configured():
                 ticker.start()
+            # the night job, asked about every quarter of an hour so it starts soon after 03:00 (docs/night-job.md)
+            night = Ticker(900, lambda: jobs.queue_rounds_make(job_queue(app)), name="rounds-make", immediately=True)
+            night.start()
             words = Ticker(600, lambda: refresh_words(app), name="live-words", immediately=True)
             if wordsource.enabled():
                 words.start()
@@ -984,6 +987,7 @@ def run_jobs(app: FastAPI, *, isolate: bool = True) -> FastAPI:
                 yield state
             finally:
                 ticker.stop()
+                night.stop()
                 words.stop()
                 worker.stop()
 

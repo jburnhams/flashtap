@@ -219,6 +219,11 @@ def _build_for(
     return None, built_round_to_api(built, tries=tries)
 
 
+# The night job builds rounds exactly as a decision does (`engine/made.py`).
+build_round = _build_for
+engine_of = _engine_of
+
+
 def _out(
     db: Session,
     d: Logged,

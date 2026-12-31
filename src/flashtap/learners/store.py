@@ -34,6 +34,8 @@ from flashtap.learners.models import (
     GamePlay,
     HeldRound,
     Learner,
+    MadeRound,
+    MadeSet,
     Override,
     PlayerEvent,
     Rating,
@@ -156,6 +158,8 @@ def delete_learner(db: Session, learner_id: str) -> None:
     db.execute(delete(Rating).where(Rating.learner_id == learner_id))
     db.execute(delete(Override).where(Override.learner_id == learner_id))
     db.execute(delete(HeldRound).where(HeldRound.learner_id == learner_id))
+    db.execute(delete(MadeRound).where(MadeRound.learner_id == learner_id))  # rounds made ahead, then their sets
+    db.execute(delete(MadeSet).where(MadeSet.learner_id == learner_id))
     db.execute(delete(Attempt).where(Attempt.learner_id == learner_id))
     db.execute(delete(Decision).where(Decision.learner_id == learner_id))
     db.execute(delete(Sitting).where(Sitting.learner_id == learner_id))

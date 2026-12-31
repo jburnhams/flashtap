@@ -172,6 +172,78 @@ def cmd_learners_list(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_rounds_make(args: argparse.Namespace) -> int:
+    """The night job by hand (`engine/made.py`): a set for one learner, or for everyone who is due one."""
+    from datetime import UTC, datetime
+
+    from sqlalchemy.orm import Session
+
+    from flashtap import kindstatus, settings
+    from flashtap.engine import made, model
+    from flashtap.learners import db, store
+    from flashtap.player import journey
+    from flashtap.templates import api as templates_api
+
+    _utf8()
+    engine = db.open_engine()
+    try:
+        with Session(engine) as s:
+            names = {x.id: x.nickname for x in store.list_learners(s)}
+            only = None
+            if args.learner:
+                only = [i for i, n in names.items() if args.learner in (i, n)]
+                if not only:
+                    print(f"no learner {args.learner}: `flashtap learners list` names them", file=sys.stderr)
+                    return 1
+            live = templates_api.live_ids(engine)
+            done = made.make_all(
+                s,
+                model.graph(),
+                journey.config(live if live is not None else kindstatus.live_modes(s)),
+                datetime.now(UTC),
+                factor=settings.made_factor(),
+                floor=settings.made_floor(),
+                shares=made.parse_shares(settings.made_shares()),
+                only=only,
+            )
+    finally:
+        engine.dispose()
+    for d in done:
+        c = d.counts()
+        print(f"{names[d.learner_id]}: {d.status}, {c['made']} made, {c['carried']} carried, {c['dropped']} dropped")
+        for kind, why in sorted(d.dropped.items()):
+            print(f"  dropped {kind}: {why[0]}")
+        if d.reason:
+            print(f"  {d.reason}")
+    if not done:
+        print("no learner is due a set")
+    return 1 if any(d.status == made.FAILED for d in done) else 0
+
+
+def cmd_rounds_made(args: argparse.Namespace) -> int:
+    """Each learner's set in play: when it was made and what is left of it, by area."""
+    from collections import Counter
+
+    from sqlalchemy.orm import Session
+
+    from flashtap.engine import made
+    from flashtap.learners import db, store
+
+    _utf8()
+    engine = db.open_engine()
+    with Session(engine) as s:
+        for x in store.list_learners(s):
+            cur = made.current(s, x.id)
+            if cur is None:
+                print(f"{x.nickname}: no set yet")
+                continue
+            left = Counter(r.area for r in made.rounds_of(s, cur.id, made.UNPLAYED))
+            areas = ", ".join(f"{a} {n}" for a, n in sorted(left.items())) or "none"
+            print(f"{x.nickname}: made {cur.made_at.date().isoformat()}, {sum(left.values())} unplayed ({areas})")
+    engine.dispose()
+    return 0
+
+
 def cmd_kinds_mark(args: argparse.Namespace) -> int:
     """Mark an answer to a round of a template review kit: what a reviewer without Flashtap's code calls."""
     import json
@@ -1316,6 +1388,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     rb.add_argument("export", help="a file from the Learner screen's Export (GET /api/learners/{id}/export)")
     rb.add_argument("--current-packs", action="store_true", help="report on today's skills, not the export's")
     rb.set_defaults(fn=cmd_learners_rebuild)
+    rd = sub.add_parser("rounds", help="the rounds made ahead for each learner (docs/night-job.md)")
+    rdsub = rd.add_subparsers(dest="rounds_cmd", required=True)
+    rm = rdsub.add_parser("make", help="make the next set now; exit 1 if a learner's set failed")
+    rm.add_argument("--learner", help="a nickname or id; without it, every learner who is due a set")
+    rm.set_defaults(fn=cmd_rounds_make)
+    rl = rdsub.add_parser("made", help="each learner's set in play and what is left of it")
+    rl.set_defaults(fn=cmd_rounds_made)
     en = sub.add_parser("engine", help="the adaptive engine")
     esub = en.add_subparsers(dest="engine_cmd", required=True)
     sm = esub.add_parser(

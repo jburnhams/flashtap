@@ -112,6 +112,11 @@ One mechanic (tap one of N pictures), five unseeded round types, no learner stat
     - Done: milestone 2: `flashtap player journey` plans a learner's journey with the engine's scoring (topics, reviews, rounds at every step with their keys, talk, the rule's numbers from the engine's confidence, and every clip it needs, refused while one is missing); the step rule's Python twin with a fixture the Worker will share; `flashtap player rehearse` plays it with simulated learners.
     - Next: the play screen moved into `play/` (3); then the Worker in `player/` (4), then the sync and the trial (5).
 
+## The way forward (2026-12-31)
+
+The plan is learning-research `design/flashtap-way-forward.md`. Its phase 2 (rounds made overnight, and a picker of
+Flashtap's own) is under way: [night-job.md](night-job.md) says what is built and what is next.
+
 ## Rounds missing under a skill (2026-12-31)
 
 Round reviews found skills credited for more than their rounds show. The owner: credit what rounds show. What can be said with a research skill id was re-credited; the rest of each skill is recorded here to be built as new kinds.
