@@ -10,6 +10,7 @@ from __future__ import annotations
 import random
 import re
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Annotated, Any, Self, cast
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -25,6 +26,7 @@ from strata_python.templates import (
     drawn,
 )
 
+from flashtap.templates.quiet import QUIET_TILES, look_alike
 from flashtap.templates.registry import picture_or_none, response_option
 from flashtap.templates.worded import PLACEHOLDERS, worded
 
@@ -48,7 +50,8 @@ class AuthoredChoiceParams(PooledParams):
         default_factory=dict,
         description="A picture drawn on a tile in place of its text, by that text, for a learner who cannot read yet: give every tile one "
         "or none, or the odd one out is a clue. Tiles are also read aloud where a step's aids `read_aloud` or "
-        "`say_on_hover` are on, so printed tiles need not be read.",
+        "`say_on_hover` are on, so printed tiles need not be read; printed tiles that are near spellings of the "
+        "answer (`cities` | `citys`) are never read before the tap.",
     )
     highlight: str = Field(
         default="",
@@ -114,6 +117,26 @@ def _quoted(tile: str, *, right: bool) -> str:
     return f"“{tile.rstrip(',;:') or tile}” is {'right' if right else 'not right'}."
 
 
+def _paused(line: str) -> str:
+    """`line` as it is said: a printed gap (`___`) is a pause, not the word "blank" ("I ate blank biscuit") and not a
+    run of underscores. "..." ends a clip (`voice.segments`), so the pause is real in the recorded voice too."""
+    said = re.sub(r"[ \t]*_{2,}(?:\.(?!\.))?", " ...", line)
+    said = re.sub(r"\.\.\.(?=\w)", "... ", said)
+    return said.strip() if said != line else line
+
+
+def _said_with_pauses(built: BuiltRound) -> BuiltRound:
+    """Every spoken line of `built` with its gaps paused, wherever it came from: the question, `say`, `hear`, a hint."""
+    return replace(
+        built,
+        say=_paused(built.say),
+        hear=_paused(built.hear),
+        lead=tuple(_paused(line) for line in built.lead),
+        options=tuple(replace(o, feedback=_paused(o.feedback)) for o in built.options),
+        done_feedback=_paused(built.done_feedback),
+    )
+
+
 def _names_tiles(line: object) -> bool:
     return "{answer}" in str(line) or "{tapped}" in str(line)
 
@@ -167,14 +190,11 @@ class AuthoredChoiceGenerator:
         why = re.sub(r"^Yes[.!,]\s+", "", p.why)
         right += f" {why[:1].upper()}{why[1:]}" if why else ""
 
-        # A printed gap would be read out as a run of underscores.
-        spoken = re.sub(r"_{2,}", "blank", p.question)
-
         def wrong(text: str) -> str:
             # A tile may be a sentence or a capitalised phrase, so it is quoted by its own stop and not run on.
             said = _quoted(p.said.get(text) or text, right=False)
             # A hint is enough to go on with: the whole question again after it is too long to listen to.
-            return f"{said} {p.hints.get(text) or p.hint or f'Have another go. {spoken}'}"
+            return f"{said} {p.hints.get(text) or p.hint or f'Have another go. {p.question}'}"
 
         options = tuple(
             BuiltOption(
@@ -191,7 +211,7 @@ class AuthoredChoiceGenerator:
         picture = picture_or_none(p.picture)
         built = BuiltRound(
             prompt=p.question,
-            say=p.say or spoken,
+            say=p.say or p.question,
             hear=p.hear,
             pictures=(picture,) if picture else (),
             options=options,
@@ -200,7 +220,9 @@ class AuthoredChoiceGenerator:
             target_word=p.answer,
             # `hear` is played by tapping the big picture, so a round with no picture shows the speaker to tap.
             stimulus=({"mark": p.highlight} if p.highlight else {})
-            | ({"show": "noto:speaker-high-volume"} if p.hear and not picture else {}),
+            | ({"show": "noto:speaker-high-volume"} if p.hear and not picture else {})
+            # Tiles drawn as pictures show no spelling, and need their names said.
+            | ({QUIET_TILES: True} if not p.pictures and look_alike(p.answer, p.others) else {}),
         )
         # A template has one `wording` for every question in the pool: its heading would hide what is asked, so it
         # replaces the question only by carrying it in `{prompt}`.
@@ -212,7 +234,7 @@ class AuthoredChoiceGenerator:
             wording = wording.model_copy(update={"success": ""})
         if (p.hint or p.hints) and not _names_tiles(wording.wrong):
             wording = wording.model_copy(update={"wrong": ""})
-        return worded(built, wording)
+        return _said_with_pauses(worded(built, wording))
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
         chosen = response_option(response)

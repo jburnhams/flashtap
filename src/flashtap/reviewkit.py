@@ -26,6 +26,7 @@ from flashtap import content, rounds, voice
 from flashtap.content import bundle
 from flashtap.engine import model, outline, pathway
 from flashtap.mechanics import CHOOSE, Mechanic, Mode, Round
+from flashtap.templates.quiet import QUIET_TILES
 
 if TYPE_CHECKING:
     from sqlalchemy.engine import Engine
@@ -139,6 +140,12 @@ def _key(r: Round) -> dict[str, Any]:
     }
 
 
+def _as_said(question: Sequence[str], rest: Iterable[str]) -> list[str]:
+    """A round's lines for the kit: the question as the player says it, a rhyme's repeated line each time it comes
+    (a reviewer read the list without it as audio that left the line out), then every other line once."""
+    return [*question, *(line for line in dict.fromkeys(rest) if line not in question)]
+
+
 def _clips(
     lines: Iterable[str], store: voice.Store, out: Path, asked: frozenset[str] = frozenset()
 ) -> list[dict[str, Any]]:
@@ -147,7 +154,7 @@ def _clips(
     after a tap and would give the answer away."""
     manifest = store.read()
     result: list[dict[str, Any]] = []
-    for line in dict.fromkeys(lines):
+    for line in lines:
         names = voice.parts(line, manifest.clips)
         files: list[str] = []
         sources: set[str] = set()
@@ -348,7 +355,8 @@ def make(
         rounds_made = list(sample(mode, seeds, levels))
         for r in rounds_made:
             rid = round_id(r.mode, r.level, r.seed)
-            lines = list(voice.round_lines(r))
+            question = voice.segments(r.say)
+            lines = list(voice.round_lines(r))[len(question) :]  # the question leads `round_lines`
             rs.append(
                 {
                     "id": rid,
@@ -357,7 +365,7 @@ def make(
                     "mechanic": r.mechanic.value,
                     "blind": _strip_answer(r),
                     "key": _key(r),
-                    "said": _clips(lines, store, folder, _asked(r)),
+                    "said": _clips(_as_said(question, lines), store, folder, _asked(r)),
                     "shot": f"shots/{rid}.png",
                     "url": f"review/round?mode={r.mode.value}&seed={r.seed}"
                     + ("" if r.level is None else f"&level={r.level}"),
@@ -699,15 +707,14 @@ def make_template(
             )
             built = b.built
             rid = f"{spec.id}-L{lv}-s{seed}"
-            asked_lines = set(voice.segments(built.say))
-            if built.hear:
-                asked_lines.add(built.hear)
-            if step.aids.read_aloud or step.aids.say_on_hover:
+            question = voice.segments(built.say)
+            heard = voice.segments(built.hear)
+            asked_lines = {*question, *heard}
+            if (step.aids.read_aloud or step.aids.say_on_hover) and not built.stimulus.get(QUIET_TILES):
                 asked_lines.update(t.word for t in (*built.options, *built.pieces, *built.places) if t.word)
             lines = [
-                *voice.segments(built.say),
                 *(line for line in built.lead if line),
-                *([built.hear] if built.hear else []),
+                *heard,
                 *(t.word for t in (*built.options, *built.pieces, *built.places) if t.word),
                 *(o.feedback for o in built.options if o.feedback),
                 *([built.done_feedback] if built.done_feedback else []),
@@ -731,7 +738,7 @@ def make_template(
                     "scoring": spec.mechanics.scoring,
                     "blind": blind,
                     "key": key,
-                    "said": _clips(lines, store, folder, frozenset(asked_lines)),
+                    "said": _clips(_as_said(question, lines), store, folder, frozenset(asked_lines)),
                     "shot": f"shots/{rid}.png",
                     "url": f"review/round?template={spec.id}&version={version}&seed={seed}&level={lv}",
                 }

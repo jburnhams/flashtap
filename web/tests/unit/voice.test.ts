@@ -38,6 +38,13 @@ describe('voice parts', () => {
   })
 })
 
+describe('a rhyme', () => {
+  it('plays a repeated line each time it comes', () => {
+    const clips = { clips: { 'Rain, go away.': 'rain.wav', 'Come again.': 'come.wav' }, sounds: [] }
+    expect(partsOf('Rain, go away. Come again. Rain, go away.', clips).map(p => p.clip)).toEqual(['rain.wav', 'come.wav', 'rain.wav'])
+  })
+})
+
 describe('printed sounds', () => {
   const voice = { clips: {}, sounds: [{ line: '/ʃ/', describe: 'the first sound in ship' }] } as unknown as Parameters<typeof printed>[1]
 

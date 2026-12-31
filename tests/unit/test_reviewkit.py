@@ -208,3 +208,11 @@ def test_reviewkit_unknown_skills_and_names_mode() -> None:
     got = reviewkit._template_skills(unknown_tpl, empty_summary)  # pyright: ignore[reportPrivateUsage]
     assert got
     assert got[0]["id"] == "no.such.skill"
+
+
+def test_a_repeated_line_of_the_question_is_listed_each_time(tmp_path: Path) -> None:
+    store = voice.Store(tmp_path / "voice")
+    question = voice.segments("Rain, go away. Come again. Rain, go away.")
+    lines = reviewkit._as_said(question, [*question, "Yes!", "Yes!"])  # pyright: ignore[reportPrivateUsage]
+    said = reviewkit._clips(lines, store, tmp_path)  # pyright: ignore[reportPrivateUsage]
+    assert [s["line"] for s in said] == ["Rain, go away.", "Come again.", "Rain, go away.", "Yes!"]

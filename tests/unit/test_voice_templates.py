@@ -109,3 +109,17 @@ def test_the_hint_said_after_a_wrong_arrangement_is_voiced() -> None:
         )
     )
     assert "It starts like cup." in lines
+
+
+def test_a_heard_line_is_swept_and_near_spellings_are_not() -> None:
+    made = syn.synthetic_template(
+        "syn_spellings",
+        "flashtap.authored_choice",
+        params={"question": "Which ___ is right?", "answer": "cities", "others": ["citys"], "hear": "Big ___ towns."},
+        steps=(Step(label="2", scaffolding="supported", aids=StepAids(read_aloud=True, say_on_hover=True)),),
+        area="literacy",
+    )
+    with native_body.use_template_specs({made.id: made}):
+        said = voice.sweep_templates(5)[made.id]
+    assert {"Which ...", "is right?", "Big ...", "towns."} <= said
+    assert not {"cities", "citys"} & said
