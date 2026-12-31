@@ -716,7 +716,10 @@ def test_a_step_out_of_range_or_with_other_choices_is_refused():
 # Transfer kinds (0.13.0): a second form of every skill a practice kind assesses, held out of practice.
 def test_every_skill_a_practice_kind_assesses_has_one_transfer_kind_of_another_form():
     practised = {s for t in TEMPLATES.values() if not t.held_out for s, r in t.skills if r is QRole.PRIMARY}
-    assert set(rounds.TRANSFER) == practised
+    # Scaled pictograms lost theirs when the tally kinds were credited to tallies (the owner, 2026-12-31: credit what
+    # rounds show); a form of their own is in docs/implementation-plan.md. Named, so adding one fails here until removed.
+    assert practised - set(rounds.TRANSFER) == {"maths.data.pictogram_scaled"}
+    assert set(rounds.TRANSFER) <= practised
     for skill, mode in rounds.TRANSFER.items():
         held = TEMPLATES[mode]
         assert held.held_out

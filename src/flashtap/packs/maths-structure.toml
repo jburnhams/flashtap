@@ -5,7 +5,7 @@
 # `kinds/structured.py` and `kinds/charts.py`. For a teacher to check with the rest (docs/content.md).
 
 pack = "maths.structure"
-version = 2
+version = 3
 title = "Tens and ones, number lines, equal groups, tallies and pictograms"
 status = "draft"
 
@@ -53,10 +53,18 @@ description = "Read a pictogram with one picture for each thing: which row has t
 
 [[skills]]
 id = "maths.data.pictogram_scaled"
-title = "Read a tally and a scaled pictogram"
+title = "Read a scaled pictogram"
 strand = "maths.data"
-description = "Count a tally in bundles of five, and read a pictogram where each picture stands for two, five or ten."
+description = "Read a pictogram where each picture stands for two, five or ten."
 dimensions = { number_range = [1, 100] }
+
+# Tallies are their own skill in the research graph, so the tally kinds are not credited as pictogram reading.
+[[skills]]
+id = "maths.statistics.tally_charts"
+title = "Make and read a tally"
+strand = "maths.data"
+description = "Count and make a tally in bundles of five."
+dimensions = { number_range = [1, 30] }
 
 [[skills]]
 id = "maths.data.sort_by_attribute"

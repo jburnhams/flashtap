@@ -362,6 +362,7 @@ def test_a_new_learner_starts_on_the_first_steps_at_two_tiles() -> None:
                 in (
                     Mode.MATCHING,
                     Mode.TEN_FRAME,
+                    Mode.REKENREK,  # likewise: it counts beads
                     Mode.NEXT_TO,
                     Mode.WHAT_NEXT,  # no wait of its own (0.58.0): the pathway holds it
                     Mode.SORT_IN_TWO,  # likewise (0.64.0): its skill has no prerequisite, the pathway holds it

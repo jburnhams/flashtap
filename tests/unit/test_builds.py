@@ -12,7 +12,7 @@ from flashtap.engine import model, pathway, policy
 from flashtap.mechanics import InvalidRound, Mechanic, Mode, check
 from flashtap.templates import helpers
 
-BUILDS = {Mode.MAKE_TALLY: "maths.data.pictogram_scaled", Mode.MAKE_PICTOGRAM: "maths.data.pictogram_one"}
+BUILDS = {Mode.MAKE_TALLY: "maths.statistics.tally_charts", Mode.MAKE_PICTOGRAM: "maths.data.pictogram_one"}
 
 
 def test_each_kind_credits_its_skill_and_the_policy_and_bands_know_it():

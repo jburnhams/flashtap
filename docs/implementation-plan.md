@@ -112,6 +112,20 @@ One mechanic (tap one of N pictures), five unseeded round types, no learner stat
     - Done: milestone 2: `flashtap player journey` plans a learner's journey with the engine's scoring (topics, reviews, rounds at every step with their keys, talk, the rule's numbers from the engine's confidence, and every clip it needs, refused while one is missing); the step rule's Python twin with a fixture the Worker will share; `flashtap player rehearse` plays it with simulated learners.
     - Next: the play screen moved into `play/` (3); then the Worker in `player/` (4), then the sync and the trial (5).
 
+## Rounds missing under a skill (2026-12-31)
+
+Round reviews found skills credited for more than their rounds show. The owner: credit what rounds show. What can be said with a research skill id was re-credited; the rest of each skill is recorded here to be built as new kinds.
+
+| Skill | What rounds show today | Missing |
+| --- | --- | --- |
+| Scaled pictogram (`maths.data.pictogram_scaled`) | Read the pictogram | making one, and a held-out second form (the tally kinds left this skill, so it can no longer reach Generalised) |
+| Digital clocks (`maths.time.digital`) | practice: digital to analogue; held out: analogue to digital | analogue to digital in practice |
+| 24-hour clock (`maths.time.twenty_four`) | practice: a.m./p.m. to 24-hour; held out: 24-hour to words | 24-hour to 12-hour digits |
+| Number line (`maths.place_value.number_line`, "to 100") | practice goes to 100; held out: Line for a number, to 20 | the held-out form to 100, as a new template release (stored step settings and served rounds keep 20) |
+| Word with a grapheme (`literacy.gpc.word_with_grapheme`) | the held-out form is a yes or no to a claim | a held-out form that picks a word |
+
+The research graph's `maths.measurement.time.read_set_clocks` covers setting, digital, 24-hour and Roman clocks together: no built-in round credits it, and a database template that only reads an analogue face should credit the narrower skill (`oclock`, `hour_half`, `quarter`, `five_minutes`).
+
 P5 (field validation) is a study, not code.
 
 ## Decisions (2026-11-23)

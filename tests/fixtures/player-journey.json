@@ -8770,9 +8770,9 @@
   {
    "round": {
     "mode": "make_tally",
-    "version": 2,
+    "version": 3,
     "content": {
-     "maths.structure": 2,
+     "maths.structure": 3,
      "phonics.letters_and_sounds": 6
     },
     "choices": 2,
@@ -8781,7 +8781,7 @@
     "mechanic": "build_chart",
     "skills": [
      {
-      "skill": "maths.data.pictogram_scaled",
+      "skill": "maths.statistics.tally_charts",
       "role": "primary"
      }
     ],
