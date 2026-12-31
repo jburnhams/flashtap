@@ -513,7 +513,8 @@ def _picked(
 
     def may(r: MadeRound) -> bool:
         """Whether the kind may be played now. A round on watch is of a draft, which the engine never weighs: it may
-        be played while its template is still the version made, has not been retired or held, and is no trial."""
+        be played while its template is still the version made and has not been made live, retired or held. One the
+        engine's canary has on trial meanwhile is still on watch (`marks.NEVER_LIVE`)."""
         if not r.watch:
             return r.mode in allowed
         tid = r.template_id or split_candidate_key(r.mode)[0]
