@@ -1,22 +1,22 @@
-"""The review of made rounds (engine/madereview.py): which rounds a model reads, what it is shown, and what a
-finding does. The model is passed in for the many cases; one test asks it over HTTP through the plugin's stand-in."""
+"""The review of made rounds (engine/madereview.py): which rounds are drawn, what strata-agent's round review is
+asked for, and what its findings do. The reviewer itself is strata-agent's and is tested there."""
 
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-from sqlalchemy import create_engine, select
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
-from strata_python.client import Unavailable
 
-from flashtap import jobs
+from flashtap import cli, reviewkit
 from flashtap.engine import made, madereview, model
 from flashtap.engine.policy import Config
-from flashtap.learners import db as learner_db
 from flashtap.learners import store
-from flashtap.learners.models import MadeRound
+from flashtap.learners.models import TEMPLATES, MadeRound
 from flashtap.mechanics import Mode
+from flashtap.server.app import create_app
 from flashtap.templates import native_body
 from tests import _synthetic as syn
 
@@ -46,11 +46,20 @@ def _rounds(db: Session, learner: str) -> list[MadeRound]:
     return made.rounds_of(db, cur.id)
 
 
-def _says(*found: tuple[str, str]) -> madereview.Ask:
-    def ask(_prompt: str) -> dict[str, Any]:
-        return {"json": {"findings": [{"severity": s, "text": t} for s, t in found]}, "model": "reader"}
+def _review(w: madereview.Wanted, *findings: dict[str, Any], rounds: int | None = None) -> madereview.Review:
+    return madereview.Review(
+        template_id=w.template_id,
+        version=w.version,
+        rounds=w.rounds[:rounds],
+        findings=[madereview.Finding(**f) for f in findings],
+        run_id=7,
+        model="reviewer",
+    )
 
-    return ask
+
+def _kit_id(w: madereview.Wanted, n: int = 0) -> str:
+    r = w.rounds[n]
+    return f"{w.template_id}-L{r.level}-s{r.seed}"
 
 
 def test_every_round_of_a_kind_nobody_has_answered_is_drawn(db: Session) -> None:
@@ -75,153 +84,154 @@ def test_one_in_ten_of_the_rest_is_drawn(db: Session) -> None:
     drawn = [r for r in rest if r.review == madereview.DUE]
     assert len(drawn) == -(-len(rest) // madereview.ONE_IN)
     assert n == len(fresh) + len(drawn)
-    assert madereview.choose(db, rows[0].set_id, {played}) == -(-(len(rest) - len(drawn)) // madereview.ONE_IN)
     assert madereview.choose(db, "no such set") == 0
+    for r in rows:
+        r.review = madereview.CLEAN
+    rows[0].review, rows[0].template_id = None, None  # a round of no stored template cannot be put in a kit
+    assert madereview.choose(db, rows[0].set_id, set()) == 0
 
 
-def test_the_reader_is_given_the_round_as_words() -> None:
-    text = madereview.view(
-        {
-            "round": {
-                "mode": "counting",
-                "level": 1,
-                "mechanic": "choose",
-                "skills": [{"id": "maths.number.count"}],
-                "prompt": "How many?",
-                "say": "How many apples?",
-                "lead": ["Look at the apples."],
-                "show": "noto:red-apple noto:red-apple",
-                "options": [
-                    {"id": "2", "word": "two", "correct": True, "feedback": "Yes, two."},
-                    {"id": "3", "word": "three", "correct": False, "caption": "3"},
-                ],
-            }
-        }
-    )
-    assert "How many apples?" in text
-    assert "- two; RIGHT; says 'Yes, two.'" in text
-    assert "- three; caption '3'" in text
-    assert "not given" not in text
-    blind = madereview.view(
-        {
-            "template_round": {
-                "template_id": "t",
-                "interaction": "place",
-                "prompt": "p",
-                "say": "s",
-                "options": [{"id": "a", "label": "ant", "correct": False}],
-                "pieces": [{"id": "x", "label": "one"}],
-                "answer": "ant",
-            }
-        }
-    )
-    assert "Which tile is right is not given" in blind
-    assert "Pieces: one" in blind
-    assert "Answer: 'ant'" in blind
+def test_the_rounds_waiting_are_listed_once_each_with_nothing_of_a_learner(db: Session) -> None:
+    fox, owl = store.add_learner(db, "Fox").id, store.add_learner(db, "Owl").id
+    _make(db, fox)
+    _make(db, owl)
+    wanted = madereview.due(db)
+    rows = [*_rounds(db, fox), *_rounds(db, owl)]
+    assert {w.template_id for w in wanted} == {r.template_id for r in rows}
+    for w in wanted:
+        assert len(w.rounds) == len({(r.level, r.seed) for r in rows if r.template_id == w.template_id})
+        assert w.rounds_arg.split(",")[0] == f"{w.rounds[0].level}:{w.rounds[0].seed}"
+    sent = str([w.model_dump() for w in wanted])
+    assert not any(x in sent for x in (fox, owl, "Fox", "Owl"))
+    rows[0].state = made.PLAYED  # played before its turn: no longer asked for
+    db.flush()
+    assert sum(len(w.rounds) for w in madereview.due(db)) <= sum(len(w.rounds) for w in wanted)
 
 
-def test_a_clean_and_a_minor_round_stay_and_a_major_one_is_withdrawn(db: Session) -> None:
+def test_a_kit_holds_exactly_the_rounds_asked_for(db: Session, tmp_path: Any) -> None:
+    from strata_python.templates.store import TemplateStore
+
     learner = store.add_learner(db, "Fox").id
     _make(db, learner)
-    rows = _rounds(db, learner)
-    answers = iter([[], [("minor", "Awkward wording.")], [("major", "Two tiles are right.")]])
+    w = madereview.due(db)[0]
+    engine = db.get_bind()
+    stored = TemplateStore(engine, TEMPLATES).get_version(w.template_id, w.version)  # type: ignore[arg-type]
+    assert stored is not None
+    exact = [(r.level, r.seed) for r in w.rounds]
+    folder = reviewkit.make_template(stored.spec, tmp_path, version=w.version, engine=engine, exact=exact)  # type: ignore[arg-type]
+    import json
 
-    def ask(_prompt: str) -> dict[str, Any]:
-        return _says(*next(answers, []))("")
+    kit = json.loads((folder / "kit.json").read_text(encoding="utf-8"))
+    assert sorted(r["id"] for r in kit["rounds"]) == sorted(_kit_id(w, n) for n in range(len(w.rounds)))
+    with pytest.raises(ValueError, match="no step 99"):
+        reviewkit.make_template(stored.spec, tmp_path, version=w.version, engine=engine, exact=[(99, 1)])  # type: ignore[arg-type]
+    assert cli._exact_rounds("0:12, 1:7") == [(0, 12), (1, 7)]  # pyright: ignore[reportPrivateUsage]
+    with pytest.raises(Exception, match="not step:seed"):
+        cli._exact_rounds("0-12")  # pyright: ignore[reportPrivateUsage]
 
-    done = madereview.review(db, NOW, ask)
-    assert done.counts() == {"clean": len(rows) - 2, "minor": 1, "major": 1, "left": 0}
+
+def test_a_clean_and_a_minor_round_stay_and_a_major_one_is_withdrawn_for_every_learner(db: Session) -> None:
+    fox, owl = store.add_learner(db, "Fox").id, store.add_learner(db, "Owl").id
+    _make(db, fox)
+    _make(db, owl)
+    wanted = madereview.due(db)
+    w = max(wanted, key=lambda x: len(x.rounds))
+    assert len(w.rounds) >= 3
+    done = madereview.record(
+        db,
+        NOW,
+        [
+            _review(
+                w,
+                {"round": _kit_id(w, 0), "severity": "major", "title": "Two tiles are right."},
+                {"round": _kit_id(w, 1), "severity": "minor", "title": "Awkward wording."},
+                {"round": _kit_id(w, 2), "severity": "nit", "title": "A comma."},
+                rounds=3,
+            )
+        ],
+    )
+    rows = [r for r in (*_rounds(db, fox), *_rounds(db, owl)) if r.template_id == w.template_id]
+
+    def of(n: int) -> list[MadeRound]:
+        ref = w.rounds[n]
+        return [r for r in rows if (r.level, r.seed) == (ref.level, ref.seed)]
+
+    assert (done.major, done.minor, done.clean) == (len(of(0)), len(of(1)), len(of(2)))
+    assert {(r.review, r.state) for r in of(0)} == {(madereview.MAJOR, made.WITHDRAWN)}
+    assert {(r.review, r.state) for r in of(1)} == {(madereview.MINOR, made.UNPLAYED)}
+    assert {(r.review, r.state) for r in of(2)} == {(madereview.CLEAN, made.UNPLAYED)}
+    notes = of(0)[0].review_notes
+    assert notes is not None
+    assert (notes["run_id"], notes["model"], notes["findings"][0]["title"]) == (7, "reviewer", "Two tiles are right.")
+    assert done.dropped == {w.template_id: ["Two tiles are right."]}
+    # a round the kit did not hold stays due, and one already taken in is not waiting
+    assert {r.review for r in rows if r not in (*of(0), *of(1), *of(2))} <= {madereview.DUE}
+    assert madereview.record(db, NOW, [_review(w, rounds=3)]).unknown == 3
+
+
+def test_a_finding_on_the_kind_or_a_doubted_key_withdraws_every_waiting_round(db: Session) -> None:
+    learner = store.add_learner(db, "Fox").id
+    _make(db, learner)
+    a, b = madereview.due(db)[:2]
+    done = madereview.record(
+        db,
+        NOW,
+        [
+            _review(a, {"round": "kind", "severity": "blocker", "title": "Needs a ruler."}),
+            _review(b, {"round": _kit_id(b), "severity": "minor", "category": "wrong_answer", "title": "Key?"}),
+        ],
+    )
     rows = _rounds(db, learner)
-    bad = [r for r in rows if r.review == madereview.MAJOR]
-    assert [r.state for r in bad] == [made.WITHDRAWN]
-    assert bad[0].review_notes == {
-        "model": "reader",
-        "findings": [{"severity": "major", "text": "Two tiles are right."}],
-    }
-    assert done.dropped == {bad[0].template_id or bad[0].mode: ["Two tiles are right."]}
-    assert all(r.state == made.UNPLAYED for r in rows if r.review != madereview.MAJOR)
-    # nothing is read twice
-    assert madereview.review(db, NOW, _says(("major", "again"))).counts()["major"] == 0
+    assert {r.state for r in rows if r.template_id == a.template_id} == {made.WITHDRAWN}
+    assert [r.state for r in rows if r.template_id == b.template_id].count(made.WITHDRAWN) == 1
+    assert done.major == len(a.rounds) + 1
 
 
 def test_a_template_with_a_major_finding_sits_out_the_next_night_only(db: Session) -> None:
     learner = store.add_learner(db, "Fox").id
     _make(db, learner)
-    first = _rounds(db, learner)[0]
-    key = first.template_id or first.mode
-    seen: list[str] = []
-
-    def ask(prompt: str) -> dict[str, Any]:
-        seen.append(prompt)
-        return _says(("major", "Wrong key.") if len(seen) == 1 else ("minor", "Fine."))("")
-
-    madereview.review(db, NOW, ask)
-    assert madereview.held(db, NOW + timedelta(hours=24)) == {key}
+    w = madereview.due(db)[0]
+    madereview.record(db, NOW, [_review(w, {"round": _kit_id(w), "severity": "major", "title": "Wrong key."})])
+    assert madereview.held(db, NOW + timedelta(hours=24)) == {w.template_id}
     _make(db, learner, NOW + timedelta(hours=24))
-    assert key not in {r.template_id or r.mode for r in _rounds(db, learner)}
+    assert w.template_id not in {r.template_id for r in _rounds(db, learner)}
     assert madereview.held(db, NOW + timedelta(hours=48)) == set()
     _make(db, learner, NOW + timedelta(hours=48))
-    assert key in {r.template_id or r.mode for r in _rounds(db, learner)}
+    assert w.template_id in {r.template_id for r in _rounds(db, learner)}
 
 
-def test_with_the_model_away_the_rounds_stay_due_and_in_play(db: Session) -> None:
-    learner = store.add_learner(db, "Fox").id
-    _make(db, learner)
-    n = len(_rounds(db, learner))
-    calls = 0
-
-    def ask(_prompt: str) -> dict[str, Any]:
-        nonlocal calls
-        calls += 1
-        if calls == 2:
-            raise Unavailable("strata-models is not reachable")
-        return _says()("")
-
-    done = madereview.review(db, NOW, ask)
-    assert (done.clean, done.left, done.away) == (1, n - 1, "strata-models is not reachable")
-    assert all(r.state == made.UNPLAYED for r in _rounds(db, learner))
-
-
-def test_an_answer_that_cannot_be_read_leaves_the_round_due(db: Session) -> None:
-    learner = store.add_learner(db, "Fox").id
-    _make(db, learner)
-    n = len(_rounds(db, learner))
-    done = madereview.review(db, NOW, lambda _p: {"json": {"findings": [{"severity": "huge", "text": "x"}]}})
-    assert done.counts() == {"clean": 0, "minor": 0, "major": 0, "left": n}
-    assert {r.review for r in _rounds(db, learner)} == {madereview.DUE}
-    assert madereview.review(db, NOW, _says(), learner_id="nobody").counts()["clean"] == 0
-
-
-def test_the_job_asks_strata_models_and_asks_again_while_it_is_away(db: Session, fake_models: Any) -> None:
-    """The real path: `ask_default` over HTTP to the plugin's stand-in, through the job."""
-    from strata_python.tasks.retry import RetryLater
+def test_the_reviewer_asks_and_answers_over_http_and_by_hand(
+    db: Session, tmp_path: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import json
 
     learner = store.add_learner(db, "Fox").id
     _make(db, learner)
-    n = len(_rounds(db, learner))
-    asked: list[dict[str, Any]] = []
-
-    def read(params: dict[str, Any]) -> dict[str, Any]:
-        asked.append(params)
-        return {"text": "", "json": {"findings": []}, "model": "fake"}
-
-    fake_models.results[madereview.ROLE] = read
-    engine = learner_db.open_engine()
-    q = jobs.queue(engine)
-    q.enqueue(jobs.ROUNDS_REVIEW)
-    q.step(jobs.HANDLERS)
-    job = q.page().items[0]
-    assert job.result == {"clean": n, "minor": 0, "major": 0, "left": 0, "dropped": {}}
-    assert asked[0]["system"] == madereview.SYSTEM
-    assert "Said aloud" in asked[0]["prompt"]
-    assert "Fox" not in str(asked)  # nothing of a learner goes to the model
-    db.expire_all()
-    for r in db.scalars(select(MadeRound)):
-        r.review = madereview.DUE
     db.commit()
-    fake_models.down = True
-    from types import SimpleNamespace
-
-    with pytest.raises(RetryLater, match="still to read"):
-        jobs.rounds_review(SimpleNamespace(options={}))  # pyright: ignore[reportArgumentType]
-    engine.dispose()
+    with TestClient(create_app()) as client:
+        wanted = client.get("/api/v1/made/reviews/due").json()
+        assert wanted[0]["rounds_arg"]
+        w = madereview.Wanted.model_validate(wanted[0])
+        sent = client.post("/api/v1/made/reviews", json=[_review(w).model_dump()])
+        assert sent.status_code == 200
+        assert sent.json() == {"clean": len(w.rounds), "minor": 0, "major": 0, "unknown": 0, "dropped": {}}
+    assert cli.main(["rounds", "due"]) == 0
+    assert f"{wanted[1]['template_id']}@" in capsys.readouterr().out
+    assert cli.main(["rounds", "due", "--json"]) == 0
+    left = json.loads(capsys.readouterr().out)
+    assert [x["template_id"] for x in left] == [x["template_id"] for x in wanted[1:]]
+    file = tmp_path / "reviews.json"
+    v = madereview.Wanted.model_validate(left[0])
+    file.write_text(
+        json.dumps([_review(v, {"round": "kind", "severity": "major", "title": "Unfair."}).model_dump()]), "utf-8"
+    )
+    assert cli.main(["rounds", "reviewed", str(file)]) == 0
+    assert f"withdrawn {v.template_id}: Unfair." in capsys.readouterr().out
+    file.write_text("{", "utf-8")
+    assert cli.main(["rounds", "reviewed", str(file)]) == 2
+    db.expire_all()
+    for r in _rounds(db, learner):
+        r.review = madereview.CLEAN
+    db.commit()
+    assert cli.main(["rounds", "due"]) == 0
+    assert "no made round is waiting" in capsys.readouterr().out

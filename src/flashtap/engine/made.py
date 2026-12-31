@@ -439,7 +439,7 @@ def make(
         # withdrawn rounds keep their rows, which the log points to.
         for row in rounds_of(db, last.id, UNPLAYED):
             db.delete(row)
-    madereview.choose(db, set_id)  # which of them a model reads before play (`jobs.rounds_review`)
+    madereview.choose(db, set_id)  # which of them strata-agent reviews before play
     db.commit()
     return out
 

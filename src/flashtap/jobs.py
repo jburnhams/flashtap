@@ -1,7 +1,6 @@
 """Work the server does on its own, on strata-python's job queue (`strata_python.tasks.queue`; 0.14.0).
 
-The kinds. **Rounds make** (`engine/made.py`): each learner's next day of rounds, made at night. **Rounds review**
-(`engine/madereview.py`): a model reads some of them, queued by the night job when it has made a set. **Engine fit** (0.31.0): fit the scheduler's learned weights from every learner's decisions, check them
+The kinds. **Rounds make** (`engine/made.py`): each learner's next day of rounds, made at night. **Engine fit** (0.31.0): fit the scheduler's learned weights from every learner's decisions, check them
 offline and on simulated learners, and write the result beside the settings (`engine/learned.py`), where the next
 session takes it from if both checks passed; queued at every start, so the nightly rebuild refits from the day's play.
 **Talk write** (0.17.0): fill the pools of varied lines around a round (`talk.write`, the write role of
@@ -49,7 +48,6 @@ TALK_WRITE = "talk_write"
 STORY_RUN = "story_run"
 STORY_EDIT = "story_edit"
 ROUNDS_MAKE = "rounds_make"
-ROUNDS_REVIEW = "rounds_review"
 RETRY_S = 15 * 60.0  # strata-models restarts, or finishes a long batch, in minutes; no need to ask every few seconds
 RETRIES = 8  # about two hours of trying, then the next start
 
@@ -330,9 +328,6 @@ def rounds_make(job: Job) -> dict[str, Any]:
                 shares=made.parse_shares(settings.made_shares()),
                 only=only,
             )
-            if any(d.status == made.GOOD for d in done):
-                # Read after the sets are kept, as a job of its own: it waits on a model, and may ask again.
-                queue(engine).enqueue(ROUNDS_REVIEW, dedupe=True, resources=["rounds"])
     finally:
         engine.dispose()
     if only is None:  # a job for named learners is not the night's run, and must not stand in for it
@@ -383,26 +378,6 @@ def queue_rounds_make(q: Queue, now: datetime | None = None) -> None:
         q.enqueue(ROUNDS_MAKE, dedupe=True, resources=["rounds"])
 
 
-def rounds_review(job: Job) -> dict[str, Any]:
-    """Read the made rounds drawn for a review (`engine/madereview.py`). While strata-models is away the rounds stay
-    in play unread and the job asks again later; a round it cannot make sense of is left for the next night."""
-    from sqlalchemy.orm import Session
-
-    from flashtap.engine import madereview
-
-    engine = learner_db.open_engine()
-    try:
-        with Session(engine) as s:
-            done = madereview.review(s, datetime.now(UTC))
-    finally:
-        engine.dispose()
-    if done.away is not None:
-        raise RetryLater(f"{done.left} rounds still to read: {done.away}", after_s=RETRY_S)
-    if done.dropped:
-        logging.getLogger(__name__).warning("review withdrew rounds of %s", sorted(done.dropped))
-    return {**done.counts(), "dropped": done.dropped}
-
-
 def agent_verdict(job: Job) -> dict[str, Any]:
     """Tell strata-agent what a person made of its draft (`verdicts.send`)."""
     engine = learner_db.open_engine()
@@ -421,7 +396,6 @@ HANDLERS: dict[str, Callable[[Job], Any]] = {
     STORY_EDIT: story_edit,
     PLAYER_SYNC: player_sync,
     ROUNDS_MAKE: rounds_make,
-    ROUNDS_REVIEW: rounds_review,
     AGENT_VERDICT: agent_verdict,
 }
 

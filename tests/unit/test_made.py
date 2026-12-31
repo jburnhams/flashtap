@@ -210,14 +210,11 @@ def test_problems_names_what_is_wrong() -> None:
 
 
 def test_the_night_job_makes_every_due_set_and_is_due_once_a_night(
-    db: Session, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], fake_models: Any
+    db: Session, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     from strata_python.tasks.queue import Job
 
     from flashtap import cli, jobs
-    from flashtap.engine import madereview
-
-    fake_models.results[madereview.ROLE] = {"text": "", "json": {"findings": []}, "model": "fake"}
     from flashtap.server.app import create_app, job_queue
 
     monkeypatch.setenv("FLASHTAP_MADE_FLOOR", "6")
@@ -243,9 +240,6 @@ def test_the_night_job_makes_every_due_set_and_is_due_once_a_night(
     assert made.current(db, fox) is not None
     last = jobs.last_made()
     assert last is not None
-    read = ran()  # the night job queued the review of what it made (`engine/madereview.py`)
-    assert (read.kind, read.state) == (jobs.ROUNDS_REVIEW, "done")
-    assert read.result["clean"] == done.result["made"]
     jobs.queue_rounds_make(q, last + timedelta(hours=1))
     assert q.step(jobs.HANDLERS) is None  # made once tonight
     assert not jobs.make_due(night.replace(hour=2) + timedelta(days=1), night)  # not before three
@@ -268,26 +262,6 @@ def test_the_night_job_makes_every_due_set_and_is_due_once_a_night(
     assert "unplayed (" in shown
     assert "Hen: no set yet" in shown
     assert "; review: " in shown
-    assert cli.main(["rounds", "review"]) == 0  # the set made by hand just now is read by hand
-    assert " clean, 0 with minor findings, 0 withdrawn, 0 still to read" in capsys.readouterr().out
-    fake_models.results[madereview.ROLE] = {
-        "json": {"findings": [{"severity": "major", "text": "Two tiles are right."}]},
-        "model": "fake",
-    }
-    db.expire_all()
-    for row in made.rounds_of(db, made.current(db, fox).id, made.UNPLAYED)[:1]:  # type: ignore[union-attr]
-        row.review = madereview.DUE
-    db.commit()
-    assert cli.main(["rounds", "review"]) == 0
-    assert ": Two tiles are right." in capsys.readouterr().out
-    fake_models.down = True
-    for row in made.rounds_of(db, made.current(db, fox).id, made.UNPLAYED)[:1]:  # type: ignore[union-attr]
-        row.review = madereview.DUE
-    db.commit()
-    assert cli.main(["rounds", "review"]) == 1
-    assert "1 still to read" in capsys.readouterr().out
-    fake_models.down = False
-    fake_models.results[madereview.ROLE] = {"text": "", "json": {"findings": []}, "model": "fake"}
 
     # a set that fails is named in the job's result, and the set before stays
     monkeypatch.setenv("FLASHTAP_MADE_FLOOR", "500")
