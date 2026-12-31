@@ -64,7 +64,6 @@ from flashtap.templates.domains import dates, timekeeping
 from flashtap.templates.quiet import QUIET_TILES
 
 if TYPE_CHECKING:
-    from sqlalchemy import Engine
     from strata_python.templates import Step
 
     from flashtap.templates.runtime import BuiltTemplateRound, RuntimeTemplate
@@ -446,10 +445,6 @@ def template_only() -> dict[str, "RuntimeTemplate"]:
 
 def template_lines(b: "BuiltTemplateRound", step: "Step") -> Iterable[str]:
     """`round_lines` for a round built from a template, as `web/play/TemplateBoard.tsx` lays it out."""
-    return _template_lines(b, step.aids.read_aloud or step.aids.say_on_hover)
-
-
-def _template_lines(b: "BuiltTemplateRound", tiles_said: bool) -> Iterable[str]:
     r = b.built
     yield from _cut(r.say or r.prompt)
     yield from _cut(r.hear)  # what the big speaker replays, where it is not the question
@@ -463,7 +458,7 @@ def _template_lines(b: "BuiltTemplateRound", tiles_said: bool) -> Iterable[str]:
     yield from _cut(r.done_feedback)
     yield from _cut(str(r.stimulus.get("miss") or ""))
     yield from (RUN_GAP_SAID if p == "?" else p for p in r.stimulus.get("run") or ())
-    if tiles_said and not r.stimulus.get(QUIET_TILES):
+    if (step.aids.read_aloud or step.aids.say_on_hover) and not r.stimulus.get(QUIET_TILES):
         yield from (t.word for t in (*r.options, *r.pieces, *r.places) if t.word)
     if b.spec.mechanics.interaction == Mechanic.GIVE_N and r.places:
         yield from (f"You put {n} in {r.places[0].word}." for n in range(len(r.pieces) + 1))
@@ -980,36 +975,71 @@ HEARD_DROPS = False
 Hear = Callable[[Path], str]
 
 
+HEAR_WAIT_S = 120.0  # a clip of a few seconds is heard in about one; past this the recogniser is stuck, not busy
+HEAR_GIVE_UP = 3  # clips in a row the recogniser may fail on before the night stops asking it
+
+
+class GaveUp(Exception):
+    """The speech model was not asked: it has failed too often tonight (`MadeVoice`)."""
+
+
 def _hear_default(path: Path) -> str:
+    """What strata-models' `transcribe` role hears in a clip. The wait is bounded: a job left queued or running would
+    otherwise hold the night job, and every job behind it, for good."""
     from strata_python.clients import models
 
-    return models.Transcript.from_json(models.transcribe(str(path), APP, language="en")).text
+    heard = models.run("transcribe", {"path": str(path.resolve()), "language": "en"}, APP, timeout=HEAR_WAIT_S)
+    return models.Transcript.from_json(heard).text
 
 
-def made_lines(payload: Mapping[str, Any], engine: "Engine | None" = None) -> list[str]:
+def _run_again(run: Iterable[str]) -> str:
+    """A run as the board says it when its replay is tapped: one line (`runSaid` in web/play/turns.ts)."""
+    return ", ".join(RUN_GAP_SAID if p == "?" else p for p in run)
+
+
+def _sent_lines(tr: Mapping[str, Any]) -> Iterable[str]:
+    """`template_lines` read from a template's round as it is stored and sent, which holds everything it says (the
+    right tile, each tile's answer and the reveal included): building it again would cost a second read of its
+    snapshots, and make a good round depend on a second build."""
+    from flashtap.templates.sentence_build import CAPITAL, STOP
+
+    stim: Mapping[str, Any] = tr.get("stimulus") or {}
+    options: list[Mapping[str, Any]] = tr.get("options") or []
+    tiles: list[Mapping[str, Any]] = [*options, *(tr.get("pieces") or []), *(tr.get("places") or [])]
+    yield from _cut(tr.get("say") or tr.get("prompt") or "")
+    yield from _cut(tr.get("hear") or "")
+    for o in options:
+        yield from _cut(o.get("feedback") or "")
+    right = next((o for o in options if o.get("correct")), None)
+    if right is not None:
+        word = str(right.get("word") or "")
+        yield from _cut(right.get("reveal") or f"The right one was {word if word.isdigit() else f'the {word}'}.")
+    yield from _cut(tr.get("done_feedback") or "")
+    yield from _cut(str(stim.get("miss") or ""))
+    yield from (RUN_GAP_SAID if p == "?" else str(p) for p in stim.get("run") or ())
+    if (tr.get("read_aloud") or tr.get("say_on_hover")) and not stim.get(QUIET_TILES):
+        yield from (str(t.get("word") or "") for t in tiles)
+    if stim.get("builder"):  # a sentence's word is said as it is picked up, whatever the aids (Board.tsx `onSayWord`)
+        pieces: list[Mapping[str, Any]] = tr.get("pieces") or []
+        yield from (str(p.get("word") or "") for p in pieces if p.get("id") not in (CAPITAL, STOP))
+    if tr.get("interaction") == Mechanic.GIVE_N and tr.get("places"):
+        basket = tr["places"][0].get("word")
+        yield from (f"You put {n} in {basket}." for n in range(len(tr.get("pieces") or []) + 1))
+
+
+def made_lines(payload: Mapping[str, Any]) -> list[str]:
     """Every line a made round can say, once each, in order: `payload` is a made round as stored
-    (`{"round": ...}` or `{"template_round": ...}`). A template's round is built again from what the record pins
-    (version, step, seed, snapshots), since what is said after an answer stays on the server."""
+    (`{"round": ...}` or `{"template_round": ...}`). More than the sweep's `round_lines`: a run is also said as one
+    line when its replay is tapped, and a sentence's words as they are picked up, and a made round must have a clip
+    for both."""
     if (r := payload.get("round")) is not None:
-        said = round_lines(rounds.Round.model_validate(r))
+        native = rounds.Round.model_validate(r)
+        said, run = round_lines(native), native.run
     else:
-        from strata_python.templates.runtime import split_candidate_key
-
-        from flashtap.templates.runtime import build_template_round
-
-        tr = payload["template_round"]
-        built = build_template_round(
-            engine,
-            tr["template_id"],
-            version=tr["template_version"],
-            level=tr["level"],
-            choices=tr["choices"] if tr["level"] is None else None,
-            seed=tr["seed"],
-            target_skill=split_candidate_key(tr.get("candidate_key") or "")[1],
-            snapshot_hashes=tr.get("snapshots"),
-        )
-        said = _template_lines(built, bool(tr.get("read_aloud") or tr.get("say_on_hover")))
-    return list(dict.fromkeys(x for x in said if x.strip()))
+        tr: Mapping[str, Any] = payload["template_round"]
+        stim: Mapping[str, Any] = tr.get("stimulus") or {}
+        said, run = _sent_lines(tr), [str(p) for p in stim.get("run") or ()]
+    return list(dict.fromkeys(x for x in (*said, *([_run_again(run)] if run else [])) if x.strip()))
 
 
 def _hearable(line: str, c: Clip) -> bool:
@@ -1084,7 +1114,8 @@ def check_whole(
             try:
                 c = c.model_copy(update={"heard": hear(store.root / c.file)})
             except Exception as e:  # the recogniser is down or refused the file: the clip is there, so the round plays
-                log.warning("could not hear back “%s”: %s", line, e)
+                if not isinstance(e, GaveUp):  # said once, when it gave up, not for every line after
+                    log.warning("could not hear back “%s”: %s", line, e)
                 out.unheard.append(line)
                 if deaf is not None:
                     deaf.add(c.file)
@@ -1105,7 +1136,6 @@ class MadeVoice:
     checks the round's clips and answers what is wrong with them, and keeps the night's counts for the job's result."""
 
     store: Store
-    engine: "Engine | None" = None
     now: RoleSettings | None = None
     speak: Speak = _speak_default
     hear: Hear = _hear_default
@@ -1114,10 +1144,26 @@ class MadeVoice:
     misheard: dict[str, str] = field(default_factory=dict[str, str])
     unheard: set[str] = field(default_factory=set[str])
     deaf: set[str] = field(default_factory=set[str])  # clips the speech model failed on tonight: not asked again
+    failed: int = 0  # how many clips in a row it has failed on
+
+    def _hear(self, path: Path) -> str:
+        """`hear`, until it has failed `HEAR_GIVE_UP` times running: a recogniser that is stuck costs `HEAR_WAIT_S` a
+        clip, which over a night's lines is hours, so the rest are left unheard for another night."""
+        if self.failed >= HEAR_GIVE_UP:
+            raise GaveUp
+        try:
+            heard = self.hear(path)
+        except Exception:
+            self.failed += 1
+            if self.failed == HEAR_GIVE_UP:
+                log.error("the speech model failed on %d clips running: no more are played back tonight", self.failed)
+            raise
+        self.failed = 0
+        return heard
 
     def __call__(self, payload: Mapping[str, Any]) -> list[str]:
-        said = made_lines(payload, self.engine)
-        found = check_whole(self.store, said, now=self.now, speak=self.speak, hear=self.hear, deaf=self.deaf)
+        said = made_lines(payload)
+        found = check_whole(self.store, said, now=self.now, speak=self.speak, hear=self._hear, deaf=self.deaf)
         self.lines.update(said)
         self.made.update(found.made)
         self.misheard.update(found.misheard)
@@ -1137,7 +1183,7 @@ class MadeVoice:
         }
 
 
-def made_voice(engine: "Engine | None" = None) -> MadeVoice | None:
+def made_voice() -> MadeVoice | None:
     """The check for tonight, or None when strata-models does not answer: no clip can be made or heard then, and the
     rounds are still made, to be said as they are today (a head and a noun joined, or the browser's voice) until a
     night when it is back."""
@@ -1145,7 +1191,7 @@ def made_voice(engine: "Engine | None" = None) -> MadeVoice | None:
 
     if not models.available():
         return None
-    return MadeVoice(Store(home()), engine, speak_settings())
+    return MadeVoice(Store(home()), speak_settings())
 
 
 # ---- what the web app reads -----------------------------------------------------------------------------------------

@@ -47,7 +47,8 @@ and whether it was played. It is deleted with the learner
 Code: `voice.py` (`made_lines`, `build`'s `whole`, `check_whole`, `MadeVoice`); `made.make`'s `voiced`.
 
 The last check on a made round is its voice (plan steps 6 and 7). Every line the round can say (the question, what the
-speaker replays, each tile's answer, the reveal after a miss, tile names where they are read out) is made as one clip,
+speaker replays, each tile's answer, the reveal after a miss, tile names where they are read out, a run as its replay
+says it, a sentence's words as they are picked up), read from the round as it is stored, is made as one clip,
 with no head joined to a closing noun. Clips are kept by their text, so a line said on an earlier night, or already
 voiced whole by the voice build, is not made again, unless the voice, the speak model or its settings have changed
 since, or the clip's file has gone from the store. Both players say a line's own clip before any join, so nothing in
@@ -68,7 +69,8 @@ person's recording are not played back. A recording is never judged on its lengt
 
 The job's result gains `voice`: `checked`, `lines` (said by the night's rounds), `made` (clips made tonight),
 `misheard`, `misheard_first` and `unheard` (the recogniser did not answer: the clip is not asked about again that
-night, and is tried the next time a night's round says its line).
+night, and is tried the next time a night's round says its line). The recogniser is given two minutes a clip, and after
+three clips in a row with no answer no more are played back that night, so a stuck recogniser cannot hold the job.
 
 When strata-models does not answer as the job starts, `voice` is `{"checked": false}`: the rounds are still made and
 are said as they are today (a head and a noun joined, or the browser's voice). A set is not failed for it, so one

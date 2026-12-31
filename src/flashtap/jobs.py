@@ -318,7 +318,7 @@ def rounds_make(job: Job) -> dict[str, Any]:
         with Session(engine) as s:
             live = templates_api.live_ids(engine)
             config = journey.config(live if live is not None else kindstatus.live_modes(s))
-            voiced = voice.made_voice(engine)
+            voiced = voice.made_voice()
             if voiced is None:
                 logging.getLogger(__name__).error(
                     "strata-models does not answer: tonight's rounds keep the clips they have"

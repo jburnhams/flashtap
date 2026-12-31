@@ -196,7 +196,7 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
                     print(f"no learner {args.learner}: `flashtap learners list` names them", file=sys.stderr)
                     return 1
             live = templates_api.live_ids(engine)
-            voiced = voice.made_voice(engine)
+            voiced = voice.made_voice()
             done = made.make_all(
                 s,
                 model.graph(),

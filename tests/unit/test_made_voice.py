@@ -132,20 +132,18 @@ def test_a_speech_model_that_does_not_answer_leaves_the_line_to_be_heard_another
     assert hear.asked == ["duck"]
 
 
-def test_a_clip_the_model_failed_on_is_asked_about_once_a_night(
-    db: Session, store: voice.Store, tmp_path: Path
-) -> None:
+def test_a_clip_the_model_failed_on_is_asked_about_once_a_night(store: voice.Store, tmp_path: Path) -> None:
     asked: list[Path] = []
 
     def deaf(path: Path) -> str:
         asked.append(path)
         raise OSError("strata-models is not reachable")
 
-    check = voice.MadeVoice(store, speak=Speaker(tmp_path), hear=deaf)
-    out = _make(db, learners.add_learner(db, "Fox").id, voiced=check)
-    assert out.status == made.GOOD
-    assert len(asked) == len(set(asked)) == check.result()["unheard"] > 0
-    assert sum(len(voice.made_lines(r.payload)) for r in made.rounds_of(db, out.set_id)) > len(asked)  # lines shared
+    tonight: set[str] = set()
+    for _round in range(3):  # three rounds that say the same line
+        out = voice.check_whole(store, ["duck"], speak=Speaker(tmp_path), hear=deaf, deaf=tonight)
+        assert (out.wrong, out.unheard) == ({}, ["duck"])
+    assert len(asked) == 1
 
 
 def test_a_clip_whose_file_has_gone_is_made_again_and_a_lost_recording_is_wrong(
@@ -171,6 +169,48 @@ def test_what_was_heard_is_not_kept_for_a_clip_made_again_since(store: voice.Sto
     assert store.read().clips["duck"].heard is None
     store.note_heard({"duck": (new.file, "duck")})
     assert store.read().clips["duck"].heard == "duck"
+
+
+def _sent(**fields: Any) -> dict[str, Any]:
+    return {"template_round": {"say": "Put them in order.", "prompt": "Put them in order.", **fields}}
+
+
+def test_a_run_is_also_one_line_for_its_replay() -> None:
+    said = voice.made_lines(_sent(stimulus={"run": ["Wednesday", "?", "Friday"]}))
+    assert said == ["Put them in order.", "Wednesday", "missing", "Friday", "Wednesday, missing, Friday"]
+
+
+def test_a_sentences_words_are_said_whatever_the_aids() -> None:
+    pieces = [{"id": "t0", "word": "dog"}, {"id": "t1", "word": "The"}, {"id": "capital", "word": "Aa"}]
+    assert voice.made_lines(_sent(pieces=pieces)) == ["Put them in order."]
+    said = voice.made_lines(_sent(pieces=pieces, stimulus={"builder": {"capital": True, "stop": False}}))
+    assert said == ["Put them in order.", "dog", "The"]
+
+
+def test_a_basket_round_says_every_count_it_can_be_given() -> None:
+    said = voice.made_lines(
+        _sent(interaction="give_n", pieces=[{"id": "a", "word": "duck"}], places=[{"id": "b", "word": "the basket"}])
+    )
+    assert said == ["Put them in order.", "You put 0 in the basket.", "You put 1 in the basket."]
+
+
+def test_a_stuck_speech_model_is_given_up_on_for_the_night(store: voice.Store, tmp_path: Path) -> None:
+    asked: list[Path] = []
+
+    def stuck(path: Path) -> str:
+        asked.append(path)
+        raise TimeoutError("job 1 is still queued")
+
+    check = voice.MadeVoice(store, speak=Speaker(tmp_path), hear=stuck)
+    words = ["cow", "duck", "hen", "pig", "fox"]
+    for w in words:
+        assert check({"template_round": {"say": w}}) == []
+    assert len(asked) == voice.HEAR_GIVE_UP
+    assert check.result()["unheard"] == len(words)
+    # one answer and it is trusted again
+    check.failed, check.hear = 0, Hearer(store)
+    assert check({"template_round": {"say": "owl"}}) == []
+    assert store.read().clips["owl"].heard == "owl"
 
 
 @pytest.fixture
@@ -210,7 +250,7 @@ def test_a_template_rounds_lines_come_from_the_round_built_again(db_env: str) ->
         for level in (0, 1):
             built = build_template_round(engine, spec.id, level=level, seed=7)
             payload = {"template_round": built_round_to_api(built).model_dump(mode="json")}
-            said = voice.made_lines(payload, engine)
+            said = voice.made_lines(payload)
             assert set(said) == {x for x in voice.template_lines(built, spec.steps[level]) if x}
             assert any(x.startswith("The right one was the ") for x in said)  # what the record does not send
             words = {o.word for o in built.built.options}

@@ -20,6 +20,10 @@ drop its round yet (`voice.HEARD_DROPS`), until real nights show how often the r
   the same and prints the counts and the first lines misheard.
   Review fixes: a clip whose file has gone from the store is made again (a lost recording drops the round), and a
   clip the speech model failed on is asked about once a night, not once for every round that says its line.
+  More review fixes: the wait for the recogniser is bounded (`HEAR_WAIT_S`) and it is given up on for the night
+  after three failures running; a made round's lines are read from the round as stored, not from a second build;
+  they now include a run as its replay says it and a sentence's words as they are picked up, which the sweep's
+  `round_lines` and `template_lines` still leave to the browser's voice.
 - **New** `tests/unit/test_made_voice.py`; `tests/unit/test_made.py`: the job's result without strata-models.
 - `docs/night-job.md`: what is built, and what is left of the voice; `README.md`, `AGENTS.md`.
 - `pyproject.toml`, `uv.lock`: 0.130.0.
