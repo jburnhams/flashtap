@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-30: spelling words read live
+
+**Read the spelling words live from strata-taxonomy.**
+
+The owner: Flashtap should use strata-taxonomy directly. The spelling list was the one word list still read only from
+the pinned copy.
+
+- `src/flashtap/wordsource.py`: the refresh keeps `spelling-words` beside the picture words.
+- `src/flashtap/templates/families/spelling_patterns.py`: live rows are laid over the pinned ones by id; a live
+  row no round can be made of (unknown sound or spelling) leaves the pinned one in place.
+- `src/flashtap/voice.py`: a changed spelling list changes the voice fingerprint.
+- `src/flashtap/wordsource.py` also: a rejected picture list no longer hides that the spelling or sound words changed.
+- `docs/words.md`: how the spelling words are read live, and what is not read.
+- `tests/unit/test_soundwords.py`: a sound change beside a rejected picture list is still reported.
+- `tests/unit/test_wordsource.py`: the live list and its fingerprint, rows that are refused, the list's own spellings, and
+  a spelling change beside a rejected picture list; also an unknown id left unread and an unchanged refresh.
+
 ## 2026-12-30: will the lamp light
 
 - Asked (the owner, 2026-12-30): carry on with learning-research's `design/unbuilt.md`; next, `CircuitBench`.
