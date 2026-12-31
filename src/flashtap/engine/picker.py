@@ -1,0 +1,428 @@
+"""Flashtap's own picker: which of the rounds made overnight a learner plays next (`docs/night-job.md`).
+
+The night job (`made.py`) leaves each learner a set of rounds, built and checked. While a set has rounds the picker
+only chooses among them, so nothing new is made up while a learner waits: the chosen round is still built again from
+its stored seed, once to check it is as it was made and once to serve it (`sessions._picked`). The engine (`policy.decide`) still says when a
+session breaks, ends or offers a choice of two; where it would play a round, the picker's round is played instead.
+
+Two numbers, both plain enough to read off a log:
+
+- **The predicted chance of a right first answer** for one made round (`predicted`): the learner's first answers on
+  that kind, the latest counting most and those at another step half, pulled towards a starting guess while there
+  are few. The guess is the engine's chance from the night the round was made (corrected by recent form where a
+  correction is kept, `correction.py`), averaged with how every learner has done on that kind and step once there are
+  enough answers, and never under a lucky tap. It then moves for a step above or below the one last played and for
+  days since the kind was seen.
+- **The score** of each candidate (`score`), a weighted sum of factors, none of which decides alone: learning value,
+  the day's running share of right first answers against a target, the area's share of the day, variety, and an
+  easier round after a miss. The picker draws among the best few.
+
+A rushed wrong answer (`learners/taps.py`) counts for less than a considered one in both, or guessing would read as
+"too hard" and be answered with easier rounds. The first question after two hours away is a gentle one. A kind that
+is stuck (many answers at its lowest step, no better than chance) is left out for a week. A round is shown once; a
+day that plays the whole set goes round again, least recently played first.
+
+Every choice is logged on its decision (`Decision.picker`): the set and round, the predicted chance, the day's rate,
+each factor's part, and every other candidate with its chance and score.
+"""
+
+import math
+import random
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Any
+
+from sqlalchemy import Integer, func, select
+from sqlalchemy.orm import Session
+
+from flashtap.engine import correction, made
+from flashtap.learners import taps
+from flashtap.learners.models import Attempt, MadeRound, Tombstone, utc
+from flashtap.learners.store import Event
+from flashtap.settings import PICKER_WEIGHTS
+
+POLICY = "picker@1"
+TARGET = 0.75  # the share of right first answers a day should come to
+RUSHED_WEIGHT = 0.3  # what a rushed miss counts for, beside a considered answer's 1
+DECAY = 0.7  # each answer back counts this much of the one after it
+OTHER_STEP = 0.5  # what an answer at another step of the kind counts for
+PRIOR = 3.0  # answers' worth of the starting guess
+STEP = 0.1  # the chance moved for each step above or below the one last played
+PER_DAY = 0.01  # and lost for each day since the kind was seen
+MOST_LOST = 0.1
+RECORD_FROM = 20  # first answers across all play before a kind's record joins the guess
+GAP = timedelta(hours=2)  # away this long, the next question is a gentle one
+BEST = 3  # the draw is among this many
+LATELY = 3  # not the same kind within this many rounds
+DAY_SHARE = 0.08  # no kind over this share of the day
+DAY_SHARE_FROM = 12  # once the day has this many rounds, or the first few would each be over it
+KNOWN_ANSWERS = 5  # a kind is known with this many answers
+KNOWN_RATE = 0.8  # and this share of them right, the latest counting most
+STUCK_ANSWERS = 12
+STUCK_OVER = timedelta(days=14)
+STUCK_FOR = timedelta(days=7)
+AGAIN_AFTER = 5  # a round answered in the last five is not shown when the set goes round
+FACTORS = ("learning", "rate", "area", "variety", "miss")
+DEFAULT_WEIGHTS = PICKER_WEIGHTS  # one list, kept with the setting
+LOGGED_IN_FULL = 10  # candidates whose factors are logged; the rest keep their chance and score
+
+
+def parse_weights(text: str) -> dict[str, float]:
+    """`learning=1,rate=1,...` as the weight of each factor. One not named keeps its default."""
+    out = _pairs(DEFAULT_WEIGHTS)
+    out.update(_pairs(text))
+    return out
+
+
+def _pairs(text: str) -> dict[str, float]:
+    out: dict[str, float] = {}
+    for part in filter(None, (p.strip() for p in text.split(","))):
+        name, sep, value = part.partition("=")
+        name = name.strip()
+        if not sep or name not in FACTORS:
+            raise ValueError(f"A weight is written factor=number, with a factor from {', '.join(FACTORS)}: {part!r}.")
+        try:
+            weight = float(value)
+        except ValueError:
+            raise ValueError(f"The weight of {name} must be a number, not {value.strip()!r}.") from None
+        if not math.isfinite(weight) or weight < 0:
+            raise ValueError(f"The weight of {name} must be 0 or more, not {value.strip()!r}.")
+        out[name] = weight
+    return out
+
+
+@dataclass(frozen=True)
+class Answer:
+    """A first answer as the picker reads it."""
+
+    mode: str
+    level: int | None
+    right: bool
+    at: datetime
+    weight: float  # 1, or `RUSHED_WEIGHT` for a rushed miss
+    area: str
+    options: int
+
+
+def answers(log: Sequence[Event]) -> list[Answer]:
+    """The learner's first answers, oldest first. Struck-out answers and canary trials are no evidence of theirs."""
+    out = [
+        Answer(
+            mode=e.mode,
+            level=e.level,
+            right=e.first_correct,
+            at=utc(e.answered_at),
+            weight=RUSHED_WEIGHT if not e.first_correct and taps.rushed(taps.read(e.taps), e.first_correct) else 1.0,
+            area=made.area_of(next((s.skill for s in e.skills if s.role == "primary"), "")),
+            options=e.options,
+        )
+        for e in log
+        if e.struck is None and not e.trial
+    ]
+    return sorted(out, key=lambda a: a.at)
+
+
+def recent(same: Sequence[Answer], level: int | None = None) -> tuple[float, float]:
+    """The weighted count of `same` (one kind's answers, oldest first) and how many of them were right, the latest
+    counting most and, given a step, those at another step half."""
+    n = s = 0.0
+    w = 1.0
+    for a in reversed(same):
+        ww = w * a.weight * (1.0 if level is None or a.level == level else OTHER_STEP)
+        n += ww
+        s += ww * a.right
+        w *= DECAY
+    return n, s
+
+
+def guess(p_right: float, record: tuple[int, int] | None, tiles: int) -> float:
+    """The starting guess: the chance worked out when the round was made, with the kind's record across all play
+    once that is long enough, and never under a lucky tap."""
+    p = p_right
+    if record is not None and record[0] >= RECORD_FROM:
+        p = (p + record[1] / record[0]) / 2
+    return max(p, 1 / tiles if tiles > 0 else 0.0)
+
+
+def predicted(start: float, level: int | None, same: Sequence[Answer], now: datetime) -> float:
+    """The chance of a right first answer on a round of a kind at `level`, from the starting guess `start` and the
+    learner's answers on the kind (`same`, oldest first)."""
+    n, s = recent(same, level)
+    p = (s + PRIOR * start) / (n + PRIOR)
+    if same:
+        last = same[-1]
+        if level is not None and last.level is not None:
+            p -= STEP * (level - last.level)
+        p -= min(MOST_LOST, PER_DAY * max(0, (now - last.at).days))
+    return min(max(p, 0.02), 0.98)
+
+
+def known(same: Sequence[Answer]) -> bool:
+    n, s = recent(same)
+    return len(same) >= KNOWN_ANSWERS and s / n >= KNOWN_RATE
+
+
+def stuck(same: Sequence[Answer], lowest: int | None, now: datetime) -> bool:
+    """Whether a kind is stuck: some answer of the last week was the latest of `STUCK_ANSWERS` or more first answers
+    at its lowest step in the fortnight up to it, with the share right not clearly above a lucky tap for its tiles
+    (two standard errors). It is then left out for a week from that answer, since more of the same round is not
+    teaching. The fortnight is counted back from the answer, not from now, or the week would end early as the first
+    of the twelve grew old."""
+    low = [a for a in same if a.level == lowest and a.options > 1]
+    for i in range(len(low) - 1, -1, -1):
+        last = low[i]
+        if now - last.at > STUCK_FOR:
+            break
+        seen = [a for a in low[: i + 1] if last.at - a.at <= STUCK_OVER]
+        if len(seen) < STUCK_ANSWERS:
+            continue
+        chance = sum(1 / a.options for a in seen) / len(seen)
+        if sum(a.right for a in seen) / len(seen) <= chance + 2 * math.sqrt(chance * (1 - chance) / len(seen)):
+            return True
+    return False
+
+
+@dataclass(frozen=True)
+class Day:
+    """The play day so far (`made.day_of`), as the factors read it."""
+
+    n: float = 0.0  # weighted first answers
+    right: float = 0.0
+    modes: tuple[str, ...] = ()  # the kind of each round answered, in order
+    areas: tuple[str, ...] = ()
+    missed_last: bool = False  # the last answer was a considered miss
+
+    @property
+    def rate(self) -> float | None:
+        return self.right / self.n if self.n else None
+
+
+def day(history: Sequence[Answer], now: datetime) -> Day:
+    today = [a for a in history if made.day_of(a.at) == made.day_of(now)]
+    return Day(
+        n=sum(a.weight for a in today),
+        right=sum(a.weight * a.right for a in today),
+        modes=tuple(a.mode for a in today),
+        areas=tuple(a.area for a in today),
+        missed_last=bool(today) and not today[-1].right and today[-1].weight == 1.0,
+    )
+
+
+def away(history: Sequence[Answer], now: datetime) -> bool:
+    """Whether the next question opens a sitting: nothing answered in the last two hours."""
+    return not history or now - history[-1].at >= GAP
+
+
+@dataclass(frozen=True)
+class Scored:
+    id: str  # the made round
+    mode: str
+    level: int | None
+    area: str
+    p: float
+    known: bool
+    factors: Mapping[str, float]  # each factor, before its weight
+    score: float
+
+
+def score(
+    row: MadeRound,
+    p: float,
+    same: Sequence[Answer],
+    today: Day,
+    shares: Mapping[str, float],
+    weights: Mapping[str, float],
+    now: datetime,
+) -> Scored:
+    """One candidate's factors, each between -1 and 1, and their weighted sum."""
+    if not same:
+        learning = 1.0  # new: the night job made it only with its prerequisites shown
+    elif not known(same):
+        learning = 0.7
+    else:  # known: worth a look again once it has been away a day
+        learning = 0.4 if now - same[-1].at >= timedelta(days=1) else 0.1
+    # The chance that would bring the day's share to the target if this round were the next one.
+    wanted = min(max(TARGET * (today.n + 1) - today.right, 0.0), 1.0)
+    total = sum(shares.values())
+    due = shares.get(row.area, 0.0) / total if total else 0.0
+    had = today.areas.count(row.area) / len(today.areas) if today.areas else 0.0
+    repeat = row.mode in today.modes[-LATELY:]
+    many = len(today.modes) >= DAY_SHARE_FROM and today.modes.count(row.mode) / len(today.modes) > DAY_SHARE
+    factors = {
+        "learning": learning,
+        "rate": 1 - 2 * abs(p - wanted),
+        "area": due - had,
+        "variety": -1.0 if repeat or many else 0.0,
+        "miss": 2 * p - 1 if today.missed_last else 0.0,  # after a miss an easier round, so two do not follow
+    }
+    return Scored(
+        id=row.id,
+        mode=row.mode,
+        level=row.level,
+        area=row.area,
+        p=p,
+        known=known(same),
+        factors=factors,
+        score=sum(weights.get(k, 0.0) * v for k, v in factors.items()),
+    )
+
+
+@dataclass(frozen=True)
+class Picked:
+    row: MadeRound
+    p: float
+    probability: float  # of this round among those drawn from
+    opener: bool  # the gentle first question after time away
+    again: bool  # the set had been played through: a round seen before
+    log: dict[str, Any]  # what `Decision.picker` keeps
+
+
+def records(db: Session, keys: set[tuple[str, int | None]]) -> dict[tuple[str, int | None], tuple[int, int]]:
+    """For each (kind, step), the first answers across every learner's play and how many were right."""
+    if not keys:
+        return {}
+    rows = db.execute(
+        select(Attempt.mode, Attempt.level, func.count(), func.sum(Attempt.first_correct.cast(Integer)))
+        .outerjoin(Tombstone, Tombstone.event_id == Attempt.event_id)
+        .where(Attempt.mode.in_({m for m, _ in keys}), Tombstone.event_id.is_(None), Attempt.trial.is_not(True))
+        .group_by(Attempt.mode, Attempt.level)
+    ).all()
+    return {(m, lv): (int(n), int(r or 0)) for m, lv, n, r in rows if (m, lv) in keys}
+
+
+def _tiles(payload: Mapping[str, Any]) -> int:
+    r: Any = payload.get("round") or payload.get("template_round") or {}
+    options: Any = r.get("options")
+    return len(options) if isinstance(options, list) else 0  # pyright: ignore[reportUnknownArgumentType]
+
+
+def choose(
+    rows: Sequence[MadeRound],
+    history: Sequence[Answer],
+    now: datetime,
+    key: str,
+    *,
+    shares: Mapping[str, float],
+    weights: Mapping[str, float],
+    record: Mapping[tuple[str, int | None], tuple[int, int]] | None = None,
+    form: tuple[correction.Correction, Mapping[str, Sequence[bool]], Sequence[bool]] | None = None,
+    again: bool = False,
+    opening: bool = False,
+) -> tuple[Scored, float, bool, list[Scored]] | None:
+    """The round to play among `rows`, as (the pick, its chance of being drawn, whether it is a gentle opener, every
+    candidate scored, best first); None when no round may be played. `key` seeds the draw, so a choice can be made
+    again from its log. With `again` the set has been played through and `rows` are in the order to go round in: the
+    first that may be played is the pick, by its place and not as a gentle opener. `opening` says the round opens a session: the first round of the next session is chosen as the
+    one before it ends (`held.ahead`), when the learner has not been away yet, and it is gentle all the same."""
+    by_mode: dict[str, list[Answer]] = {}
+    for a in history:
+        by_mode.setdefault(a.mode, []).append(a)
+    today = day(history, now)
+    scored: list[Scored] = []
+    for r in rows:
+        same = by_mode.get(r.mode, [])
+        # A kind's steps count from 0, so that is its lowest whatever rounds of it are left in the set.
+        if stuck(same, None if r.level is None else 0, now):
+            continue
+        start = r.p_right
+        if form is not None:
+            start = form[0].predict(start, form[1].get(r.mode, []), form[2])
+        start = guess(start, (record or {}).get((r.mode, r.level)), _tiles(r.payload))
+        scored.append(score(r, predicted(start, r.level, same, now), same, today, shares, weights, now))
+    if not scored:
+        return None
+    opener = not again and (opening or away(history, now))
+    if again:
+        ranked = scored  # in the order given: least recently played first
+    elif opener:
+        # A high chance on a kind the learner knows; with none known, the highest chance of any.
+        pool = [s for s in scored if s.known] or scored
+        ranked = sorted(pool, key=lambda s: (-s.p, s.id))
+    else:
+        ranked = sorted(scored, key=lambda s: (-s.score, s.id))
+    best = ranked[: 1 if again else BEST]  # going round again is by order played, not a draw
+    pick = random.Random(f"{key}:pick").choice(best)  # noqa: S311 - a draw among rounds, nothing secret
+    rest = sorted(scored, key=lambda s: (-s.score, s.id))
+    return pick, 1 / len(best), opener, rest
+
+
+def pick(
+    db: Session,
+    learner_id: str,
+    log: Sequence[Event],
+    now: datetime,
+    key: str,
+    *,
+    shares: Mapping[str, float],
+    weights: Mapping[str, float],
+    form: tuple[correction.Correction, Mapping[str, Sequence[bool]], Sequence[bool]] | None = None,
+    skip: frozenset[str] = frozenset(),
+    opening: bool = False,
+    record: Mapping[tuple[str, int | None], tuple[int, int]] | None = None,
+) -> Picked | None:
+    """The made round `learner_id` plays next, or None when they have no good set (the engine then carries on) or
+    nothing in it may be played. `skip` names made rounds already found not to build as they were made."""
+    current = made.current(db, learner_id)
+    if current is None:
+        return None
+    history = answers(log)
+    rows = [r for r in made.rounds_of(db, current.id, made.UNPLAYED) if r.id not in skip]
+    again = not rows
+    if again:
+        # The whole set has been played: it goes round, least recently played first, leaving out the last few shown.
+        seen = sorted(
+            (r for r in made.rounds_of(db, current.id, made.PLAYED) if r.id not in skip and r.played_at is not None),
+            key=lambda r: (utc(r.played_at) if r.played_at is not None else now, r.id),
+        )
+        rows = seen[: max(0, len(seen) - AGAIN_AFTER)]
+    found = choose(
+        rows,
+        history,
+        now,
+        key,
+        shares=shares,
+        weights=weights,
+        # Read once for a decision that picks more than once (`sessions._picked`): it is a count over all play.
+        record=records(db, {(r.mode, r.level) for r in rows}) if record is None else record,
+        form=form,
+        again=again,
+        opening=opening,
+    )
+    if found is None:
+        return None
+    chosen, probability, opener, scored = found
+    today = day(history, now)
+    row = next(r for r in rows if r.id == chosen.id)
+    return Picked(
+        row=row,
+        p=chosen.p,
+        probability=probability,
+        opener=opener,
+        again=again,
+        log={
+            "set": current.id,
+            "made": row.id,
+            "p": round(chosen.p, 4),
+            "day_rate": None if today.rate is None else round(today.rate, 4),
+            "day_answers": round(today.n, 2),
+            "opener": opener,
+            "again": again,
+            "weights": dict(weights),
+            "factors": {k: round(v, 4) for k, v in chosen.factors.items()},
+            "score": round(chosen.score, 4),
+            # Every candidate weighed: with the record of what had been played this recovers what could have been
+            # chosen. Factors for the best few only, to keep a decision's row small.
+            "candidates": [
+                {
+                    "made": s.id,
+                    "mode": s.mode,
+                    "level": s.level,
+                    "p": round(s.p, 4),
+                    "score": round(s.score, 4),
+                    **({"factors": {k: round(v, 4) for k, v in s.factors.items()}} if i < LOGGED_IN_FULL else {}),
+                }
+                for i, s in enumerate(scored)
+            ],
+        },
+    )

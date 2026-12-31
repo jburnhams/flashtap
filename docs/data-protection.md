@@ -17,7 +17,9 @@ In the learner database (`src/flashtap/learners/models.py` is the whole list):
   it opened, each tap's time and tile, and whether a mouse, a finger or a pen pressed. It is a small summary: where
   the pointer went is never taken. It is kept to tell hurry from not knowing, is in the learner's export, is deleted
   with the learner, and is not sent to the player's copy.
-- The engine's choices with their reasons, stand-alone games played, and a grown-up's "can do it" or "not yet" with
+- The engine's choices with their reasons, and for a round the picker chose from the made set, what it weighed: the
+  round, its chance of a right first answer, the day's share right so far and the other rounds it could have chosen
+  (`docs/night-job.md`). Stand-alone games played, and a grown-up's "can do it" or "not yet" with
   any note written with it.
 - Face ratings and picks between two activities.
 - The rounds made ahead for the next day (`docs/night-job.md`): the rounds themselves, each one's
@@ -28,7 +30,8 @@ In the learner database (`src/flashtap/learners/models.py` is the whole list):
 
 Estimates of what a learner knows are worked out from that log each time they are shown, and are not stored. Two
 things keep a figure the engine worked out at one moment, as a record of why it chose as it did and never as the
-learner's standing: a choice's reasons, and a made round's chance of a right first answer.
+learner's standing: a choice's reasons (the picker's log among them), and a made round's chance of a right first
+answer.
 
 Outside the database:
 
