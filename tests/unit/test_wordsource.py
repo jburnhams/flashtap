@@ -373,15 +373,21 @@ def test_the_services_skills_place_a_spelling_word() -> None:
     assert placed() == first.skill  # the service holds nothing of it
 
 
+@pytest.mark.parametrize("change", [{"skills": ["no.rounds"]}, {}], ids=["moved", "respelt"])
 @pytest.mark.usefixtures("live")
-def test_a_group_is_never_left_with_no_words() -> None:
+def test_a_group_never_loses_a_spelling(change: dict[str, Any]) -> None:
     from flashtap.templates.families.spelling_patterns import spelling_words
 
-    group = spelling_words()[0].skill
-    mine = [w for w in spelling_words() if w.skill == group]
-    rows = [sourced(item(w.id, word=w.word, sound=w.sound, spelling=w.spelling), skills=["no.rounds"]) for w in mine]
+    mine = [w for w in spelling_words() if (w.skill, w.spelling) == ("gpc_alt_ai", "eigh")]
+    assert mine
+    respelt = {} if change else {"word": "say", "spelling": "ay"}
+    rows = [
+        sourced(item(w.id, **{"word": w.word, "sound": w.sound, "spelling": w.spelling} | respelt), **change)
+        for w in mine
+    ]
     assert wordsource.refresh(Spelling(*rows))
-    assert [w.id for w in spelling_words() if w.skill == group] == [w.id for w in mine]
+    now = {w.id: w for w in spelling_words()}
+    assert [now[w.id] for w in mine] == mine
 
 
 @pytest.mark.usefixtures("live")
@@ -399,6 +405,7 @@ def test_a_new_picture_word_has_the_services_sources_and_all_its_sounds_or_none(
     part_read = word("narwhal")
     assert part_read is not None
     assert not part_read.sounds
+    assert part_read.onset is None  # "l" resolves, and is not what the word starts with
     assert wordsource.refresh(Service(sourced(narwhal, phonics=phonics("m", "a:æ", "t"))))
     all_read = word("narwhal")
     assert all_read is not None

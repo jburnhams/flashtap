@@ -10,7 +10,8 @@ The owner: strata-taxonomy is the master for the word lists, and Flashtap should
   the word is shown in its British form).
 - `src/flashtap/snapshots/__init__.py`: they win over the pinned provenance, which still serves a word with none.
 - `src/flashtap/templates/families/spelling_patterns.py`: a live word's skill is used; a word given no skill there are
-  rounds for is left out.
+  rounds for is left out, and a group never loses a spelling altogether.
+- `src/flashtap/lexicon.py` too: a word's first sound is its first segment's or none, never a later one's.
 - `src/flashtap/lexicon.py`: a word with a sound the inventory lacks has no sounds, rather than some of them.
 - `src/flashtap/content/summary.py`: the content summary counts a word decodable the same way.
 - `docs/words.md`, `tests/unit/test_wordsource.py` follow.

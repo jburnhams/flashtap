@@ -204,19 +204,19 @@ def spelling_words() -> tuple[SpellingWord, ...]:
         skills[str(w["id"])] = skill.removeprefix(_SKILL_PREFIX)
     known = set(skills.values())
     live = wordsource.kept_spelling()
-    placed: list[tuple[dict[str, str], str | None]] = []
+    placed: list[tuple[dict[str, str], dict[str, str], str | None]] = []
     for r in rows:
         given = live.get(r["id"])
         row = _live(r, given)
-        placed.append((row, _skill(given if row is given else None, skills[r["id"]], known)))
-    # A word moved to a skill with no rounds is left out, unless that would leave its group with no words to ask.
-    filled = {skill for _, skill in placed if skill}
+        placed.append((r, row, _skill(given if row is given else None, skills[r["id"]], known)))
+    # A template may name a group's spelling, so the service can never leave one with no words: the pinned ones return.
+    filled = {(skill, row["spelling"]) for _, row, skill in placed if skill}
     out: list[SpellingWord] = []
-    for r, skill in placed:
-        if not skill and skills[r["id"]] not in filled:
-            skill = skills[r["id"]]
+    for pinned, row, skill in placed:
+        if (skills[pinned["id"]], pinned["spelling"]) not in filled:
+            row, skill = pinned, skills[pinned["id"]]
         if skill:
-            out.append(SpellingWord(r["id"], r["word"], r["sound"], r["spelling"], skill))
+            out.append(SpellingWord(row["id"], row["word"], row["sound"], row["spelling"], skill))
     return tuple(out)
 
 

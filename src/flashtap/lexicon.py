@@ -241,7 +241,8 @@ def words() -> Lexicon:
         parts = w.segments or ((w.onset,) if w.onset else ())
         resolved = tuple(g for g in (r.resolve(s) for s in parts) if g is not None)
         gpcs_by_id[w.id] = resolved
-        onset_by_id[w.id] = resolved[0] if resolved else None
+        # the first segment's or none: a later sound must not be asked as the one the word starts with
+        onset_by_id[w.id] = r.resolve(parts[0]) if parts else None
         for other_id in w.related_confusables:
             confusables_by_id.setdefault(other_id, set()).add(w.id)
     things = tuple(
