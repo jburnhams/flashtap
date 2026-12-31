@@ -127,6 +127,9 @@ function useAttempt(report: OnAnswered | undefined, tracked = false) {
   // `taps` is how it was tapped (src/flashtap/learners/taps.py), kept only by a board that says so (`tracked`): taps on
   // the shut board, when it opened, each tap on a tile, and what pressed last. A summary, never where the pointer went.
   const [log] = useState(() => ({ presented: new Date().toISOString(), began: Date.now(), first: null as { answer: FirstAnswer; at: string; right: boolean } | null, tries: 0, sent: false, taps: { shut: 0, opened: null, taps: [], pointer: null } as Required<Taps> }))
+  // Held inside the server's bounds at both ends: a device clock stepped back mid-round must not give a time before 0,
+  // which would refuse the whole answer for the sake of its summary.
+  const since = useCallback(() => Math.max(0, Math.min(Date.now() - log.began, LONGEST_MS)), [log])
   const ended = useCallback((outcome: Answered['outcome']) => {
     const x = log
     if (x.sent || !x.first) return
@@ -134,7 +137,6 @@ function useAttempt(report: OnAnswered | undefined, tracked = false) {
     latest.current?.({ first_answer: x.first.answer, tries: x.tries, outcome, presented_at: x.presented, answered_at: x.first.at, ...(tracked && { taps: x.taps }) }, x.first.right)
   }, [log, tracked])
   useEffect(() => () => ended('left'), [ended])
-  const since = () => Math.min(Date.now() - log.began, LONGEST_MS)
   const answered = (answer: FirstAnswer, right: boolean) => {
     const x = log
     x.tries += 1
@@ -142,7 +144,7 @@ function useAttempt(report: OnAnswered | undefined, tracked = false) {
     if ('option' in answer && x.taps.taps.length < MOST_TAPS) x.taps.taps.push({ at: since(), tile: answer.option })
   }
   /** The board began to take taps: the first time counts, since a round opens once. */
-  const opened = useCallback(() => { log.taps.opened ??= Math.min(Date.now() - log.began, LONGEST_MS) }, [log])
+  const opened = useCallback(() => { log.taps.opened ??= since() }, [log, since])
   /** A press anywhere on the board: what made it, and one more for the shut board when it could not count. */
   const pressed = (kind: string, shut: boolean) => {
     if (kind === 'mouse' || kind === 'touch' || kind === 'pen') log.taps.pointer = kind

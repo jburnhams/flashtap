@@ -421,15 +421,18 @@ describe('Play records rounds for the learner playing', () => {
       fireEvent.pointerDown(board, { pointerType: 'touch' })
       fireEvent.pointerDown(board, { pointerType: '' }) // a press that does not say what made it still counts
       expect(mock.attempts).toEqual([])
+      // the device's clock steps back while the round is up: no time in the summary may fall before 0
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(0)
       speech.finish()
       await waitFor(() => expect(board.querySelector('[data-waiting]')).toBeNull())
+      clock.mockRestore()
       await user.click(screen.getByRole('row', { name: tile('duck') }))
       speech.finish()
       await user.click(screen.getByRole('row', { name: tile('cow') }))
       await vi.waitFor(() => expect(mock.attempts).toHaveLength(1))
       const { taps } = mock.attempts[0]
       expect(taps).toMatchObject({ shut: 3, pointer: 'touch', taps: [{ tile: 'duck' }, { tile: 'cow' }] })
-      expect(taps!.opened).toBeGreaterThanOrEqual(0)
+      expect(taps!.opened).toBe(0)
       expect(taps!.taps![0].at).toBeGreaterThanOrEqual(taps!.opened!)
     } finally {
       speech.uninstall()

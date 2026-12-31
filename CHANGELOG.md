@@ -19,6 +19,8 @@ compared. This records and marks; nothing yet weighs a rushed miss differently (
   a column of Days played.
 - `web/play/Board.tsx`: the choice board keeps the summary (`useAttempt`'s `tracked`); `web/play/round.ts`: `Taps`.
   `web/player/source.ts` leaves it out of what goes to the player.
+  Review fix: its times are held at 0 and above as well as under the ceiling, so a device clock stepped back
+  mid-round cannot have the server refuse the answer.
 - Not built, from the plan's list: speech position at the first tap, speaker and tile-listen taps, taps in the
   settle after a miss, the mouse's travel and hover, summaries on arrangements and template boards, the weekly
   report's figures.
