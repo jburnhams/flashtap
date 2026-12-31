@@ -43,6 +43,12 @@ def _th_words() -> tuple[tuple[Thing, ...], tuple[Thing, ...]]:
     return tuple(sorted(breathy, key=lambda t: t.id)), tuple(sorted(voiced, key=lambda t: t.id))
 
 
+def _th_like(t: Thing, breathy: bool) -> str:
+    """ "the th in thin": an everyday word with that th, never the word it is being said about."""
+    first, second = ("thin", "thumb") if breathy else ("this", "that")
+    return f"the th in {second if t.word == first else first}"
+
+
 def th_sound(rng: random.Random, choices: int, top: int | None = None) -> Body:
     breathy, voiced = _th_words()
     way = ALL if top is None else top
@@ -66,12 +72,19 @@ def th_sound(rng: random.Random, choices: int, top: int | None = None) -> Body:
     shown = [(answer, ""), *wrong]
     rng.shuffle(shown)
     token = sound_token(sound)
+    others = {t.word for t in other_pool}
+
+    def contrast(t: Thing) -> str:
+        if t.word not in others:  # a picture with no th at all
+            return f"No, that's {t.a}."
+        return f"No, {t.word} has {_th_like(t, not want_breathy)}. Listen for {_th_like(t, want_breathy)}."
+
     return Body(
         prompt="Listen, then tap the picture with that sound.",
         say=f"Find the sound {token} {token} {token}. Tap the picture with {token} in it.",
         hear=token,
         show="noto:speaker-high-volume",  # speaker
-        options=picture_options(shown, answer, f"Yes! {answer.word} has that sound."),
+        options=picture_options(shown, answer, f"Yes! {answer.word} has that sound.", contrast),
         answer=answer.id,
     )
 
@@ -82,13 +95,18 @@ def same_th(rng: random.Random, choices: int) -> Body:
     pool, other = (breathy, voiced) if rng.random() < 0.5 else (voiced, breathy)
     cue, answer = rng.sample(pool, 2)
     wrong = rng.sample(other, min(choices, MOST) - 1)
+    breathy_cue = cue in breathy
+
+    def contrast(t: Thing) -> str:
+        return f"No, {t.word} has {_th_like(t, not breathy_cue)}, {cue.word} {_th_like(cue, breathy_cue)}."
+
     shown = [(answer, ""), *((t, dx.OTHER_TH) for t in wrong)]
     rng.shuffle(shown)
     return Body(
         prompt=f"Which one has the same th as {cue.word}?",
         say=f"{cue.label}. Which one has the same th sound as {cue.word}?",
         show=cue.picture,
-        options=picture_options(shown, answer, f"Yes! {answer.label} and {cue.word} have the same th."),
+        options=picture_options(shown, answer, f"Yes! {answer.label} and {cue.word} have the same th.", contrast),
         answer=answer.id,
         read_aloud=True,
         say_on_hover=True,

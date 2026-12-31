@@ -1230,7 +1230,7 @@ class MoneyPickGenerator:
             )
         return BuiltRound(
             prompt=f"Pay {total}p.",
-            say=f"Which coins pay {total} pence?",
+            say=f"Which coin or coins pay {total} pence?",  # one coin can be the whole answer
             options=tuple(options),
             answer=f"c{total}",
             key={"option": f"c{total}", "distractors": _distractor_map(options)},

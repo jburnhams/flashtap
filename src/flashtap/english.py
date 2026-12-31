@@ -6,6 +6,8 @@ from __future__ import annotations
 # Vowel letters that start with a consonant sound ("a unicorn", "a one-way sign"), and the reverse.
 _A_BEFORE = ("uni", "unicycle", "use", "usual", "utensil", "ukulele", "euro", "ewe", "one-", "one ")
 _AN_BEFORE = ("hour", "honest", "honour", "heir")
+# Things there is only one of where a learner is: "that's the sun", never "a sun", whatever the list's own article.
+_ONE_OF_A_KIND = frozenset({"sun", "moon", "sky"})
 
 
 def with_article(word: str, article: str = "") -> str:
@@ -14,6 +16,8 @@ def with_article(word: str, article: str = "") -> str:
     A list marks mass nouns and plural-only ones alike as "some". Only the plural-only keep it: "No, that's some
     weather." and "No, that's some thread." are not what a teacher says of a picture."""
     lower = word.lower()
+    if lower in _ONE_OF_A_KIND:
+        return f"the {word}"
     if article == "some":
         return f"some {word}" if lower.endswith("s") else word
     if not article:
