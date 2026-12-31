@@ -1,3 +1,4 @@
+import { fitGrid } from '../../play/fit'
 import { describe, expect, it } from 'vitest'
 import { promptSize, tileText, WRAPS_FROM, longestSharedWord, sharedWordSize } from '../../play/fit'
 
@@ -51,5 +52,12 @@ describe('longestSharedWord', () => {
     expect(longestSharedWord(['b', 'dd'])).toBe(0)
     expect(longestSharedWord(['noto:cat', 'noto:dog-face'])).toBe(0)
     expect(longestSharedWord(['where'])).toBe(0)
+  })
+})
+
+describe('a round of picture tiles', () => {
+  it('is laid out in one row up to four, and two beyond, fewer across on a phone', () => {
+    expect(fitGrid(4)).toEqual({ '--wide': 4, '--deep': 1, '--narrow': 2, '--tall': 2 })
+    expect(fitGrid(6)).toEqual({ '--wide': 3, '--deep': 2, '--narrow': 3, '--tall': 2 })
   })
 })

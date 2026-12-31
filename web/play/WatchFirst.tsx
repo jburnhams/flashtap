@@ -7,6 +7,7 @@ import { Button, PageHeader, PlaceBoard } from 'strata-react'
 import { Picture } from './Picture'
 import type { Mechanic } from './round'
 import { useVoice } from './voice'
+import { PICTURE } from './Board'
 
 /** Whether boards under it show a demonstration first, and for whom (a learner's id or name); empty: none. */
 export const Demonstrate = createContext('')
@@ -81,7 +82,7 @@ export function WatchFirst({ who, mechanic, mode = mechanic, onDone }: { who: st
     watched(who, mode)
     onDone()
   }
-  const picture = (t: Thing) => (t.picture.includes(':') ? <Picture name={t.picture} label="" className="mx-auto h-full w-full object-contain" /> : t.picture)
+  const picture = (t: Thing) => (t.picture.includes(':') ? <Picture name={t.picture} label="" className={PICTURE} /> : t.picture)
   return (
     <section aria-label="Watch first" className="grid gap-6">
       <PageHeader title="Watch first" actions={<Button variant="default" onClick={done}>My turn</Button>} />
