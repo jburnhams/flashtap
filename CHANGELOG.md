@@ -35,6 +35,13 @@ The owner asked to keep fixing the open reports.
 - **New** `tests/unit/test_tile_giveaways.py`, `test_wording_reports.py`, `test_wrong_tap_reports.py`; other tests
   updated.
 
+## 2026-12-31: the circuit round no longer spells out its switch
+
+- The round review found that the board's "Switch: on/off" button answered the question for a switch that is off. The
+  button is hidden, and the drawn switch shows its state. The picture's accessible name still says on or off, which is
+  how someone who cannot see the drawing is told what it shows.
+- Files: `web/play/Board.tsx`, visual baselines.
+
 ## 2026-12-30: naming a thing with a key
 
 - Asked (the owner, 2026-12-30): carry on with learning-research's `design/unbuilt.md`; next, `BranchingKey`.
