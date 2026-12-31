@@ -187,7 +187,14 @@ def test_shares_are_read_and_refused_in_words() -> None:
 def test_problems_names_what_is_wrong() -> None:
     tile = {"id": "a", "picture": "noto:cow", "word": "cow", "correct": True}
     ok = {"mechanic": "choose", "prompt": "Find the cow", "say": "Find the cow"}
-    assert made.problems({"round": ok | {"options": [tile, tile | {"id": "b", "word": "dog", "correct": False}]}}) == []
+    dog = tile | {"id": "b", "picture": "noto:dog", "word": "dog", "correct": False}
+    assert made.problems({"round": ok | {"options": [tile, dog]}}) == []
+    # the word is read out, never printed: two cows with different words are one tile to look at
+    twin = made.problems({"round": ok | {"options": [tile, dog | {"picture": "noto:cow"}]}})
+    assert twin == ["Two tiles look the same."]
+    assert made.problems({"round": ok | {"options": [tile, dog | {"picture": "noto:cow", "caption": "2"}]}}) == []
+    words = [{"id": "a", "word": "cat"}, {"id": "b", "word": "dog"}]  # nothing else to show: the word is the tile
+    assert made.problems({"template_round": ok | {"options": words}}) == []
     both = made.problems({"round": ok | {"options": [tile, tile]}})
     assert both == [
         "Two tiles have the same id.",
@@ -233,6 +240,8 @@ def test_the_night_job_makes_every_due_set_and_is_due_once_a_night(
     assert not jobs.make_due(night.replace(hour=2) + timedelta(days=1), night)  # not before three
     assert jobs.make_due(night + timedelta(days=1), night)
     assert jobs.make_due(night.replace(hour=14) + timedelta(days=1), night)  # the server was off at three
+    assert not jobs.make_due(night.replace(hour=23, minute=5), night)  # the same evening is the same night
+    assert not jobs.make_due(night + timedelta(days=1), night.replace(hour=23) + timedelta(hours=4, minutes=1))
 
     # by hand: nobody is due, then one learner by name, then the list
     assert cli.main(["rounds", "make"]) == 0
@@ -250,11 +259,12 @@ def test_the_night_job_makes_every_due_set_and_is_due_once_a_night(
 
     # a set that fails is named in the job's result, and the set before stays
     monkeypatch.setenv("FLASHTAP_MADE_FLOOR", "500")
-    monkeypatch.setattr(made.ready, "complete", lambda _shown: False)
+    monkeypatch.setattr(made.ready, "answer", lambda _shown: False)
     q.enqueue(jobs.ROUNDS_MAKE, {"learners": [fox]})
     failed = ran()
     assert failed.state == "done"
     assert failed.result["failed"] == ["Only 0 of 500 rounds could be made; the set before stays in play."]
+    assert jobs.last_made() == last  # a job for named learners is not the night's run
     assert cli.main(["rounds", "make", "--learner", "Fox"]) == 1
     assert "the set before stays in play" in capsys.readouterr().out
 
@@ -378,3 +388,41 @@ def test_the_setting_and_the_job_name_the_same_areas_and_default() -> None:
 
     assert settings.made_shares() == made.DEFAULT_SHARES
     assert set(made.parse_shares(made.DEFAULT_SHARES)) == set(made.AREA_NAMES)
+
+
+def test_answers_dated_ahead_of_now_are_no_day_of_the_last_thirty() -> None:
+    from types import SimpleNamespace
+
+    # `wanted` reads only when an answer was given and whether it was struck out
+    log: Any = [SimpleNamespace(struck=None, answered_at=NOW + timedelta(days=365, seconds=i)) for i in range(100)]
+    assert made.wanted(log, NOW, factor=2, floor=40) == 40
+
+
+def test_etch_not_answering_is_not_a_picture_being_there(db: Session) -> None:
+    learner = _learner(db)
+    out = _make(db, learner, pictures=lambda _: None)
+    assert out.status == made.FAILED
+    assert "strata-etch did not say its pictures are there." in next(iter(out.dropped.values()))
+
+
+def test_rounds_another_build_carried_are_not_taken_from_it(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    learner = _learner(db)
+    first = _make(db, learner)
+    real = made.problems
+
+    def meanwhile(payload: Any) -> list[str]:
+        # another build commits its carry while this one is still building: the rounds are no longer in the first set
+        for row in db.scalars(select(MadeRound).where(MadeRound.set_id == first.set_id)):
+            row.state = made.WITHDRAWN
+        db.flush()
+        return real(payload)
+
+    monkeypatch.setattr(made, "problems", meanwhile)
+    done = made.make_all(
+        db, model.graph(), _config(), NOW + timedelta(days=1), factor=2, floor=6, shares=SHARES, only=[learner]
+    )
+    assert done[0].status == made.FAILED
+    assert "another build carried" in (done[0].reason or "")
+    current = made.current(db, learner)
+    assert current is not None
+    assert current.id == first.set_id

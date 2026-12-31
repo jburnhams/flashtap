@@ -21,7 +21,7 @@ For each learner who has played in the last 14 days, or who has no set yet:
 | Shares | `made_shares`: reading 35, number 30, measures 10, stories 10, world 10, other 5. An area short of rounds passes the rest of its share on; an area with no share is used only when the others run out. Areas are read from the skill id (`made.AREAS`) | 3 |
 | Spread | Each kind at the learner's step, one below and one above, where it has them. Two rounds of a kind at a step, or more when few kinds are open | 4 |
 | Fixed | Each round is built once and stored as it will be sent, with what rebuilds it | 5 |
-| Checks | Tile ids differ; tiles look different; a choose round has one right tile; a prompt and a spoken line; every picture is there (`pictures/ready.py`). A failed round is dropped, counted against its kind, and its place filled from the rest of the plan | 7, in part |
+| Checks | Tile ids differ; tiles look different; a choose round has one right tile; a prompt and a spoken line; every picture is there (`pictures/ready.py`; where strata-etch is set and does not answer, the round is dropped, not passed). A failed round is dropped, counted against its kind, and its place filled from the rest of the plan | 7, in part |
 | Carry over | An unplayed round of the last good set stays when its kind and step are still wanted and it builds exactly as before | 10 |
 | Failure | Fewer playable rounds than the floor: the set is kept as a failed record with its reason, and the last good set stays untouched | 11, in part |
 
@@ -37,7 +37,9 @@ uv run flashtap rounds make --learner Fox   # one learner, by nickname or id; ex
 uv run flashtap rounds made                 # each learner's set in play and what is left, by area
 ```
 
-A set holds the rounds a learner may be shown and nothing else about them. It is deleted with the learner
+A set holds the rounds a learner may be shown, and for each one its kind, skill, area and step, how far that step is
+from the learner's own (one easier, the same, one harder), the engine's chance of a right first answer when it was made,
+and whether it was played. It is deleted with the learner
 (`docs/data-protection.md`) and is not part of an export or of the player's sync.
 
 ## Not built yet

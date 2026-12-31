@@ -31,9 +31,9 @@ from collections import Counter, defaultdict
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
-from sqlalchemy import select
+from sqlalchemy import CursorResult, select, update
 from sqlalchemy.orm import Session
 
 from flashtap.engine import sessions
@@ -75,6 +75,7 @@ AREAS: tuple[tuple[str, str], ...] = (
     ("explore.", "world"),
 )
 OTHER = "other"
+FACE = ("picture", "caption", "label", "text", "clock", "fraction", "drawing", "plates")  # what a tile shows
 AREA_NAMES: tuple[str, ...] = (*dict.fromkeys(name for _, name in AREAS), OTHER)  # the setting's check reads these too
 DEFAULT_SHARES = "reading=35,number=30,measures=10,stories=10,world=10,other=5"
 
@@ -111,7 +112,11 @@ def day_of(at: datetime) -> str:
 
 def wanted(log: Sequence[Event], now: datetime, *, factor: int, floor: int) -> int:
     """How many rounds to have ready: `factor` times the busiest day of the last 30, never under `floor`."""
-    days = Counter(day_of(e.answered_at) for e in log if e.struck is None and now - utc(e.answered_at) <= BUSIEST_OVER)
+    days = Counter(
+        day_of(e.answered_at)
+        for e in log
+        if e.struck is None and timedelta(0) <= now - utc(e.answered_at) <= BUSIEST_OVER
+    )  # a device clock set ahead dates answers in the future: they are no day of the last 30
     return max(floor, factor * max(days.values(), default=0))
 
 
@@ -186,9 +191,11 @@ def problems(payload: Mapping[str, Any]) -> list[str]:
         ids: list[Any] = [o.get("id") for o in options]
         if len(set(ids)) != len(ids):
             out.append("Two tiles have the same id.")
-        # A tile is what the learner can tell apart: its picture and its word together (a clock tile's picture is the
-        # time in digits, which differs as the clocks do).
-        faces: list[str] = [repr([o.get(k) for k in ("picture", "word", "label", "text")]) for o in options]
+        # A tile is what the learner can see: its picture (a clock, fraction or drawing tile's picture is its value in
+        # words or digits, which differs as the drawings do), the line under it, and a template tile's text. Never its
+        # `word`, which is read to a screen reader and not printed: two cows named differently are the same tile. Only a
+        # tile with nothing else to show is told apart by its word.
+        faces: list[str] = [repr(seen_ if any(seen_ := [o.get(k) for k in FACE]) else o.get("word")) for o in options]
         if len(set(faces)) != len(faces):
             out.append("Two tiles look the same.")
         # Only a native choose round sends which tile is right; a template round's key stays on the server and was
@@ -283,10 +290,10 @@ def make(
     factor: int,
     floor: int,
     shares: Mapping[str, float],
-    pictures: Callable[[Mapping[str, Any]], bool] | None = None,
+    pictures: Callable[[Mapping[str, Any]], bool | None] | None = None,
 ) -> Made:
     """Make `learner_id`'s next set and commit it. `pictures` says whether every picture a built round draws is
-    there (`ready.complete` on the served shapes by default)."""
+    there, or None when that could not be found out (`ready.answer` on the served shapes by default)."""
     store.get_learner(db, learner_id)
     log = store.events(db, learner_id)
     engine = sessions.engine_of(db)
@@ -331,8 +338,13 @@ def make(
         wrong = problems(payload)
         if level != slot.level:
             wrong.append(f"It was built at step {level}, not {slot.level}.")
-        if not wrong and not (pictures or _pictures)(payload):
-            wrong.append("A picture it draws is missing.")
+        if not wrong and (there := (pictures or _pictures)(payload)) is not True:
+            # Not known is not there: play may show such a round, since the board can still draw, but a set is kept.
+            wrong.append(
+                "A picture it draws is missing."
+                if there is False
+                else "strata-etch did not say its pictures are there."
+            )
         if wrong:
             out.dropped.setdefault(c.mode, []).extend(wrong)
             failed[(c.mode, slot.level)] += 1
@@ -396,8 +408,19 @@ def make(
         return out
     db.add(MadeSet(id=set_id, learner_id=learner_id, made_at=now, status=GOOD, counts=out.counts()))
     db.flush()
-    for row in kept:
-        row.set_id = set_id
+    if kept:
+        # Moved only while they are still where they were read: a build by hand beside the night job may have carried
+        # the same rounds into its own set, and taking them from it would leave the newest set short of what it counts.
+        moved = db.execute(
+            update(MadeRound)
+            .where(
+                MadeRound.id.in_([r.id for r in kept]), MadeRound.set_id == kept[0].set_id, MadeRound.state == UNPLAYED
+            )
+            .values(set_id=set_id)
+            .execution_options(synchronize_session=False)
+        )
+        if cast("CursorResult[Any]", moved).rowcount != len(kept):
+            raise RuntimeError("another build carried this learner's rounds while this one ran")
     db.add_all(fresh)
     db.flush()
     if last is not None:
@@ -409,13 +432,13 @@ def make(
     return out
 
 
-def _pictures(payload: Mapping[str, Any]) -> bool:
+def _pictures(payload: Mapping[str, Any]) -> bool | None:
     from flashtap.mechanics import Round
     from flashtap.templates.runtime import TemplateRoundOut
 
     if (r := payload.get("round")) is not None:
-        return ready.complete(Round.model_validate(r))
-    return ready.complete(TemplateRoundOut.model_validate(payload["template_round"]))
+        return ready.answer(Round.model_validate(r))
+    return ready.answer(TemplateRoundOut.model_validate(payload["template_round"]))
 
 
 def make_all(

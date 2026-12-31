@@ -16,11 +16,15 @@ In the learner database (`src/flashtap/learners/models.py` is the whole list):
 - The engine's choices with their reasons, stand-alone games played, and a grown-up's "can do it" or "not yet" with
   any note written with it.
 - Face ratings and picks between two activities.
-- The rounds made ahead for the next day (`docs/night-job.md`): the rounds themselves and whether each was played.
+- The rounds made ahead for the next day (`docs/night-job.md`): the rounds themselves, each one's
+  step beside the learner's own and the engine's chance of a right first answer on the night it was made, and whether
+  each was played.
 - The player's journey moves (a step up, a skip, a missing clip), and the reason given when a round is struck out.
 - For a pen recording, its description; the strokes are a file (below).
 
-Estimates of what a learner knows are worked out from that log each time they are shown, and are not stored.
+Estimates of what a learner knows are worked out from that log each time they are shown, and are not stored. Two
+things keep a figure the engine worked out at one moment, as a record of why it chose as it did and never as the
+learner's standing: a choice's reasons, and a made round's chance of a right first answer.
 
 Outside the database:
 

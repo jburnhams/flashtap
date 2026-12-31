@@ -298,7 +298,6 @@ def queue_player_sync(q: Queue, now: datetime | None = None) -> None:
 
 MADE_STAMP = "rounds-made.json"  # beside the settings: when the night job last ran to its end
 MAKE_FROM = 3  # local hour the night job is due from: after the nightly redeploy, before the day starts at 04:00
-MAKE_EVERY = timedelta(hours=20)  # one run a night, however often the server restarts
 
 
 def rounds_make(job: Job) -> dict[str, Any]:
@@ -331,9 +330,10 @@ def rounds_make(job: Job) -> dict[str, Any]:
             )
     finally:
         engine.dispose()
-    stamp = Path(_stamp_path().parent) / MADE_STAMP
-    stamp.parent.mkdir(parents=True, exist_ok=True)
-    files.write_text_atomic(stamp, json.dumps({"at": datetime.now(UTC).isoformat()}))
+    if only is None:  # a job for named learners is not the night's run, and must not stand in for it
+        stamp = Path(_stamp_path().parent) / MADE_STAMP
+        stamp.parent.mkdir(parents=True, exist_ok=True)
+        files.write_text_atomic(stamp, json.dumps({"at": datetime.now(UTC).isoformat()}))
     failed = [d.reason for d in done if d.status == made.FAILED]
     if failed:
         # Not raised: the queue would run the whole job again within the hour, and a set that fell short tonight is
@@ -357,11 +357,13 @@ def last_made() -> datetime | None:
 
 
 def make_due(now: datetime, last: datetime | None) -> bool:
-    """Whether the night job should run: never run, or not for `MAKE_EVERY` and it is `MAKE_FROM` or later in the
-    day (a server that was off at 03:00 makes the set when it is back)."""
+    """Whether the night job should run: never run, or not since the latest `MAKE_FROM` o'clock, local time (so once a
+    night however often the server restarts, and a server that was off at 03:00 makes the set when it is back)."""
     if last is None:
         return True
-    return now - last >= MAKE_EVERY and now.astimezone().hour >= MAKE_FROM
+    local = now.astimezone()
+    night = local.replace(hour=MAKE_FROM, minute=0, second=0, microsecond=0)
+    return last < (night if local >= night else night - timedelta(days=1))
 
 
 def queue_rounds_make(q: Queue, now: datetime | None = None) -> None:

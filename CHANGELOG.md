@@ -24,6 +24,7 @@ what is built and what is not.
 - **New** `tests/unit/test_made.py`; `tests/integration/test_cli_end_to_end.py`: the two commands as a subprocess;
   `tests/unit/test_jobs.py`, `test_server.py`: the job queued at start and the three settings; `web/src/mocks/fixtures.ts`.
 - Review fixes: `learners/store.py` `delete_learner` now deletes a learner's made rounds and sets itself (it had relied on the cascade, which that function says it does not trust); `made.make_all` keeps one learner's error from stopping the others and records it as their failed night; the shares setting reads the area names from `engine/made.py` (`AREA_NAMES`) instead of a second list.
+- Review fixes (CodeRabbit): a tile is told apart by what it shows, not its unprinted word (`made.problems`, `FACE`); answers dated ahead of now no longer size a set (`wanted`); a round whose pictures strata-etch would not vouch for is dropped (`pictures/ready.py` `answer`, which `complete` now reads; play is unchanged); carried rounds move only while still in the set they were read from, so a build by hand beside the night job cannot take them; `jobs.make_due` goes by the latest 03:00, not a 20-hour gap, and a job for named learners no longer marks the night as done; `docs/night-job.md` and `docs/data-protection.md` name each stored round's step beside the learner's and its chance (corrects "nothing else about them"); the integration test reads `CliResult.out`.
 
 ## 2026-12-31: a multiplication fact in Add the groups, and plain words for a departing plane
 

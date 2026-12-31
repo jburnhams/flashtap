@@ -63,10 +63,19 @@ def wanted(shown: object) -> list[dict[str, Any]]:
 
 def complete(shown: BaseModel) -> bool:
     """False only when Etch says a picture `shown` draws is not there."""
+    return answer(shown) is not False
+
+
+def answer(shown: BaseModel) -> bool | None:
+    """Whether every picture `shown` draws is there: Etch's word, True where no Etch is set (the bundled files are
+    drawn) or nothing is drawn, and None when Etch is set and did not say. Play takes None as yes (`complete`: the
+    board can still draw); the night job, which keeps what it makes and has the time, does not (`engine/made.py`)."""
     global _down_until
     url = os.environ.get("FLASHTAP_ETCH_URL", "").rstrip("/")
-    if not url.startswith(("http://", "https://")) or time.monotonic() < _down_until:
+    if not url.startswith(("http://", "https://")):
         return True
+    if time.monotonic() < _down_until:
+        return None
     if not (items := wanted(shown.model_dump(mode="json"))):
         return True
     request = urllib.request.Request(  # noqa: S310 - the scheme is checked above
@@ -80,7 +89,7 @@ def complete(shown: BaseModel) -> bool:
     except (OSError, ValueError, KeyError, TypeError) as e:
         _down_until = time.monotonic() + QUIET
         log.warning("strata-etch did not say which pictures it has: %s", e)
-        return True
+        return None
     missing = [item for item, there in zip(items, cast("list[object]", available), strict=True) if not there]
     if missing:
         log.error("a round is set aside, strata-etch has no picture for: %s", missing)

@@ -299,8 +299,8 @@ def test_rounds_are_made_ahead_as_a_process(cli_subprocess, client, monkeypatch)
     client.post("/api/learners", json={"nickname": "Fox"})
     monkeypatch.setenv("FLASHTAP_MADE_FLOOR", "4")
     made = cli_subprocess("rounds", "make", "--learner", "Fox", check=False)
-    assert made.code == 0, made.out + made.err
+    assert made.code == 0, made.out
     assert "Fox: good, " in made.out
     shown = cli_subprocess("rounds", "made")
-    assert shown.code == 0, shown.err
+    assert shown.code == 0, shown.out
     assert "Fox: made " in shown.out
