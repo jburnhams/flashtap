@@ -19,9 +19,10 @@ what is built and what is not.
 - `settings.py`: `made_floor`, `made_factor` and `made_shares`; `web/openapi.json`, `web/src/api.generated.ts`
   regenerated for them.
 - `engine/sessions.py`: `build_round` and `engine_of`, the names the night job builds rounds by.
-- **New** `docs/night-job.md`; `docs/data-protection.md`, `docs/implementation-plan.md`, `README.md`, `AGENTS.md`,
-  `tests/README.md` updated.
-- **New** `tests/unit/test_made.py`; `tests/integration/test_cli_end_to_end.py`: the two commands as a subprocess.
+- **New** `docs/night-job.md`; `docs/data-protection.md`, `docs/implementation-plan.md`, `README.md`, `AGENTS.md`
+  updated.
+- **New** `tests/unit/test_made.py`; `tests/integration/test_cli_end_to_end.py`: the two commands as a subprocess;
+  `tests/unit/test_jobs.py`, `test_server.py`: the job queued at start and the three settings; `web/src/mocks/fixtures.ts`.
 
 ## 2026-12-31: rounds are credited with the skill they show
 
