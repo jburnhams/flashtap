@@ -43,7 +43,7 @@ import { ArrayGrid, CircuitBench, DaylightModel, FoodWeb, ParticleBox, Balance, 
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type TileGroup } from './round'
 import { Picture } from './Picture'
 import { Demonstrate, toWatch, WatchFirst } from './WatchFirst'
-import { longestSharedWord, PICTURE_NAME, promptSize, sharedWordSize, tileText } from './fit'
+import { fitGrid, longestSharedWord, PICTURE_NAME, promptSize, sharedWordSize, tileText } from './fit'
 import { Addresses, StoryPicture, SvgPicture } from './pictures'
 import { useTalk } from './talk'
 import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
@@ -329,9 +329,16 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
   // a tile with a drawing of its own shows that: its picture string ("cone") only names it
   const drawn = round.options.some(x => x.drawing != null || x.fraction != null || x.clock != null || x.plates != null)
   const sharedWord = drawn ? 0 : longestSharedWord(round.options.map(x => x.picture))
+  // A round of pictures sizes its tiles and the picture to match as one, to what the screen has (theme.css `fit-board`).
+  const fit = !drawn && round.options.every(x => x.group == null && tileText(x.picture) === 'picture')
+  const n = round.options.length
 
   return (
-    <section aria-labelledby="prompt" className="grid gap-6">
+    <section
+      aria-labelledby="prompt"
+      className={cn('grid gap-6', fit && 'fit-board', fit && round.show !== '' && 'fit-lead')}
+      style={fit ? (fitGrid(n) as CSSProperties) : undefined}
+    >
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} title={staged ? round.lead.join(' ') : round.prompt} />
       {(round.show || round.display || round.clock || round.fraction || round.drawing) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
       <div className={cn(staged && 'invisible')} inert={waiting} data-staged={staged || undefined} data-waiting={waiting || undefined}>
@@ -465,12 +472,15 @@ function tilePicture(o: Option, over = false) {
  * emoji not yet switched, a numeral, a word) is drawn as it is. The tile is already named by its word, so the drawing
  * is hidden from a screen reader.
  */
+// `tile-picture` fills the room its tile has (src/styles/theme.css).
+export const PICTURE = 'tile-picture mx-auto h-full w-full object-contain'
+
 /**
  * What a tile's picture string is drawn as (`tileText`): a catalogue picture, a number sentence on one line (0.58.0, the owner:
  * "specify one line and auto size to fit"), a story's answer (text, sized by ChoiceGrid's `fitText`), or the text as it is. A number sentence's size is
  * CSS that reads the tile (ChoiceGrid's tile is a size container) and `--chars`: no measuring in script, so it renders the same twice.
  */
-export function pictureNode(picture: string, className = 'mx-auto h-full w-full object-contain') {
+export function pictureNode(picture: string, className = PICTURE) {
   const kind = tileText(picture)
   if (kind === 'sentence') return <span className="fit-line text-center" style={{ '--chars': picture.length } as CSSProperties}>{picture}</span>
   // A story's answer (`wrapped`) is words, not a numeral: it is drawn as text and ChoiceGrid's `fitText` sizes it (below).

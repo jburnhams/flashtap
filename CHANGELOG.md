@@ -63,6 +63,18 @@ First family: Spell the word and Spelled right.
 
 ## 2026-12-30
 
+**A tile's picture fills its tile.** The owner saw a round with one picture much smaller than the other, and asked
+for pictures to fit their container (0.126.5).
+
+- `web/src/styles/theme.css`, `web/play/Board.tsx`: a picture on a tile takes the room the tile has left. Before, each
+  file drew at about its own size: 512px for a library drawing, 128px for an emoji.
+- `web/play/WatchFirst.tsx`: the same for the example board's pictures.
+- `web/play/Board.tsx`, `web/src/styles/theme.css`: in a round of pictures the tiles and the picture to match are about
+  one size, as large as the screen's width and height allow. Baselines rewritten.
+- `web/play/FitScreen.tsx` (**new**), `PlayScreen.tsx`, `BreakScreen.tsx`, `web/tests/unit/fit-screen.test.ts`
+  (**new**): the game screen never scrolls; where it is taller than the window it is all drawn smaller.
+- `web/tests/integration/library-pictures.test.tsx`: a library and a bundled tile picture are marked the same way.
+
 **A template's own words, and pictures that must exist.** Asked to fix the reports that reading and spelling rounds
 draw a fixed word pool (no -tion or -ture words) and that some pictures do not show their word.
 
