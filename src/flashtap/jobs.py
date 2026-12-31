@@ -24,7 +24,7 @@ The queue's table is in the learner records' schema (`learners.models.JOBS`); th
 import json
 import logging
 from collections.abc import Callable
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from pathlib import Path
 from typing import Any
 
@@ -356,16 +356,19 @@ def last_made() -> datetime | None:
         return None
 
 
-def make_due(now: datetime, last: datetime | None) -> bool:
-    """Whether the night job should run: never run, or not since the latest `MAKE_FROM` o'clock, local time (so once a
-    night however often the server restarts, and a server that was off at 03:00 makes the set when it is back)."""
+def make_due(now: datetime, last: datetime | None, zone: tzinfo | None = None) -> bool:
+    """Whether the night job should run: never run, or `last` was on an earlier night than `now` (so once a night
+    however often the server restarts, and a server that was off at 03:00 makes the set when it is back). A night
+    begins at `MAKE_FROM` by the local clock (`zone`, the server's when not given) and is named by the date it began
+    on, read off the clock's own face: on a night the clocks change there is no instant to work out, which a skipped
+    or a repeated 03:00 would make wrong."""
     if last is None:
         return True
-    local = now.astimezone()
-    day = local.date() if local.hour >= MAKE_FROM else local.date() - timedelta(days=1)
-    # The day first, then its three o'clock in the server's zone: taking a day off an aware time keeps today's offset,
-    # which on the night the clocks change names an hour that was not yesterday's 03:00.
-    return last < datetime.combine(day, time(MAKE_FROM)).astimezone()
+
+    def night(at: datetime) -> date:
+        return (at.astimezone(zone).replace(tzinfo=None) - timedelta(hours=MAKE_FROM)).date()
+
+    return night(last) < night(now)
 
 
 def queue_rounds_make(q: Queue, now: datetime | None = None) -> None:

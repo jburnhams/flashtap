@@ -439,21 +439,20 @@ def test_rounds_another_build_carried_are_not_taken_from_it(db: Session, monkeyp
     assert len(made.rounds_of(db, "other", made.UNPLAYED)) == first.made  # every round stays where it was carried
 
 
-def test_the_night_is_counted_from_three_by_the_local_clock_when_the_clocks_change(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    import time
+def test_the_night_is_counted_from_three_by_the_local_clock_when_the_clocks_change() -> None:
     from zoneinfo import ZoneInfo
 
     from flashtap import jobs
 
-    monkeypatch.setenv("TZ", "Europe/London")
-    time.tzset()
-    try:
-        london = ZoneInfo("Europe/London")
-        ran = datetime(2026, 10, 24, 3, 15, tzinfo=london)  # summer time; the clocks go back the next morning
-        assert not jobs.make_due(datetime(2026, 10, 25, 2, 30, tzinfo=london), ran)
-        assert jobs.make_due(datetime(2026, 10, 25, 3, 0, tzinfo=london), ran)
-    finally:
-        monkeypatch.undo()
-        time.tzset()
+    london = ZoneInfo("Europe/London")
+    ran = datetime(2026, 10, 24, 3, 15, tzinfo=london)  # summer time; the clocks go back the next morning
+    assert not jobs.make_due(datetime(2026, 10, 25, 2, 30, tzinfo=london), ran, london)
+    assert jobs.make_due(datetime(2026, 10, 25, 3, 0, tzinfo=london), ran, london)
+    # where the clocks go forward over three o'clock (02:45 to 03:45), the night still starts once
+    chatham = ZoneInfo("Pacific/Chatham")
+    before = datetime(2026, 9, 26, 3, 5, tzinfo=chatham)
+    assert not jobs.make_due(datetime(2026, 9, 27, 2, 40, tzinfo=chatham), before, chatham)
+    assert jobs.make_due(datetime(2026, 9, 27, 3, 45, tzinfo=chatham), before, chatham)
+    assert not jobs.make_due(
+        datetime(2026, 9, 27, 4, 0, tzinfo=chatham), datetime(2026, 9, 27, 3, 46, tzinfo=chatham), chatham
+    )
