@@ -397,7 +397,8 @@ def test_a_word_no_round_can_ask_does_not_hold_a_spelling_and_a_word_put_back_is
     ai = [w for w in spelling_words() if w.skill == "gpc_alt_ai"]
     ee = [w for w in spelling_words() if (w.skill, w.spelling) == ("gpc_alt_ee", "ey")]
     moved = [w for w in ai if w.spelling == "ey"]
-    assert ee and moved
+    assert ee
+    assert moved
 
     def row(w: Any, **change: Any) -> ListItem:
         return sourced(item(w.id, word=w.word, sound=w.sound, spelling=w.spelling), **change)
@@ -418,7 +419,7 @@ def test_phonics_of_the_wrong_shape_alone_leave_the_pinned_provenance() -> None:
     from flashtap import snapshots
 
     pinned = next(w for w in snapshots.load_picture_words() if w.id == "cat")
-    wordsource.refresh(Picture(sourced(item("cat", word="cat"), phonics={"segments": [1]})))
+    wordsource.refresh(Service(sourced(item("cat", word="cat"), phonics={"segments": [1]})))
     got = next(w for w in snapshots.load_picture_words() if w.id == "cat")
     assert (got.segments, got.sources, got.skills) == (pinned.segments, pinned.sources, pinned.skills)
 
