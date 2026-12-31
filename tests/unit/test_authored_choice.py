@@ -218,3 +218,22 @@ def test_picture_tiles_are_still_named() -> None:
     step = Step.model_construct(id="s", choices=None, params={}, level=0)
     built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
     assert "quiet_tiles" not in built.stimulus
+
+
+def test_a_gap_takes_the_letters_stuck_to_it() -> None:
+    generator = default_registry().get("flashtap.authored_choice", 1)
+    params = generator.ParamsModel.model_validate({"question": "Find the ___s.", "answer": "cats", "others": ["pig"]})
+    step = Step.model_construct(id="s", choices=None, params={}, level=0)
+    built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
+    assert built.say == "Find the ..."
+
+
+def test_only_the_tiles_drawn_decide_whether_they_are_read() -> None:
+    generator = default_registry().get("flashtap.authored_choice", 1)
+    params = generator.ParamsModel.model_validate({"question": "Q?", "answer": "cat", "others": ["cot", "pig"]})
+    step = Step.model_construct(id="s", choices=2, params={}, level=0)
+    quiet = {}
+    for seed in range(20):
+        built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(seed))
+        quiet[next(o.label for o in built.options if not o.correct)] = bool(built.stimulus.get("quiet_tiles"))
+    assert quiet == {"cot": True, "pig": False}

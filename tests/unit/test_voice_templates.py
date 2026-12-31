@@ -12,6 +12,7 @@ from flashtap.mechanics import Mode
 from flashtap.server.app import create_app, database, job_queue
 from flashtap.templates import native_body
 from flashtap.templates.registry import default_registry
+from flashtap.templates.runtime import build_template_round, built_round_to_api
 from tests import _synthetic as syn
 
 
@@ -123,3 +124,16 @@ def test_a_heard_line_is_swept_and_near_spellings_are_not() -> None:
         said = voice.sweep_templates(5)[made.id]
     assert {"Which ...", "is right?", "Big ...", "towns."} <= said
     assert not {"cities", "citys"} & said
+
+
+@pytest.mark.parametrize(("other", "read"), [("citys", False), ("town", True)])
+def test_a_served_round_with_near_spellings_reads_no_tile(other: str, read: bool) -> None:
+    made = syn.synthetic_template(
+        "syn_served",
+        "flashtap.authored_choice",
+        params={"question": "Which is right?", "answer": "cities", "others": [other]},
+        steps=(Step(label="2", scaffolding="supported", aids=StepAids(read_aloud=True, say_on_hover=True)),),
+        area="literacy",
+    )
+    served = built_round_to_api(build_template_round(None, made.id, seed=1, spec_override=made))
+    assert (served.read_aloud, served.say_on_hover) == (read, read)

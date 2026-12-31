@@ -120,8 +120,8 @@ def _quoted(tile: str, *, right: bool) -> str:
 def _paused(line: str) -> str:
     """`line` as it is said: a printed gap (`___`) is a pause, not the word "blank" ("I ate blank biscuit") and not a
     run of underscores. "..." ends a clip (`voice.segments`), so the pause is real in the recorded voice too."""
-    said = re.sub(r"[ \t]*_{2,}(?:\.(?!\.))?", " ...", line)
-    said = re.sub(r"\.\.\.(?=\w)", "... ", said)
+    # Letters stuck to a gap ("___s") go with it: said alone they would be read as a letter's name.
+    said = re.sub(r"[ \t]*_{2,}\w*(?:\.(?!\.))?", " ...", line)
     return said.strip() if said != line else line
 
 
@@ -222,7 +222,11 @@ class AuthoredChoiceGenerator:
             stimulus=({"mark": p.highlight} if p.highlight else {})
             | ({"show": "noto:speaker-high-volume"} if p.hear and not picture else {})
             # Tiles drawn as pictures show no spelling, and need their names said.
-            | ({QUIET_TILES: True} if not p.pictures and look_alike(p.answer, p.others) else {}),
+            | (
+                {QUIET_TILES: True}
+                if not p.pictures and look_alike(p.answer, [t for t in tiles if t != p.answer])
+                else {}
+            ),
         )
         # A template has one `wording` for every question in the pool: its heading would hide what is asked, so it
         # replaces the question only by carrying it in `{prompt}`.

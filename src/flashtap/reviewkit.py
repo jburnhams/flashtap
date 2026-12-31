@@ -107,6 +107,8 @@ def _asked(r: Round) -> frozenset[str]:
     """Lines said before any tap: the question, a run's parts read after it, and each tile's word when Play reads the
     tiles in turn or on hover (the same sources as `voice.round_lines`)."""
     said = set(voice.segments(r.say))
+    if r.hear:  # replayed by the big picture before any answer
+        said.update(voice.segments(r.hear))
     if r.run:
         said.update(voice.RUN_GAP_SAID if p == "?" else p for p in r.run)
     if r.read_aloud or r.say_on_hover:

@@ -7,6 +7,7 @@ import pytest
 
 from flashtap import reviewkit, rounds, voice
 from flashtap.mechanics import Mechanic, Mode
+from tests import _synthetic as syn
 
 
 @pytest.fixture
@@ -216,3 +217,16 @@ def test_a_repeated_line_of_the_question_is_listed_each_time(tmp_path: Path) -> 
     lines = reviewkit._as_said(question, [*question, "Yes!", "Yes!"])  # pyright: ignore[reportPrivateUsage]
     said = reviewkit._clips(lines, store, tmp_path)  # pyright: ignore[reportPrivateUsage]
     assert [s["line"] for s in said] == ["Rain, go away.", "Come again.", "Rain, go away.", "Yes!"]
+
+
+def test_a_template_kit_lists_the_question_in_order_and_a_heard_line_as_said_before_the_tap(tmp_path: Path) -> None:
+    made = syn.synthetic_template(
+        "syn_refrain",
+        "flashtap.authored_choice",
+        params={"question": "Rain, go away. Rain, go away.", "answer": "rain", "others": ["sun"], "hear": "Drip drop."},
+        area="literacy",
+    )
+    folder = reviewkit.make_template(made, tmp_path / "kits", seeds=(1,), store=voice.Store(tmp_path / "voice"))
+    said = json.loads((folder / "kit.json").read_text(encoding="utf-8"))["rounds"][0]["said"]
+    assert [s["line"] for s in said[:2]] == ["Rain, go away.", "Rain, go away."]
+    assert [s["before_answer"] for s in said if s["line"] == "Drip drop."] == [True]
