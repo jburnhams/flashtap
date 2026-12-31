@@ -7,6 +7,7 @@
 - `templates/domains/structured.py`: a right answer in Add the groups also says the multiplication fact ("Three times
   five is fifteen"), as Groups of does.
 - `rounds.py`: `groups_sum` version 2.
+- `tools/run_title_checks.py`: a title set from a report (`title_by` "report: …") is kept on a rerun, as the owner's are.
 - `pictures/catalogue.json`, `pictures/plural_checks.json`: the 🛫 picture is titled "aeroplane taking off", not
   "airplane departure", so a screen reader says plain words. Its id and name are unchanged, so a rebuild keeps it.
 - `tests/unit/test_charts.py`, `test_pictures.py`: cover both.
