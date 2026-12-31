@@ -308,6 +308,7 @@ def default_registry() -> GeneratorRegistry:
     from flashtap.templates.particle_state import ParticleStateGenerator
     from flashtap.templates.robot_plan import RobotPlanGenerator
     from flashtap.templates.sentence_build import SentenceBuildGenerator
+    from flashtap.templates.sorting_key import SortingKeyGenerator
     from flashtap.templates.track_b import TRACK_B_GENERATORS
     from flashtap.templates.track_b_mep import register_mep_generators
 
@@ -321,6 +322,7 @@ def default_registry() -> GeneratorRegistry:
     reg.register(SentenceBuildGenerator())
     reg.register(OwnWording(DaylightGenerator()))
     reg.register(OwnWording(CircuitGenerator()))
+    reg.register(OwnWording(SortingKeyGenerator()))
     reg.register(OwnWording(FoodWebGenerator()))
     reg.register(OwnWording(ParticleStateGenerator()))
     for gen in (*ALL_GENERATORS, *TRACK_B_GENERATORS):

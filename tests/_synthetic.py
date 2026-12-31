@@ -671,6 +671,25 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
         synthetic_template("syn_daylight", "flashtap.daylight"),
         synthetic_template("syn_circuit", "flashtap.circuit"),
         synthetic_template(
+            "syn_sorting_key",
+            "flashtap.sorting_key",
+            params={
+                "key": {
+                    "ask": "Does it have legs?",
+                    "yes_says": "It has legs.",
+                    "no_says": "It has no legs.",
+                    "yes": {"name": "bee"},
+                    "no": {
+                        "ask": "Does it have a shell?",
+                        "yes_says": "It has a shell.",
+                        "no_says": "It has no shell.",
+                        "yes": {"name": "snail"},
+                        "no": {"name": "worm"},
+                    },
+                }
+            },
+        ),
+        synthetic_template(
             "syn_sentence_build",
             "flashtap.sentence_build",
             params={"words": ["the", "dog", "ran"]},

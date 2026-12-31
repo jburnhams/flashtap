@@ -3425,6 +3425,77 @@
     "title": "Journey",
     "type": "object"
    },
+   "KeyDrawing": {
+    "description": "A yes/no key (`BranchingKey`, only to read).",
+    "properties": {
+     "key": {
+      "$ref": "#/components/schemas/KeyDrawingAsk"
+     },
+     "kind": {
+      "const": "key",
+      "default": "key",
+      "title": "Kind",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "KeyDrawing",
+    "type": "object"
+   },
+   "KeyDrawingAsk": {
+    "description": "A question of a key, with where yes and no lead.",
+    "properties": {
+     "ask": {
+      "title": "Ask",
+      "type": "string"
+     },
+     "no": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/KeyDrawingAsk"
+       },
+       {
+        "$ref": "#/components/schemas/KeyDrawingName"
+       }
+      ],
+      "title": "No"
+     },
+     "yes": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/KeyDrawingAsk"
+       },
+       {
+        "$ref": "#/components/schemas/KeyDrawingName"
+       }
+      ],
+      "title": "Yes"
+     }
+    },
+    "required": [
+     "ask",
+     "yes",
+     "no"
+    ],
+    "title": "KeyDrawingAsk",
+    "type": "object"
+   },
+   "KeyDrawingName": {
+    "description": "An end of a key: a name.",
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "KeyDrawingName",
+    "type": "object"
+   },
    "KindDetail": {
     "description": "Everything known about one kind, for the grown-up reviewing it before it goes live.",
     "properties": {
@@ -5468,6 +5539,7 @@
           "fill": "#/components/schemas/FillDrawing",
           "food_web": "#/components/schemas/FoodWebDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
+          "key": "#/components/schemas/KeyDrawing",
           "length": "#/components/schemas/LengthDrawing",
           "money": "#/components/schemas/MoneyDrawing",
           "number_line": "#/components/schemas/NumberLineDrawing",
@@ -5541,6 +5613,9 @@
          },
          {
           "$ref": "#/components/schemas/CircuitDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/KeyDrawing"
          },
          {
           "$ref": "#/components/schemas/BookDrawing"
@@ -6521,6 +6596,7 @@
           "fill": "#/components/schemas/FillDrawing",
           "food_web": "#/components/schemas/FoodWebDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
+          "key": "#/components/schemas/KeyDrawing",
           "length": "#/components/schemas/LengthDrawing",
           "money": "#/components/schemas/MoneyDrawing",
           "number_line": "#/components/schemas/NumberLineDrawing",
@@ -6594,6 +6670,9 @@
          },
          {
           "$ref": "#/components/schemas/CircuitDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/KeyDrawing"
          },
          {
           "$ref": "#/components/schemas/BookDrawing"
@@ -7841,6 +7920,7 @@
           "fill": "#/components/schemas/FillDrawing",
           "food_web": "#/components/schemas/FoodWebDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
+          "key": "#/components/schemas/KeyDrawing",
           "length": "#/components/schemas/LengthDrawing",
           "money": "#/components/schemas/MoneyDrawing",
           "number_line": "#/components/schemas/NumberLineDrawing",
@@ -7914,6 +7994,9 @@
          },
          {
           "$ref": "#/components/schemas/CircuitDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/KeyDrawing"
          },
          {
           "$ref": "#/components/schemas/BookDrawing"

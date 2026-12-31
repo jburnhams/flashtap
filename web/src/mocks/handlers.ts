@@ -728,6 +728,12 @@ export const circuitRound = http.get(at(paths.round), () => HttpResponse.json({
   drawing: { kind: 'circuit', on: false, wires: [['cell.a', 'switch.a'], ['switch.b', 'lamp.a'], ['lamp.b', 'cell.b']].map(w => w as [string, string]) },
   options: ['yes', 'no'].map(k => ({ ...roundFor('groups_of').options[0]!, id: k, picture: k, word: k, correct: k === 'no', distractor: k === 'no' ? '' : 'other_side', feedback: k === 'no' ? 'Yes! The switch is off.' : 'No, follow the wires.' })),
 }))
+/** A sorting key (`flashtap.sorting_key`): an animal with no legs and a shell. */
+export const keyRound = http.get(at(paths.round), () => HttpResponse.json({
+  ...roundFor('groups_of'), prompt: 'It has no legs. It has a shell. Which animal is it?', say: 'It has no legs. It has a shell. Which animal is it?', answer: 'snail',
+  drawing: { kind: 'key', key: { ask: 'Does it have legs?', yes: { ask: 'Does it have wings?', yes: { name: 'bee' }, no: { name: 'spider' } }, no: { ask: 'Does it have a shell?', yes: { name: 'snail' }, no: { name: 'worm' } } } },
+  options: ['worm', 'snail', 'bee'].map(k => ({ ...roundFor('groups_of').options[0]!, id: k, picture: k, word: k, correct: k === 'snail', distractor: k === 'snail' ? '' : 'same_category', feedback: k === 'snail' ? 'Yes! It is the snail.' : 'No, try again.' })),
+}))
 /** A food web (`flashtap.food_web`): who eats the grass. */
 export const foodWebRound = http.get(at(paths.round), () => HttpResponse.json({
   ...roundFor('groups_of'), prompt: 'Which one eats the grass?', say: 'Which one eats the grass?', answer: 'rabbit',
