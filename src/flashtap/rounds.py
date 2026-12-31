@@ -1515,7 +1515,7 @@ TEMPLATES: dict[Mode, Template] = {
             _steps((2, "to 10", 10), (3, "to 10", 10), (4, "to 20", 20)), held_out=True, most=structured.MOST, read_aloud=True,
         ),
         Template(
-            Mode.GROUPS_SUM, 1, Mechanic.SELECT_ONE, "Add the groups", "See a sum of equal numbers and find the total",
+            Mode.GROUPS_SUM, 2, Mechanic.SELECT_ONE, "Add the groups", "See a sum of equal numbers and find the total",
             (("maths.groups.times_2_5_10", P),), _native_build,
             _steps((2, "to 10", structured.GROUPS_TO_10), (3, "to 25", structured.GROUPS_TO_25), (4, "to 50", structured.GROUPS_TO_50)),
             held_out=True, most=structured.MOST,

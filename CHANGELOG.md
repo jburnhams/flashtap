@@ -23,6 +23,17 @@ what is built and what is not.
   updated.
 - **New** `tests/unit/test_made.py`; `tests/integration/test_cli_end_to_end.py`: the two commands as a subprocess;
   `tests/unit/test_jobs.py`, `test_server.py`: the job queued at start and the three settings; `web/src/mocks/fixtures.ts`.
+## 2026-12-31: a multiplication fact in Add the groups, and plain words for a departing plane
+
+**Two faults from agent reports.**
+
+- `templates/domains/structured.py`: a right answer in Add the groups also says the multiplication fact ("Three times
+  five is fifteen"), as Groups of does.
+- `rounds.py`: `groups_sum` version 2.
+- `tools/run_title_checks.py`: a title set from a report (`title_by` "report: …") is kept on a rerun, as the owner's are.
+- `pictures/catalogue.json`, `pictures/plural_checks.json`: the 🛫 picture is titled "aeroplane taking off", not
+  "airplane departure", so a screen reader says plain words. Its id and name are unchanged, so a rebuild keeps it.
+- `tests/unit/test_charts.py`, `test_pictures.py`: cover both.
 
 ## 2026-12-31: rounds are credited with the skill they show
 

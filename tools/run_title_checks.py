@@ -197,7 +197,9 @@ def main(argv: list[str]) -> int:
 
     titled: dict[str, dict[str, Any]] = {}
     for i, r in enumerate(rows):
-        if r.get("title_by") == "owner":  # chosen by the owner: no model answer replaces it
+        if r.get("title_by") == "owner" or str(r.get("title_by", "")).startswith(
+            "report:"
+        ):  # set by hand: no model answer replaces it
             titled[r["id"]] = r
             continue
         noun = plurals.get(r["id"])
