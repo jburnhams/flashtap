@@ -81,6 +81,7 @@ def test_a_sitting_past_midnight_is_judged_whole_and_counted_where_it_began() ->
 
 def test_a_tile_id_of_any_length_a_round_serves_is_kept() -> None:
     assert Tap(at=0, tile="x" * 256).tile == "x" * 256
+    assert Tap(at=0, tile="x" * 255 + "\U0001f600").tile.endswith("\U0001f600")  # counted by whole characters
     with pytest.raises(ValidationError):
         Tap(at=0, tile="x" * 257)  # the board cuts an id at 256, so this is never a real round's
 

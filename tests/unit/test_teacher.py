@@ -143,6 +143,13 @@ def test_the_appraisal_names_what_is_strong_and_what_is_not(client):
     assert both[1]["looks"] == sum(i["tone"] in ("gap", "watch") for i in b["items"]) >= 1
 
 
+def test_the_longest_tile_id_the_board_sends_goes_through_the_api(client):
+    hen = client.post("/api/learners", json={"nickname": "Hen"}).json()["id"]
+    # 256 characters as the server counts them, the last outside the basic plane (two code units in a browser).
+    play(client, hen, [True], taps={"taps": [{"at": 5, "tile": "x" * 255 + "\U0001f600"}]})
+    assert client.get(f"/api/v1/learners/{hen}/appraisal").json()["standing"]["week"] == 1
+
+
 def test_what_is_open_to_a_learner_is_listed_next(client):
     lid = client.post("/api/learners", json={"nickname": "Owl"}).json()["id"]
     play(client, lid, [True] * 4)

@@ -6,7 +6,7 @@ import { rounds } from '../../src/mocks/fixtures'
 import { storyQuestionRound, attemptRefused, attemptUnreachable, decisionFor, handlers, learnersError, nextChoice, nextError, nextUnreachable, pickFails, quickLookGoes, ratingRefused, roundError, roundUnreachable, scoreError, scoreLoading, SESSION, sessionError, talkError, talkWritten, voiceLoading } from '../../src/mocks/handlers'
 import { act, fireEvent, openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
-import { PROMPT_AT_MOST } from '../../play/Board'
+import { cut, PROMPT_AT_MOST } from '../../play/Board'
 import { expectOneFilledButton, installFakeSpeech } from 'strata-react/testing'
 import { stopSpeaking } from 'strata-react'
 
@@ -399,6 +399,13 @@ describe('Play, the new kinds of round', () => {
 })
 
 describe('Play records rounds for the learner playing', () => {
+  it('cuts a tile id for the tap summary by whole characters, never through one', () => {
+    const face = '\u{1f600}'
+    expect(cut('duck')).toBe('duck')
+    expect(cut('x'.repeat(255) + face + 'tail')).toBe('x'.repeat(255) + face) // 256 characters as the server counts
+    expect(Array.from(cut(face.repeat(300)))).toHaveLength(256)
+  })
+
   const FOX = 'a'.repeat(32)
 
   it('records nothing while nobody is chosen', async () => {

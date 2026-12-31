@@ -141,7 +141,7 @@ function useAttempt(report: OnAnswered | undefined, tracked = false) {
     const x = log
     x.tries += 1
     x.first ??= { answer, at: new Date().toISOString(), right }
-    if ('option' in answer && x.taps.taps.length < MOST_TAPS) x.taps.taps.push({ at: since(), tile: answer.option.slice(0, LONGEST_TILE) })
+    if ('option' in answer && x.taps.taps.length < MOST_TAPS) x.taps.taps.push({ at: since(), tile: cut(answer.option) })
   }
   /** The board began to take taps: the first time counts, since a round opens once. */
   const opened = useCallback(() => { log.taps.opened ??= since() }, [log, since])
@@ -160,6 +160,9 @@ const LONGEST_MS = 3_600_000
 const MOST_TAPS = 50
 const MOST_SHUT = 1000
 const LONGEST_TILE = 256
+/** An id cut to the server's length by whole characters, as the server counts them: a cut by code unit could leave
+ * half of one, which the server refuses. */
+export const cut = (id: string) => Array.from(id).slice(0, LONGEST_TILE).join('')
 
 /** Say it again, from the clips where they cover it: named by the words it says (a sound by its description). */
 export function Say({ text, verb }: { text: string; verb: string }) {
