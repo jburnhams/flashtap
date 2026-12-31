@@ -12,13 +12,13 @@ from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from flashtap import rounds
 from flashtap.engine.policy import Action, Config
 from flashtap.learners import store
-from flashtap.learners.models import Attempt, Decision, HeldRound, Sitting, utc
+from flashtap.learners.models import Attempt, Decision, HeldRound, MadeRound, Sitting, utc
 
 if TYPE_CHECKING:
     from flashtap.engine.sessions import Next, SessionInfo
@@ -132,13 +132,14 @@ def resume(
     if row.payload != seen:  # it moved on while being checked: check what is held now
         db.rollback()
         return resume(db, learner_id, playable, at)
-    if not ok or out is None or config is None or row.loads >= LOADS:
+    when = at or store.now()
+    cold = ok and out is not None and row.loads == UNSHOWN and _opens_cold(db, learner_id, out, when)
+    if not ok or out is None or config is None or row.loads >= LOADS or cold:
         broken = modes if row.loads >= LOADS else []
         db.delete(row)
         db.commit()
         return None, broken
     sitting = db.get_one(Sitting, row.session_id)
-    when = at or store.now()
     if row.loads == UNSHOWN:
         sitting.started_at = when  # its time starts when the learner first has it, not when it was made
     row.loads += 1
@@ -154,6 +155,26 @@ def resume(
     )
     db.commit()
     return info, []
+
+
+def _opens_cold(db: Session, learner_id: str, out: "Next", when: datetime) -> bool:
+    """Whether a round made ahead by the picker turns out to open a session after time away without being a gentle
+    one. It was chosen as the sitting before ended, when the learner had not been away; now they have, so it is
+    put back in their set and the caller starts afresh, where the picker's first choice is gentle (`engine/picker.py`:
+    by time away, so the gentle question comes once or twice a day and not at every sitting)."""
+    from flashtap.engine import made, picker
+    from flashtap.engine.policy import Why
+
+    if not out.policy.startswith("picker@") or Why.GENTLE in out.rationale:
+        return False
+    last = db.scalar(select(func.max(Attempt.answered_at)).where(Attempt.learner_id == learner_id))
+    if last is None or when - utc(last) < picker.GAP:
+        return False
+    log = db.get_one(Decision, out.id).picker or {}
+    row = db.get(MadeRound, str(log.get("made", "")))
+    if row is not None and row.state == made.PLAYED and not (log.get("again") or log.get("back")):
+        row.state, row.played_at = made.UNPLAYED, None  # it was never shown
+    return True
 
 
 def _modes(out: "Next") -> list[str]:

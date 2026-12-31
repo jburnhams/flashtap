@@ -466,7 +466,6 @@ def _from_set(
     c: Choice,
     config: Config,
     templates: Mapping[str, "RuntimeTemplate"],
-    opening: bool,
 ) -> "tuple[Picked, Choice] | None":
     """The engine's round `c` replaced by one from the learner's made set, or None when the engine's own is played:
     the picker is off, there is no good set, nothing in it may be played, or the picker failed (logged, never raised:
@@ -484,7 +483,7 @@ def _from_set(
         # A savepoint: a failure undoes only what the picker did. The caller's transaction holds the learner's lock
         # and what it has read, and rolling all of it back would let another request take this decision's number.
         with db.begin_nested():
-            return _picked(db, learner_id, log, when, key, c, config, templates, opening, allowed)
+            return _picked(db, learner_id, log, when, key, c, config, templates, allowed)
     except Exception:
         log_.exception("the picker failed for decision %s: the engine's round is played", key)
     return None
@@ -499,7 +498,6 @@ def _picked(
     c: Choice,
     config: Config,
     templates: Mapping[str, "RuntimeTemplate"],
-    opening: bool,
     allowed: set[str],
 ) -> "tuple[Picked, Choice] | None":
     from flashtap import settings
@@ -524,7 +522,6 @@ def _picked(
             weights=weights,
             form=form,
             skip=frozenset(skip),
-            opening=opening,
             record=record,
         )
         if p is None:
@@ -555,7 +552,12 @@ def _picked(
             r.state = made.WITHDRAWN  # kept with the decision that is logged; the night job makes it afresh
             skip.add(r.id)
             continue
-        why = [Why.MADE, *([Why.GENTLE] if p.opener else []), *([Why.AGAIN] if p.again else [])]
+        why = [
+            Why.MADE,
+            *([Why.GENTLE] if p.opener else []),
+            *([Why.AGAIN] if p.again else []),
+            *([Why.BACK] if p.back else []),
+        ]
         return p, Choice(
             policy=picker.POLICY,
             action=Action.ROUND,
@@ -653,9 +655,7 @@ def next_decision(
         if c.action is Action.ROUND and not is_trial_rationale(c.rationale):
             # Where the learner has a set made overnight, the round is one of those (`engine/picker.py`). The engine
             # still says when to break, end or offer two, and plays its own canary trials.
-            chosen = _from_set(
-                db, sitting.learner_id, log, when, f"{session_id}:{seq}", c, config, templates, opening=seq == 0
-            )
+            chosen = _from_set(db, sitting.learner_id, log, when, f"{session_id}:{seq}", c, config, templates)
             if chosen is not None:
                 c = chosen[1]
         d = Logged(id=uuid.uuid4().hex, session_id=session_id, seq=seq, at=when, **c.model_dump())

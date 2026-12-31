@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-31: a missed round comes back, and one session a day (0.130.0)
+
+**The picker's rules, first part: a missed round back once, a round seen before counting for less, a gentle opener by time away alone (branch `claude/project-thread-m78tkp`)**
+
+Asked for as the picker's remaining rules in learning-research `design/flashtap-way-forward.md`, phase 2 ("A made
+round is shown once. The exception...", "One session a day"). Still to come: a rushed miss in the skill estimates
+and known kinds made only when a review is due.
+
+- `src/flashtap/engine/picker.py`: policy `picker@2`. `shown` reads a learner's showings from the decisions' logs,
+  `due_back` names the rounds missed today on a first showing with one try, once five other rounds are answered, and
+  `pick` adds them to the candidates; the log and `Picked` say `back`. `answers` counts an answer to a round seen
+  before half (`REPEAT_WEIGHT`). `first_showings` is for whoever counts answers towards making a template live.
+  `choose` no longer takes `opening`: the opener is by two hours away alone.
+- `src/flashtap/engine/sessions.py`: no `opening`; the reason `missed_before` on a round that came back.
+- `src/flashtap/engine/policy.py`: `Why.BACK` and its sentence.
+- `src/flashtap/engine/held.py`: `_opens_cold`: a round the picker made ahead that is first loaded after two hours
+  away, and is not a gentle one, is put back in the set and the session started afresh, so its first round is
+  gentle. Correction: 0.129.0 made the first round of every session gentle, which the plan does not ask for.
+- `tests/unit/test_picker.py`: tests for each; `web/openapi.json`, `web/src/api.generated.ts`: the new reason.
+- `docs/night-job.md`, `pyproject.toml`, `uv.lock`.
+
 ## 2026-12-31: play from the rounds made overnight (0.129.0)
 
 **Flashtap's own picker chooses each round from the learner's made set, and logs what it weighed**

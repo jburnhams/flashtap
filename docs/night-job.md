@@ -49,7 +49,7 @@ settings `picker` (on or off) and `picker_weights`.
 
 The engine still decides when a session breaks, ends or offers a choice of two, and still plays its own canary
 trials. Where it would play a round and the learner has a good set, the picker's round is played in its place, with
-the policy `picker@1` and the reason `made_ahead`.
+the policy `picker@2` (`picker@1` before 0.130.0) and the reason `made_ahead`.
 
 | Part | What happens | Plan |
 | --- | --- | --- |
@@ -57,9 +57,11 @@ the policy `picker@1` and the reason `made_ahead`.
 | A rushed miss | Counts 0.3 of a considered answer in the chance and in the day's rate, and is not followed by an easier round as a considered miss is | "A rushed wrong answer" |
 | The score | Five factors, each between -1 and 1, times its weight (`picker_weights`: learning 1, rate 1, area 0.5, variety 2, miss 1). Learning: new 1, unsteady 0.7, known and away a day 0.4, known and seen today 0.1. Rate: how near the chance is to the one that would bring the day's share of right first answers to 75%. Area: the area's share in `made_shares` less its share of the day so far. Variety: -1 for a kind played in the last three rounds, or over 8% of a day of twelve rounds or more. Miss: after a considered miss, the likelier round | "The choice" |
 | The draw | Among the best three by score, by a draw seeded with the session and the decision's number | "draws among the best few" |
-| The opener | The first round of a session, and any round after two hours with no answer: the highest chances among kinds the learner knows (five answers, 80% of them right, the latest counting most), and among all kinds when none is known | The first of the two rules |
+| The opener | Any round after two hours with no answer (one session a day: a sitting sooner than that carries on the day's session, so the gentle question comes once or twice a day, not at every sitting; 0.130.0). A round made ahead for the next sitting that turns out to open a session is put back in the set and chosen again (`held.resume`): the highest chances among kinds the learner knows (five answers, 80% of them right, the latest counting most), and among all kinds when none is known | The first of the two rules |
 | Stuck | A kind with 12 or more first answers at its lowest step in 14 days, no better than a lucky tap by two standard errors, is left out for a week from the answer that made it so: the 14 days are counted back from that answer, not from today, and a kind's lowest step is step 0 whatever rounds of it are left in the set | "A stuck rule", in part |
 | Shown once | A round picked is marked played. A set played through goes round, least recently played first, leaving out the last five shown, with the reason `seen_again` | 11, in part |
+| Back after a miss (0.130.0) | A round missed today on its first showing, with one try and no second go, is a candidate once more the same day after five other answers, scored beside the unplayed rounds, with the reason `missed_before`. It comes back once | "A made round is shown once. The exception" |
+| Seen before (0.130.0) | A decision's log says `back` or `again` when its round had been shown before. An answer to one counts half in the picker's chance and the day's rate. `picker.shown` and `picker.first_showings` give the first showings to whoever counts answers towards making a template live or pulling it | The same paragraph |
 | Still as made | A round is played only if it builds now exactly as it was stored, since an answer is judged by building it again. One that does not is withdrawn and another is picked; after five the engine's own round is played. A kind the engine could not play now (taken back since the night, or set aside as closed: draft, disabled, held out, waiting on a prerequisite or a voice) is not played; one the engine only spaced out may be, since the picker spaces rounds itself | 5 |
 | Kept apart from the engine's records | A picked round is not remade by `flashtap learners rebuild` or the replay evaluation (the export does not carry the made set), and is not counted as a difference. Its answer is left out of the fit that corrects the engine's chances (`engine/correction.py`), since the engine's candidate for the kind may be at another step. If the picker fails, only what it did is undone (a savepoint) and the engine's round is played | "Every choice is logged" |
 | The log | On the decision: the set and round, the predicted chance, the day's rate and answers so far, the weights, each factor, the score, and every candidate with its chance and score (factors for the best ten) | "Every choice is logged" |
@@ -70,10 +72,8 @@ the policy `picker@1` and the reason `made_ahead`.
 In the plan's order. Each is a later change.
 
 - **The rest of the picker**: a rushed miss weighing less in the skill estimates (it does in the picker's own chance
-  and the day's rate; the estimates the appraisal shows are unchanged); a missed round with no second try coming back
-  once the same day; an answer to a round seen before counting for less, and not towards making a template live;
-  negative rounds kept apart and rounds on watch never first (neither mark exists yet); the stuck rule in the night
-  job (it still makes a stuck kind, and makes nothing in its place); one session a day; known kinds made only when a
+  and the day's rate; the estimates the appraisal shows are unchanged); negative rounds kept apart and rounds on watch never first (neither mark exists yet); the stuck rule in the night
+  job (it still makes a stuck kind, and makes nothing in its place); known kinds made only when a
   review is due; the next-sitting first answer and the weekly report that scores the predicted chance against what
   happened. The engine's own choice is still worked out for every decision, so the time a choice takes has not
   fallen yet.
