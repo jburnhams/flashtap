@@ -342,3 +342,39 @@ def test_a_round_that_no_longer_builds_the_same_is_made_again_not_carried(
     now = made.rounds_of(db, second.set_id)
     assert before.isdisjoint(r.id for r in now)
     assert all(r.payload["round"]["prompt"].endswith("!") for r in now)
+
+
+def test_one_learners_failure_leaves_the_others_their_sets(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    fox, owl = _learner(db), _learner(db, "Owl")
+    real = made.make
+
+    def make(s: Session, learner_id: str, *a: Any, **kw: Any) -> made.Made:
+        if learner_id == fox:
+            raise RuntimeError("the log could not be read")
+        return real(s, learner_id, *a, **kw)
+
+    monkeypatch.setattr(made, "make", make)  # the clock aside, the one thing a night cannot be made to do on demand
+    now = datetime(2026, 3, 2, 3, 0, tzinfo=UTC)
+    done = made.make_all(
+        db, model.graph(), _config(), now, factor=2, floor=10, shares=SHARES, only=[fox, "nobody", owl]
+    )
+    assert [d.status for d in done] == [made.FAILED, made.FAILED, made.GOOD]
+    assert "RuntimeError: the log could not be read" in (done[0].reason or "")
+    assert made.current(db, fox) is None
+    assert made.current(db, owl) is not None
+    assert db.scalars(select(MadeSet.status).where(MadeSet.learner_id == fox)).all() == [made.FAILED]
+
+
+def test_deleting_a_learner_deletes_their_sets_and_rounds(db: Session) -> None:
+    fox = _learner(db)
+    assert _make(db, fox).status == made.GOOD
+    store.delete_learner(db, fox)
+    assert db.scalars(select(MadeSet)).all() == []
+    assert db.scalars(select(MadeRound)).all() == []
+
+
+def test_the_setting_and_the_job_name_the_same_areas_and_default() -> None:
+    from flashtap import settings
+
+    assert settings.made_shares() == made.DEFAULT_SHARES
+    assert set(made.parse_shares(made.DEFAULT_SHARES)) == set(made.AREA_NAMES)

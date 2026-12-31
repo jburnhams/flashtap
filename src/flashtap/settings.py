@@ -37,12 +37,11 @@ from strata_python.settings import Setting, Settings, whole_between
 
 from flashtap.rounds import DISABLED, MAX_CHOICES, MIN_CHOICES, Mode
 
-_SHARES = "reading=35,number=30,measures=10,stories=10,world=10,other=5"
-_AREAS = ("reading", "number", "measures", "stories", "world", "other")
-
 
 def _shares(text: str) -> str:
     """`area=number` pairs with commas between; `engine/made.py` `parse_shares` reads them and names the areas."""
+    from flashtap.engine.made import AREA_NAMES as _AREAS  # here: the engine imports this module
+
     parts = [p.strip() for p in text.split(",") if p.strip()]
     seen: dict[str, float] = {}
     for part in parts:
@@ -79,7 +78,9 @@ SETTINGS = Settings(
         Setting("trial_max_per_band", default="2", normalise=whole_between(0, 20)),
         Setting("made_floor", default="40", normalise=whole_between(1, 500)),
         Setting("made_factor", default="2", normalise=whole_between(1, 10)),
-        Setting("made_shares", default=_SHARES, normalise=_shares),
+        Setting(
+            "made_shares", default="reading=35,number=30,measures=10,stories=10,world=10,other=5", normalise=_shares
+        ),
     ],
     numbers=True,
 )

@@ -75,6 +75,7 @@ AREAS: tuple[tuple[str, str], ...] = (
     ("explore.", "world"),
 )
 OTHER = "other"
+AREA_NAMES: tuple[str, ...] = (*dict.fromkeys(name for _, name in AREAS), OTHER)  # the setting's check reads these too
 DEFAULT_SHARES = "reading=35,number=30,measures=10,stories=10,world=10,other=5"
 
 
@@ -428,8 +429,31 @@ def make_all(
     shares: Mapping[str, float],
     only: Sequence[str] | None = None,
 ) -> list[Made]:
-    """A set for every learner who is due one (or for `only`). One learner's failure does not stop the others."""
-    return [
-        make(db, lid, g, config, now, factor=factor, floor=floor, shares=shares)
-        for lid in (only if only is not None else due(db, now))
-    ]
+    """A set for every learner who is due one (or for `only`). One learner's failure does not stop the others: whatever
+    goes wrong for one (their log, a template, the engine's choice) is that learner's failed night, recorded where it
+    can be, and the set they had stays."""
+    out: list[Made] = []
+    for lid in only if only is not None else due(db, now):
+        try:
+            out.append(make(db, lid, g, config, now, factor=factor, floor=floor, shares=shares))
+        except Exception as e:
+            db.rollback()
+            failed = Made(
+                lid, uuid.uuid4().hex, FAILED, 0, reason=f"The set could not be made: {type(e).__name__}: {e}"
+            )
+            try:
+                db.add(
+                    MadeSet(
+                        id=failed.set_id,
+                        learner_id=lid,
+                        made_at=now,
+                        status=FAILED,
+                        counts=failed.counts(),
+                        reason=failed.reason,
+                    )
+                )
+                db.commit()
+            except Exception:
+                db.rollback()
+            out.append(failed)
+    return out
