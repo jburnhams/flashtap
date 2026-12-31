@@ -89,7 +89,7 @@ def _names(line: str, thing: str) -> bool:
     """Whether `line` talks of `thing`, one or several."""
     forms = [thing, plural_of(thing), f"{thing}es"]
     forms += [thing[: -len(one)] + many for one, many in _IRREGULAR.items() if thing.lower().endswith(one)]
-    lead = r"(?:a|an|the|this|that|one|each|every)\s+" if thing.lower() in _ALSO_WORDS else ""
+    lead = r"(?:a|an|the|each|every)\s+" if thing.lower() in _ALSO_WORDS else ""
     pattern = rf"(?<!\w){lead}(?:{'|'.join(map(re.escape, forms))})(?!\w)"
     if lead:  # its plural after a number or "and" is the thing as well
         pattern += rf"|(?<!\w){re.escape(plural_of(thing))}(?!\w)"

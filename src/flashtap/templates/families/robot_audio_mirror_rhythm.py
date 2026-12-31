@@ -375,9 +375,13 @@ class RobotGridGenerator:
         prompt_text = prompt_tpl.format(**fields)
         say_text = say_tpl.format(**fields)
         # Where the robot stops cannot be told from the board alone, so the moves are given when the words leave them out.
-        if p.variant != "commands" and "{commands}" not in rendered:
+        # The printed and spoken lines are checked apart: a learner may only read one of them.
+        if p.variant != "commands":
             moves = f"The moves are: {fields['commands']}."
-            prompt_text, say_text = (f"{line} {moves}".strip() for line in (prompt_text, say_text))
+            if "{commands}" not in " ".join((prompt_tpl, *lead_tpl)):
+                prompt_text = f"{prompt_text} {moves}".strip()
+            if "{commands}" not in " ".join((say_tpl, *lead_tpl)):
+                say_text = f"{say_text} {moves}".strip()
         stimulus: dict[str, Any] = {"mode": mode.value, "mechanic": "select_one"}
         if grid is not None:
             stimulus["grid"] = grid.model_dump(mode="json")

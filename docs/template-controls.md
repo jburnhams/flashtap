@@ -32,7 +32,7 @@ out (advice: it holds nothing back). Common causes: `top` on a variant with one 
 is a step code (the bonds take 0, an empty spot for each one missing, or 1; Add takes 0 to 3). `top` is the largest
 number on `which_bond`, `frame_for_number`, `make_balance` and `next_number`. `pool_pick`'s `cue` and
 `fraction_give@1`'s `count` do nothing and are kept only so that stored templates load (`fraction_give@2` shares exactly
-`count` things). `spelling_build`'s `top` is ignored with explicit `words`. A step's `choices` sets the tiles
+`count` things when it is a multiple of `parts` and at least `parts`, and ignores it otherwise). `spelling_build`'s `top` is ignored with explicit `words`. A step's `choices` sets the tiles
 of an arrangement round too.
 
 Of the step `aids`, `read_aloud` and `say_on_hover` reach every round; `hide_cue` only changes the generators that have

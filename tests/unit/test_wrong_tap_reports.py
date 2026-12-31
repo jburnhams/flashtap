@@ -121,6 +121,14 @@ def test_a_sort_drops_a_line_naming_a_thing_not_drawn_and_draws_the_same_pieces(
         assert ("miss" in hinted.stimulus) == ({"cube", "circle"} <= {p.word for p in hinted.pieces})
 
 
+def test_a_sort_hint_saying_what_things_can_do_is_kept() -> None:
+    groups = {"round": ["ball", "circle"], "flat": ["square", "can", "cone"]}
+    hint = "Look for things that can roll."
+    drawn = [_build("flashtap.authored_sort", {"groups": groups, "hint": hint}, seed) for seed in range(30)]
+    assert any("can" not in {p.word for p in r.pieces} for r in drawn)
+    assert all("miss" in r.stimulus for r in drawn)
+
+
 def test_a_wrong_pattern_says_a_sentence_and_never_the_code() -> None:
     spec = next(t for t in syn.synthetic_templates_for_all_generators() if t.id == "syn_pattern_continue")
     spec = spec.model_copy(update={"wording": Wording(prompt="Carry it on.", wrong="")})
@@ -158,6 +166,15 @@ def test_a_robot_round_to_predict_always_gives_the_moves() -> None:
         "flashtap.robot_grid", {"variant": "ends", "drawn": False}, 0, wording=Wording(prompt="Do {commands}.")
     )
     assert "The moves are" not in own.prompt
+    assert "The moves are: " in own.say
+    said = _build(
+        "flashtap.robot_grid",
+        {"variant": "ends", "drawn": False},
+        0,
+        wording=Wording(prompt="Where does it stop?", say="Do {commands}."),
+    )
+    assert "The moves are: " in said.prompt
+    assert "The moves are" not in said.say
 
 
 def test_a_sort_hint_may_name_an_irregular_plural() -> None:
