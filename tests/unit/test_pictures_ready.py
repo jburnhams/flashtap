@@ -101,3 +101,14 @@ def test_a_reply_that_does_not_answer_the_question_holds_nothing(
 ) -> None:
     monkeypatch.setattr("urllib.request.urlopen", lambda request, timeout: io.BytesIO(reply))
     assert ready.complete(Shown())
+
+
+def test_a_silent_etch_is_told_apart_from_a_yes_and_is_not_asked_about_nothing(etch: list[Any]) -> None:
+    class Plain(BaseModel):
+        show: str = "7"
+
+    etch[0] = None
+    assert ready.answer(Shown()) is None  # asked, no answer
+    assert ready.answer(Shown()) is None  # in the quiet spell: still not known
+    assert ready.answer(Plain()) is True  # nothing of Etch's to draw, so nothing to wait for
+    assert len(etch) == 2

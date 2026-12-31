@@ -315,6 +315,7 @@ def make(
     n = wanted(log, now, factor=factor, floor=floor)
     out = Made(learner_id=learner_id, set_id=set_id, status=GOOD, wanted=n)
     last = current(db, learner_id)
+    source = last.id if last is not None else None  # read now: the set carried rounds must still be in when they move
     old: defaultdict[tuple[str, int | None], list[MadeRound]] = defaultdict(list)
     for row in rounds_of(db, last.id, UNPLAYED) if last is not None else []:
         old[(row.mode, row.level)].append(row)
@@ -419,9 +420,7 @@ def make(
         # the same rounds into its own set, and taking them from it would leave the newest set short of what it counts.
         moved = db.execute(
             update(MadeRound)
-            .where(
-                MadeRound.id.in_([r.id for r in kept]), MadeRound.set_id == kept[0].set_id, MadeRound.state == UNPLAYED
-            )
+            .where(MadeRound.id.in_([r.id for r in kept]), MadeRound.set_id == source, MadeRound.state == UNPLAYED)
             .values(set_id=set_id)
             .execution_options(synchronize_session=False)
         )

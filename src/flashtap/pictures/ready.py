@@ -74,10 +74,10 @@ def answer(shown: BaseModel) -> bool | None:
     url = os.environ.get("FLASHTAP_ETCH_URL", "").rstrip("/")
     if not url.startswith(("http://", "https://")):
         return True
+    if not (items := wanted(shown.model_dump(mode="json"))):
+        return True  # before the quiet spell: a round that draws nothing of Etch's needs no word from it
     if time.monotonic() < _down_until:
         return None
-    if not (items := wanted(shown.model_dump(mode="json"))):
-        return True
     request = urllib.request.Request(  # noqa: S310 - the scheme is checked above
         f"{url}/api/v1/status", data=json.dumps({"items": items}).encode(), headers={"Content-Type": "application/json"}
     )

@@ -416,10 +416,15 @@ def test_rounds_another_build_carried_are_not_taken_from_it(db: Session, monkeyp
     real = made.problems
 
     def meanwhile(payload: Any) -> list[str]:
-        # another build commits its carry while this one is still building: the rounds are no longer in the first set
-        for row in db.scalars(select(MadeRound).where(MadeRound.set_id == first.set_id)):
-            row.state = made.WITHDRAWN
-        db.flush()
+        # another build commits its carry while this one is still building: the rounds, still unplayed, are in its set
+        if db.get(MadeSet, "other") is None:
+            db.add(
+                MadeSet(id="other", learner_id=learner, made_at=NOW + timedelta(days=2), status=made.GOOD, counts={})
+            )
+            db.flush()
+            for row in db.scalars(select(MadeRound).where(MadeRound.set_id == first.set_id)):
+                row.set_id = "other"
+            db.commit()
         return real(payload)
 
     monkeypatch.setattr(made, "problems", meanwhile)
@@ -430,4 +435,25 @@ def test_rounds_another_build_carried_are_not_taken_from_it(db: Session, monkeyp
     assert "another build carried" in (done[0].reason or "")
     current = made.current(db, learner)
     assert current is not None
-    assert current.id == first.set_id
+    assert current.id == "other"
+    assert len(made.rounds_of(db, "other", made.UNPLAYED)) == first.made  # every round stays where it was carried
+
+
+def test_the_night_is_counted_from_three_by_the_local_clock_when_the_clocks_change(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import time
+    from zoneinfo import ZoneInfo
+
+    from flashtap import jobs
+
+    monkeypatch.setenv("TZ", "Europe/London")
+    time.tzset()
+    try:
+        london = ZoneInfo("Europe/London")
+        ran = datetime(2026, 10, 24, 3, 15, tzinfo=london)  # summer time; the clocks go back the next morning
+        assert not jobs.make_due(datetime(2026, 10, 25, 2, 30, tzinfo=london), ran)
+        assert jobs.make_due(datetime(2026, 10, 25, 3, 0, tzinfo=london), ran)
+    finally:
+        monkeypatch.undo()
+        time.tzset()

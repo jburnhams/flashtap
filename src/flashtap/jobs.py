@@ -24,7 +24,7 @@ The queue's table is in the learner records' schema (`learners.models.JOBS`); th
 import json
 import logging
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -362,8 +362,10 @@ def make_due(now: datetime, last: datetime | None) -> bool:
     if last is None:
         return True
     local = now.astimezone()
-    night = local.replace(hour=MAKE_FROM, minute=0, second=0, microsecond=0)
-    return last < (night if local >= night else night - timedelta(days=1))
+    day = local.date() if local.hour >= MAKE_FROM else local.date() - timedelta(days=1)
+    # The day first, then its three o'clock in the server's zone: taking a day off an aware time keeps today's offset,
+    # which on the night the clocks change names an hour that was not yesterday's 03:00.
+    return last < datetime.combine(day, time(MAKE_FROM)).astimezone()
 
 
 def queue_rounds_make(q: Queue, now: datetime | None = None) -> None:
