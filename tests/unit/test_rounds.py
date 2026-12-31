@@ -1103,11 +1103,17 @@ def test_the_first_steps_cue_the_names_and_the_later_ones_take_the_cues_away(mod
         for seed in range(30):
             r = rounds.at_level(mode, level, seed)
             assert r.read_aloud == (not TEMPLATES[mode].levels[level].unaided)  # the top step reads them to itself
+            # Over the end of the week a day's number would point the other way, so the round has none.
+            wrapped = mode == Mode.TOMORROW and (
+                ("today is Sunday" in r.prompt and "tomorrow" in r.prompt)
+                or ("today is Monday" in r.prompt and "yesterday" in r.prompt)
+            )
+            shown = dates.CUE_NONE if wrapped else cue
             for t in [*r.options, *r.pieces]:
                 i = names.index(t.word)
-                if cue == dates.CUE_PICTURE:
+                if shown == dates.CUE_PICTURE:
                     assert (t.picture, t.caption) == (dates.MONTH_PICTURES[i], f"{i + 1} {t.word}")
-                elif cue == dates.CUE_NUMBER:
+                elif shown == dates.CUE_NUMBER:
                     assert (t.picture, t.caption) == (t.word, str(i + 1))
                 else:
                     assert (t.picture, t.caption) == (t.word, "")

@@ -754,7 +754,10 @@ class DatesGenerator:
         else:
             prompt = f"Pretend today is {dates.DAYS[today]}. What day was yesterday?"
             success = f"Yes! Yesterday would be {dates.DAYS[answer]}."
-        built_opts, distractors, captions = self._build_options(dates.DAYS, "d", shown, answer, success, p.cue)
+        # Sunday to Monday goes 7 to 1, so a number under the tile would point the other way from "tomorrow".
+        wraps = today == (n - 1 if after else 0)
+        level = dates.CUE_NONE if wraps else p.cue
+        built_opts, distractors, captions = self._build_options(dates.DAYS, "d", shown, answer, success, level)
         stimulus = {
             "mode": p.mode,
             "mechanic": "select_one",

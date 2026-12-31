@@ -467,20 +467,19 @@ class MirrorLettersGenerator:
 class _SoundProbe(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     grapheme: str
-    pure_sound: str
     letter_name: str
     schwa: str
 
 
 _SOUND_PROBES: tuple[_SoundProbe, ...] = (
-    _SoundProbe(grapheme="s", pure_sound="ssss", letter_name="ess", schwa="suh"),
-    _SoundProbe(grapheme="m", pure_sound="mmmm", letter_name="em", schwa="muh"),
-    _SoundProbe(grapheme="f", pure_sound="ffff", letter_name="eff", schwa="fuh"),
-    _SoundProbe(grapheme="n", pure_sound="nnnn", letter_name="en", schwa="nuh"),
-    _SoundProbe(grapheme="l", pure_sound="llll", letter_name="el", schwa="luh"),
-    _SoundProbe(grapheme="r", pure_sound="rrrr", letter_name="ar", schwa="ruh"),
-    _SoundProbe(grapheme="v", pure_sound="vvvv", letter_name="vee", schwa="vuh"),
-    _SoundProbe(grapheme="z", pure_sound="zzzz", letter_name="zed", schwa="zuh"),
+    _SoundProbe(grapheme="s", letter_name="ess", schwa="suh"),
+    _SoundProbe(grapheme="m", letter_name="em", schwa="muh"),
+    _SoundProbe(grapheme="f", letter_name="eff", schwa="fuh"),
+    _SoundProbe(grapheme="n", letter_name="en", schwa="nuh"),
+    _SoundProbe(grapheme="l", letter_name="el", schwa="luh"),
+    _SoundProbe(grapheme="r", letter_name="ar", schwa="ruh"),
+    _SoundProbe(grapheme="v", letter_name="vee", schwa="vuh"),
+    _SoundProbe(grapheme="z", letter_name="zed", schwa="zuh"),
 )
 
 
@@ -492,7 +491,7 @@ class GraphemeSoundParams(BaseModel):
     numbered tile, since a sound spelt out on a tile would give a digraph away."""
 
 
-_NUMBERS = ("one", "two", "three", "four", "five", "six")
+_NUMBERS = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
 
 
 def _sound_cards(graphemes: tuple[str, ...], n: int, rng: random.Random) -> BuiltRound:
@@ -504,7 +503,7 @@ def _sound_cards(graphemes: tuple[str, ...], n: int, rng: random.Random) -> Buil
         raise ValueError(f"`graphemes` not in the phonics packs: {', '.join(unknown)}.")
     # Every configured card must have enough wrong tiles, or the same template would fail on some seeds only.
     every = {p for g in graphemes for p in sounds[g]}
-    most = min(min(len(every - set(sounds[g])) for g in graphemes) + 1, len(_NUMBERS))
+    most = min(min(len(every - set(sounds[g])) for g in graphemes) + 1, 6)
     if n > most:
         raise ValueError(f"choices ({n}) is more than these graphemes' sounds allow ({most}).")
     grapheme = rng.choice(sorted(set(graphemes)))
@@ -596,62 +595,59 @@ class GraphemeSoundGenerator:
             return _sound_cards(p.graphemes, step.choices or 3, rng)
         probe = rng.choice(_SOUND_PROBES)
         n = step.choices or 3
-        opts: list[BuiltOption] = [
-            BuiltOption(
-                id="pure",
-                label=probe.pure_sound,
-                word=probe.pure_sound,
-                correct=True,
-                feedback=f"Yes! Keep the sound pure: {probe.pure_sound}.",
-            ),
-            BuiltOption(
-                id="name",
-                label=probe.letter_name,
-                word=probe.letter_name,
-                correct=False,
-                feedback=f"That is the letter name ({probe.letter_name}), not its pure sound.",
-                distractor="misc.english.letter_name_for_sound",
-            ),
-        ]
-        distractors: dict[str, str] = {"name": "misc.english.letter_name_for_sound"}
-        if p.include_schwa_trap and n >= 3:
-            distractors["schwa"] = "misc.english.added_schwa"
-            opts.append(
-                BuiltOption(
-                    id="schwa",
-                    label=probe.schwa,
-                    word=probe.schwa,
-                    correct=False,
-                    feedback=f"No extra 'uh' at the end — say {probe.pure_sound}, not {probe.schwa}.",
-                    distractor="misc.english.added_schwa",
-                )
-            )
         max_options = len(_SOUND_PROBES) + 1 + (1 if p.include_schwa_trap else 0)
         if n > max_options:
             raise ValueError(f"choices ({n}) exceeds available grapheme sound options ({max_options}).")
-        while len(opts) < n:
-            other = rng.choice([x for x in _SOUND_PROBES if x.grapheme != probe.grapheme])
-            oid = f"other_{other.grapheme}"
-            if oid not in {o.id for o in opts}:
-                distractors[oid] = "wrong_grapheme"
-                opts.append(
-                    BuiltOption(
-                        id=oid,
-                        label=other.pure_sound,
-                        word=other.pure_sound,
-                        correct=False,
-                        feedback=f"That sound belongs to the letter {other.grapheme}.",
-                        distractor="wrong_grapheme",
-                    )
+        # Every tile is a number and its sound is only heard: a sound spelt out ("zzzz" beside "zed" and "zuh") picks
+        # itself out by its shape. A grapheme of these probes is also how its pure sound is written in IPA.
+        pure = f"/{probe.grapheme}/"
+        # (what is heard, the mistake, what a tap on it says)
+        heard: list[tuple[str, str | None, str]] = [
+            (pure, None, f"Yes! Keep the sound pure: {pure}"),
+            (
+                probe.letter_name,
+                "misc.english.letter_name_for_sound",
+                f"That is the letter name, not its sound. Its sound is {pure}",
+            ),
+        ]
+        if p.include_schwa_trap and n >= 3:
+            heard.append((probe.schwa, "misc.english.added_schwa", f"No extra 'uh' at the end. Say {pure}"))
+        others = [x.grapheme for x in _SOUND_PROBES if x.grapheme != probe.grapheme]
+        heard += [
+            (f"/{g}/", "wrong_grapheme", f"That sound belongs to the letter {g}.")
+            for g in rng.sample(others, max(0, n - len(heard)))
+        ]
+        rng.shuffle(heard)
+        opts: list[BuiltOption] = []
+        distractors: dict[str, str] = {}
+        for number, (word, mistake, feedback) in enumerate(heard, start=1):
+            oid = f"s_{number}"
+            if mistake is not None:
+                distractors[oid] = mistake
+            opts.append(
+                BuiltOption(
+                    id=oid,
+                    label=str(number),
+                    word=word,
+                    correct=mistake is None,
+                    feedback=feedback,
+                    distractor=mistake,
                 )
-        rng.shuffle(opts)
+            )
+        answer = next(o.id for o in opts if o.correct)
+        listed = " ".join(f"{_NUMBERS[i].title()}. {o.word.rstrip('.')}." for i, o in enumerate(opts))
         return BuiltRound(
-            prompt=f"Which sound does the letter '{probe.grapheme}' make?",
-            say=f"Which pure sound does the letter {probe.grapheme} make?",
+            prompt=f"Which number says the sound of the letter '{probe.grapheme}'?",
+            say=f"Which number is the pure sound of the letter {probe.grapheme}? {listed}",
             options=tuple(opts),
-            answer="pure",
-            stimulus={"kind": "grapheme_card", "grapheme": probe.grapheme},
-            key={"option": "pure", "distractors": distractors},
+            answer=answer,
+            # The number is the tile's drawing, so no other board draws the word, which is the sound spelt out.
+            stimulus={
+                "kind": "grapheme_card",
+                "grapheme": probe.grapheme,
+                "option_pictures": {o.id: o.label for o in opts},
+            },
+            key={"option": answer, "distractors": distractors},
         )
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:

@@ -530,8 +530,12 @@ class StepRhythmGenerator:
             if rows > 1
             else _said_row(target[0])
         )
-        prompt_text = _pick_text(wording.prompt, "default").format(told=told)
-        say_text = _pick_text(wording.say, "default").format(told=told)
+        # The rhythm is the question and the board has no way to play it, so the printed and the spoken line both
+        # carry it, in the same words, whether or not the template's own lines name {told}.
+        prompt_text, say_text = (
+            (line if "{told}" in line else f"{line} {{told}}.".strip()).format(told=told)
+            for line in (_pick_text(wording.prompt, "default"), _pick_text(wording.say, "default"))
+        )
         sequencer = SequencerPicture(
             title="Make a rhythm", rows=list(helpers.RHYTHM_ROWS[:rows]), steps=steps, target=target
         )
