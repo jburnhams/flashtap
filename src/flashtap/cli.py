@@ -220,6 +220,31 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
     return 1 if any(d.status == made.FAILED for d in done) else 0
 
 
+def cmd_rounds_review(args: argparse.Namespace) -> int:
+    """The review of made rounds by hand (`engine/madereview.py`): read every round that is due one."""
+    from datetime import UTC, datetime
+
+    from sqlalchemy.orm import Session
+
+    from flashtap.engine import madereview
+    from flashtap.learners import db
+
+    _utf8()
+    engine = db.open_engine()
+    try:
+        with Session(engine) as s:
+            done = madereview.review(s, datetime.now(UTC))
+    finally:
+        engine.dispose()
+    c = done.counts()
+    print(f"{c['clean']} clean, {c['minor']} with minor findings, {c['major']} withdrawn, {c['left']} still to read")
+    for key, why in sorted(done.dropped.items()):
+        print(f"  withdrawn {key}: {why[0]}")
+    if done.away:
+        print(f"  {done.away}", file=sys.stderr)
+    return 1 if done.away else 0
+
+
 def cmd_rounds_made(args: argparse.Namespace) -> int:
     """Each learner's set in play: when it was made and what is left of it, by area."""
     from collections import Counter
@@ -239,7 +264,11 @@ def cmd_rounds_made(args: argparse.Namespace) -> int:
                 continue
             left = Counter(r.area for r in made.rounds_of(s, cur.id, made.UNPLAYED))
             areas = ", ".join(f"{a} {n}" for a, n in sorted(left.items())) or "none"
-            print(f"{x.nickname}: made {cur.made_at.date().isoformat()}, {sum(left.values())} unplayed ({areas})")
+            read = Counter(r.review for r in made.rounds_of(s, cur.id) if r.review)
+            reviews = "; review: " + ", ".join(f"{k} {n}" for k, n in sorted(read.items())) if read else ""
+            print(
+                f"{x.nickname}: made {cur.made_at.date().isoformat()}, {sum(left.values())} unplayed ({areas}){reviews}"
+            )
     engine.dispose()
     return 0
 
@@ -1397,6 +1426,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     rm = rdsub.add_parser("make", help="make the next set now; exit 1 if a learner's set failed")
     rm.add_argument("--learner", help="a nickname or id; without it, every learner who is due a set")
     rm.set_defaults(fn=cmd_rounds_make)
+    rv = rdsub.add_parser("review", help="have a model read the made rounds drawn for a review; exit 1 if it is away")
+    rv.set_defaults(fn=cmd_rounds_review)
     rl = rdsub.add_parser("made", help="each learner's set in play and what is left of it")
     rl.set_defaults(fn=cmd_rounds_made)
     en = sub.add_parser("engine", help="the adaptive engine")

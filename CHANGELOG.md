@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-31: a model reads some of the made rounds (0.130.0)
+
+**Every made round of a kind nobody has answered, and one in ten of the rest, is read by a model before play**
+
+Learning-research `design/flashtap-way-forward.md`, phase 2, night job step 8, "An agent review of some". The mark
+"on watch" is not built, so "a kind nobody has answered" stands in for it, as the plan's smaller points have it. The
+reader is given the round as words and does not see the board. `docs/night-job.md` says what is left.
+
+- **New** `engine/madereview.py`: `choose` draws the rounds when a set is made, `view` writes a round as words,
+  `review` asks strata-models' `text` role and keeps `clean`, `minor` or `major` with the findings, withdrawing a
+  round with a major one; `held` names the templates kept out of the next night.
+- `engine/made.py`: `make` leaves out what `held` names and calls `choose` on the new set.
+- `jobs.py`: **new** job `rounds_review`, queued by `rounds_make` when a set was made; it asks again later while
+  strata-models is away, and the rounds stay in play meanwhile.
+- `cli.py`: **new** `flashtap rounds review`; `rounds made` says how a set's reviews stand.
+- `learners/models.py` and **new** migration `7e0655679608`: `made_rounds.review`, `review_notes`, `reviewed_at`.
+- `docs/night-job.md`, `docs/data-protection.md`, `AGENTS.md`.
+- **New** `tests/unit/test_madereview.py`; `tests/unit/test_made.py` follows the queued review and the command.
+
 ## 2026-12-31: play from the rounds made overnight (0.129.0)
 
 **Flashtap's own picker chooses each round from the learner's made set, and logs what it weighed**

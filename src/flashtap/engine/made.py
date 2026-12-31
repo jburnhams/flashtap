@@ -22,6 +22,8 @@ What a night does for one learner (`make`):
    it builds exactly as it did; otherwise it goes.
 8. **When the night fails**: fewer rounds than the floor is a failed set, kept only as a record. The last good set
    stays as it was.
+9. **Some are read by a model** (`engine/madereview.py`): the rounds to read are marked here, and read by the job
+   that follows this one. A template with a major finding is not made the next night.
 """
 
 import math
@@ -311,7 +313,11 @@ def make(
     k = fold(as_of(log, now), g, told=told_as_of(store.told(db, learner_id), now), step_counts=steps)
     with native_body.use_engine_if_unscoped(lambda: engine):
         choice = decide(k, past_of(now, [], log, set_id, now, 0), config, f"{set_id}:0", now, templates=templates)
-    open_ = [c for c in choice.candidates if c.set_aside is None]
+    # A template a review found a major fault in last night sits this night out (`madereview.held`).
+    from flashtap.engine import madereview  # here: it imports this module
+
+    out_tonight = madereview.held(db, now)
+    open_ = [c for c in choice.candidates if c.set_aside is None and (c.template_id or c.mode) not in out_tonight]
     n = wanted(log, now, factor=factor, floor=floor)
     out = Made(learner_id=learner_id, set_id=set_id, status=GOOD, wanted=n)
     last = current(db, learner_id)
@@ -433,6 +439,7 @@ def make(
         # withdrawn rounds keep their rows, which the log points to.
         for row in rounds_of(db, last.id, UNPLAYED):
             db.delete(row)
+    madereview.choose(db, set_id)  # which of them a model reads before play (`jobs.rounds_review`)
     db.commit()
     return out
 

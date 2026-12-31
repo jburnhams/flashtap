@@ -146,6 +146,12 @@ class MadeRound(Base):
     payload: Mapped[dict[str, Any]]  # {"round": ...} or {"template_round": ...}, as `sessions.Next` sends them
     state: Mapped[str] = mapped_column(String(16), default="unplayed")  # unplayed, played or withdrawn
     played_at: Mapped[datetime | None] = mapped_column(default=None)
+    # The agent review of made rounds (`engine/madereview.py`): None when the round was not drawn for one, else "due",
+    # "clean", "minor" or "major". A major finding also withdraws the round. `review_notes` keeps what was found and
+    # the model that read it, for the weekly report and for whoever repairs the template.
+    review: Mapped[str | None] = mapped_column(String(16), default=None, index=True)
+    review_notes: Mapped[dict[str, Any] | None] = mapped_column(default=None)
+    reviewed_at: Mapped[datetime | None] = mapped_column(default=None)
 
 
 class Attempt(Base):
