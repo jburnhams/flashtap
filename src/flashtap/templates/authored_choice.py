@@ -198,7 +198,9 @@ class AuthoredChoiceGenerator:
             answer=answer,
             key={"option": answer, "word": p.answer},
             target_word=p.answer,
-            stimulus={"mark": p.highlight} if p.highlight else {},
+            # `hear` is played by tapping the big picture, so a round with no picture shows the speaker to tap.
+            stimulus=({"mark": p.highlight} if p.highlight else {})
+            | ({"show": "noto:speaker-high-volume"} if p.hear and not picture else {}),
         )
         # A template has one `wording` for every question in the pool: its heading would hide what is asked, so it
         # replaces the question only by carrying it in `{prompt}`.
