@@ -292,3 +292,15 @@ def test_a_research_pack_is_imported_once_and_read_back_through_the_cli(cli, tmp
     assert cli("stories", "show", "red-hen-pack").stdout.count("manual") == 1
     assert "already has attempts" in cli("stories", "import", str(path)).stdout
     assert cli("stories", "show", "red-hen-pack").stdout.count("manual") == 1
+
+
+def test_rounds_are_made_ahead_as_a_process(cli_subprocess, client, monkeypatch):
+    """`flashtap rounds make` as a real process makes a new learner's set, and `rounds made` lists what is left."""
+    client.post("/api/learners", json={"nickname": "Fox"})
+    monkeypatch.setenv("FLASHTAP_MADE_FLOOR", "4")
+    made = cli_subprocess("rounds", "make", "--learner", "Fox", check=False)
+    assert made.code == 0, made.out
+    assert "Fox: good, " in made.out
+    shown = cli_subprocess("rounds", "made")
+    assert shown.code == 0, shown.out
+    assert "Fox: made " in shown.out

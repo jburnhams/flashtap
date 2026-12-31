@@ -2,10 +2,6 @@
 
 ## 2026-12-31: a gap is a pause, spellings are not read out, and a kit lists a repeated line
 
-**CI: the web coverage gate passes again** (`claude/project-thread-se4xss`): the toolchain update on main stopped honouring a coverage ignore written inside JSX.
-
-- `web/play/WatchFirst.tsx`: the locked example board's no-op handler is a named constant with the ignore on it.
-
 **Three faults from agent reports about heard authored_choice rounds (2087, 2222, 2223).**
 
 - `templates/authored_choice.py`: a printed gap (`___`) is said as a pause ("..."), not "blank", in the question,
@@ -21,6 +17,34 @@
   lines as the player does.
 - `tests/unit/test_authored_choice.py`, `test_voice_templates.py`, `test_reviewkit.py`: cover these.
 - `web/tests/unit/voice.test.ts`, `web/tests/fixtures/voice-segments.json`: a pause at a gap and a repeated line.
+
+## 2026-12-31: tomorrow's rounds are made overnight (0.127.0)
+
+**The night job: each learner's next day of rounds, made ahead and checked**
+
+The owner asked to start building learning-research `design/flashtap-way-forward.md`. This is the first part of its
+phase 2: the set of made rounds and the job that makes it. Nothing plays from a set yet; `docs/night-job.md` lists
+what is built and what is not.
+
+- **New** `engine/made.py`: how many rounds (twice the busiest day of the last 30, never under the floor), which
+  (the present engine's open candidates), the shares by area, a step below and above, the checks on every round,
+  carry over of unplayed rounds, and a failed night that leaves the last good set.
+- `learners/models.py`, **new** `migrations/20261231_982e91a4b4fa_sets_of_rounds_made_ahead.py`: the tables
+  `made_sets` and `made_rounds`, deleted with their learner.
+- `jobs.py`, `server/app.py`: the job `rounds_make`, asked about every quarter of an hour and due from 03:00 once a
+  night.
+- `cli.py`: `flashtap rounds make [--learner NAME]` and `flashtap rounds made`.
+- `settings.py`: `made_floor`, `made_factor` and `made_shares`; `web/openapi.json`, `web/src/api.generated.ts`
+  regenerated for them.
+- `engine/sessions.py`: `build_round` and `engine_of`, the names the night job builds rounds by.
+- **New** `docs/night-job.md`; `docs/data-protection.md`, `docs/implementation-plan.md`, `README.md`, `AGENTS.md`
+  updated.
+- **New** `tests/unit/test_made.py`; `tests/integration/test_cli_end_to_end.py`: the two commands as a subprocess;
+  `tests/unit/test_jobs.py`, `test_server.py`: the job queued at start and the three settings; `web/src/mocks/fixtures.ts`.
+- Review fixes: `learners/store.py` `delete_learner` now deletes a learner's made rounds and sets itself (it had relied on the cascade, which that function says it does not trust); `made.make_all` keeps one learner's error from stopping the others and records it as their failed night; the shares setting reads the area names from `engine/made.py` (`AREA_NAMES`) instead of a second list.
+- Review fixes (CodeRabbit): a tile is told apart by what it shows, not its unprinted word (`made.problems`, `_face`: a clock, fraction or drawing in place of the picture, as the board draws it); answers dated ahead of now no longer size a set (`wanted`); a round whose pictures strata-etch would not vouch for is dropped (`pictures/ready.py` `answer`, which `complete` now reads; play is unchanged); carried rounds move only while still in the set they were read from, so a build by hand beside the night job cannot take them; `jobs.make_due` goes by the latest 03:00, not a 20-hour gap, and a job for named learners no longer marks the night as done; `docs/night-job.md` and `docs/data-protection.md` name each stored round's step beside the learner's and its chance (corrects "nothing else about them"); the integration test reads `CliResult.out`.
+- Review fixes (strata-agent, second pass): the night's 03:00 is found from the local date, so the night the clocks change does not run twice (`jobs.make_due`, which now names a night by the date its 03:00 fell on by the clock's face, so a skipped 03:00 is right too, and takes a zone so its test needs no `tzset`); a round that draws nothing of Etch's is passed during Etch's quiet spell (`ready.answer`); the carry guard compares with the set read at the start of the build, not the row's own value (the test now moves the rows to another set, which showed the guard did not hold).
+- `web/play/WatchFirst.tsx`: the example board's do-nothing `onMove` is a named function with its coverage note on its own line. Main's web coverage gate had failed since the web dependency bump (PR 370), under which the note inside the JSX no longer applied; no behaviour changes.
 
 ## 2026-12-31: a multiplication fact in Add the groups, and plain words for a departing plane
 

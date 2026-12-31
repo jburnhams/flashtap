@@ -2200,6 +2200,12 @@ export interface components {
             choices: number;
             /** Games Every */
             games_every: number;
+            /** Made Factor */
+            made_factor: number;
+            /** Made Floor */
+            made_floor: number;
+            /** Made Shares */
+            made_shares: string;
             /**
              * Mode
              * @enum {string}
