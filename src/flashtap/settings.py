@@ -22,12 +22,43 @@ change applies from the next session and a replay uses what the session ran with
   rate_every       every this many rounds the learner is asked how it was (three faces, optional), 0 for never
                    (default: 4). Also used when the grown-up picks the kind of round.
 
+The rounds made overnight for the next day (`engine/made.py`, `docs/night-job.md`):
+
+  made_floor   the fewest rounds a learner's set may hold, 1 to 500 (default: 40). A night that makes fewer has failed,
+               and the set before stays.
+  made_factor  how many times the busiest day of the last 30 a set holds, 1 to 10 (default: 2).
+  made_shares  each area's share of a set, as area=number pairs (default: reading=35,number=30,measures=10,stories=10,
+               world=10,other=5). An area short of rounds passes the rest of its share to the others.
+
 FLASHTAP_<KEY> (FLASHTAP_MODE, FLASHTAP_SESSION_ROUNDS ...) overrides the file. The file handling, precedence and validation are
 [strata_python.settings](https://github.com/jburnhams/strata-python); this module only declares the app's settings."""
 
 from strata_python.settings import Setting, Settings, whole_between
 
 from flashtap.rounds import DISABLED, MAX_CHOICES, MIN_CHOICES, Mode
+
+_SHARES = "reading=35,number=30,measures=10,stories=10,world=10,other=5"
+_AREAS = ("reading", "number", "measures", "stories", "world", "other")
+
+
+def _shares(text: str) -> str:
+    """`area=number` pairs with commas between; `engine/made.py` `parse_shares` reads them and names the areas."""
+    parts = [p.strip() for p in text.split(",") if p.strip()]
+    seen: dict[str, float] = {}
+    for part in parts:
+        name, sep, value = (x.strip() for x in part.partition("="))
+        if not sep or name not in _AREAS:
+            raise ValueError(f"write each share as area=number, with an area from {', '.join(_AREAS)}")
+        try:
+            seen[name] = float(value)
+        except ValueError:
+            raise ValueError(f"the share of {name} must be a number") from None
+        if not 0 <= seen[name] <= 1000:
+            raise ValueError(f"the share of {name} must be between 0 and 1000")
+    if not any(seen.values()):
+        raise ValueError("at least one area needs a share above 0")
+    return ",".join(f"{k}={v:g}" for k, v in seen.items())
+
 
 SETTINGS = Settings(
     "flashtap",
@@ -46,6 +77,9 @@ SETTINGS = Settings(
         Setting("rate_every", default="4", normalise=whole_between(0, 20)),
         Setting("trial_max_active", default="4", normalise=whole_between(0, 20)),
         Setting("trial_max_per_band", default="2", normalise=whole_between(0, 20)),
+        Setting("made_floor", default="40", normalise=whole_between(1, 500)),
+        Setting("made_factor", default="2", normalise=whole_between(1, 10)),
+        Setting("made_shares", default=_SHARES, normalise=_shares),
     ],
     numbers=True,
 )
@@ -99,3 +133,15 @@ def trial_max_active() -> int:
 
 def trial_max_per_band() -> int:
     return SETTINGS.get_int("trial_max_per_band")
+
+
+def made_floor() -> int:
+    return SETTINGS.get_int("made_floor")
+
+
+def made_factor() -> int:
+    return SETTINGS.get_int("made_factor")
+
+
+def made_shares() -> str:
+    return SETTINGS.get("made_shares")

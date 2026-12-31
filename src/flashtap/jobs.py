@@ -1,6 +1,6 @@
 """Work the server does on its own, on strata-python's job queue (`strata_python.tasks.queue`; 0.14.0).
 
-Three kinds. **Engine fit** (0.31.0): fit the scheduler's learned weights from every learner's decisions, check them
+The kinds. **Rounds make** (`engine/made.py`): each learner's next day of rounds, made at night. **Engine fit** (0.31.0): fit the scheduler's learned weights from every learner's decisions, check them
 offline and on simulated learners, and write the result beside the settings (`engine/learned.py`), where the next
 session takes it from if both checks passed; queued at every start, so the nightly rebuild refits from the day's play.
 **Talk write** (0.17.0): fill the pools of varied lines around a round (`talk.write`, the write role of
@@ -47,6 +47,7 @@ SOUNDS_FETCH = "sounds_fetch"
 TALK_WRITE = "talk_write"
 STORY_RUN = "story_run"
 STORY_EDIT = "story_edit"
+ROUNDS_MAKE = "rounds_make"
 RETRY_S = 15 * 60.0  # strata-models restarts, or finishes a long batch, in minutes; no need to ask every few seconds
 RETRIES = 8  # about two hours of trying, then the next start
 
@@ -295,6 +296,81 @@ def queue_player_sync(q: Queue, now: datetime | None = None) -> None:
     q.enqueue(PLAYER_SYNC, {"full": full}, dedupe=True, resources=["player"])
 
 
+MADE_STAMP = "rounds-made.json"  # beside the settings: when the night job last ran to its end
+MAKE_FROM = 3  # local hour the night job is due from: after the nightly redeploy, before the day starts at 04:00
+MAKE_EVERY = timedelta(hours=20)  # one run a night, however often the server restarts
+
+
+def rounds_make(job: Job) -> dict[str, Any]:
+    """The night job (`engine/made.py`): tomorrow's rounds for every learner who is due a set, or for the learner ids
+    in the option `learners`. A learner whose set failed keeps the one before, and the job's result
+    (`GET /api/jobs`) gives the reason."""
+    from sqlalchemy.orm import Session
+
+    from flashtap import kindstatus, settings
+    from flashtap.engine import made, model
+    from flashtap.player import journey
+    from flashtap.templates import api as templates_api
+
+    asked: Any = job.options.get("learners")
+    only: list[str] | None = [str(x) for x in asked] if isinstance(asked, list) else None  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType]
+    engine = learner_db.open_engine()
+    try:
+        with Session(engine) as s:
+            live = templates_api.live_ids(engine)
+            config = journey.config(live if live is not None else kindstatus.live_modes(s))
+            done = made.make_all(
+                s,
+                model.graph(),
+                config,
+                datetime.now(UTC),
+                factor=settings.made_factor(),
+                floor=settings.made_floor(),
+                shares=made.parse_shares(settings.made_shares()),
+                only=only,
+            )
+    finally:
+        engine.dispose()
+    stamp = Path(_stamp_path().parent) / MADE_STAMP
+    stamp.parent.mkdir(parents=True, exist_ok=True)
+    files.write_text_atomic(stamp, json.dumps({"at": datetime.now(UTC).isoformat()}))
+    failed = [d.reason for d in done if d.status == made.FAILED]
+    if failed:
+        # Not raised: the queue would run the whole job again within the hour, and a set that fell short tonight is
+        # short for a reason a retry does not mend. The result names it, and tomorrow night tries again.
+        logging.getLogger(__name__).error("%d of %d sets failed: %s", len(failed), len(done), failed[0])
+    return {
+        "learners": len(done),
+        "made": sum(d.made for d in done),
+        "carried": sum(d.carried for d in done),
+        "dropped": sum(d.counts()["dropped"] for d in done),
+        "failed": failed,
+    }
+
+
+def last_made() -> datetime | None:
+    try:
+        text = (Path(_stamp_path().parent) / MADE_STAMP).read_text(encoding="utf-8")
+        return datetime.fromisoformat(json.loads(text)["at"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def make_due(now: datetime, last: datetime | None) -> bool:
+    """Whether the night job should run: never run, or not for `MAKE_EVERY` and it is `MAKE_FROM` or later in the
+    day (a server that was off at 03:00 makes the set when it is back)."""
+    if last is None:
+        return True
+    return now - last >= MAKE_EVERY and now.astimezone().hour >= MAKE_FROM
+
+
+def queue_rounds_make(q: Queue, now: datetime | None = None) -> None:
+    """Each quarter of an hour (`server/app.py` `run_jobs`): queue the night job when it is due. `dedupe` keeps one
+    waiting, and the `rounds` resource keeps a rebuild by hand from running beside it."""
+    if make_due(now or datetime.now(UTC), last_made()):
+        q.enqueue(ROUNDS_MAKE, dedupe=True, resources=["rounds"])
+
+
 def agent_verdict(job: Job) -> dict[str, Any]:
     """Tell strata-agent what a person made of its draft (`verdicts.send`)."""
     engine = learner_db.open_engine()
@@ -312,6 +388,7 @@ HANDLERS: dict[str, Callable[[Job], Any]] = {
     STORY_RUN: story_run,
     STORY_EDIT: story_edit,
     PLAYER_SYNC: player_sync,
+    ROUNDS_MAKE: rounds_make,
     AGENT_VERDICT: agent_verdict,
 }
 

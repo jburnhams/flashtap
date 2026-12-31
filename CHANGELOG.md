@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-31: tomorrow's rounds are made overnight (0.127.0)
+
+**The night job: each learner's next day of rounds, made ahead and checked**
+
+The owner asked to start building learning-research `design/flashtap-way-forward.md`. This is the first part of its
+phase 2: the set of made rounds and the job that makes it. Nothing plays from a set yet; `docs/night-job.md` lists
+what is built and what is not.
+
+- **New** `engine/made.py`: how many rounds (twice the busiest day of the last 30, never under the floor), which
+  (the present engine's open candidates), the shares by area, a step below and above, the checks on every round,
+  carry over of unplayed rounds, and a failed night that leaves the last good set.
+- `learners/models.py`, **new** `migrations/20261231_982e91a4b4fa_sets_of_rounds_made_ahead.py`: the tables
+  `made_sets` and `made_rounds`, deleted with their learner.
+- `jobs.py`, `server/app.py`: the job `rounds_make`, asked about every quarter of an hour and due from 03:00 once a
+  night.
+- `cli.py`: `flashtap rounds make [--learner NAME]` and `flashtap rounds made`.
+- `settings.py`: `made_floor`, `made_factor` and `made_shares`; `web/openapi.json`, `web/src/api.generated.ts`
+  regenerated for them.
+- `engine/sessions.py`: `build_round` and `engine_of`, the names the night job builds rounds by.
+- **New** `docs/night-job.md`; `docs/data-protection.md`, `docs/implementation-plan.md`, `README.md`, `AGENTS.md`,
+  `tests/README.md` updated.
+- **New** `tests/unit/test_made.py`; `tests/integration/test_cli_end_to_end.py`: the two commands as a subprocess.
+
 ## 2026-12-31: rounds are credited with the skill they show
 
 The owner, on round reviews that found skills credited for more than their rounds test: credit what rounds show.

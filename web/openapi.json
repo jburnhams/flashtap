@@ -2064,6 +2064,22 @@
       "title": "Games Every",
       "type": "integer"
      },
+     "made_factor": {
+      "maximum": 10.0,
+      "minimum": 1.0,
+      "title": "Made Factor",
+      "type": "integer"
+     },
+     "made_floor": {
+      "maximum": 500.0,
+      "minimum": 1.0,
+      "title": "Made Floor",
+      "type": "integer"
+     },
+     "made_shares": {
+      "title": "Made Shares",
+      "type": "string"
+     },
      "mode": {
       "enum": [
        "matching",
@@ -2466,7 +2482,10 @@
      "games_every",
      "rate_every",
      "trial_max_active",
-     "trial_max_per_band"
+     "trial_max_per_band",
+     "made_floor",
+     "made_factor",
+     "made_shares"
     ],
     "title": "FlashtapSettings",
     "type": "object"
