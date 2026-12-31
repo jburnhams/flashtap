@@ -166,7 +166,14 @@ def test_a_robot_round_to_predict_always_gives_the_moves() -> None:
         "flashtap.robot_grid", {"variant": "ends", "drawn": False}, 0, wording=Wording(prompt="Do {commands}.")
     )
     assert "The moves are" not in own.prompt
-    assert "The moves are" not in own.say  # printed, so not said twice over
+    assert "The moves are: " in own.say  # no spoken line of its own, so the moves are all it has to say
+    both = _build(
+        "flashtap.robot_grid",
+        {"variant": "ends", "drawn": False},
+        0,
+        wording=Wording(prompt="Do {commands}.", say="Where does it stop?"),
+    )
+    assert "The moves are" not in both.say  # printed and deliberately not said
     said = _build(
         "flashtap.robot_grid",
         {"variant": "ends", "drawn": False},
