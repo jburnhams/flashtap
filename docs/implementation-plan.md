@@ -121,6 +121,7 @@ Round reviews found skills credited for more than their rounds show. The owner: 
 | Scaled pictogram (`maths.data.pictogram_scaled`) | Read the pictogram | making one, and a held-out second form (the tally kinds left this skill, so it can no longer reach Generalised) |
 | Digital clocks (`maths.time.digital`) | practice: digital to analogue; held out: analogue to digital | analogue to digital in practice |
 | 24-hour clock (`maths.time.twenty_four`) | practice: a.m./p.m. to 24-hour; held out: 24-hour to words | 24-hour to 12-hour digits |
+| Number line (`maths.place_value.number_line`, "to 100") | practice goes to 100; held out: Line for a number, to 20 | the held-out form to 100, as a new template release (stored step settings and served rounds keep 20) |
 | Word with a grapheme (`literacy.gpc.word_with_grapheme`) | the held-out form is a yes or no to a claim | a held-out form that picks a word |
 
 The research graph's `maths.measurement.time.read_set_clocks` covers setting, digital, 24-hour and Roman clocks together: no built-in round credits it, and a database template that only reads an analogue face should credit the narrower skill (`oclock`, `hour_half`, `quarter`, `five_minutes`).

@@ -273,17 +273,9 @@ def tally_for_number(rng: random.Random, choices: int, top: int | None = None) -
 
 def line_for_number(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """Transfer for Number line: a numeral to find among lines, the dot on a different number in each."""
-    high = LINE_TO_100 if top is None else top
-    if high <= LINE_TO_20:
-        every = 1 if high <= LINE_TO_10 else 5
-        n = rng.randint(1, high - 1)
-        near = dx.near_numbers(n, 0, high, rng)
-    else:
-        # A dot one place along cannot be told apart on a line to 100: halfway between tens, wrong by tens.
-        every = 10
-        n = rng.choice(range(5, high, 10))
-        near = rng.sample([k for k in range(5, high, 10) if k != n], 6)
-    wrong = [(k, dx.NEAR_NUMBER) for k in near[:6]]
+    high = 20 if top is None else top
+    n = rng.randint(1, high - 1)
+    wrong = [(k, dx.NEAR_NUMBER) for k in dx.near_numbers(n, 0, high, rng)[:6]]
     return Body(
         prompt=f"Which line has the dot on {n}?",
         say=f"Which line has the dot on {word(n)}?",
@@ -291,7 +283,7 @@ def line_for_number(rng: random.Random, choices: int, top: int | None = None) ->
             rng,
             n,
             wrong,
-            lambda k: NumberLineDrawing(low=0, high=high, mark=k, label_every=every),
+            lambda k: NumberLineDrawing(low=0, high=high, mark=k, label_every=1 if high <= 10 else 5),
             f"The dot is on {word(n)}.",
             choices,
         ),

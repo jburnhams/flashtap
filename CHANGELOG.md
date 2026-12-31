@@ -17,8 +17,6 @@ The owner, on round reviews that found skills credited for more than their round
 - `tests/fixtures/player-journey.json`, `tests/integration/test_cli_end_to_end.py` and the unit tests for the CLI,
   content, engine, rounds and server: updated to the new credit and counts.
 - **New** `packs/grammar.toml`: `english.grammar.terminology_ks1`, which templates could credit but no pack listed.
-- `rounds.py`, `templates/domains/structured.py`: "Line for a number" goes to 100 at its top step (version 2), as its
-  skill says; it stopped at 20.
 - `engine/pathway.py`: the band L1.3 is named for its groups and charts as well as the clock.
 - `docs/implementation-plan.md`: the halves of skills with no round yet.
 - `tests/unit/test_builds.py` and **new** `tests/unit/test_skill_credit.py`.
