@@ -9,9 +9,10 @@ The owner: strata-taxonomy is the master for the word lists, and Flashtap should
 - `src/flashtap/wordsource.py`: a kept row carries the service's sources, skills and phonics (not the phonics where
   the word is shown in its British form).
 - `src/flashtap/snapshots/__init__.py`: they win over the pinned provenance, which still serves a word with none.
-- `src/flashtap/templates/families/spelling_patterns.py`: a live word's skill is used, and a new spelling word with
-  one is played. Correction to the entry below: a live id the snapshot lacks is no longer always left out.
+- `src/flashtap/templates/families/spelling_patterns.py`: a live word's skill is used; a word given no skill there are
+  rounds for is left out.
 - `src/flashtap/lexicon.py`: a word with a sound the inventory lacks has no sounds, rather than some of them.
+- `src/flashtap/content/summary.py`: the content summary counts a word decodable the same way.
 - `docs/words.md`, `tests/unit/test_wordsource.py` follow.
 
 ## 2026-12-30: naming a thing with a key

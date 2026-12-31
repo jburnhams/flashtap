@@ -352,39 +352,66 @@ def sourced(row: ListItem, **held: Any) -> ListItem:
 
 
 @pytest.mark.usefixtures("live")
-def test_the_services_skills_are_used_and_a_new_spelling_word_is_played() -> None:
+def test_the_services_skills_place_a_spelling_word() -> None:
     from flashtap.templates.families.spelling_patterns import spelling_words
 
     first = spelling_words()[0]
     other = next(w for w in spelling_words() if w.skill != first.skill)
     prefix = "english.word_reading."
-    held = item(first.id, word=first.word, sound=first.sound, spelling=first.spelling)
-    added = {"word": "sail", "sound": "/eɪ/", "spelling": "ai"}
-    skills = [prefix + other.skill]
-    service = Spelling(
-        sourced(held, skills=skills),
-        sourced(item("new", **added), skills=skills),
-        sourced(item("gone", **added, status="deprecated"), skills=skills),
-        sourced(item("strange", **added), skills=[prefix + "nothing"]),
-    )
+    row = item(first.id, word=first.word, sound=first.sound, spelling=first.spelling)
+    new = item("unreviewed", word="sail", sound="/eɪ/", spelling="ai")
 
-    assert wordsource.refresh(service)
-    words = {w.id: w for w in spelling_words()}
-    assert words[first.id].skill == other.skill
-    assert words["new"].skill == other.skill
-    assert not {"gone", "strange"} & set(words)
+    def placed(**held: Any) -> str | None:
+        wordsource.refresh(Spelling(sourced(row, **held), sourced(new, skills=[prefix + other.skill])))
+        words = {w.id: w for w in spelling_words()}
+        assert "unreviewed" not in words  # its homophones have not been reviewed
+        return words[first.id].skill if first.id in words else None
+
+    assert placed(skills=[prefix + other.skill]) == other.skill
+    assert placed(skills=[prefix + "nothing"]) is None
+    assert placed(skills=[], sources=[{"framework": "own"}]) is None  # cleared there
+    assert placed() == first.skill  # the service holds nothing of it
 
 
 @pytest.mark.usefixtures("live")
-def test_a_new_picture_word_has_the_services_sources_and_sounds() -> None:
+def test_a_group_is_never_left_with_no_words() -> None:
+    from flashtap.templates.families.spelling_patterns import spelling_words
+
+    group = spelling_words()[0].skill
+    mine = [w for w in spelling_words() if w.skill == group]
+    rows = [sourced(item(w.id, word=w.word, sound=w.sound, spelling=w.spelling), skills=["no.rounds"]) for w in mine]
+    assert wordsource.refresh(Spelling(*rows))
+    assert [w.id for w in spelling_words() if w.skill == group] == [w.id for w in mine]
+
+
+@pytest.mark.usefixtures("live")
+def test_a_new_picture_word_has_the_services_sources_and_all_its_sounds_or_none() -> None:
     from flashtap import snapshots
 
-    phonics = {"segments": ["wh", "a", "l"], "onset": "wh", "decodable": False}
-    row = item("narwhal", **{**WHALE, "word": "narwhal"})
-    sources = [{"framework": "own"}]
-    assert wordsource.refresh(Service(sourced(row, sources=sources, skills=["a.b"], phonics=phonics)))
+    def phonics(*segments: str) -> dict[str, Any]:
+        return {"segments": list(segments), "onset": segments[0], "decodable": False}
+
+    narwhal = item("narwhal", **{**WHALE, "word": "narwhal"})
+    part = sourced(narwhal, sources=[{"framework": "own"}], skills=["a.b"], phonics=phonics("zzz", "l"))
+    assert wordsource.refresh(Service(part))
     got = next(w for w in snapshots.load_picture_words() if w.id == "narwhal")
-    assert (got.sources, got.skills, got.segments, got.onset) == (tuple(sources), ("a.b",), ("wh", "a", "l"), "wh")
+    assert (got.sources, got.skills, got.segments) == (({"framework": "own"},), ("a.b",), ("zzz", "l"))
+    part_read = word("narwhal")
+    assert part_read is not None
+    assert not part_read.sounds
+    assert wordsource.refresh(Service(sourced(narwhal, phonics=phonics("m", "a:æ", "t"))))
+    all_read = word("narwhal")
+    assert all_read is not None
+    assert len(all_read.sounds) == 3
+
+
+@pytest.mark.parametrize("phonics", [{"segments": None}, {"segments": [1]}, {"segments": [], "onset": 2}, "sh"])
+@pytest.mark.usefixtures("live")
+def test_phonics_of_another_shape_are_not_kept(phonics: object) -> None:
+    row = sourced(item("narwhal", **{**WHALE, "word": "narwhal"}), skills=["a.b"], phonics=phonics)
+    assert wordsource.refresh(Service(row))
+    assert word("narwhal") is not None
+    assert '"phonics": {}' in wordsource.kept()["narwhal"]["provenance"]
 
 
 @pytest.mark.usefixtures("live")

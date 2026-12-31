@@ -58,11 +58,11 @@ A picture can go by more than one name: `aliases = [{ word = "peanut", onset = "
 
 ## Read live
 
-With `FLASHTAP_LIVE_WORDS=1` the picture words come from strata-taxonomy (`STRATA_TAXONOMY_URL`), laid over the packaged snapshot, so a new word needs no change here. Without it (tests, CI, a fresh clone) only the snapshot is used. A new word has no sounds until learning-research gives it some, so only the kinds that need none draw it. Rounds are kept as served (`served.py`). The spelling words are read the same way: a live row replaces the packaged one with its id, where a round can be made of it. A new one is not read: its skill comes only from the pinned provenance, so it needs a snapshot update.
+With `FLASHTAP_LIVE_WORDS=1` the picture words come from strata-taxonomy (`STRATA_TAXONOMY_URL`), laid over the packaged snapshot, so a new word needs no change here. Without it (tests, CI, a fresh clone) only the snapshot is used. A new word has the sounds strata-taxonomy holds for it, and until it has some only the kinds that need none draw it. Rounds are kept as served (`served.py`). The spelling words are read the same way: a live row replaces the packaged one with its id, where a round can be made of it. Its skill is the one strata-taxonomy gives; a word given no skill there are rounds for is left out. A new word is not read: what else it sounds like is reviewed here word by word, so it needs a snapshot update.
+
+The sources, skills and phonics come with the words from strata-taxonomy, where those two lists are now written (`taxonomy switch` there). The pinned provenance in `src/flashtap/snapshots/` serves a start without the service, and a word it holds nothing of.
 
 ## Sound words
-
-Read live, the picture and spelling words come with their sources, skills and phonics from strata-taxonomy, where those two lists are now written (`taxonomy switch` there); the pinned copies in `src/flashtap/snapshots/` are for a start without the service.
 
 Read live, Flashtap also takes words from strata-taxonomy's word search (`/api/v1/words`) for the sound kinds: Sound talk, Rhyme, Count the sounds, Read the word, the robot kinds, the start sound kinds, "th" and building words. Matching, colours and the other category kinds keep to the reviewed words.
 

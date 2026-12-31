@@ -180,9 +180,12 @@ def _live(packaged: dict[str, str], given: dict[str, str] | None) -> dict[str, s
     return given if re.search(pattern, word, re.IGNORECASE) else packaged
 
 
-def _skill(given: dict[str, str] | None, known: set[str]) -> str | None:
-    """The one skill the service holds for a word, if it is one there are rounds for."""
-    held = cast("dict[str, Any]", json.loads((given or {}).get("provenance", "{}")))
+def _skill(given: dict[str, str] | None, pinned: str, known: set[str]) -> str | None:
+    """The word's group: the pinned one unless the service holds its provenance, and then the one skill it gives, or
+    None when there are no rounds for what it gives."""
+    if not given or "provenance" not in given:
+        return pinned
+    held = cast("dict[str, Any]", json.loads(given["provenance"]))
     skills = [str(s).removeprefix(_SKILL_PREFIX) for s in cast("list[Any]", held.get("skills", []))]
     return skills[0] if len(skills) == 1 and skills[0] in known else None
 
@@ -190,7 +193,8 @@ def _skill(given: dict[str, str] | None, known: set[str]) -> str | None:
 @cache
 def spelling_words() -> tuple[SpellingWord, ...]:
     """`spelling-words.csv` and its provenance's skill, with strata-taxonomy's live rows and skills laid over them by
-    `id`. A live word the snapshot lacks is read when a round can be made of it and it has a skill there are rounds for."""
+    `id`. A live id the snapshot lacks is not read: what else a word sounds like (`sail`, `sale`) is reviewed here word
+    by word, so a new one needs a snapshot update, or a right answer could be marked wrong."""
     with (snapshots.SNAPSHOTS_DIR / "spelling-words.csv").open(encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
     raw = json.loads((snapshots.SNAPSHOTS_DIR / "spelling-words-provenance.json").read_text(encoding="utf-8"))
@@ -200,17 +204,19 @@ def spelling_words() -> tuple[SpellingWord, ...]:
         skills[str(w["id"])] = skill.removeprefix(_SKILL_PREFIX)
     known = set(skills.values())
     live = wordsource.kept_spelling()
-    out: list[SpellingWord] = []
+    placed: list[tuple[dict[str, str], str | None]] = []
     for r in rows:
         given = live.get(r["id"])
         row = _live(r, given)
-        skill = (_skill(given, known) if row is given else None) or skills[r["id"]]
-        out.append(SpellingWord(r["id"], row["word"], row["sound"], row["spelling"], skill))
-    for key, given in live.items():
-        if key in skills or given.get("status") == "deprecated" or not _live({}, given):
-            continue
-        if skill := _skill(given, known):
-            out.append(SpellingWord(key, given["word"], given["sound"], given["spelling"], skill))
+        placed.append((row, _skill(given if row is given else None, skills[r["id"]], known)))
+    # A word moved to a skill with no rounds is left out, unless that would leave its group with no words to ask.
+    filled = {skill for _, skill in placed if skill}
+    out: list[SpellingWord] = []
+    for r, skill in placed:
+        if not skill and skills[r["id"]] not in filled:
+            skill = skills[r["id"]]
+        if skill:
+            out.append(SpellingWord(r["id"], r["word"], r["sound"], r["spelling"], skill))
     return tuple(out)
 
 

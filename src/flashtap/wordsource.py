@@ -92,12 +92,39 @@ def kept_spelling() -> Rows:
 PROVENANCE = ("sources", "skills", "phonics")  # where a word comes from and how it sounds
 
 
+def _texts(value: object) -> list[str]:
+    return [v for v in cast("list[object]", value) if isinstance(v, str)] if isinstance(value, list) else []
+
+
+def _phonics(value: object) -> dict[str, Any]:
+    """The service takes any object by hand, so only the shape the words are read with gets through."""
+    if not isinstance(value, dict):
+        return {}
+    held = cast("dict[str, object]", value)
+    segments, onset = held.get("segments"), held.get("onset")
+    if (
+        not isinstance(segments, list)
+        or _texts(cast("object", segments)) != segments
+        or not isinstance(onset, str | None)
+    ):
+        return {}
+    return {"segments": segments, "onset": onset or "", "decodable": held.get("decodable") is True}
+
+
 def _with_provenance(row: dict[str, str], item: ListItem, *, phonics: bool = True) -> dict[str, str]:
     """The row with what the service holds of the word's provenance, as one JSON cell, so that it is kept and compared
-    with the rest of the row. A service that holds none leaves the row as it was, and the pinned provenance stands."""
+    with the rest of the row. A service holding nothing of the word leaves the row as it was, and the pinned provenance
+    stands; one holding anything is right about all of it, so what was cleared there is cleared here."""
     row.pop("provenance", None)  # ours alone, never a column of the list
-    held = {k: item.raw[k] for k in PROVENANCE if item.raw.get(k) and (phonics or k != "phonics")}
-    if held:
+    if any(item.raw.get(k) for k in PROVENANCE):
+        sources = item.raw.get("sources")
+        held: dict[str, object] = {
+            "sources": [x for x in cast("list[object]", sources) if isinstance(x, dict)]
+            if isinstance(sources, list)
+            else [],
+            "skills": _texts(item.raw.get("skills")),
+            "phonics": _phonics(item.raw.get("phonics")) if phonics else {},
+        }
         row["provenance"] = json.dumps(held, ensure_ascii=False, sort_keys=True)
     return row
 
