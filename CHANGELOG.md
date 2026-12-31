@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-30: spelling words read live
+## 2026-12-31: fixes from agent reports
 
 **Wording, tiles and step settings from the authoring agents' reports**
 
@@ -29,6 +29,8 @@ The owner asked to keep fixing the open reports.
 - `rounds.py`: new versions for the rounds that changed; `tests/fixtures/player-journey.json` regenerated.
 - **New** `tests/unit/test_tile_giveaways.py`, `test_wording_reports.py`, `test_wrong_tap_reports.py`; other tests
   updated.
+
+## 2026-12-30: spelling words read live
 
 **Read the spelling words live from strata-taxonomy.**
 
