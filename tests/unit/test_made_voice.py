@@ -132,6 +132,38 @@ def test_a_speech_model_that_does_not_answer_leaves_the_line_to_be_heard_another
     assert hear.asked == ["duck"]
 
 
+def test_a_clip_the_model_failed_on_is_asked_about_once_a_night(
+    db: Session, store: voice.Store, tmp_path: Path
+) -> None:
+    asked: list[Path] = []
+
+    def deaf(path: Path) -> str:
+        asked.append(path)
+        raise OSError("strata-models is not reachable")
+
+    check = voice.MadeVoice(store, speak=Speaker(tmp_path), hear=deaf)
+    out = _make(db, learners.add_learner(db, "Fox").id, voiced=check)
+    assert out.status == made.GOOD
+    assert len(asked) == len(set(asked)) == check.result()["unheard"] > 0
+    assert sum(len(voice.made_lines(r.payload)) for r in made.rounds_of(db, out.set_id)) > len(asked)  # lines shared
+
+
+def test_a_clip_whose_file_has_gone_is_made_again_and_a_lost_recording_is_wrong(
+    store: voice.Store, tmp_path: Path
+) -> None:
+    speak, hear = Speaker(tmp_path), Hearer(store)
+    voice.check_whole(store, ["duck"], speak=speak, hear=hear)
+    (store.root / store.read().clips["duck"].file).unlink()
+    again = voice.check_whole(store, ["duck"], speak=speak, hear=hear)
+    assert (again.made, again.wrong) == (["duck"], {})
+    assert (store.root / store.read().clips["duck"].file).is_file()
+    assert hear.asked == ["duck", "duck"]  # the new clip is heard back too
+    rec = store.put("hen", sine_wav(1.0, rate=24000), source="recorded", voice="recording")
+    (store.root / rec.file).unlink()
+    lost = voice.check_whole(store, ["hen"], speak=speak, hear=hear)
+    assert lost.wrong == {"hen": "The clip of “hen” is in the manifest, but its file is missing."}
+
+
 def test_what_was_heard_is_not_kept_for_a_clip_made_again_since(store: voice.Store) -> None:
     old = store.put("duck", sine_wav(0.5, rate=24000), source="generated", voice="bf_emma")
     new = store.put("duck", sine_wav(0.6, rate=24000), source="generated", voice="bf_emma")

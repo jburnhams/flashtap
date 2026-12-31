@@ -1049,11 +1049,19 @@ def check_whole(
     now: RoleSettings | None = None,
     speak: Speak = _speak_default,
     hear: Hear = _hear_default,
+    deaf: set[str] | None = None,
 ) -> Whole:
     """Make each of `lines` as one whole clip where it has none (`build` with `whole`), then check every one: there,
     of a sensible length (`clip_problem`), and heard back by the speech model as its own words. What was heard is kept
-    on the clip, so a clip is played back once, and a line said on an earlier night costs nothing."""
+    on the clip, so a clip is played back once, and a line said on an earlier night costs nothing. A clip whose file
+    has gone from the store is made again first: the manifest alone would pass it, and play would find nothing to say.
+    `deaf` holds the clips the speech model failed on (by file) and is added to: with the same set given for a whole
+    night, a clip is tried once, not once for every round that says its line while the model is down."""
     wanted = list(dict.fromkeys(lines))
+    for line in wanted:
+        c = store.clip(line)
+        if c is not None and c.source == "generated" and not (store.root / c.file).is_file():
+            store.remove(line)
     built = build(store, wanted, voice=voice, now=now, speak=speak, whole=True)
     out = Whole(made=built.made)
     heard: dict[str, tuple[str, str]] = {}
@@ -1066,12 +1074,20 @@ def check_whole(
         if (short := clip_problem(line, c)) is not None:
             out.wrong[line] = short
             continue
+        if not (store.root / c.file).is_file():  # a recording whose file has gone: nothing here can make it again
+            out.wrong[line] = f"The clip of “{line}” is in the manifest, but its file is missing."
+            continue
         if c.heard is None and _hearable(line, c):
+            if deaf is not None and c.file in deaf:
+                out.unheard.append(line)
+                continue
             try:
                 c = c.model_copy(update={"heard": hear(store.root / c.file)})
             except Exception as e:  # the recogniser is down or refused the file: the clip is there, so the round plays
                 log.warning("could not hear back “%s”: %s", line, e)
                 out.unheard.append(line)
+                if deaf is not None:
+                    deaf.add(c.file)
                 continue
             heard[line] = (c.file, c.heard or "")
         if misheard(line, c):
@@ -1097,10 +1113,11 @@ class MadeVoice:
     made: set[str] = field(default_factory=set[str])
     misheard: dict[str, str] = field(default_factory=dict[str, str])
     unheard: set[str] = field(default_factory=set[str])
+    deaf: set[str] = field(default_factory=set[str])  # clips the speech model failed on tonight: not asked again
 
     def __call__(self, payload: Mapping[str, Any]) -> list[str]:
         said = made_lines(payload, self.engine)
-        found = check_whole(self.store, said, now=self.now, speak=self.speak, hear=self.hear)
+        found = check_whole(self.store, said, now=self.now, speak=self.speak, hear=self.hear, deaf=self.deaf)
         self.lines.update(said)
         self.made.update(found.made)
         self.misheard.update(found.misheard)

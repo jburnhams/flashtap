@@ -18,6 +18,8 @@ drop its round yet (`voice.HEARD_DROPS`), until real nights show how often the r
   worked out is dropped, not the night.
 - `jobs.py`: `rounds_make` runs the check and reports `voice` in its result. `cli.py`: `flashtap rounds make` does
   the same and prints the counts and the first lines misheard.
+  Review fixes: a clip whose file has gone from the store is made again (a lost recording drops the round), and a
+  clip the speech model failed on is asked about once a night, not once for every round that says its line.
 - **New** `tests/unit/test_made_voice.py`; `tests/unit/test_made.py`: the job's result without strata-models.
 - `docs/night-job.md`: what is built, and what is left of the voice; `README.md`, `AGENTS.md`.
 - `pyproject.toml`, `uv.lock`: 0.130.0.
