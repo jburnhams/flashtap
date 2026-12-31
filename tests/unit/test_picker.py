@@ -1,0 +1,508 @@
+"""The picker (engine/picker.py): the predicted chance, the scored choice, and play served from the made set."""
+
+from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import BaseModel
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session
+from strata_python.db.web import database
+
+from flashtap import settings
+from flashtap.engine import correction, made, model, picker, sessions
+from flashtap.engine.picker import Answer, Day
+from flashtap.engine.policy import Config
+from flashtap.learners import store
+from flashtap.learners.models import Decision, MadeRound
+from flashtap.mechanics import Mode
+from flashtap.server.app import create_app
+from flashtap.templates import native_body
+from tests import _synthetic as syn
+
+NOW = datetime(2026, 6, 1, 12, 0, tzinfo=UTC)
+MODES = [Mode.COUNTING, Mode.COLOURS, Mode.SHAPES, Mode.MATCHING]
+SHARES = made.parse_shares(made.DEFAULT_SHARES)
+WEIGHTS = picker.parse_weights("")
+
+
+def _a(mode: str = "counting", right: bool = True, ago: timedelta = timedelta(minutes=5), **kw: Any) -> Answer:
+    args: dict[str, Any] = {"level": 1, "weight": 1.0, "area": "number", "options": 3} | kw
+    return Answer(mode=mode, right=right, at=NOW - ago, **args)
+
+
+def _row(id_: str, mode: str = "counting", level: int | None = 1, area: str = "number", p: float = 0.6) -> MadeRound:
+    return MadeRound(
+        id=id_,
+        set_id="s",
+        learner_id="l",
+        mode=mode,
+        template_id=None,
+        target_skill=None,
+        version=1,
+        choices=3,
+        seed=1,
+        level=level,
+        skill="maths.number.count",
+        area=area,
+        spread=0,
+        p_right=p,
+        payload={"round": {"options": [1, 2, 3]}},
+    )
+
+
+# The two numbers.
+
+
+def test_weights_are_read_and_bad_ones_refused() -> None:
+    assert picker.parse_weights("rate=2, miss = 0")["rate"] == 2
+    assert picker.parse_weights("rate=2")["learning"] == 1  # one not named keeps its default
+    for bad in ("speed=1", "rate", "rate=fast", "rate=-1", "rate=inf"):
+        with pytest.raises(ValueError, match="weight"):
+            picker.parse_weights(bad)
+    assert settings.SETTINGS.save({"picker_weights": " rate = 2 "})["picker_weights"] == "rate=2"
+    with pytest.raises(ValueError, match="factor"):
+        settings.SETTINGS.save({"picker_weights": "speed=1"})
+    assert settings.picker()
+
+
+def test_the_starting_guess_joins_the_kinds_record_and_is_never_under_a_lucky_tap() -> None:
+    assert picker.guess(0.6, None, 3) == 0.6
+    assert picker.guess(0.6, (10, 0), 3) == 0.6  # too few answers to say
+    assert picker.guess(0.6, (20, 20), 3) == 0.8
+    assert picker.guess(0.1, None, 4) == 0.25
+    assert picker.guess(0.1, None, 0) == 0.1  # a placing round has no lucky tap
+
+
+def test_the_chance_follows_recent_answers_the_latest_most() -> None:
+    assert picker.predicted(0.6, 1, [], NOW) == 0.6
+    up = picker.predicted(0.6, 1, [_a(right=True)] * 4, NOW)
+    down = picker.predicted(0.6, 1, [_a(right=False)] * 4, NOW)
+    assert down < 0.6 < up
+    late_right = picker.predicted(0.6, 1, [_a(right=False), _a(right=True)], NOW)
+    late_wrong = picker.predicted(0.6, 1, [_a(right=True), _a(right=False)], NOW)
+    assert late_wrong < late_right
+
+
+def test_a_rushed_miss_counts_for_less_than_a_considered_one() -> None:
+    considered = picker.predicted(0.6, 1, [_a(right=False)] * 3, NOW)
+    rushed = picker.predicted(0.6, 1, [_a(right=False, weight=picker.RUSHED_WEIGHT)] * 3, NOW)
+    assert considered < rushed < 0.6
+
+
+def test_the_chance_moves_for_a_step_and_for_time_away() -> None:
+    same = [_a(level=1)]
+    at = picker.predicted(0.6, 1, same, NOW)
+    assert picker.predicted(0.6, 2, same, NOW) < at < picker.predicted(0.6, 0, same, NOW)
+    old = [_a(level=1, ago=timedelta(days=5))]
+    assert picker.predicted(0.6, 1, old, NOW) == pytest.approx(at - 0.05)
+    ancient = [_a(level=1, ago=timedelta(days=90))]
+    assert picker.predicted(0.6, 1, ancient, NOW) == pytest.approx(at - picker.MOST_LOST)
+    assert picker.predicted(0.01, 1, [_a(right=False)] * 9, NOW) == 0.02
+    assert picker.predicted(0.99, 1, [_a()] * 9, NOW) == 0.98
+
+
+def test_a_kind_is_stuck_at_its_lowest_step_when_no_better_than_chance() -> None:
+    misses = [_a(right=i % 3 == 0, level=0, ago=timedelta(days=1)) for i in range(12)]
+    assert picker.stuck(misses, 0, NOW)
+    assert not picker.stuck(misses[:11], 0, NOW)  # too few to say
+    assert not picker.stuck(misses, 1, NOW)  # not its lowest step
+    assert not picker.stuck([_a(right=True, level=0)] * 12, 0, NOW)
+    assert not picker.stuck([_a(right=False, level=0, ago=timedelta(days=8))] * 12, 0, NOW)  # the week is over
+    assert not picker.stuck([_a(right=False, level=0, options=0)] * 12, 0, NOW)  # placing: no chance to compare
+
+
+def test_the_day_so_far_and_time_away() -> None:
+    history = [
+        _a(ago=timedelta(days=2)),
+        _a(right=True, ago=timedelta(minutes=30)),
+        _a(mode="colours", right=False, ago=timedelta(minutes=20), weight=picker.RUSHED_WEIGHT, area="other"),
+    ]
+    today = picker.day(history, NOW)
+    assert today.modes == ("counting", "colours")
+    assert today.areas == ("number", "other")
+    assert today.rate == pytest.approx(1 / 1.3)
+    assert not today.missed_last  # a rushed miss is not answered with an easier round
+    assert picker.day(history[:1], NOW).rate is None
+    assert picker.day([*history, _a(right=False, ago=timedelta(minutes=1))], NOW).missed_last
+    assert not picker.away(history, NOW)
+    assert picker.away(history[:1], NOW)
+    assert picker.away([], NOW)
+
+
+def test_each_factor_of_the_score() -> None:
+    new = picker.score(_row("a"), 0.6, [], Day(), SHARES, WEIGHTS, NOW)
+    assert new.factors["learning"] == 1.0
+    assert not new.known
+    unsteady = picker.score(_row("a"), 0.6, [_a(right=False)] * 5, Day(), SHARES, WEIGHTS, NOW)
+    assert unsteady.factors["learning"] == 0.7
+    fresh = picker.score(_row("a"), 0.6, [_a()] * 5, Day(), SHARES, WEIGHTS, NOW)
+    rested = picker.score(_row("a"), 0.6, [_a(ago=timedelta(days=2))] * 5, Day(), SHARES, WEIGHTS, NOW)
+    assert fresh.known
+    assert (fresh.factors["learning"], rested.factors["learning"]) == (0.1, 0.4)
+    # The day's rate: behind the target, a likely right answer scores higher; ahead of it, a harder round does.
+    behind = Day(n=4, right=1)
+    ahead = Day(n=4, right=4)
+    assert (
+        picker.score(_row("a"), 0.9, [], behind, SHARES, WEIGHTS, NOW).factors["rate"]
+        > picker.score(_row("a"), 0.4, [], behind, SHARES, WEIGHTS, NOW).factors["rate"]
+    )
+    assert (
+        picker.score(_row("a"), 0.9, [], ahead, SHARES, WEIGHTS, NOW).factors["rate"]
+        < picker.score(_row("a"), 0.4, [], ahead, SHARES, WEIGHTS, NOW).factors["rate"]
+    )
+    # An area that has had more than its share scores lower.
+    full = Day(areas=("number",) * 4, modes=("x",) * 4)
+    assert picker.score(_row("a"), 0.6, [], full, SHARES, WEIGHTS, NOW).factors["area"] < 0
+    assert picker.score(_row("a", area="reading"), 0.6, [], full, SHARES, WEIGHTS, NOW).factors["area"] > 0
+    assert picker.score(_row("a"), 0.6, [], Day(), {}, WEIGHTS, NOW).factors["area"] == 0
+    # Variety: not the same kind within three rounds, and none over 8% of a long day.
+    assert picker.score(_row("a"), 0.6, [], Day(modes=("counting", "x")), SHARES, WEIGHTS, NOW).factors["variety"] == -1
+    spaced = Day(modes=("counting", "x", "y", "z"))
+    assert picker.score(_row("a"), 0.6, [], spaced, SHARES, WEIGHTS, NOW).factors["variety"] == 0
+    long_day = Day(modes=("counting", "counting", *("x",) * 10))
+    assert picker.score(_row("a"), 0.6, [], long_day, SHARES, WEIGHTS, NOW).factors["variety"] == -1
+    # After a miss, the easier round.
+    missed = Day(missed_last=True)
+    assert picker.score(_row("a"), 0.9, [], missed, SHARES, WEIGHTS, NOW).factors["miss"] > 0
+    assert picker.score(_row("a"), 0.3, [], missed, SHARES, WEIGHTS, NOW).factors["miss"] < 0
+    assert new.score == pytest.approx(sum(WEIGHTS[k] * v for k, v in new.factors.items()))
+
+
+def test_the_first_question_after_time_away_is_a_likely_one_on_a_known_kind() -> None:
+    rows = [_row("new", "colours", p=0.95), _row("known", "counting", p=0.6), _row("other", "shapes", p=0.5)]
+    history = [_a(ago=timedelta(hours=3))] * 6
+    found = picker.choose(rows, history, NOW, "k", shares=SHARES, weights=WEIGHTS)
+    assert found is not None
+    pick, probability, opener, scored = found
+    assert opener
+    assert pick.id == "known"  # the only kind they know, though another has the higher chance
+    assert probability == 1.0
+    assert {s.id for s in scored} == {"new", "known", "other"}
+    # With no kind known, the highest chances of any.
+    found = picker.choose(rows, [], NOW, "k", shares=SHARES, weights=WEIGHTS)
+    assert found is not None
+    assert found[1] == pytest.approx(1 / 3)
+
+
+def test_the_draw_is_among_the_best_few_and_can_be_made_again() -> None:
+    rows = [_row(f"r{i}", f"kind{i}", p=0.3 + i / 20) for i in range(8)]
+    history = [_a(mode="other", ago=timedelta(minutes=3))]
+    record = {("kind0", 1): (40, 40)}
+    a = picker.choose(rows, history, NOW, "s:1", shares=SHARES, weights=WEIGHTS, record=record)
+    b = picker.choose(rows, history, NOW, "s:1", shares=SHARES, weights=WEIGHTS, record=record)
+    assert a is not None
+    assert b is not None
+    assert a[0].id == b[0].id
+    assert not a[2]
+    opened = picker.choose(rows, history, NOW, "s:1", shares=SHARES, weights=WEIGHTS, opening=True)
+    assert opened is not None
+    assert opened[2]  # the first round of a session is gentle, however lately the last one was answered
+    best = [s.id for s in a[3][: picker.BEST]]
+    assert a[0].id in best
+    assert a[1] == pytest.approx(1 / picker.BEST)
+    assert [s.score for s in a[3]] == sorted((s.score for s in a[3]), reverse=True)
+    drawn = {
+        found[0].id
+        for i in range(40)
+        if (found := picker.choose(rows, history, NOW, f"s:{i}", shares=SHARES, weights=WEIGHTS, record=record))
+    }
+    assert drawn == set(best)  # every one of the best few can come up, and nothing else
+
+
+def test_a_stuck_kind_is_left_out_and_nothing_left_is_no_pick() -> None:
+    stuck = [_a(right=False, level=0, ago=timedelta(minutes=9))] * 12
+    rows = [_row("low", level=0), _row("up", level=1), _row("free", "colours", level=None)]
+    found = picker.choose(rows, stuck, NOW, "k", shares=SHARES, weights=WEIGHTS)
+    assert found is not None
+    assert [s.id for s in found[3]] == ["free"]
+    assert picker.choose(rows[:2], stuck, NOW, "k", shares=SHARES, weights=WEIGHTS) is None
+    assert picker.choose([], [], NOW, "k", shares=SHARES, weights=WEIGHTS) is None
+
+
+# Play served from the set.
+
+
+@pytest.fixture
+def client(db_env: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    monkeypatch.setenv("FLASHTAP_CHOICE_EVERY", "0")  # a plain round each time
+    monkeypatch.setenv("FLASHTAP_GAMES_EVERY", "0")
+    specs = syn.synthetic_templates_for_modes(MODES)
+    syn.seed_synthetic_db(
+        create_engine(db_env), templates=list(specs.values()), live_ids=list(specs), include_overlays=False
+    )
+    with native_body.use_template_specs(specs), TestClient(create_app()) as c:
+        yield c
+
+
+def _db(client: TestClient) -> Session:
+    return Session(database(client.app).engine())  # pyright: ignore[reportArgumentType]
+
+
+def _learner(client: TestClient, nickname: str = "Fox") -> str:
+    return client.post("/api/learners", json={"nickname": nickname}).json()["id"]
+
+
+def _set(client: TestClient, learner: str) -> list[str]:
+    """A made set for `learner`; the ids of its rounds."""
+    with _db(client) as db:
+        config = Config(choices=4, tries=0, live=[m.value for m in MODES])
+        out = made.make(
+            db, learner, model.graph(), config, store.now(), factor=2, floor=6, shares=SHARES, pictures=lambda _: True
+        )
+        assert out.status == made.GOOD
+        return [r.id for r in made.rounds_of(db, out.set_id)]
+
+
+def _session(client: TestClient, learner: str) -> str:
+    return client.post("/api/v1/sessions", json={"learner_id": learner}).json()["id"]
+
+
+def _next(client: TestClient, session: str, seq: int) -> dict[str, Any]:
+    r = client.post(f"/api/v1/sessions/{session}/next", json={"seq": seq})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _answer(
+    client: TestClient, learner: str, d: dict[str, Any], right: bool, taps: dict[str, Any] | None = None
+) -> None:
+    r = d["round"]
+    first = {"option": next(o["id"] for o in r["options"] if o["correct"] is right)}
+    body = {k: r[k] for k in ("mode", "version", "content", "choices", "seed", "level")}
+    now = store.now().isoformat()
+    sent = client.post(
+        "/api/attempts",
+        json=body
+        | {"event_id": f"e-{d['id']}"[:36], "learner_id": learner, "session_id": d["session_id"], "asked": "next"}
+        | {"presented_at": now, "answered_at": now, "first_answer": first, "tries": 1}
+        | {"outcome": "right" if right else "missed", "decision_id": d["id"]}
+        | ({"taps": taps} if taps else {}),
+    )
+    assert sent.status_code == 200, sent.text
+
+
+def _decision(client: TestClient, id_: str) -> Decision:
+    with _db(client) as db:
+        return db.get_one(Decision, id_)
+
+
+def test_a_round_is_played_from_the_made_set_and_its_choice_is_logged(client: TestClient) -> None:
+    learner = _learner(client)
+    ids = _set(client, learner)
+    session = _session(client, learner)
+    d = _next(client, session, 0)
+    assert d["policy"] == picker.POLICY
+    assert d["rationale"] == ["made_ahead", "gentle_opener"]
+    assert "made ready for today" in d["why"]
+    row = _decision(client, d["id"])
+    kept = row.picker
+    assert kept is not None
+    assert kept["made"] in ids
+    assert kept["opener"]
+    assert not kept["again"]
+    assert kept["day_rate"] is None
+    assert {c["made"] for c in kept["candidates"]} == set(ids)
+    assert set(kept["factors"]) == set(picker.FACTORS)
+    assert "factors" in kept["candidates"][0]
+    with _db(client) as db:
+        shown = db.get_one(MadeRound, kept["made"])
+        assert shown.state == made.PLAYED
+        assert shown.played_at is not None
+        stored = dict(shown.payload["round"])
+        sent = dict(d["round"])
+        stored.pop("tries")
+        sent.pop("tries")
+        assert stored == sent  # the record made at night is what the learner sees
+        assert d["probability"] == pytest.approx(1 / min(picker.BEST, len(ids)))
+    assert _next(client, session, 0)["id"] == d["id"]  # asked again: the same decision
+    # A rushed miss is logged, read at a lower weight, and the next round is another of the set.
+    _answer(client, learner, d, right=False, taps={"shut": 3, "opened": 100, "taps": [], "pointer": "touch"})
+    with _db(client) as db:
+        history = picker.answers(store.events(db, learner))
+        assert [a.weight for a in history] == [picker.RUSHED_WEIGHT]
+        assert history[0].area == shown.area
+    e = _next(client, session, 1)
+    assert e["policy"] == picker.POLICY
+    assert e["rationale"] == ["made_ahead"]
+    second = _decision(client, e["id"]).picker
+    assert second is not None
+    assert second["made"] != kept["made"]
+    assert kept["made"] not in {c["made"] for c in second["candidates"]}  # shown once
+    assert second["day_rate"] == 0
+    _answer(client, learner, e, right=True)
+
+
+def test_with_no_set_or_the_picker_off_the_engine_chooses(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    learner = _learner(client)
+    session = _session(client, learner)
+    d = _next(client, session, 0)
+    assert d["policy"].startswith("utility@")
+    assert _decision(client, d["id"]).picker is None
+    _answer(client, learner, d, right=True)
+    _set(client, learner)
+    monkeypatch.setenv("FLASHTAP_PICKER", "off")
+    assert _next(client, session, 1)["policy"].startswith("utility@")
+
+
+def _spoil(client: TestClient, ids: list[str]) -> None:
+    with _db(client) as db:
+        rows = [db.get_one(MadeRound, i) for i in ids]
+        for r in rows:
+            r.payload = {"round": dict(r.payload["round"]) | {"prompt": "something else"}}
+        if rows:
+            rows[0].seed = -1  # this one will not build at all
+        db.commit()
+
+
+def test_a_made_round_that_no_longer_builds_as_stored_is_withdrawn(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    learner = _learner(client)
+    ids = _set(client, learner)
+    good = ids[-1]
+    _spoil(client, ids[:-1])
+    monkeypatch.setattr(sessions, "PICK_TRIES", len(ids))
+    kept = _decision(client, _next(client, _session(client, learner), 0)["id"]).picker
+    assert kept is not None
+    assert kept["made"] == good
+    with _db(client) as db:
+        states = {r.id: r.state for r in db.scalars(select(MadeRound))}
+    assert states[good] == made.PLAYED
+    assert set(states.values()) <= {made.PLAYED, made.WITHDRAWN, made.UNPLAYED}
+    assert made.PLAYED not in {s for i, s in states.items() if i != good}
+
+
+def test_after_a_few_spoiled_rounds_the_engine_plays_its_own(client: TestClient) -> None:
+    learner = _learner(client)
+    ids = _set(client, learner)
+    _spoil(client, ids)
+    d = _next(client, _session(client, learner), 0)
+    assert d["policy"].startswith("utility@")
+    with _db(client) as db:
+        states = [r.state for r in db.scalars(select(MadeRound))]
+    assert states.count(made.WITHDRAWN) == sessions.PICK_TRIES  # kept with the decision that was logged
+
+
+def test_a_kind_taken_back_since_the_night_is_not_played(client: TestClient) -> None:
+    learner = _learner(client)
+    ids = _set(client, learner)
+    with _db(client) as db:
+        rows = [db.get_one(MadeRound, i) for i in ids]
+        keep = rows[0].mode
+        for r in rows:
+            if r.mode != keep:
+                r.mode = "taken-back"
+        db.commit()
+    session = _session(client, learner)
+    for seq in range(2):
+        d = _next(client, session, seq)
+        if d["policy"] == picker.POLICY:
+            assert d["round"]["mode"] == keep
+        _answer(client, learner, d, right=True)
+
+
+def test_a_set_played_through_goes_round_least_recently_played_first(client: TestClient) -> None:
+    learner = _learner(client)
+    ids = _set(client, learner)
+    assert len(ids) > picker.AGAIN_AFTER
+    with _db(client) as db:
+        for i, id_ in enumerate(ids):
+            r = db.get_one(MadeRound, id_)
+            r.state, r.played_at = made.PLAYED, store.now() - timedelta(hours=len(ids) - i)
+        db.commit()
+    session = _session(client, learner)
+    d = _next(client, session, 0)
+    assert d["rationale"] == ["made_ahead", "gentle_opener", "seen_again"]
+    assert "come round again" in d["why"]
+    kept = _decision(client, d["id"]).picker
+    assert kept is not None
+    assert kept["made"] == ids[0]
+    assert kept["again"]
+    assert d["probability"] == 1.0
+
+
+def test_a_set_with_nothing_to_play_leaves_the_engine_to_choose(client: TestClient) -> None:
+    learner = _learner(client)
+    ids = _set(client, learner)
+    with _db(client) as db:
+        for id_ in ids:
+            db.get_one(MadeRound, id_).state = made.WITHDRAWN
+        db.commit()
+    assert _next(client, _session(client, learner), 0)["policy"].startswith("utility@")
+
+
+def test_a_picker_that_fails_does_not_stop_play(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    learner = _learner(client)
+    _set(client, learner)
+
+    def broken(*_: object, **__: object) -> None:
+        raise RuntimeError("no")
+
+    monkeypatch.setattr(picker, "pick", broken)
+    assert _next(client, _session(client, learner), 0)["policy"].startswith("utility@")
+
+
+def test_the_kinds_record_is_read_across_all_play(client: TestClient) -> None:
+    learner = _learner(client)
+    _set(client, learner)
+    session = _session(client, learner)
+    d = _next(client, session, 0)
+    _answer(client, learner, d, right=True)
+    key = (d["round"]["mode"], d["round"]["level"])
+    with _db(client) as db:
+        assert picker.records(db, {key, ("none", 0)}) == {key: (1, 1)}
+        assert picker.records(db, set()) == {}
+
+
+def test_a_round_that_cannot_be_built_now_is_withdrawn_like_a_changed_one(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    learner = _learner(client)
+    _set(client, learner)
+    build = sessions.build_round
+    calls = {"n": 0}
+
+    def once_broken(*a: Any, **kw: Any) -> Any:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise ValueError("its pack moved on")
+        return build(*a, **kw)
+
+    monkeypatch.setattr(sessions, "_build_for", once_broken)
+    d = _next(client, _session(client, learner), 0)
+    assert d["policy"] == picker.POLICY
+    with _db(client) as db:
+        states = [r.state for r in db.scalars(select(MadeRound))]
+    assert (states.count(made.WITHDRAWN), states.count(made.PLAYED)) == (1, 1)
+
+
+def test_what_was_stored_is_compared_with_what_builds_now() -> None:
+    class Built(BaseModel):
+        prompt: str
+        tries: int | None = None
+
+    as_made = sessions._as_made  # pyright: ignore[reportPrivateUsage]
+    shown: Any = Built(prompt="How many?", tries=2)
+    assert as_made({"round": {"prompt": "How many?", "tries": None}}, shown, None)  # tries are the sitting's
+    assert as_made({"template_round": {"prompt": "How many?"}}, None, shown)
+    assert not as_made({"round": {"prompt": "How many now?"}}, shown, None)
+    assert not as_made({"round": {"prompt": "How many?"}}, None, shown)  # stored as one shape, built as the other
+    assert not as_made({"round": {"prompt": "How many?"}}, None, None)
+
+
+def test_a_kept_correction_and_a_round_with_no_step_start_the_chance(client: TestClient) -> None:
+    fitted = correction.Correction(
+        id="c", at=NOW, base=0.7, weights=[2.0, 1.0, 0.0, 0.0, 0.0], rows=300, loss=0.5, engine_loss=0.6
+    )
+    rows = [_row("a", level=None, p=0.5)]
+    plain = picker.choose(rows, [], NOW, "k", shares=SHARES, weights=WEIGHTS)
+    moved = picker.choose(rows, [], NOW, "k", shares=SHARES, weights=WEIGHTS, form=(fitted, {}, []))
+    assert plain is not None
+    assert moved is not None
+    assert moved[0].p > plain[0].p
+    assert picker.predicted(0.6, None, [_a(level=None)], NOW) == picker.predicted(0.6, None, [_a(level=3)], NOW)
+    with _db(client) as db:
+        assert picker.pick(db, _learner(client, "Hen"), [], NOW, "k", shares=SHARES, weights=WEIGHTS) is None

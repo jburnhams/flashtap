@@ -9,8 +9,8 @@ them, so nothing is built while a child waits. This page says what of it is buil
 Code: `src/flashtap/engine/made.py`; the tables `made_sets` and `made_rounds` (`learners/models.py`); the job
 `rounds_make` (`jobs.py`); `flashtap rounds make` and `flashtap rounds made` (`cli.py`).
 
-**Nothing plays from a set yet.** The present engine still chooses and builds every round in play. The sets are made
-each night so their counts can be watched before the picker is switched on.
+Play is served from a set by the picker, below. A learner with no good set is served by the present engine, which
+builds each round in play, until their first good set exists.
 
 For each learner who has played in the last 14 days, or who has no set yet:
 
@@ -42,12 +42,40 @@ from the learner's own (one easier, the same, one harder), the engine's chance o
 and whether it was played. It is deleted with the learner
 (`docs/data-protection.md`) and is not part of an export or of the player's sync.
 
+## Built (0.129.0): the picker
+
+Code: `src/flashtap/engine/picker.py`, called from `sessions.next_decision`; the column `decisions.picker`; the
+settings `picker` (on or off) and `picker_weights`.
+
+The engine still decides when a session breaks, ends or offers a choice of two, and still plays its own canary
+trials. Where it would play a round and the learner has a good set, the picker's round is played in its place, with
+the policy `picker@1` and the reason `made_ahead`.
+
+| Part | What happens | Plan |
+| --- | --- | --- |
+| Predicted chance | The learner's first answers on the kind, each one back counting 0.7 of the one after it and an answer at another step half, pulled towards a starting guess worth three answers. The guess is the engine's chance from the night the round was made (through the kept correction for recent form, `engine/correction.py`, where there is one), averaged with the kind's record at that step across all play once it has 20 answers, and never under a lucky tap. Then 0.1 down for each step above the one last played (up for a step below), and 0.01 down for each day since the kind was seen, 0.1 at most | "The predicted chance" |
+| A rushed miss | Counts 0.3 of a considered answer in the chance and in the day's rate, and is not followed by an easier round as a considered miss is | "A rushed wrong answer" |
+| The score | Five factors, each between -1 and 1, times its weight (`picker_weights`: learning 1, rate 1, area 0.5, variety 2, miss 1). Learning: new 1, unsteady 0.7, known and away a day 0.4, known and seen today 0.1. Rate: how near the chance is to the one that would bring the day's share of right first answers to 75%. Area: the area's share in `made_shares` less its share of the day so far. Variety: -1 for a kind played in the last three rounds, or over 8% of a day of twelve rounds or more. Miss: after a considered miss, the likelier round | "The choice" |
+| The draw | Among the best three by score, by a draw seeded with the session and the decision's number | "draws among the best few" |
+| The opener | The first round of a session, and any round after two hours with no answer: the highest chances among kinds the learner knows (five answers, 80% of them right, the latest counting most), and among all kinds when none is known | The first of the two rules |
+| Stuck | A kind with 12 or more first answers at its lowest step in 14 days, no better than a lucky tap by two standard errors, is left out for a week from the last of them | "A stuck rule", in part |
+| Shown once | A round picked is marked played. A set played through goes round, least recently played first, leaving out the last five shown, with the reason `seen_again` | 11, in part |
+| Still as made | A round is played only if it builds now exactly as it was stored, since an answer is judged by building it again. One that does not is withdrawn and another is picked; after five the engine's own round is played. A kind the engine no longer weighs (taken back since the night) is not played | 5 |
+| The log | On the decision: the set and round, the predicted chance, the day's rate and answers so far, the weights, each factor, the score, and every candidate with its chance and score (factors for the best ten) | "Every choice is logged" |
+| If it fails | Any error in the picker is logged and the engine's round is played. `flashtap set picker off` turns it off | |
+
 ## Not built yet
 
 In the plan's order. Each is a later change.
 
-- **The picker**: the predicted chance of a right first answer, the scored choice, the two opening rules, the log of
-  each choice, and serving play from the set. Until then the set is not used.
+- **The rest of the picker**: a rushed miss weighing less in the skill estimates (it does in the picker's own chance
+  and the day's rate; the estimates the appraisal shows are unchanged); a missed round with no second try coming back
+  once the same day; an answer to a round seen before counting for less, and not towards making a template live;
+  negative rounds kept apart and rounds on watch never first (neither mark exists yet); the stuck rule in the night
+  job (it still makes a stuck kind, and makes nothing in its place); one session a day; known kinds made only when a
+  review is due; the next-sitting first answer and the weekly report that scores the predicted chance against what
+  happened. The engine's own choice is still worked out for every decision, so the time a choice takes has not
+  fallen yet.
 - **Which rounds, in full**: ready drafts on watch, the hold list, bands by area with a soft edge, the waves' order,
   ten rounds fit to open with, the limit on negative rounds (which needs the `negative` mark of phase 1).
 - **Voice in full**: every line of a made round as one whole clip, heard back by the speech model.
@@ -56,4 +84,5 @@ In the plan's order. Each is a later change.
 - **The agent review** of rounds on watch and one in ten of the rest.
 - **A first set when a learner is added**, the rebuild in three sizes (withdraw, quick, full) with its button, and a
   failure shown to the grown-up beyond the job's result.
-- **Coming off the shared recommender**, the stuck rule, the weekly report and tap tracking.
+- **Coming off the shared recommender** for the engine's own decisions (the picker's are not copied to it), the
+  learned fit, and the tap measures beyond the summary of 0.128.0.

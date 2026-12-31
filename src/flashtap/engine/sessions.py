@@ -16,9 +16,9 @@ latest decision, so the next decision and a replay of it see the same pick. The 
 
 import logging
 import uuid
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import datetime
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Any, Self
 
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import Engine, func, select
@@ -46,7 +46,7 @@ from flashtap.games import GameOut
 from flashtap.learners import store
 from flashtap.learners.evidence import told_as_of
 from flashtap.learners.models import Decision, Sitting, utc
-from flashtap.learners.store import Conflict, IdText, now
+from flashtap.learners.store import Conflict, Event, IdText, now
 from flashtap.mechanics import Mode, Round
 from flashtap.pictures import ready
 from flashtap.templates import native_body
@@ -59,6 +59,7 @@ from flashtap.templates.runtime import (
 )
 
 if TYPE_CHECKING:
+    from flashtap.engine.picker import Picked
     from flashtap.templates.runtime import RuntimeTemplate
 
 
@@ -441,6 +442,117 @@ def playable(db: Session, decision_id: str, config: Config, live: list[str] | No
     return True
 
 
+PICK_TRIES = 5  # made rounds tried for one decision before the engine's own round is played
+
+
+def _as_made(payload: Mapping[str, Any], r: Round | None, tr: TemplateRoundOut | None) -> bool:
+    """Whether the round built now is the one stored when the set was made. Tries are the sitting's, not the round's."""
+    name, built = ("round", r) if r is not None else ("template_round", tr)
+    if built is None or name not in payload:
+        return False
+    now_, then = built.model_dump(mode="json"), dict(payload[name])
+    now_.pop("tries", None)
+    then.pop("tries", None)
+    return now_ == then
+
+
+def _from_set(
+    db: Session,
+    learner_id: str,
+    log: Sequence[Event],
+    when: datetime,
+    key: str,
+    c: Choice,
+    config: Config,
+    templates: Mapping[str, "RuntimeTemplate"],
+    opening: bool,
+) -> "tuple[Picked, Choice] | None":
+    """The engine's round `c` replaced by one from the learner's made set, or None when the engine's own is played:
+    the picker is off, there is no good set, nothing in it may be played, or the picker failed (logged, never raised:
+    a learner is not left without a round). A made round is played only if it still builds exactly as it was stored,
+    since the answer is judged by building it again; one that does not is withdrawn."""
+    from flashtap import settings
+    from flashtap.engine import made, picker
+
+    if not settings.picker():
+        return None
+    # What the engine weighs now is what may be played now: a kind taken back since the night is not among them.
+    allowed = {x.mode for x in c.candidates} - set(config.broken)
+    skip: set[str] = set()
+    try:
+        current = made.current(db, learner_id)
+        if current is None:
+            return None
+        skip = {r.id for r in made.rounds_of(db, current.id) if r.mode not in allowed}
+        form = shared.form_at(db, learner_id, when)
+        shares = made.parse_shares(settings.made_shares())
+        weights = picker.parse_weights(settings.picker_weights())
+        for _ in range(PICK_TRIES):
+            p = picker.pick(
+                db,
+                learner_id,
+                log,
+                when,
+                key,
+                shares=shares,
+                weights=weights,
+                form=form,
+                skip=frozenset(skip),
+                opening=opening,
+            )
+            if p is None:
+                return None
+            r = p.row
+            tpl = templates.get(r.template_id or split_candidate_key(r.mode)[0])
+            content = rounds.content_of(Mode(r.mode)) if r.mode in _MODE_VALUES_S else {}
+            snapshots = dict(tpl.snapshots) if tpl is not None and r.template_id is not None else None
+            try:
+                built = _build_for(
+                    db,
+                    r.mode,
+                    r.choices,
+                    r.seed,
+                    r.version,
+                    content,
+                    r.level,
+                    config,
+                    r.template_id,
+                    r.target_skill,
+                    snapshots,
+                )
+                same = _as_made(r.payload, *built)
+            except Exception as e:
+                log_.warning("made round %s of %s no longer builds: %s: %s", r.id, r.mode, type(e).__name__, e)
+                same = False
+            if not same:
+                r.state = made.WITHDRAWN  # kept with the decision that is logged; the night job makes it afresh
+                skip.add(r.id)
+                continue
+            why = [Why.MADE, *([Why.GENTLE] if p.opener else []), *([Why.AGAIN] if p.again else [])]
+            return p, Choice(
+                policy=picker.POLICY,
+                action=Action.ROUND,
+                mode=r.mode,
+                version=r.version,
+                content=content,
+                choices=r.choices,
+                seed=r.seed,
+                level=r.level,
+                skill=r.skill,
+                rationale=why,
+                probability=p.probability,
+                candidates=c.candidates,
+                rate=c.rate,
+                template_id=r.template_id,
+                target_skill=r.target_skill,
+                snapshots=snapshots,
+            )
+    except Exception:
+        db.rollback()
+        log_.exception("the picker failed for decision %s: the engine's round is played", key)
+    return None
+
+
 def next_decision(
     db: Session, session_id: str, seq: int, g: Graph, titles: dict[str, str], at: datetime | None = None
 ) -> Next:
@@ -500,6 +612,7 @@ def next_decision(
 
     step_counts = step_counts_of(expand_candidates(templates))
     for attempt in range(MAX_SKIPS + 1):
+        chosen = None
         k = fold(
             as_of(log, when), g, told=told_as_of(store.told(db, sitting.learner_id), when), step_counts=step_counts
         )
@@ -513,6 +626,14 @@ def next_decision(
                 likes=likes,
                 templates=templates,
             )
+        if c.action is Action.ROUND and not is_trial_rationale(c.rationale):
+            # Where the learner has a set made overnight, the round is one of those (`engine/picker.py`). The engine
+            # still says when to break, end or offer two, and plays its own canary trials.
+            chosen = _from_set(
+                db, sitting.learner_id, log, when, f"{session_id}:{seq}", c, config, templates, opening=seq == 0
+            )
+            if chosen is not None:
+                c = chosen[1]
         d = Logged(id=uuid.uuid4().hex, session_id=session_id, seq=seq, at=when, **c.model_dump())
         try:
             out = _out(
@@ -526,7 +647,11 @@ def next_decision(
                 sitting.config = config.model_dump()
                 db.commit()
                 continue
-            db.add(_row(d, c, sitting.learner_id))
+            row = _row(d, c, sitting.learner_id)
+            if chosen is not None:
+                row.picker = chosen[0].log
+                chosen[0].row.state, chosen[0].row.played_at = "played", when  # shown once (`made.PLAYED`)
+            db.add(row)
             held.keep(db, sitting.learner_id, out)
             db.commit()  # the unique (session, seq) backs up the lock
         except Exception as e:

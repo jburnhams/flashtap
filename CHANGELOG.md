@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-12-31: play from the rounds made overnight (0.129.0)
+
+**Flashtap's own picker chooses each round from the learner's made set, and logs what it weighed**
+
+The next part of learning-research `design/flashtap-way-forward.md`, phase 2, "The picker". A learner with a good set
+is now shown rounds from it; one without is served by the engine as before. `docs/night-job.md` lists what of the
+picker is built and what is not (coming back after a miss, repeats counting for less, negative and on-watch rounds,
+the stuck rule in the night job, one session a day, the weekly report).
+
+- **New** `engine/picker.py`: the predicted chance of a right first answer (`predicted`, `guess`), the five factors
+  and their weighted score (`score`), the draw among the best three (`choose`), the gentle opener, the stuck rule,
+  going round a set that has been played through, and the log each choice keeps (`pick`). A rushed miss
+  (`learners/taps.py`) counts 0.3 of a considered answer.
+- `engine/sessions.py`: `next_decision` asks the picker where the engine would play a round (`_from_set`); a made
+  round is played only if it builds now as it was stored (`_as_made`), else it is withdrawn; a picker that fails is
+  logged and the engine's round is played. The round is marked played with its decision.
+- `engine/policy.py`: reasons `made_ahead`, `gentle_opener`, `seen_again`, with their sentences.
+- `engine/shared.py`: the picker's decisions and their answers are not copied to the shared recommender's log
+  (`engines`); `form_at` gives the picker the kept correction.
+- `learners/models.py` and **new** migration `6f9d59d01f52`: `decisions.picker`.
+- `settings.py`: `picker` (on, off) and `picker_weights`; `web/openapi.json`, `web/src/api.generated.ts`,
+  `web/src/mocks/fixtures.ts` and `tests/unit/test_server.py` follow.
+- `docs/night-job.md`, `docs/data-protection.md`, `docs/implementation-plan.md`, `AGENTS.md`.
+- **New** `tests/unit/test_picker.py`.
+
 ## 2026-12-31: how a round was tapped, and the rushed mark (0.128.0)
 
 **Tap summary with each answer on a board of tiles, and a rushed mark for an answer and a sitting**

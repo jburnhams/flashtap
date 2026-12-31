@@ -231,6 +231,9 @@ class Decision(Base):
     level: Mapped[int | None] = mapped_column(default=None)  # a round's step of difficulty (policy utility@4 on)
     probe: Mapped[str | None] = mapped_column(String(80), default=None)  # a misconception its round checks (utility@5)
     snapshots: Mapped[dict[str, str] | None] = mapped_column(JSON, default=None)
+    # The picker's log of a round it chose from the made set (`engine/picker.py`): the set and round, the predicted
+    # chance, the day's rate, each factor and the other candidates. None on the engine's own decisions.
+    picker: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
 
 
 class GamePlay(Base):
