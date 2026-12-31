@@ -193,6 +193,11 @@ def test_problems_names_what_is_wrong() -> None:
     twin = made.problems({"round": ok | {"options": [tile, dog | {"picture": "noto:cow"}]}})
     assert twin == ["Two tiles look the same."]
     assert made.problems({"round": ok | {"options": [tile, dog | {"picture": "noto:cow", "caption": "2"}]}}) == []
+    # a drawing is drawn in place of the picture, so two tiles with one drawing are the same whatever their pictures
+    coin = {"kind": "coin", "value": 5}
+    drawn = [tile | {"drawing": coin}, dog | {"drawing": coin}]
+    assert made.problems({"round": ok | {"options": drawn}}) == ["Two tiles look the same."]
+    assert made.problems({"round": ok | {"options": [drawn[0], dog | {"drawing": coin | {"value": 10}}]}}) == []
     words = [{"id": "a", "word": "cat"}, {"id": "b", "word": "dog"}]  # nothing else to show: the word is the tile
     assert made.problems({"template_round": ok | {"options": words}}) == []
     both = made.problems({"round": ok | {"options": [tile, tile]}})

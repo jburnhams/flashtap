@@ -75,7 +75,8 @@ AREAS: tuple[tuple[str, str], ...] = (
     ("explore.", "world"),
 )
 OTHER = "other"
-FACE = ("picture", "caption", "label", "text", "clock", "fraction", "drawing", "plates")  # what a tile shows
+DRAWN = ("fraction", "drawing", "plates", "clock")  # drawn on a tile in place of its picture, the first one there is
+BESIDE = ("caption", "label", "text")  # printed on a tile with whatever it draws
 AREA_NAMES: tuple[str, ...] = (*dict.fromkeys(name for _, name in AREAS), OTHER)  # the setting's check reads these too
 DEFAULT_SHARES = "reading=35,number=30,measures=10,stories=10,world=10,other=5"
 
@@ -182,6 +183,15 @@ def plan(
     return out[:n]
 
 
+def _face(o: Mapping[str, Any]) -> Any:
+    """What a tile shows, as the board draws it (`web/play/Board.tsx` `tilePicture`): the first drawn thing it has in
+    place of its picture, else the picture, with the lines printed beside it. Its `word` is read to a screen reader and
+    never printed, so it tells apart only a tile that shows nothing else."""
+    drawn = next((o[k] for k in DRAWN if o.get(k)), o.get("picture"))
+    shown = [drawn, *(o.get(k) for k in BESIDE)]
+    return shown if any(shown) else o.get("word")
+
+
 def problems(payload: Mapping[str, Any]) -> list[str]:
     """What is wrong with a built round, as sentences; empty when it may be played."""
     r: dict[str, Any] = payload.get("round") or payload.get("template_round") or {}
@@ -191,11 +201,7 @@ def problems(payload: Mapping[str, Any]) -> list[str]:
         ids: list[Any] = [o.get("id") for o in options]
         if len(set(ids)) != len(ids):
             out.append("Two tiles have the same id.")
-        # A tile is what the learner can see: its picture (a clock, fraction or drawing tile's picture is its value in
-        # words or digits, which differs as the drawings do), the line under it, and a template tile's text. Never its
-        # `word`, which is read to a screen reader and not printed: two cows named differently are the same tile. Only a
-        # tile with nothing else to show is told apart by its word.
-        faces: list[str] = [repr(seen_ if any(seen_ := [o.get(k) for k in FACE]) else o.get("word")) for o in options]
+        faces: list[str] = [repr(_face(o)) for o in options]
         if len(set(faces)) != len(faces):
             out.append("Two tiles look the same.")
         # Only a native choose round sends which tile is right; a template round's key stays on the server and was
