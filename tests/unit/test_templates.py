@@ -745,6 +745,9 @@ def test_sorting_key_says_the_way_to_the_name_that_is_right() -> None:
     assert gen.expected_cardinality(params, gen.DataModel(), step) == 3
     with pytest.raises(ValueError, match="3 to 6"):
         gen.ParamsModel(key={**legs, "yes": {"name": "bee"}, "no": {"name": "worm"}})
+    alike = {**shell, "no_says": "It has a shell.", "yes": {"name": "snail"}, "no": {"name": "worm"}}
+    with pytest.raises(ValueError, match="differently"):
+        gen.ParamsModel(key={**legs, "yes": {"name": "bee"}, "no": alike})
     with pytest.raises(ValueError, match="once"):
         gen.ParamsModel(
             key={**legs, "yes": {"name": "bee"}, "no": {**shell, "yes": {"name": "bee"}, "no": {"name": "worm"}}}

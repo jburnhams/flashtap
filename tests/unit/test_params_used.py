@@ -351,7 +351,7 @@ INERT = {
 
 
 # Params without which these cases' generators build nothing, though the model does not require them.
-_NEEDED = {"cycle_id", "noun", "arrows", "key"}
+_NEEDED = {"cycle_id", "noun", "arrows"}
 
 
 def _params() -> list[tuple[str, str]]:

@@ -130,11 +130,16 @@ describe('TemplateBoard', () => {
   it('draws the key of a template round to read, with nothing to change', async () => {
     const round = {
       ...sampleScienceRound, scoring: 'option_match', interaction: 'select_one', prompt: 'It has legs. Which animal is it?',
-      stimulus: { mechanic: 'select_one', drawing: { kind: 'key', key: { ask: 'Does it have legs?', yes: { name: 'bee' }, no: { name: 'worm' } } } },
+      stimulus: { mechanic: 'select_one', drawing: { kind: 'key', key: { ask: 'Does it have legs?', yes: { name: 'bee' }, no: { ask: 'Does it have a shell?', yes: { name: 'snail' }, no: { name: 'worm' } } } } },
       options: [{ id: 'bee', label: 'bee', picture: null }, { id: 'worm', label: 'worm', picture: null }],
     } as unknown as TemplateRoundOut
     mount(<TemplateBoard round={round} onNext={() => undefined} />)
     expect(await screen.findByText('Does it have legs?')).toBeInTheDocument()
+    const branch = (path: string) => document.querySelector(`[data-branch="${path}"]`)
+    expect(branch('y')).toHaveTextContent(/^bee$/)
+    expect(branch('n')).toHaveTextContent('Does it have a shell?')
+    expect(branch('ny')).toHaveTextContent(/^snail$/)
+    expect(branch('nn')).toHaveTextContent(/^worm$/)
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
   })
 

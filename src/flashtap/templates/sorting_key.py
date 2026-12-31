@@ -52,11 +52,14 @@ class SortingKeyParams(BaseModel):
 
     @model_validator(mode="after")
     def _names_each_thing_once(self) -> Self:
-        names = [name for name, _ in _ends(self.key)]
+        ends = list(_ends(self.key))
+        names = [name for name, _ in ends]
         if not 3 <= len(names) <= 6:
             raise ValueError("A key ends at 3 to 6 names.")
         if len(set(names)) < len(names):
             raise ValueError("A key names each thing once.")
+        if len({" ".join(said) for _, said in ends}) < len(ends):
+            raise ValueError("Each name is described differently, so a clue leads to one name.")
         return self
 
 
