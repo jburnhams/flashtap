@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
@@ -16,6 +18,7 @@ from flashtap.learners.taps import (
     first_after_open,
     read,
     rushed,
+    rushed_days,
     sitting_rushed,
 )
 from flashtap.mechanics import Mode
@@ -66,6 +69,20 @@ def test_a_sitting_is_rushed_when_enough_of_its_answers_are() -> None:
     assert sitting_rushed([hurried] * 3 + [calm] * 6 + [silent] * 20)  # a third of those that say
     assert not sitting_rushed([hurried] * 3 + [calm] * 7)
     assert not sitting_rushed([silent] * 5)
+
+
+def test_a_sitting_past_midnight_is_judged_whole_and_counted_where_it_began() -> None:
+    hurried = summary(shut=5).model_dump()
+    eve, new = date(2026, 12, 31), date(2027, 1, 1)
+    played = [("s1", eve, hurried, True), ("s1", eve, hurried, True), ("s1", new, hurried, True)]
+    assert rushed_days(played) == {eve: 1}
+    assert rushed_days([*played[:2], ("s2", new, hurried, True)]) == {}  # two sittings, neither with three
+
+
+def test_a_tile_id_of_any_length_a_round_serves_is_kept() -> None:
+    assert Tap(at=0, tile="x" * 256).tile == "x" * 256
+    with pytest.raises(ValidationError):
+        Tap(at=0, tile="x" * 257)  # the board cuts an id at 256, so this is never a real round's
 
 
 def test_a_summary_past_its_bounds_is_refused() -> None:

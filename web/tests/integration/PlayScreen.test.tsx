@@ -431,13 +431,31 @@ describe('Play records rounds for the learner playing', () => {
       await user.click(screen.getByRole('row', { name: tile('cow') }))
       await vi.waitFor(() => expect(mock.attempts).toHaveLength(1))
       const { taps } = mock.attempts[0]
-      expect(taps).toMatchObject({ shut: 3, pointer: 'touch', taps: [{ tile: 'duck' }, { tile: 'cow' }] })
+      expect(taps).toMatchObject({ shut: 3, pointer: 'mouse', taps: [{ tile: 'duck' }, { tile: 'cow' }] })
       expect(taps!.opened).toBe(0)
       expect(taps!.taps![0].at).toBeGreaterThanOrEqual(taps!.opened!)
     } finally {
       speech.uninstall()
     }
   })
+
+  it('counts a tap before a quick look has shown as a press on a shut board, and opens once it has', async () => {
+    server.use(quickLookGoes)
+    const { user } = openApp(`/?mode=quick_look&learner=${FOX}`)
+    await waitFor(() => expect(document.querySelector('[data-glimpse]')?.getAttribute('data-glimpse')).toBe('counting'))
+    await user.click(screen.getByRole('row', { name: tile('3') })) // a guess at pictures not yet seen
+    await waitFor(() => expect(document.querySelector('[data-glimpse]')?.getAttribute('data-glimpse')).toBe('gone'), { timeout: 5000 })
+    await user.click(screen.getByRole('row', { name: tile('3') }))
+    await vi.waitFor(() => expect(mock.attempts).toHaveLength(1))
+    const { taps } = mock.attempts[0]
+    // no press ever landed on the board outside a tile: the kind of pointer is read on the way down to the tile
+    expect(taps).toMatchObject({ shut: 1, pointer: 'mouse' })
+    expect(taps!.taps).toHaveLength(1)
+    expect(taps!.opened).toBeGreaterThan(1000) // after the 3-2-1, not when the prompt was said
+    // a press after the report has gone changes nothing in it
+    fireEvent.pointerDown(screen.getByRole('grid', { name: 'Choices' }), { pointerType: 'pen' })
+    expect(mock.attempts[0].taps!.pointer).toBe('mouse')
+  }, 10_000)
 
   it('sends the first answer, the tries and how the round ended, once', async () => {
     const { user, router } = openApp('/?mode=mixed')

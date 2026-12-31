@@ -12,7 +12,9 @@ them all together. No stream of pointer positions is taken: where the pointer we
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterable, Mapping
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -22,6 +24,7 @@ LONGEST_MS = 3_600_000
 # What a summary keeps of a round: enough to see a sweep through the tiles, never a long recording.
 MOST_TAPS = 50
 MOST_SHUT = 1000
+LONGEST_TILE = 256
 
 # A first tap sooner than this after the board opened was not preceded by a look at the tiles (the plan's 1.5 s).
 RUSHED_FIRST_MS = 1500
@@ -36,7 +39,9 @@ class Tap(BaseModel):
     """One tap that counted: when, and which tile."""
 
     at: int = Field(ge=0, le=LONGEST_MS)
-    tile: str = Field(min_length=1, max_length=64)
+    # Any option id a round can serve: a template's ids have no bound of their own, so the board cuts one at
+    # this length and a summary can never be why an answer is refused.
+    tile: str = Field(max_length=LONGEST_TILE)
 
 
 class TapSummary(BaseModel):
@@ -68,6 +73,18 @@ def rushed(t: TapSummary | None, first_correct: bool) -> bool:
 def read(kept: Mapping[str, object] | None) -> TapSummary | None:
     """The summary as it was stored with an attempt."""
     return None if kept is None else TapSummary.model_validate(kept)
+
+
+def rushed_days(answers: Iterable[tuple[str, date, Mapping[str, object] | None, bool]]) -> Counter[date]:
+    """How many rushed sittings began on each day, from (sitting, day, stored summary, first answer right) in the
+    order played. A sitting is judged whole and counted on the day of its first answer: one that runs past midnight
+    is still one sitting, and cutting it at the date could hide three rushed answers as two and one."""
+    whole: dict[str, list[tuple[Mapping[str, object] | None, bool]]] = {}
+    began: dict[str, date] = {}
+    for sitting, day, kept, right in answers:
+        whole.setdefault(sitting, []).append((kept, right))
+        began.setdefault(sitting, day)
+    return Counter(began[s] for s, said in whole.items() if sitting_rushed(said))
 
 
 def sitting_rushed(answers: Iterable[tuple[Mapping[str, object] | None, bool]]) -> bool:

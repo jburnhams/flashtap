@@ -13,7 +13,7 @@ and speed is shown beside a skill and never as a judgement of it (§10).
 
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from enum import StrEnum
 
 from sqlalchemy.orm import Session
@@ -313,13 +313,11 @@ def appraise(db: Session, learner_id: str, g: Graph, skills: list[SkillInfo]) ->
     played = [e for e in log if e.struck is None]
     days: Counter[str] = Counter()
     rights: Counter[str] = Counter()
-    sittings: dict[tuple[str, str], list[tuple[dict[str, object] | None, bool]]] = {}
     for e in played:
         if e.presented_at >= now - timedelta(days=DAYS):
             days[e.presented_at.date().isoformat()] += 1
             rights[e.presented_at.date().isoformat()] += e.first_correct
-            sittings.setdefault((e.presented_at.date().isoformat(), e.session_id), []).append((e.taps, e.first_correct))
-    hurried = Counter(day for (day, _), answers in sittings.items() if taps.sitting_rushed(answers))
+    hurried = taps.rushed_days((e.session_id, e.presented_at.date(), e.taps, e.first_correct) for e in played)
     return Appraisal(
         learner_id=learner_id,
         nickname=row.nickname,
@@ -339,7 +337,10 @@ def appraise(db: Session, learner_id: str, g: Graph, skills: list[SkillInfo]) ->
             )
             for e in reversed(log[-RECENT_ROUNDS:])
         ],
-        days=[Day(date=d, rounds=n, right=rights[d], rushed=hurried[d]) for d, n in sorted(days.items(), reverse=True)],
+        days=[
+            Day(date=d, rounds=n, right=rights[d], rushed=hurried[date.fromisoformat(d)])
+            for d, n in sorted(days.items(), reverse=True)
+        ],
     )
 
 

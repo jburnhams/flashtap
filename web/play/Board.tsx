@@ -141,22 +141,25 @@ function useAttempt(report: OnAnswered | undefined, tracked = false) {
     const x = log
     x.tries += 1
     x.first ??= { answer, at: new Date().toISOString(), right }
-    if ('option' in answer && x.taps.taps.length < MOST_TAPS) x.taps.taps.push({ at: since(), tile: answer.option })
+    if ('option' in answer && x.taps.taps.length < MOST_TAPS) x.taps.taps.push({ at: since(), tile: answer.option.slice(0, LONGEST_TILE) })
   }
   /** The board began to take taps: the first time counts, since a round opens once. */
   const opened = useCallback(() => { log.taps.opened ??= since() }, [log, since])
-  /** A press anywhere on the board: what made it, and one more for the shut board when it could not count. */
-  const pressed = (kind: string, shut: boolean) => {
-    if (kind === 'mouse' || kind === 'touch' || kind === 'pen') log.taps.pointer = kind
-    if (shut && log.taps.shut < MOST_SHUT) log.taps.shut += 1
+  /** A press anywhere on the board, seen on its way down (a tile keeps its own press from bubbling): what made it.
+   * Nothing after the report has gone can change what was reported. */
+  const pressed = (kind: string) => {
+    if (!log.sent && (kind === 'mouse' || kind === 'touch' || kind === 'pen')) log.taps.pointer = kind
   }
-  return { answered, ended, opened, pressed }
+  /** One more press the board could not count: on it while shut, or on a tile before a quick look had shown. */
+  const shut = () => { log.taps.shut = Math.min(log.taps.shut + 1, MOST_SHUT) }
+  return { answered, ended, opened, pressed, shut }
 }
 
 /** The server's bounds on a tap summary (src/flashtap/learners/taps.py): one past them would refuse the whole answer. */
 const LONGEST_MS = 3_600_000
 const MOST_TAPS = 50
 const MOST_SHUT = 1000
+const LONGEST_TILE = 256
 
 /** Say it again, from the clips where they cover it: named by the words it says (a sound by its description). */
 export function Say({ text, verb }: { text: string; verb: string }) {
@@ -321,7 +324,8 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
   // a mouse passing over it before then would cut the prompt off, or answer a question not yet heard.
   const waiting = !prompted && !done
   const { opened } = attempt
-  useEffect(() => { if (prompted) opened() }, [prompted, opened])
+  // Open is when a tap can count: the prompt said and, on a quick look, the pictures shown once.
+  useEffect(() => { if (prompted && seen) opened() }, [prompted, seen, opened])
 
   // ChoiceGrid draws the state and refuses a second tap on a closed tile; the answer key stays here.
   const tileState = (o: Option): ChoiceState =>
@@ -331,7 +335,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
   const talk = useTalk()
   const reading = useReading(round, round.options, prompted, done)
   const tap = (id: string) => { // only an open tile reaches here: ChoiceGrid closes tapped tiles and, once answered, every tile
-    if (!seen) return
+    if (!seen) return attempt.shut() // a guess at pictures not yet seen: counted as a press on a shut board
     reading.stop()
     const next = { tapped: [...turn.tapped, id] }
     setTurn(next)
@@ -359,7 +363,8 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
       className={cn('grid gap-6', fit && 'fit-board', fit && round.show !== '' && 'fit-lead')}
       style={fit ? (fitGrid(n) as CSSProperties) : undefined}
       // A press on the shut board lands here, on the nearest thing that is not inert: counted, and nothing else.
-      onPointerDown={e => attempt.pressed(e.pointerType, waiting)}
+      onPointerDownCapture={e => attempt.pressed(e.pointerType)}
+      onPointerDown={() => { if (waiting) attempt.shut() }}
     >
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} title={staged ? round.lead.join(' ') : round.prompt} />
       {(round.show || round.display || round.clock || round.fraction || round.drawing) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}

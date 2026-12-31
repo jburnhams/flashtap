@@ -120,12 +120,14 @@ def test_the_appraisal_names_what_is_strong_and_what_is_not(client):
     assert a["recent"][0]["name"] == "Counting"
     assert a["recent"][0]["at"] > a["recent"][-1]["at"]  # newest first
     assert sum(d["rounds"] for d in a["days"]) == 8
-    assert [d["rushed"] for d in a["days"]] == [0]  # boards that kept no taps say nothing of hurry
+    assert sum(d["rushed"] for d in a["days"]) == 0  # boards that kept no taps say nothing of hurry
 
     fox = client.post("/api/learners", json={"nickname": "Fox"}).json()["id"]
     play(client, fox, [False] * 6, ago=timedelta(hours=2), taps={"shut": 4, "opened": 900})
     b = client.get(f"/api/v1/learners/{fox}/appraisal").json()
-    assert [d["rushed"] for d in b["days"]] == [1]  # one sitting that day, tapped on a shut board throughout
+    # One sitting, tapped on a shut board throughout: counted once, on the day it began, even if it ran past midnight.
+    assert min(b["days"], key=lambda d: d["date"])["rushed"] == 1
+    assert sum(d["rushed"] for d in b["days"]) == 1
     assert any(i["tone"] == "gap" and "none counted yet" in i["text"] for i in b["items"])
     assert b["standing"]["steady"] == "struggling"
 

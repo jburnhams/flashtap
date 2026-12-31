@@ -21,6 +21,10 @@ compared. This records and marks; nothing yet weighs a rushed miss differently (
   `web/player/source.ts` leaves it out of what goes to the player.
   Review fix: its times are held at 0 and above as well as under the ceiling, so a device clock stepped back
   mid-round cannot have the server refuse the answer.
+  Review fixes: the pointer kind is read as a press goes down to a tile (a tile keeps its press from bubbling),
+  and not after the report has gone; a quick look opens once its pictures have shown, and a tap before that is a
+  press on a shut board; a tile id may be as long as 256 and the board cuts a longer one; a sitting is judged
+  whole and counted on the day it began (`taps.rushed_days`), so one that runs past midnight is not cut in two.
 - Not built, from the plan's list: speech position at the first tap, speaker and tile-listen taps, taps in the
   settle after a miss, the mouse's travel and hover, summaries on arrangements and template boards, the weekly
   report's figures.
