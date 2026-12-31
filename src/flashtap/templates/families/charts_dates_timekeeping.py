@@ -419,7 +419,7 @@ class ChartsGenerator:
             prompt = "How many does the tally show?"
             return BuiltRound(
                 prompt=prompt,
-                say="How many does the tally show? Count the bundles in fives.",
+                say="How many does the tally show? Count the fives, then the rest.",
                 options=opts,
                 answer=str(n),
                 key={"kind": "option", "option": str(n), "distractors": distractors},
@@ -721,7 +721,10 @@ class DatesGenerator:
             word_noun = "day" if names is dates.DAYS else "month"
             success = f"Yes! {names[answer]} is missing."
             level = dates.CUE_NONE if start + dates.RUN > n else p.cue
-            built_opts, distractors, captions = self._build_options(names, prefix, shown, answer, success, level)
+            prompt = f"Which {word_noun} is missing?"
+            built_opts, distractors, captions = self._build_options(
+                names, prefix, shown, answer, success, level, prompt
+            )
             stimulus = {
                 "mode": p.mode,
                 "mechanic": "fill_missing",
@@ -730,7 +733,6 @@ class DatesGenerator:
             }
             if captions:
                 stimulus["captions"] = captions
-            prompt = f"Which {word_noun} is missing?"
             answer_id = f"{prefix}_{names[answer].lower()}"
             return BuiltRound(
                 prompt=prompt,
@@ -754,7 +756,10 @@ class DatesGenerator:
         else:
             prompt = f"Pretend today is {dates.DAYS[today]}. What day was yesterday?"
             success = f"Yes! Yesterday would be {dates.DAYS[answer]}."
-        built_opts, distractors, captions = self._build_options(dates.DAYS, "d", shown, answer, success, p.cue)
+        # Sunday to Monday goes 7 to 1, so a number under the tile would point the other way from "tomorrow".
+        wraps = today == (n - 1 if after else 0)
+        level = dates.CUE_NONE if wraps else p.cue
+        built_opts, distractors, captions = self._build_options(dates.DAYS, "d", shown, answer, success, level, prompt)
         stimulus = {
             "mode": p.mode,
             "mechanic": "select_one",
@@ -780,6 +785,7 @@ class DatesGenerator:
         answer: int,
         success: str,
         cue_level: int | None,
+        question: str,
     ) -> tuple[tuple[BuiltOption, ...], dict[str, str], dict[str, str]]:
         built_opts: list[BuiltOption] = []
         distractors: dict[str, str] = {}
@@ -799,7 +805,7 @@ class DatesGenerator:
                     word=names[idx],
                     picture=pic,
                     correct=is_right,
-                    feedback=success if is_right else f"No, that's {names[idx]}.",
+                    feedback=success if is_right else dates.wrong_line(names, idx, answer, question),
                     distractor=why or None,
                     reveal=f"The right one was {names[idx]}." if is_right else None,
                 )

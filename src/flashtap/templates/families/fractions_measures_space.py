@@ -2,7 +2,7 @@
 
 Migrates 19 practice modes off `flashtap.legacy`:
 - `flashtap.fraction_shape@1`: `halves`, `quarters`
-- `flashtap.fraction_give@1`: `half_of`, `quarter_of` (`give_n`, `arrangement_match`)
+- `flashtap.fraction_give@1` and `@2` (`count` sets the pieces): `half_of`, `quarter_of` (`give_n`, `arrangement_match`)
 - `flashtap.fair_share@1`: `fair_share`
 - `flashtap.measure_pick@1`: `longer`, `heavier`, `fuller`
 - `flashtap.money_pick@1`: `find_coin`, `worth_more`, `pay_exactly`
@@ -21,7 +21,7 @@ from collections.abc import Callable, Mapping, Sequence
 from itertools import pairwise
 from typing import Any, Literal, TypeVar, cast
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from strata_python.exercises import Verdict, check_labels, check_order
 from strata_python.templates import (
     BuiltOption,
@@ -339,8 +339,15 @@ class FractionGiveParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     parts: Literal[2, 4]
-    top: int | None = None
-    count: int | None = None
+    top: int | None = Field(
+        default=None,
+        description="The largest amount shared: each round draws a multiple of `parts` up to it. Ignored with `count`.",
+    )
+    count: int | None = Field(
+        default=None,
+        description="The exact number of things to share, so that many pieces are drawn. Read by version 2 of the "
+        "generator only. A number that is not a multiple of `parts` (or is less than it) is ignored.",
+    )
 
 
 class FractionGiveGenerator:
@@ -373,6 +380,11 @@ class FractionGiveGenerator:
         del params, data
         return frozenset()
 
+    def _exact(self, params: FractionGiveParams) -> int | None:
+        """Version 1 always drew the amount from `top`; rounds it served are rebuilt that way to be marked."""
+        del params
+        return None
+
     def generate(
         self,
         ctx: VerificationContext,
@@ -385,7 +397,9 @@ class FractionGiveGenerator:
         del ctx, data, wording, step
         p = cast("FractionGiveParams", params)
         first = fractions.HALF_FIRST if p.parts == 2 else fractions.QUARTER_FIRST
-        whole = rng.choice(range(p.parts, (first if p.top is None else p.top) + 1, p.parts))
+        exact = self._exact(p)
+        most = first if p.top is None else p.top
+        whole = exact if exact is not None else rng.choice(range(p.parts, most + 1, p.parts))
         thing = rng.choice(lexicon.words().countable)
         n = whole // p.parts
         part = "half" if p.parts == 2 else "a quarter"
@@ -464,6 +478,19 @@ class FractionGiveGenerator:
             invalid=({"placement": {}},),
             traps=tuple(traps),
         )
+
+
+class FractionGiveCountGenerator(FractionGiveGenerator):
+    """`flashtap.fraction_give@2`: as version 1, and `count` sets the pieces drawn. A new version, not a change to the
+    first: the same seed makes other pieces, and a template moves to it by being saved again."""
+
+    version = 2
+
+    def _exact(self, params: FractionGiveParams) -> int | None:
+        # An unshareable `count` is ignored, not refused, so a stored template still loads; the unused-param warning
+        # tells its author.
+        count = params.count
+        return count if count is not None and count >= params.parts and count % params.parts == 0 else None
 
 
 # ------------------------------------------------------------------------------------------------ fractions: fair_share
@@ -1230,7 +1257,7 @@ class MoneyPickGenerator:
             )
         return BuiltRound(
             prompt=f"Pay {total}p.",
-            say=f"Which coins pay {total} pence?",
+            say=f"Which coin or coins pay {total} pence?",  # one coin can be the whole answer
             options=tuple(options),
             answer=f"c{total}",
             key={"option": f"c{total}", "distractors": _distractor_map(options)},
@@ -2132,6 +2159,7 @@ class SizeArrangeGenerator:
 GENERATORS: tuple[Generator, ...] = (
     FractionShapeGenerator(),
     FractionGiveGenerator(),
+    FractionGiveCountGenerator(),
     FairShareGenerator(),
     MeasurePickGenerator(),
     MoneyPickGenerator(),

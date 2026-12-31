@@ -100,7 +100,7 @@ def rekenrek_count(rng: random.Random, choices: int, top: int | None = None) -> 
     """How many beads are slid along: a rekenrek of two rods of ten, the first five and the next five on each."""
     high = REKENREK_TO_20 if top is None else top
     n = rng.randint(0, high)
-    right = f"{word(n).capitalize()} beads are slid along."
+    right = "One bead is slid along." if n == 1 else f"{word(n).capitalize()} beads are slid along."
     return Body(
         prompt="How many beads have been slid along?",
         drawing=RekenrekDrawing(count=n),

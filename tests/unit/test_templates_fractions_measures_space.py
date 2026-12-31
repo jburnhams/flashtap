@@ -33,6 +33,7 @@ from flashtap.templates.families.fractions_measures_space import (
     TurnPickGenerator,
     TurnPickParams,
 )
+from flashtap.templates.runtime import build_template_round, built_round_to_api
 from flashtap.templates.seed import build_verification_context
 from tests import _synthetic as syn
 
@@ -100,6 +101,7 @@ def test_exports_cover_all_nineteen_modes() -> None:
     assert tuple(f"{g.ref}@{g.version}" for g in GENERATORS) == (
         "flashtap.fraction_shape@1",
         "flashtap.fraction_give@1",
+        "flashtap.fraction_give@2",
         "flashtap.fair_share@1",
         "flashtap.measure_pick@1",
         "flashtap.money_pick@1",
@@ -115,6 +117,7 @@ def test_exports_cover_all_nineteen_modes() -> None:
 def test_all_generators_metadata_contract() -> None:
     sample_params = (
         FractionShapeParams(parts=2),
+        FractionGiveParams(parts=2),
         FractionGiveParams(parts=2),
         FairShareParams(),
         MeasurePickParams(kind="longer"),
@@ -435,3 +438,14 @@ def test_fair_share_and_measure_pick_expected_cardinality() -> None:
     assert mp.expected_cardinality(MeasurePickParams(kind="fuller", top=measures.FULL_EMPTY), EmptyModel(), step2) == 2
     assert mp.expected_cardinality(MeasurePickParams(kind="fuller", top=measures.HALF_FULL), EmptyModel(), step2) == 1
     assert mp.expected_cardinality(MeasurePickParams(kind="fuller"), EmptyModel(), step2) is None
+
+
+@pytest.mark.parametrize(("count", "drawn"), [(12, {12}), (6, {4, 8}), (None, {4, 8})])
+def test_fraction_give_count_sets_the_pieces_when_it_can_be_shared(count: int | None, drawn: set[int]) -> None:
+    tpl = syn.synthetic_mode_template(Mode.QUARTER_OF, "flashtap.fraction_give", params={"parts": 4, "count": count})
+    tpl = tpl.model_copy(update={"generator": tpl.generator.model_copy(update={"version": 2})})
+    seen = {
+        len(built_round_to_api(build_template_round(None, tpl.id, level=0, seed=seed, spec_override=tpl)).pieces)
+        for seed in range(20)
+    }
+    assert seen == drawn

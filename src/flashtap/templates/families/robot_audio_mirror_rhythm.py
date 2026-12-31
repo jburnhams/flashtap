@@ -295,6 +295,15 @@ class RobotGridGenerator:
         success_text = _plain_text(wording.success)
         wrong_text = _plain_text(wording.wrong)
         reveal_text = _plain_text(wording.reveal)
+        success_text = success_text or "Yes! That’s right."
+        asked = "Which moves get the robot to the star?" if p.variant == "commands" else "Where does the robot stop?"
+        wrong_text = wrong_text or f"No, not that one. {asked} Follow the moves one at a time."
+        prompt_tpl, say_tpl = _plain_text(wording.prompt), _plain_text(wording.say)
+        lead_tpl = wording.lead if isinstance(wording.lead, (list, tuple)) else next(iter(wording.lead.values()), ())
+        # Only what is rendered counts: a later wording variant is never shown.
+        rendered = " ".join((prompt_tpl, say_tpl, *lead_tpl))
+        # A round whose words never give the board away (`{told}`) is drawn whatever `drawn` says, or it has no answer.
+        drawn_board = p.drawn or "{told}" not in rendered
         options: list[BuiltOption] = []
         distractors: dict[str, str] = {}
 
@@ -323,7 +332,7 @@ class RobotGridGenerator:
                 )
             fields = {"told": _robot_told(shape, start, walls, end), "commands": ", ".join(program)}
             mode = Mode.STEER_ROBOT if p.drawn else Mode.ROBOT_COMMANDS
-            grid = _robot_grid(shape, start, walls, end) if p.drawn else None
+            grid = _robot_grid(shape, start, walls, end) if drawn_board else None
         else:
             cells = [(c, r) for c in range(shape.width) for r in range(shape.height)]
             star = rng.choice([c for c in cells if c not in walls and c not in (start, end)])
@@ -361,10 +370,19 @@ class RobotGridGenerator:
                 )
             fields = {"told": _robot_told(shape, start, walls, None), "commands": ", ".join(program)}
             mode = Mode.ROBOT_ENDS if p.drawn else Mode.ROBOT_WHERE
-            grid = _robot_grid(shape, start, walls, star) if p.drawn else None
+            grid = _robot_grid(shape, start, walls, star) if drawn_board else None
 
-        prompt_text = _plain_text(wording.prompt).format(**fields)
-        say_text = _plain_text(wording.say).format(**fields)
+        prompt_text = prompt_tpl.format(**fields)
+        say_text = say_tpl.format(**fields)
+        # Where the robot stops cannot be told from the board alone, so the moves are given when the words leave them out.
+        # The moves are always printed. They may be printed and not said (the built-in wording does that), so they are
+        # added to the spoken line only when the words name them nowhere, or there is no spoken line at all.
+        if p.variant != "commands":
+            moves = f"The moves are: {fields['commands']}."
+            if not say_text.strip() or "{commands}" not in rendered:
+                say_text = f"{say_text} {moves}".strip()
+            if "{commands}" not in " ".join((prompt_tpl, *lead_tpl)):
+                prompt_text = f"{prompt_text} {moves}".strip()
         stimulus: dict[str, Any] = {"mode": mode.value, "mechanic": "select_one"}
         if grid is not None:
             stimulus["grid"] = grid.model_dump(mode="json")
@@ -375,12 +393,7 @@ class RobotGridGenerator:
             answer=answer_id,
             key={"option": answer_id, "distractors": distractors},
             stimulus=stimulus,
-            lead=tuple(
-                line.format(**fields)
-                for line in (
-                    wording.lead if isinstance(wording.lead, (list, tuple)) else next(iter(wording.lead.values()), ())
-                )
-            ),
+            lead=tuple(line.format(**fields) for line in lead_tpl),
         )
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:

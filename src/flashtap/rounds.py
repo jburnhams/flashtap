@@ -460,7 +460,7 @@ TEMPLATES: dict[Mode, Template] = {
             cue=dates.cue, read_aloud=True,
         ),
         Template(
-            Mode.MISSING_DAY, 3, Mechanic.FILL_MISSING, "Missing day", "Find the day missing from a run",
+            Mode.MISSING_DAY, 4, Mechanic.FILL_MISSING, "Missing day", "Find the day missing from a run",
             (("maths.time.day_before_after", P), ("maths.time.days_order", S)), _native_build,
             _aided(_dates((2, "from Monday, 2 to pick from", 0, N), (3, "from Monday, 3 to pick from", 0, N),
                    (3, "from Monday, 3 to pick from", 0, X), (3, "from any day, 3 to pick from", 6, X),
@@ -468,7 +468,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=7, cue=dates.cue, read_aloud=True,
         ),
         Template(
-            Mode.TOMORROW, 4, Mechanic.SELECT_ONE, "Tomorrow", "Today is one day: find tomorrow or yesterday",
+            Mode.TOMORROW, 5, Mechanic.SELECT_ONE, "Tomorrow", "Today is one day: find tomorrow or yesterday",
             (("maths.time.yesterday_tomorrow", P), ("maths.time.day_before_after", S)), _native_build,
             _aided(_dates((2, "tomorrow, 2 to pick from", 0, N), (3, "tomorrow, 3 to pick from", 0, N),
                    (3, "tomorrow, 3 to pick from", 0, X), (3, "yesterday or tomorrow, 3 to pick from", 1, X),
@@ -485,7 +485,7 @@ TEMPLATES: dict[Mode, Template] = {
             cue=dates.cue, read_aloud=True,
         ),
         Template(
-            Mode.MISSING_MONTH, 2, Mechanic.FILL_MISSING, "Missing month", "Find the month missing from a run",
+            Mode.MISSING_MONTH, 3, Mechanic.FILL_MISSING, "Missing month", "Find the month missing from a run",
             (("maths.time.month_before_after", P), ("maths.time.months_order", S)), _native_build,
             _aided(_dates((2, "from January, 2 to pick from", 0, PIC), (3, "from January, 3 to pick from", 0, PIC),
                    (3, "from January, 3 to pick from", 0, N), (3, "from January, 3 to pick from", 0, X),
@@ -595,7 +595,7 @@ TEMPLATES: dict[Mode, Template] = {
                    (4, "any time of day", 2)),
         ),
         Template(
-            Mode.ROMAN_CLOCK, 2, Mechanic.SELECT_ONE, "Roman numerals", "Hear a time and tap the clock with Roman numerals that shows it",
+            Mode.ROMAN_CLOCK, 3, Mechanic.SELECT_ONE, "Roman numerals", "Hear a time and tap the clock with Roman numerals that shows it",
             (("maths.time.roman", P), ("maths.time.five_minutes", S)), _native_build,
             _timed((2, "o’clock and half past", 0, ALL), (3, "o’clock and half past", 0, ALL), (3, "every quarter", 1, ALL),
                    (4, "every quarter", 1, ALL), (4, "every five minutes", 2, ALL)),
@@ -699,27 +699,27 @@ TEMPLATES: dict[Mode, Template] = {
         # Days and months' transfer kinds (0.32.0): one end of a set picked, a neighbour asked straight out, and today
         # found from yesterday or tomorrow.
         Template(
-            Mode.FIRST_DAY, 1, Mechanic.SELECT_ONE, "First day", "Tap which of the days shown comes first or last in the week",
+            Mode.FIRST_DAY, 2, Mechanic.SELECT_ONE, "First day", "Tap which of the days shown comes first or last in the week",
             (("maths.time.days_order", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True, most=7,
         ),
         Template(
-            Mode.DAY_AFTER, 2, Mechanic.SELECT_ONE, "Day after", "Find the day after or before another",
+            Mode.DAY_AFTER, 3, Mechanic.SELECT_ONE, "Day after", "Find the day after or before another",
             (("maths.time.day_before_after", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True, most=6,
         ),
         Template(
-            Mode.TODAY, 3, Mechanic.SELECT_ONE, "Today", "Hear yesterday or tomorrow and find today",
+            Mode.TODAY, 4, Mechanic.SELECT_ONE, "Today", "Hear yesterday or tomorrow and find today",
             (("maths.time.yesterday_tomorrow", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True, most=6,
         ),
         Template(
-            Mode.FIRST_MONTH, 1, Mechanic.SELECT_ONE, "First month", "Tap which of the months shown comes first or last in the year",
+            Mode.FIRST_MONTH, 2, Mechanic.SELECT_ONE, "First month", "Tap which of the months shown comes first or last in the year",
             (("maths.time.months_order", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True,
         ),
         Template(
-            Mode.MONTH_AFTER, 2, Mechanic.SELECT_ONE, "Month after", "Find the month after or before another",
+            Mode.MONTH_AFTER, 3, Mechanic.SELECT_ONE, "Month after", "Find the month after or before another",
             (("maths.time.month_before_after", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True,
         ),
@@ -793,7 +793,7 @@ TEMPLATES: dict[Mode, Template] = {
             read_aloud=True,
         ),
         Template(
-            Mode.ROMAN_NUMBER, 2, Mechanic.SELECT_ONE, "Roman numbers", "See a Roman numeral from a clock and find its number",
+            Mode.ROMAN_NUMBER, 3, Mechanic.SELECT_ONE, "Roman numbers", "See a Roman numeral from a clock and find its number",
             (("maths.time.roman", P),), _native_build, _picks(2, 3, 4), held_out=True,
         ),
         # Halves and quarters (0.35.0, packs/fractions.toml, kinds/fractions.py): of a shape, of an amount, and sharing
@@ -995,7 +995,7 @@ TEMPLATES: dict[Mode, Template] = {
         # Hearing and reading words (0.42.0, the fourth Year 1 strand of docs/curriculum-year1.md, kinds/phonics.py):
         # sounds blended by ear, rhymes, the sounds in a word counted, a written word read, tricky words found.
         Template(
-            Mode.BLEND_CONTINUOUS, 1, Mechanic.AUDIO_RESPOND, "Blend the sounds", "Hear a word's sounds run together and tap its picture",
+            Mode.BLEND_CONTINUOUS, 2, Mechanic.AUDIO_RESPOND, "Blend the sounds", "Hear a word's sounds run together and tap its picture",
             (("literacy.phonemic.blend_continuous", P), ("language.vocabulary.receptive", C)), _native_build,
             _steps((2, "sounds run together, 60% overlap", phonics.BLEND_RUN), (3, "70% overlap", phonics.BLEND_EASY),
                    (3, "85% overlap, one starting the same", phonics.BLEND_LOOSE), (4, "sounds touching, two letters for a sound", phonics.BLEND_JOINED),
@@ -1003,7 +1003,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=phonics.MOST,
         ),
         Template(
-            Mode.ONSET_RIME, 1, Mechanic.AUDIO_RESPOND, "Two bits", "Hear a word in two bits, its first sound and the rest, and tap its picture",
+            Mode.ONSET_RIME, 2, Mechanic.AUDIO_RESPOND, "Two bits", "Hear a word in two bits, its first sound and the rest, and tap its picture",
             (("literacy.phonemic.blend_onset_rime", P), ("language.vocabulary.receptive", C)), _native_build,
             _steps((2, "none starting or ending the same", phonics.BITS_APART),
                    (3, "one that rhymes", phonics.BITS_RHYME),
@@ -1011,7 +1011,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=phonics.MOST,
         ),
         Template(
-            Mode.SOUND_TALK, 1, Mechanic.AUDIO_RESPOND, "Sound talk", "Hear a word's sounds one by one and tap its picture",
+            Mode.SOUND_TALK, 2, Mechanic.AUDIO_RESPOND, "Sound talk", "Hear a word's sounds one by one and tap its picture",
             (("literacy.phonemic.blend_oral", P), ("language.vocabulary.receptive", C)), _native_build,
             _steps((2, "three sounds, each starting differently", phonics.APART),
                    (3, "three sounds, one starting the same", phonics.SAME_START),
@@ -1020,7 +1020,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=phonics.MOST,
         ),
         Template(
-            Mode.WHICH_WORD, 1, Mechanic.AUDIO_RESPOND, "Which word", "Hear a word and tap its picture beside one a sound apart",
+            Mode.WHICH_WORD, 2, Mechanic.AUDIO_RESPOND, "Which word", "Hear a word and tap its picture beside one a sound apart",
             (("literacy.phonemic.minimal_pairs", P), ("language.vocabulary.receptive", C)), _native_build,
             _steps((2, "pairs that differ in the first sound", phonics.FIRST_SOUND),
                    (3, "pairs that differ in any sound", phonics.ANY_SOUND), (4, "pairs that differ in any sound", phonics.ANY_SOUND)),
@@ -1041,7 +1041,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=phonics.MOST,
         ),
         Template(
-            Mode.CHANGE_SOUND, 1, Mechanic.AUDIO_RESPOND, "Change a sound", "Hear a word with one sound changed and tap its picture",
+            Mode.CHANGE_SOUND, 2, Mechanic.AUDIO_RESPOND, "Change a sound", "Hear a word with one sound changed and tap its picture",
             (("literacy.phonemic.phoneme_manipulation", P), ("language.vocabulary.receptive", C)), _native_build,
             _steps((2, "the first sound changes", phonics.CHANGE_FIRST), (3, "the first sound changes", phonics.CHANGE_FIRST),
                    (3, "any one sound changes", phonics.CHANGE_ANY), (4, "any one sound changes", phonics.CHANGE_ANY)),
@@ -1094,7 +1094,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("literacy.letters.alphabet_order", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
-            Mode.READ_CLUSTER, 1, Mechanic.SELECT_ONE, "Read a cluster word", "Read a word with two consonants together and tap its picture",
+            Mode.READ_CLUSTER, 2, Mechanic.SELECT_ONE, "Read a cluster word", "Read a word with two consonants together and tap its picture",
             (("literacy.decoding.clusters", P), ("literacy.gpc.sound_from_grapheme", S)), _native_build,
             _steps((2, "a cluster at the start", phase4.AT_START), (3, "a cluster at the start", phase4.AT_START),
                    (3, "a cluster at the end too", phase4.AT_START_OR_END), (4, "a cluster at the end too", phase4.AT_START_OR_END)),
@@ -1113,12 +1113,12 @@ TEMPLATES: dict[Mode, Template] = {
             most=phonics.MOST,
         ),
         Template(
-            Mode.CLUSTER_SOUNDS_PICTURE, 1, Mechanic.SELECT_ONE, "Cluster sounds to picture", "Find the picture whose word has so many sounds",
+            Mode.CLUSTER_SOUNDS_PICTURE, 2, Mechanic.SELECT_ONE, "Cluster sounds to picture", "Find the picture whose word has so many sounds",
             (("literacy.phonemic.segment_clusters_oral", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=phonics.MOST,
         ),
         Template(
-            Mode.READ_LONG_WORD, 1, Mechanic.SELECT_ONE, "Read a long word", "Read a word of two syllables and tap its picture",
+            Mode.READ_LONG_WORD, 2, Mechanic.SELECT_ONE, "Read a long word", "Read a word of two syllables and tap its picture",
             (("literacy.decoding.polysyllabic", P), ("literacy.decoding.blend_words", S)), _native_build,
             _steps((2, "the syllables shown apart", phase4.APART), (3, "the syllables shown apart", phase4.APART),
                    (3, "the whole word", phase4.PLAIN), (4, "the whole word", phase4.PLAIN)),
@@ -1187,7 +1187,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=phonics.MOST,
         ),
         Template(
-            Mode.WORD_WITH_LETTERS, 1, Mechanic.SELECT_ONE, "Letters in a word", "See letters and tap the picture whose word has them in it",
+            Mode.WORD_WITH_LETTERS, 2, Mechanic.SELECT_ONE, "Letters in a word", "See letters and tap the picture whose word has them in it",
             (("literacy.gpc.word_with_grapheme", P), ("language.vocabulary.receptive", C)), _native_build,
             _picks(2, 3, 4), most=phonics.MOST,
         ),
@@ -1224,7 +1224,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("literacy.gpc.x_qu_two_sounds", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
-            Mode.RHYME, 1, Mechanic.SELECT_ONE, "Rhyme", "Hear a word and tap the picture that rhymes with it",
+            Mode.RHYME, 2, Mechanic.SELECT_ONE, "Rhyme", "Hear a word and tap the picture that rhymes with it",
             (("literacy.phonological.rhyme", P), ("language.vocabulary.receptive", C)), _native_build,
             _steps((2, "none starting the same", phonics.RHYME_APART), (3, "none starting the same", phonics.RHYME_APART),
                    (3, "one starting the same", phonics.RHYME_START), (4, "one with the same vowel too", phonics.RHYME_VOWEL)),
@@ -1238,7 +1238,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=phonics.MOST,
         ),
         Template(
-            Mode.READ_WORD, 1, Mechanic.SELECT_ONE, "Read the word", "Read a written word and tap its picture",
+            Mode.READ_WORD, 2, Mechanic.SELECT_ONE, "Read the word", "Read a written word and tap its picture",
             (("literacy.decoding.blend_words", P), ("literacy.gpc.sound_from_grapheme", S)), _native_build,
             _steps((2, "three letters, each starting differently", phonics.APART),
                    (3, "three letters, one starting the same", phonics.SAME_START),
@@ -1255,11 +1255,11 @@ TEMPLATES: dict[Mode, Template] = {
         # The same skills the other way (0.42.0): a robot's sounds checked; the one that does not rhyme; the picture
         # with so many sounds; a picture's word read among others; a tricky word missing from a sentence.
         Template(
-            Mode.ROBOT_TALK, 1, Mechanic.AUDIO_RESPOND, "Robot talk", "See a picture, hear a robot say its sounds and say if it is right",
+            Mode.ROBOT_TALK, 2, Mechanic.AUDIO_RESPOND, "Robot talk", "See a picture, hear a robot say its sounds and say if it is right",
             (("literacy.phonemic.blend_oral", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
-            Mode.ROBOT_BITS, 1, Mechanic.AUDIO_RESPOND, "Robot bits", "See a picture, hear a robot say its first sound and the rest and say if it is right",
+            Mode.ROBOT_BITS, 2, Mechanic.AUDIO_RESPOND, "Robot bits", "See a picture, hear a robot say its first sound and the rest and say if it is right",
             (("literacy.phonemic.blend_onset_rime", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
@@ -1267,7 +1267,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("literacy.phonemic.minimal_pairs", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
-            Mode.ROBOT_BLEND, 1, Mechanic.AUDIO_RESPOND, "Robot blend", "See a picture, hear a robot run its sounds together and say if it is right",
+            Mode.ROBOT_BLEND, 2, Mechanic.AUDIO_RESPOND, "Robot blend", "See a picture, hear a robot run its sounds together and say if it is right",
             (("literacy.phonemic.blend_continuous", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
@@ -1289,7 +1289,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=phonics.ODD_MOST,
         ),
         Template(
-            Mode.SOUNDS_PICTURE, 1, Mechanic.SELECT_ONE, "Sounds to picture", "Find the picture whose word has so many sounds",
+            Mode.SOUNDS_PICTURE, 2, Mechanic.SELECT_ONE, "Sounds to picture", "Find the picture whose word has so many sounds",
             (("literacy.phonemic.segment_oral", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=phonics.MOST,
         ),
@@ -1403,7 +1403,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=structured.MOST,
         ),
         Template(
-            Mode.REKENREK, 1, Mechanic.SELECT_ONE, "Rekenrek: how many", "See beads slid along a rekenrek and find how many",
+            Mode.REKENREK, 2, Mechanic.SELECT_ONE, "Rekenrek: how many", "See beads slid along a rekenrek and find how many",
             (("maths.composition.bonds_to_10", P),), _native_build,  # ten as five and five: the rekenrek's point
             _steps((2, "to 10", structured.REKENREK_TO_10), (3, "to 10", structured.REKENREK_TO_10),
                    (3, "to 20", structured.REKENREK_TO_20), (4, "to 20", structured.REKENREK_TO_20)),
@@ -1460,7 +1460,7 @@ TEMPLATES: dict[Mode, Template] = {
         # Pictures of how a number or a count is made (0.57.0, kinds/charts.py and kinds/structured.py): a tally and a
         # pictogram to read, tens and ones as blocks, a dot on a number line, and equal groups.
         Template(
-            Mode.TALLY_COUNT, 1, Mechanic.SELECT_ONE, "Count the tally", "See tally marks in bundles of five and find how many",
+            Mode.TALLY_COUNT, 2, Mechanic.SELECT_ONE, "Count the tally", "See tally marks in bundles of five and find how many",
             (("maths.data.pictogram_scaled", P),), _native_build,
             _steps((2, "to 10", charts.TALLY_TO_10), (3, "to 10", charts.TALLY_TO_10),
                    (3, "to 20", charts.TALLY_TO_20), (4, "to 30", charts.TALLY_TO_30)),
@@ -1573,7 +1573,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.equality.unknown", P),), _native_build, _picks(2, 3), held_out=True, most=3,
         ),
         Template(
-            Mode.TEN_APART, 1, Mechanic.SELECT_ONE, "Ten apart", "Find the two numbers that are ten apart",
+            Mode.TEN_APART, 2, Mechanic.SELECT_ONE, "Ten apart", "Find the two numbers that are ten apart",
             (("maths.place_value.ten_more_less", P),), _native_build, _picks(2, 3), held_out=True, most=3,
         ),
         # The early number kinds (0.58.0, kinds/early.py): zero, two parts, five and some more, the same number however
@@ -1661,7 +1661,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=start_sounds.START_MOST,
         ),
         Template(
-            Mode.OO_SOUND, 1, Mechanic.AUDIO_RESPOND, "Long or short oo", "Hear the sound of oo in moon or book and tap a picture with it",
+            Mode.OO_SOUND, 2, Mechanic.AUDIO_RESPOND, "Long or short oo", "Hear the sound of oo in moon or book and tap a picture with it",
             (("literacy.gpc.oo_two_sounds", P),), _native_build,
             _steps((2, "no other oo", start_sounds.OO_NONE), (3, "one with the other oo", start_sounds.OO_ONE),
                    (3, "all with oo", start_sounds.OO_ALL)),
@@ -1680,14 +1680,14 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         # The two sounds of th (0.77.0, kinds/th_sounds.py): `th_voiced_unvoiced` (L0.4), with a held-out form.
         Template(
-            Mode.TH_SOUND, 1, Mechanic.AUDIO_RESPOND, "Breathy or voiced th", "Hear the sound of th in thumb or feather and tap a picture with it",
+            Mode.TH_SOUND, 2, Mechanic.AUDIO_RESPOND, "Breathy or voiced th", "Hear the sound of th in thumb or feather and tap a picture with it",
             (("literacy.gpc.th_voiced_unvoiced", P),), _native_build,
             _steps((2, "no other th", th_sounds.NONE), (3, "one with the other th", th_sounds.ONE),
                    (3, "all with th", th_sounds.ALL)),
             most=th_sounds.MOST,
         ),
         Template(
-            Mode.SAME_TH, 1, Mechanic.SELECT_ONE, "Same th", "See a picture and find the one whose th sounds the same",
+            Mode.SAME_TH, 2, Mechanic.SELECT_ONE, "Same th", "Hear a picture's word and find the one whose th sounds the same",
             (("literacy.gpc.th_voiced_unvoiced", P),), _native_build, _picks(2, 3), held_out=True,
             most=th_sounds.MOST,
         ),
@@ -1764,7 +1764,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("problem_fix", rng, ch)), _picks(2), most=2,
         ),
         Template(
-            Mode.STORY_CHANGE, 1, Mechanic.AUDIO_RESPOND, "Then and now", "Hear a story and tap how a thing is now that it was another way",
+            Mode.STORY_CHANGE, 2, Mechanic.AUDIO_RESPOND, "Then and now", "Hear a story and tap how a thing is now that it was another way",
             (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("change", rng, ch)), _picks(2), most=2,
         ),
         # Find it on the map (0.98.0, kinds/maps.py): one step each, since every region of the map is in play; the steps'
@@ -1808,7 +1808,7 @@ TEMPLATES: dict[Mode, Template] = {
         # Charts the learner builds (0.100.0, kinds/builds.py): a tally and a pictogram made a count at a time. Their
         # held-out forms are the reading kinds of the same skills (Count the pictures, Tally for a number).
         Template(
-            Mode.MAKE_TALLY, 1, Mechanic.BUILD_CHART, "Make a tally", "Add strokes one at a time to make a tally of a number",
+            Mode.MAKE_TALLY, 2, Mechanic.BUILD_CHART, "Make a tally", "Add strokes one at a time to make a tally of a number",
             (("maths.data.pictogram_scaled", P),), _native_build,
             _built(("a tally to 10", helpers.TALLY_TO_10), ("a tally to 20", helpers.TALLY_TO_20),
                    ("a tally to 30", helpers.TALLY_TO_30)),
@@ -1931,7 +1931,7 @@ TEMPLATES: dict[Mode, Template] = {
             held_out=True, most=4, read_aloud=True,
         ),
         Template(
-            Mode.COPY_RHYTHM, 1, Mechanic.STEP_PATTERN, "Copy the rhythm", "Switch on the beats to make a rhythm",
+            Mode.COPY_RHYTHM, 2, Mechanic.STEP_PATTERN, "Copy the rhythm", "Switch on the beats to make a rhythm",
             (("music.rhythm.make", P),), _native_build,
             _built(("a row of 4 steps", helpers.RHYTHM_FOUR), ("a row of 6 steps", helpers.RHYTHM_SIX), ("two rows of 3 steps", helpers.RHYTHM_TWO_ROWS)),
         ),
@@ -1952,11 +1952,11 @@ TEMPLATES: dict[Mode, Template] = {
             (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("compare", rng, ch)), _picks(2), most=2,
         ),
         Template(
-            Mode.STORY_ORDER, 1, Mechanic.SEQUENCE, "Story in order", "Hear a story and put what happened in order",
+            Mode.STORY_ORDER, 2, Mechanic.SEQUENCE, "Story in order", "Hear a story and put what happened in order",
             (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("order", rng, ch)), tuple(Level(n, f"{n} events") for n in (3, 4, 5)),
         ),
         Template(
-            Mode.STORY_ROUTE, 1, Mechanic.SEQUENCE, "Where the story went", "Hear a story and put the places in the order they went",
+            Mode.STORY_ROUTE, 2, Mechanic.SEQUENCE, "Where the story went", "Hear a story and put the places in the order they went",
             (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("route", rng, ch)), tuple(Level(n, f"{n} places") for n in (3,)),  # the library gives every place the story visits: the shipped stories visit three
         ),
         Template(
@@ -1973,7 +1973,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=start_sounds.START_MOST,
         ),
         Template(
-            Mode.SAME_OO, 1, Mechanic.SELECT_ONE, "Same oo", "See a picture and find the one whose oo sounds the same",
+            Mode.SAME_OO, 2, Mechanic.SELECT_ONE, "Same oo", "Hear a picture's word and find the one whose oo sounds the same",
             (("literacy.gpc.oo_two_sounds", P),), _native_build, _picks(2, 3), held_out=True, most=start_sounds.OO_MOST,
         ),
         # Repeating patterns and paying with coins (0.58.0, kinds/everyday.py).
@@ -1985,7 +1985,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=everyday.MOST,
         ),
         Template(
-            Mode.PAY_EXACTLY, 1, Mechanic.SELECT_ONE, "Pay exactly", "Find the coins that pay an amount up to 10p",
+            Mode.PAY_EXACTLY, 2, Mechanic.SELECT_ONE, "Pay exactly", "Find the coins that pay an amount up to 10p",
             (("maths.money.pay", P),), _native_build,
             _steps((2, "to 5p", everyday.PAY_TO_5), (3, "to 5p", everyday.PAY_TO_5),
                    (3, "to 10p", everyday.PAY_TO_10), (3, "to 10p, up to four coins", everyday.PAY_FOUR_COINS)),

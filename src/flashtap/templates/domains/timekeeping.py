@@ -680,7 +680,9 @@ def roman_number(rng: random.Random, choices: int) -> Body:
                 picture=str(k),
                 word=str(k),
                 correct=k == n,
-                feedback=f"Yes! {roman(n)} is {k}." if k == n else f"No, {roman(k)} is {k}.",
+                feedback=f"Yes! {roman(n)} is {k}."
+                if k == n
+                else f"No, {roman(k)} is {k}. Which number is {roman(n)}? It is {'more' if n > k else 'less'} than {k}.",
                 distractor=why,
                 reveal=f"{roman(n)} is {n}." if k == n else "",
             )

@@ -270,7 +270,17 @@ class ClockReadGenerator:
         say_text = say_tpl.format(time=said) if say_tpl else prompt_text
         success_tpl = _plain_text(wording.success)
         wrong_tpl = _plain_text(wording.wrong)
-        reveal_tpl = _plain_text(wording.reveal)
+        reveal_tpl = _plain_text(wording.reveal) or "The right one was {time}."
+        # A template that words no tap still answers one; `nudged` adds the question and a push to a wrong line.
+        success_tpl = success_tpl or "Yes! That’s {time}."
+        wrong_tpl = wrong_tpl or "No, that’s {option_time}."
+        # Finding a clock needs the time asked for: "What time is it?" over four clocks asks nothing.
+        if p.direction == "find":
+            if "{time}" not in _plain_text(wording.prompt):
+                prompt_text = f"Find {said}."
+            # Each line is checked on its own: a printed "Find {time}." does nothing for a learner who only listens.
+            if "{time}" not in say_tpl:
+                say_text = prompt_text
         options: list[BuiltOption] = []
         distractors: dict[str, str] = {}
         for t, why in shown:

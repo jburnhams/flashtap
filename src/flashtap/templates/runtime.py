@@ -568,6 +568,9 @@ def build_template_round(
     )
 
 
+_PATTERN_WRONG = "Not yet. Say the pattern out loud from the start, then carry it on."
+
+
 def check_template_response(
     engine: Engine | None,
     template_id: str,
@@ -594,7 +597,16 @@ def check_template_response(
     gen = default_registry().get(built_round.spec.generator.ref, built_round.spec.generator.version)
     verdict = gen.check(built_round.built.key, response)
     key, stimulus = built_round.built.key, built_round.built.stimulus
-    return verdict, board_feedback(gen, key, stimulus, response, verdict, attempt)
+    extra = board_feedback(gen, key, stimulus, response, verdict, attempt)
+    # A maths board's verdict carries only a code ("wrong_item"): say the template's own line, so no code is read out.
+    ref = built_round.spec.generator.ref
+    unmarked = verdict.reason in ("answered", "review", "unsure", "unscored")
+    if not verdict.correct and not unmarked and ref.startswith("strata.maths.") and not extra.get("message"):
+        own = built_round.spec.wording.wrong
+        fallback = _PATTERN_WRONG if stimulus.get("kind") == "pattern_continue" else ""
+        if line := own if isinstance(own, str) and own and "{" not in own else fallback:
+            extra = {**extra, "message": line}
+    return verdict, extra
 
 
 def drawable(ref: str) -> str | None:

@@ -51,7 +51,7 @@ def tally_count(rng: random.Random, choices: int, top: int | None = None) -> Bod
     right = f"The tally shows {word(n)}."
     return Body(
         prompt="How many does the tally show?",
-        say="How many does the tally show? Count the bundles in fives.",
+        say="How many does the tally show? Count the fives, then the rest.",
         drawing=TallyDrawing(count=n),
         options=numeral_tiles(
             n, 1, high + 1, choices, rng, right, [(gates, dx.GATES_COUNTED)], wrong="No, count again."

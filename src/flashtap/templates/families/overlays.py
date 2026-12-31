@@ -459,7 +459,52 @@ def _problem_fix(story: Story, rng: random.Random, n: int) -> Item:
 
 
 def _change(story: Story, rng: random.Random, n: int) -> Item:
-    return change_item(story, seed=rng.randrange(1 << 30))
+    return _with_articles(story, change_item(story, seed=rng.randrange(1 << 30)))
+
+
+def _with_articles(story: Story, item: Item) -> Item:
+    """`change_item` tells a character by its bare name and asks by pronoun: right for Pip, wrong for a kind of thing
+    ("Then lamb was tiny. How are they now?"). One named in lower case takes its article, and the verb and question
+    follow how many it is. A thing that is several ("the leaves") gets the plural too."""
+    for e in story.entities:
+        common = e.name[:1].islower()
+        told = e.name if e.kind == "character" else f"{e.article} {e.name}".strip()
+        start = f"Then {told} was "
+        if not item.prompt.startswith(start):
+            continue
+        # A plural the story gives settles the number: an octopus called "they" is one, whatever its last letter.
+        by_name = e.pronoun == "they" and e.name.endswith("s")
+        many = common and (e.plural == e.name if e.plural else by_name)
+        if not (many or (common and e.kind == "character")):
+            break
+        named = f"{e.article} {e.name}".strip()
+        # Cut at the question, not the first full stop: the state may hold one ("Mr. Fox's den").
+        before = item.prompt.removeprefix(start).rsplit(". ", 1)[0]
+        ask = f"How are {named} now?" if many else f"How is {named} now?"
+        if e.kind != "character":
+            ask = "What are they now?"
+        return dataclasses.replace(item, prompt=f"Then {named} {'were' if many else 'was'} {before}. {ask}")
+    return item
+
+
+def _mid_sentence(story: Story, text: str) -> str:
+    """A card's words as they read inside a sentence: the first letter lowered when the story itself writes that word
+    in lower case (so a name keeps its capital), and a bare thing given its article ("then the barn")."""
+    text = text.strip().rstrip(".")
+    first = text.split(" ", 1)[0]
+    named = first not in ("A", "An", "The") and any(
+        e.name[:1].isupper() and first in e.name.split() for e in story.entities
+    )
+    if (
+        first[:1].isupper()
+        and not named
+        and re.search(rf"\b{re.escape(first.lower())}\b", " ".join(s.text for s in story.sentences))
+    ):
+        text = text[0].lower() + text[1:]
+    for e in story.entities:
+        if e.name[:1].islower() and e.article and re.match(rf"{re.escape(e.name)}\b", text):
+            return f"{e.article} {text}"
+    return text
 
 
 def _feelings(story: Story, rng: random.Random, n: int) -> Item:
@@ -941,7 +986,8 @@ def _build_in_order(
             for w, k in zip(ORDINALS, key, strict=False)
         )
         pieces = tuple(BuiltPiece(id=c.id, label=c.text, word=c.text, picture=None) for c in item.cards if c.id in key)
-        done = f"{done_prefix} {', then '.join(by_id[k].text for k in key)}."
+        story = next(s for o, s in cache_obj.pool(kind) if o.id == ov.id)
+        done = f"{done_prefix} {', then '.join(_mid_sentence(story, by_id[k].text) for k in key)}."
         if [p.id for p in pieces] == key:  # laid out in the answer's order, the story would not be needed
             pieces = (*pieces[1:], pieces[0])
         return _arranged_built("sequence", ov, item, listen, places, pieces, done)

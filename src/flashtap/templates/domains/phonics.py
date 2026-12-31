@@ -621,18 +621,17 @@ def robot_bits(rng: random.Random, choices: int) -> Body:
         onset = rng.choice(near or inventory)
     end = _rime_token(answer)
     robot = f"{sound_token(onset)}, then {end}"
+    bits = f"{sound_token(answer.sounds[0].phoneme)}, then {end}"
+    # One line for either wrong tap: the word's own sounds to compare by, never which way to answer.
+    again = f"Not yet. {answer.word.capitalize()} is {bits}. Listen to the robot again. Is it the same?"
     yes = Option(
         id="yes", picture="\U0001f44d", word="yes", correct=right,
-        feedback="Yes! The robot got it right."
-        if right
-        else f"No, the robot said {robot}. Listen to how {answer.word} starts.",
+        feedback="Yes! The robot got it right." if right else again,
         distractor="" if right else dx.WRONG_SOUND,
     )  # fmt: skip
     no = Option(
         id="no", picture="\U0001f44e", word="no", correct=not right,
-        feedback=f"Yes! The robot got it wrong. {answer.word.capitalize()} is {sound_token(answer.sounds[0].phoneme)}, then {end}."
-        if not right
-        else f"Not quite, the robot got it right: {robot}, {answer.word}.",
+        feedback=f"Yes! The robot got it wrong. {answer.word.capitalize()} is {bits}." if not right else again,
         distractor=dx.RANDOM if right else "",
     )  # fmt: skip
     del choices  # always two: yes and no
@@ -742,6 +741,13 @@ def _families() -> tuple[tuple[Thing, ...], ...]:
     return tuple(sorted((tuple(f) for f in families.values() if len(f) >= 2), key=lambda f: f[0].id))
 
 
+def counted(t: Thing) -> str:
+    """A wrong tap in a count-the-sounds round names the word that was counted and its count: "No, that's a light."
+    over a light bulb teaches nothing about sounds, and no article suits every picture."""
+    n = len(t.sounds)
+    return f"No, {t.word} has {n} {'sound' if n == 1 else 'sounds'}."
+
+
 def sounds_picture(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """Count the sounds the other way round: the number is given, and the learner finds the word with that many."""
     things = tuple(t for t in _things() if not any(g.grapheme == "x" for g in t.sounds))
@@ -758,7 +764,7 @@ def sounds_picture(rng: random.Random, choices: int, top: int | None = None) -> 
         prompt=f"Which picture has {n} sounds?",
         say=f"Which picture has {n} sounds?",
         show=str(n),
-        options=picture_options(shown, answer, f"Yes! {said(answer)}, {answer.word}."),
+        options=picture_options(shown, answer, f"Yes! {said(answer)}, {answer.word}.", counted),
         answer=answer.id,
         read_aloud=True,  # the words are heard to count their sounds; they are never written
         say_on_hover=True,

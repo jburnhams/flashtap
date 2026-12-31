@@ -81,7 +81,6 @@ _HEARD: dict[str, str] = {
         "Listen to the robot again, then have another go.",
     ),
     "sounds_picture": "Say the word slowly and count each sound.",
-    "roman_clock": "The short hand is the hour and the long hand the minutes. Count round the Roman numbers.",
     "hear_higher": "Listen to the sounds again, then have another go.",
     "hear_louder": "Listen to the sounds again, then have another go.",
 }
@@ -90,7 +89,7 @@ NUDGES: dict[str, str] = {kind: nudge for nudge, kinds in _GROUPS for kind in ki
 
 # For the variants of the family generators, which are no kind of round of their own.
 VARIANT_NUDGES: dict[str, str] = {
-    "tally_count": "Count the bundles in fives, then the ones left over.",
+    "tally_count": "Count the fives, then the rest.",
     "pictogram": "Look at what each picture stands for, then count along the row.",
     "tens_ones": "Count the tens first, then the ones.",
     "number_line": "Count the tens first, then the ones.",
@@ -116,7 +115,7 @@ SLIPS: dict[str, str] = {
     dx.GROUPS_COUNTED: "Count every thing, not only the groups.",
     dx.GROUP_SIZE: "Count all the groups, not only one.",
     dx.PICTURES_COUNTED: "Look at what each picture stands for.",
-    dx.GATES_COUNTED: "Each bundle stands for five.",
+    dx.GATES_COUNTED: "Each group of crossed lines is five.",
     dx.COINS_COUNTED: "Add up what each coin is worth.",
     dx.LETTERS_COUNTED: "Count the sounds, not the letters.",
     dx.ONES_DROPPED: "Count the tens and then the ones.",
@@ -127,6 +126,23 @@ SLIPS: dict[str, str] = {
     dx.SAME_RIME: "Listen to the first sound.",
     dx.SAME_START: "Listen to the end of the word.",
 }
+
+
+# A clock with Roman numbers: where the long hand goes for the kind of time asked, by the words that ask it.
+_ROMAN: tuple[tuple[str, str], ...] = (
+    ("o'clock", "For o'clock, the long hand points straight up. Then look for the short hand."),
+    ("o’clock", "For o'clock, the long hand points straight up. Then look for the short hand."),
+    ("half past", "For half past, the long hand points straight down. Then look for the short hand."),
+    ("quarter past", "For quarter past, the long hand points to the right. Then look for the short hand."),
+    ("quarter to", "For quarter to, the long hand points to the left. Then look for the short hand."),
+    (" past ", "For minutes past, count round in fives from the top with the long hand."),
+    (" to ", "For minutes to, count back in fives from the top with the long hand."),
+)
+
+
+def _roman_hint(question: str) -> str:
+    hint = next((hint for words, hint in _ROMAN if words in question.lower()), "")
+    return hint or "The short hand is the hour and the long hand the minutes."
 
 
 class _Option(Protocol):
@@ -187,6 +203,8 @@ def nudged[R: _Round](template_id: str, built: R, variant: str = "") -> R:
     says one, else the template's kind's, else its generator variant's."""
     question = _restated(built.say or built.prompt)
     nudge = NUDGES.get(template_id) or VARIANT_NUDGES.get(variant) or NUDGES.get(variant, DEFAULT)
+    if "roman_clock" in (template_id, variant):
+        nudge = _roman_hint(question)
     options = tuple(
         _with(o, feedback=_wrong_line(o, question, nudge))
         if not o.correct and (not o.feedback or _is_bare(o.feedback))

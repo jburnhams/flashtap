@@ -7,6 +7,7 @@ property (flat and solid shapes, living and not, metal and wood) had no way to a
 from __future__ import annotations
 
 import random
+import re
 from collections.abc import Mapping
 from typing import Any, Self, cast
 
@@ -26,6 +27,7 @@ from strata_python.templates import (
     drawn,
 )
 
+from flashtap.english import plural_of
 from flashtap.mechanics import Mechanic, Mode
 from flashtap.templates.registry import picture_or_none
 from flashtap.templates.worded import PLACEHOLDERS, worded
@@ -69,6 +71,29 @@ class AuthoredSortParams(PooledParams):
         if bad := sorted(p for p in self.pictures.values() if picture_or_none(p) is None):
             raise ValueError(f"A picture is one name with its set, such as `noto:cat`: not {', '.join(bad)}.")
         return self
+
+
+# Plurals no rule makes, matched at the end of a name so "snowman" and "snowmen" agree too.
+_IRREGULAR = {
+    "mouse": "mice", "goose": "geese", "foot": "feet", "tooth": "teeth", "man": "men", "child": "children",
+    "person": "people", "leaf": "leaves", "loaf": "loaves", "knife": "knives", "wolf": "wolves", "scarf": "scarves",
+    "shelf": "shelves", "half": "halves", "cactus": "cacti", "octopus": "octopi",
+}  # fmt: skip
+
+
+# Names that are everyday words too ("A solid can be picked up."): only "a can", "the cans" and the like mean the thing.
+_ALSO_WORDS = frozenset({"can", "may", "will", "saw", "fly", "watch", "park", "left", "rose", "ring"})
+
+
+def _names(line: str, thing: str) -> bool:
+    """Whether `line` talks of `thing`, one or several."""
+    forms = [thing, plural_of(thing), f"{thing}es"]
+    forms += [thing[: -len(one)] + many for one, many in _IRREGULAR.items() if thing.lower().endswith(one)]
+    lead = r"(?:a|an|the|each|every)\s+" if thing.lower() in _ALSO_WORDS else ""
+    pattern = rf"(?<!\w){lead}(?:{'|'.join(map(re.escape, forms))})(?!\w)"
+    if lead:  # its plural after a number or "and" is the thing as well
+        pattern += rf"|(?<!\w){re.escape(plural_of(thing))}(?!\w)"
+    return re.search(pattern, line, re.IGNORECASE) is not None
 
 
 class AuthoredSortGenerator:
@@ -119,6 +144,11 @@ class AuthoredSortGenerator:
         taken = [(left[n].pop(), n) for n in names]
         spare = [(t, n) for n in names for t in left[n]]
         taken += rng.sample(spare, total - len(taken))
+        # A line naming a thing not drawn is dropped. The draw itself must not lean towards named things: pieces are
+        # `i0`, `i1`, ... by position, so a board already served would be marked against other things.
+        drawn_things = {t for t, _ in taken}
+        absent = [t for items in p.groups.values() for t in items if t not in drawn_things]
+        why, hint = ("" if any(_names(line, t) for t in absent) else line for line in (p.why, p.hint))
         rng.shuffle(taken)
         pieces = {f"i{i}": (thing, f"g{names.index(n)}") for i, (thing, n) in enumerate(taken)}
         places = tuple(
@@ -134,14 +164,14 @@ class AuthoredSortGenerator:
         )
         expected = {k: at for k, (_, at) in pieces.items()}
         prompt = p.question or f"Sort them: {' or '.join(names)}."
-        done = "Yes! They are all in the right groups." + (f" {p.why}" if p.why else "")
+        done = "Yes! They are all in the right groups." + (f" {why}" if why else "")
         stimulus: dict[str, Any] = {
             "mode": Mode.SORT_IN_TWO.value,
             "mechanic": Mechanic.SORT.value,
             "place_pictures": {plc.id: plc.picture or "" for plc in places},
         }
-        if p.hint:
-            stimulus["miss"] = p.hint
+        if hint:
+            stimulus["miss"] = hint
         built = BuiltRound(
             prompt=prompt,
             say=prompt,

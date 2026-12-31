@@ -1,5 +1,40 @@
 # Changelog
 
+## 2026-12-31: fixes from agent reports
+
+**Wording, tiles and step settings from the authoring agents' reports**
+
+The owner asked to keep fixing the open reports.
+
+- `templates/track_b/literacy.py`: grapheme sound tiles are numbers with heard sounds. Option ids and seeded draws are
+  unchanged, so rounds served before are still marked (correction: the ids were first changed).
+- `templates/families/charts_dates_timekeeping.py`: Tomorrow has no day numbers across Sunday and Monday; a wrong day or
+  month is placed by its neighbours without naming the answer; tally rounds say "Count the fives, then the rest".
+- `templates/families/builds_mirrors_rhythm.py`: the rhythm is in both the printed and spoken lines.
+- `templates/authored_build.py`: two-tile words are shuffled evenly.
+- `templates/domains/start_sounds.py`: Same oo and Same th are described as hearing.
+- `templates/families/fractions_measures_space.py`: `fraction_give`'s `count` sets the pieces drawn when it is a
+  multiple of `parts`, in a new version 2 of the generator (version 1 is unchanged, so rounds it served are still
+  marked); the pay round asks for "coin or coins".
+- `templates/families/wave3_choose_literacy.py`, `maps_cycles.py`: `spelling_build`'s `top` and `cycle_wheel`'s ids are
+  documented; `cycle_wheel` takes the curriculum skill ids.
+- `templates/families/overlays.py`: "Then and now" and order or route feedback use articles and lower case; a story's own
+  plural settles the number, a name keeps its capital and a state with a full stop in it stays whole.
+- `english.py`: "the sun", "the moon", "the sky".
+- `templates/domains/structured.py`: "One bead is slid along."
+- `templates/domains/th_sounds.py`, `phonics.py`, `phase4.py`: wrong taps name both th sounds, the onset and rime, or
+  the sound count.
+- `templates/domains/timekeeping.py`, `nudges.py`, `charts.py`, `dates.py`, `equations.py`: more useful wrong-tap lines
+  for Roman numbers and clocks, tallies, dates and Ten apart.
+- `templates/families/clocks.py`, `robot_audio_mirror_rhythm.py`, `authored_choice.py`, `authored_sort.py`,
+  `templates/runtime.py`: default feedback where there was none, the start board is drawn (with the moves, where the
+  learner says where the robot stops), and lines no longer name things not shown (`authored_sort` drops such a `why`
+  or `hint`, irregular plurals included, and draws the same pieces as before).
+- `docs/template-controls.md`: `fraction_give@2`'s `count`; `spelling_build`'s `top` is ignored with `words`.
+- `rounds.py`: new versions for the rounds that changed, including every round that now says "the moon" or "the sun"; `tests/fixtures/player-journey.json` regenerated.
+- **New** `tests/unit/test_tile_giveaways.py`, `test_wording_reports.py`, `test_wrong_tap_reports.py`; other tests
+  updated.
+
 ## 2026-12-31: word sources, skills and phonics read live
 
 **Take each word's sources, skills and phonics from strata-taxonomy too.**

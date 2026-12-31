@@ -450,7 +450,12 @@ class PrintConceptsGenerator:
 class SpellingBuildParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    top: int | None = None
+    top: int | None = Field(
+        default=None,
+        description="How many sounds the word has. 3 and 4 are exact; 5 (the default) or more means five to seven "
+        "sounds, so a step set to 5 should be labelled 'five or more sounds'. Ignored with `words`, which are drawn from "
+        "whatever their length.",
+    )
     single_letters: bool = False  # only words spelt one letter a sound, with no digraph
     spare_tiles: int = Field(default=0, ge=0, le=3)  # letters that stay out, so the grapheme is chosen
     words: tuple[own_words.OwnWord, ...] = ()

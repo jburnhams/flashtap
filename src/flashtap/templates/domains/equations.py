@@ -350,6 +350,13 @@ def ten_apart(rng: random.Random, choices: int) -> Body:
         f"{a + 10} is 10 more than {a}.",
         "No, count on from one to the other.",
     )
+
+    def why(o: Option) -> Option:
+        low, high = (int(x) for x in o.word.split(" and "))
+        line = f"No, those differ by {high - low}. Which two numbers are ten apart? Add ten to the first one to check."
+        return o if o.correct else o.model_copy(update={"feedback": line})
+
+    options = [why(o) for o in options]
     return Body(
         prompt="Which two numbers are ten apart?",
         say="Which two numbers are ten apart?",
