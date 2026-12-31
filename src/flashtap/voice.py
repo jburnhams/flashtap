@@ -58,6 +58,7 @@ from strata_python.wav import read_wav
 from flashtap import blend, lexicon, rounds, settings, talk, wordsource
 from flashtap.mechanics import InvalidRound, Mechanic
 from flashtap.templates.domains import dates, timekeeping
+from flashtap.templates.quiet import QUIET_TILES
 
 if TYPE_CHECKING:
     from strata_python.templates import Step
@@ -268,6 +269,7 @@ def _cut(text: str) -> tuple[str, ...]:
 
 def round_lines(r: rounds.Round) -> Iterable[str]:
     yield from _cut(r.say)
+    yield from _cut(r.hear)  # what the big speaker replays, where it is not the question
     for o in r.options:
         yield from _cut(o.feedback)
     if r.options:  # a choose round missed: play.ts adds where the answer was
@@ -442,6 +444,7 @@ def template_lines(b: "BuiltTemplateRound", step: "Step") -> Iterable[str]:
     """`round_lines` for a round built from a template, as `web/play/TemplateBoard.tsx` lays it out."""
     r = b.built
     yield from _cut(r.say or r.prompt)
+    yield from _cut(r.hear)  # what the big speaker replays, where it is not the question
     for o in r.options:
         yield from _cut(o.feedback)
     right = next((o for o in r.options if o.correct), None)
@@ -452,7 +455,7 @@ def template_lines(b: "BuiltTemplateRound", step: "Step") -> Iterable[str]:
     yield from _cut(r.done_feedback)
     yield from _cut(str(r.stimulus.get("miss") or ""))
     yield from (RUN_GAP_SAID if p == "?" else p for p in r.stimulus.get("run") or ())
-    if step.aids.read_aloud or step.aids.say_on_hover:
+    if (step.aids.read_aloud or step.aids.say_on_hover) and not r.stimulus.get(QUIET_TILES):
         yield from (t.word for t in (*r.options, *r.pieces, *r.places) if t.word)
     if b.spec.mechanics.interaction == Mechanic.GIVE_N and r.places:
         yield from (f"You put {n} in {r.places[0].word}." for n in range(len(r.pieces) + 1))
