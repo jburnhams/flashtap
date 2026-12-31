@@ -123,7 +123,7 @@ def _paused(line: str) -> str:
     # An ending stuck to a gap ("___s") goes with it, since alone it is read as a letter's name. Anything else
     # stuck to one is a unit or digits ("___cm", "___000") and is still said.
     # Spaced only where a gap was: an ellipsis the author wrote keeps the clip already made for it.
-    gap = r"[ \t]*_{2,}(?:(?:s|es|d|ed|ing|er|est|ly)(?![A-Za-z0-9]))?(?:\.(?!\.))?"
+    gap = r"[ \t]*_{2,}(?:(?:s|es|d|ed|ing|er|est|ly)(?![A-Za-z0-9]))?[.…]*"
     said = re.sub(gap, lambda m: " ... " if line[m.end() : m.end() + 1].isalnum() else " ...", line)
     return said.strip() if said != line else line
 

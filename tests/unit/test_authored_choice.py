@@ -227,6 +227,8 @@ def test_picture_tiles_are_still_named() -> None:
         ("It is ___cm long.", "It is ... cm long."),
         ("Read ___000 aloud.", "Read ... 000 aloud."),
         ("Ready...go!", "Ready...go!"),
+        ("A ___...can you guess?", "A ... can you guess?"),
+        ("I see a ___.", "I see a ..."),
     ],
 )
 def test_a_gap_takes_an_ending_stuck_to_it_and_nothing_else(question: str, said: str) -> None:
