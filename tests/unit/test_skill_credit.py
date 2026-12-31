@@ -3,8 +3,9 @@
 import random
 
 from flashtap import content, rounds
-from flashtap.mechanics import Mode, NumberLineDrawing
+from flashtap.mechanics import GroupsDrawing, Mode, NumberLineDrawing
 from flashtap.templates.domains import structured
+from flashtap.templates.domains.counting import word
 
 
 def test_tally_and_bead_kinds_credit_what_they_show() -> None:
@@ -18,7 +19,10 @@ def test_tally_and_bead_kinds_credit_what_they_show() -> None:
 def test_groups_of_says_the_multiplication_fact() -> None:
     for seed in range(20):
         made = structured.groups_of(random.Random(seed), 4)
-        assert " times " in next(o.feedback for o in made.options if o.correct)
+        assert isinstance(made.drawing, GroupsDrawing)
+        groups, per = made.drawing.groups, made.drawing.per_group
+        fact = f"{word(groups).capitalize()} times {word(per)} is {word(groups * per)}."
+        assert str(next(o.feedback for o in made.options if o.correct)).endswith(fact)
 
 
 def test_the_grammar_words_skill_is_listed() -> None:

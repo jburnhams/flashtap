@@ -277,7 +277,7 @@ Position words come first, then left and right, then moves, then turns (the bund
 | Skill | Practice kind | Asks | Transfer kind |
 | --- | --- | --- | --- |
 | Pictograms with one picture for each thing (`pictogram_one`, L0.4) | Which has the most | two rows, then three, then "the fewest" as well, then four; the tiles are the rows' names, read aloud | How many pictures (the same graph, how many are in a row) |
-| Tally charts and scaled pictograms (`pictogram_scaled`, L1.3) | Count the tally, Read the pictogram | strokes to 10, 20 and 30 in bundles of five; a row's number with each picture one, two, five, then ten (a key on the graph, said in the question) | Tally for a number (find the tally among tallies) |
+| Tally charts (`statistics.tally_charts`); scaled pictograms (`pictogram_scaled`, L1.3, no held-out kind yet) | Count the tally, Read the pictogram | strokes to 10, 20 and 30 in bundles of five; a row's number with each picture one, two, five, then ten (a key on the graph, said in the question) | Tally for a number (find the tally among tallies) |
 | Tens and ones in a two-digit number (`tens_ones`, L1.2) | Tens and ones | blocks to 20, 50, then 99; the digits swapped and the tens alone are the slips | Blocks for a number (find the blocks among blocks) |
 | A number on a number line (`number_line`, L1.2) | Number line | a dot on a line to 10 with every tick numbered, to 20 with every fifth, to 100 with every tenth (the dot on a five) | Line for a number (find the line among lines) |
 | Equal groups of 2, 5 and 10 (`times_2_5_10`, L1.3) | Groups of | equal groups of dots, how many in all, pairs to 10, then fives to 25, then tens to 50 | Add the groups (the same total as a sum, no picture) |

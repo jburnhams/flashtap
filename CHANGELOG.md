@@ -10,6 +10,12 @@ The owner, on round reviews that found skills credited for more than their round
 - `templates/domains/structured.py`: a right answer in Groups of also says the multiplication fact ("Three times five
   is fifteen").
 - `packs/maths-structure.toml` (version 3): the tally skill; the pictogram skill's title and description drop tallies.
+- `rounds.py`: new versions for Rekenrek and the three tally kinds, so a round served before the change is not rebuilt
+  under the new credit (the policy version is unchanged: no decision rule changed, and a replay over a changed template
+  reports the decision, as `docs/progress.md` says).
+- `docs/builds.md`, `docs/content.md`: the tally kinds credit `maths.statistics.tally_charts`.
+- `tests/fixtures/player-journey.json`, `tests/integration/test_cli_end_to_end.py` and the unit tests for the CLI,
+  content, engine, rounds and server: updated to the new credit and counts.
 - **New** `packs/grammar.toml`: `english.grammar.terminology_ks1`, which templates could credit but no pack listed.
 - `rounds.py`, `templates/domains/structured.py`: "Line for a number" goes to 100 at its top step (version 2), as its
   skill says; it stopped at 20.

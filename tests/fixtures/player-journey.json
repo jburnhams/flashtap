@@ -8770,7 +8770,7 @@
   {
    "round": {
     "mode": "make_tally",
-    "version": 2,
+    "version": 3,
     "content": {
      "maths.structure": 3,
      "phonics.letters_and_sounds": 6
