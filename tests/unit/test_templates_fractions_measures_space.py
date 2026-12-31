@@ -33,6 +33,7 @@ from flashtap.templates.families.fractions_measures_space import (
     TurnPickGenerator,
     TurnPickParams,
 )
+from flashtap.templates.runtime import build_template_round
 from flashtap.templates.seed import build_verification_context
 from tests import _synthetic as syn
 
@@ -435,3 +436,11 @@ def test_fair_share_and_measure_pick_expected_cardinality() -> None:
     assert mp.expected_cardinality(MeasurePickParams(kind="fuller", top=measures.FULL_EMPTY), EmptyModel(), step2) == 2
     assert mp.expected_cardinality(MeasurePickParams(kind="fuller", top=measures.HALF_FULL), EmptyModel(), step2) == 1
     assert mp.expected_cardinality(MeasurePickParams(kind="fuller"), EmptyModel(), step2) is None
+
+
+@pytest.mark.parametrize(("count", "drawn"), [(12, {12}), (6, {4, 8}), (None, {4, 8})])
+def test_fraction_give_count_sets_the_pieces_when_it_can_be_shared(count: int | None, drawn: set[int]) -> None:
+    tpl = syn.synthetic_mode_template(Mode.QUARTER_OF, "flashtap.fraction_give", params={"parts": 4, "count": count})
+    ctx = build_verification_context()
+    seen = {len(build_template_round(tpl, ctx, seed=seed).pieces) for seed in range(20)}
+    assert seen == drawn

@@ -31,6 +31,7 @@ from flashtap import content, etchmaps, rounds, snapshots
 from flashtap.content.model import PackCycle, card_id
 from flashtap.mechanics import MapPicture, MapPlace, MapRegion, Piece, Place, RingPicture, unsolved
 from flashtap.templates.registry import picture_or_none
+from flashtap.templates.seed import pack_skill
 from flashtap.templates.worded import PLACEHOLDERS, worded
 
 _ELSEWHERE: tuple[str, ...] = (
@@ -521,8 +522,16 @@ class CycleWheelParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     variant: Literal["ring", "after"]
-    cycle_id: str | None = None
-    skill: str | None = None
+    cycle_id: str | None = Field(
+        default=None,
+        description="One of cycle.seasons, cycle.frog, cycle.butterfly, cycle.plant, cycle.chicken. A ring draws every "
+        "stage of its cycle (chicken has three: two to place), whatever the step's `choices`.",
+    )
+    skill: str | None = Field(
+        default=None,
+        description="Instead of cycle_id, any cycle of a skill: science.earth.seasons or science.biology.life_cycles "
+        "(their curriculum ids are accepted too).",
+    )
     noun: str = ""
     named: bool = False
     same_cycle: bool = False  # wrong tiles only from the cycle asked about
@@ -569,7 +578,9 @@ class CycleWheelGenerator:
             return chosen, [chosen.id]
         if params.skill is None:
             raise ValueError("Specify either cycle_id or skill.")
-        pool = sorted(c.id for c in cycles.values() if c.skill == params.skill)
+        # The packs keep their own names for these skills; an author reading the curriculum has the research's.
+        skill = pack_skill(params.skill)
+        pool = sorted(c.id for c in cycles.values() if c.skill == skill)
         if not pool:
             raise ValueError(f"No cycles found for skill {params.skill!r}.")
         return cycles[rng.choice(pool)], pool

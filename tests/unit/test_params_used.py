@@ -299,6 +299,7 @@ _cases("flashtap.phonics_group", _GROUP, graphemes=["ow"])
 _cases("flashtap.phonics_group", _GROUP, wrong_graphemes=["j", "v", "w", "qu"])
 _cases("flashtap.phonics_words", {"variant": "read_word"}, words=["cat", "dog", "pig", "bus"])
 _cases("flashtap.spelling_build", {}, words=["cat", "dog"])
+_cases("flashtap.fraction_give", {"parts": 4}, count=12)
 _cases("flashtap.cycle_wheel", {"variant": "after", "cycle_id": "cycle.seasons", "noun": "one"}, noun="season")
 _SEASONS = {"variant": "ring", "cycle_id": "cycle.seasons"}
 _cases("flashtap.cycle_wheel", _SEASONS, cycle_id="cycle.butterfly")
@@ -328,7 +329,6 @@ _cases("flashtap.robot_plan", {"variant": "make", "width": 4, "height": 4, "turn
 # Declared and rightly without effect here, each with its reason.
 INERT = {
     ("flashtap.arrangement_maths", "choices"): "a step's own `choices` wins over it",
-    ("flashtap.fraction_give", "count"): "the whole is drawn by `top`; kept so stored templates that set it still load",
     ("flashtap.pool_pick", "cue"): "no pool takes a cue; kept so stored templates that set it still load",
     ("flashtap.lesson_overlay", "target_skill"): "picks among a pack's skills, set by the server for each round",
     ("flashtap.lesson_overlay", "overlay_id"): "picks one stored lesson, tested in test_template_overlays",

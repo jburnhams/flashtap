@@ -9,7 +9,7 @@ from strata_python.client import Unavailable
 from strata_python.clients.etch import EtchClient, PictureMeta
 from strata_python.templates import EmptyModel, GeneratorRegistry, Step, Wording, verify_template
 
-from flashtap import etchmaps, snapshots
+from flashtap import content, etchmaps, snapshots
 from flashtap.mechanics import MapPicture, MapRegion, Mode
 from flashtap.templates.families.maps_cycles import (
     GENERATORS,
@@ -415,3 +415,12 @@ def test_a_wrong_tap_on_a_map_says_where_the_place_is() -> None:
             step,
             random.Random(0),
         )
+
+
+def test_cycle_wheel_takes_the_curriculum_skill_id_and_lists_its_cycles() -> None:
+    gen = CycleWheelGenerator()
+    params = CycleWheelParams(variant="ring", skill="science.biology.life_cycles_and_survival")
+    _, pool = gen._pick_cycle(params, random.Random(0))  # pyright: ignore[reportPrivateUsage]
+    assert "cycle.frog" in pool
+    described = CycleWheelParams.model_json_schema()["properties"]["cycle_id"]["description"]
+    assert all(cycle_id in described for cycle_id in content.load().cycles)
