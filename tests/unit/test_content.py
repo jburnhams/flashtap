@@ -468,6 +468,7 @@ def test_content_summary_decodable_from_snapshots_edge_cases(monkeypatch: pytest
         _sw("w-bad", "bad", ("not_a_gpc",)),
         _sw("w-sat", "sat", ("s", "a", "t")),
         _sw("w-unmatched", "sit", ("i",)),
+        _sw("w-part", "sap", ("s", "not_a_gpc")),
     )
     monkeypatch.setattr(snapshots, "load_picture_words", lambda: words)
     ph_id, ph = next(iter(base.phonics.items()))
@@ -476,6 +477,7 @@ def test_content_summary_decodable_from_snapshots_edge_cases(monkeypatch: pytest
     assert out.phonics
     # Ensure `w-sat` resolves to phase 2 set 1, while empty/bad/unmatched do not raise.
     assert "sat" in out.phonics[0].sets[0].words
+    assert "sap" not in out.phonics[0].sets[0].words  # one sound of it is unknown
 
 
 def test_bundle_parse_adapted_and_sync_error_paths(tmp_path: Path) -> None:

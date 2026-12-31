@@ -35,6 +35,22 @@ The owner asked to keep fixing the open reports.
 - **New** `tests/unit/test_tile_giveaways.py`, `test_wording_reports.py`, `test_wrong_tap_reports.py`; other tests
   updated.
 
+## 2026-12-31: word sources, skills and phonics read live
+
+**Take each word's sources, skills and phonics from strata-taxonomy too.**
+
+The owner: strata-taxonomy is the master for the word lists, and Flashtap should use it directly.
+
+- `src/flashtap/wordsource.py`: a kept row carries the service's sources, skills and phonics (not the phonics where
+  the word is shown in its British form).
+- `src/flashtap/snapshots/__init__.py`: they win over the pinned provenance, which still serves a word with none.
+- `src/flashtap/templates/families/spelling_patterns.py`: a live word's skill is used; a word given no skill there are
+  rounds for is left out, and a group never loses a spelling altogether.
+- `src/flashtap/lexicon.py` too: a word's first sound is its first segment's or none, never a later one's.
+- `src/flashtap/lexicon.py`: a word with a sound the inventory lacks has no sounds, rather than some of them.
+- `src/flashtap/content/summary.py`: the content summary counts a word decodable the same way.
+- `docs/words.md`, `tests/unit/test_wordsource.py` follow.
+
 ## 2026-12-31: the circuit round no longer spells out its switch
 
 - The round review found that the board's "Switch: on/off" button answered the question for a switch that is off. The

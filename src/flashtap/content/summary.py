@@ -120,7 +120,7 @@ def summarise(r: Registry, modes: dict[str, tuple[str, ...]]) -> ContentSummary:
             return None
         resolved = [g for s in segments if (g := r.resolve(s)) is not None]
         needed = {g.key for g in resolved}
-        if not needed:
+        if not needed or len(resolved) != len(segments):  # all of a word's sounds or none, as the lexicon reads it
             return None
         taught: set[str] = set()
         for gs in r.phonics[ph_id].sets:

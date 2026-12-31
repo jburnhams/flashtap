@@ -170,6 +170,7 @@ def load_picture_words() -> tuple[SnapshotWord, ...]:
         blank = dict.fromkeys(rows[0], "")
         for wid, given in live.items():
             row = {**blank, **given}
+            held = cast("dict[str, Any]", json.loads(row.pop("provenance", "") or "{}"))
             concept, tags = row.pop("concept", ""), row.pop("tags", "")
             if concept.isdigit() and wordsource.drawn_by_etch():
                 row["picture_ref"] = library_picture(concept, tags)
@@ -178,6 +179,7 @@ def load_picture_words() -> tuple[SnapshotWord, ...]:
             # The snapshot's sounds are those of its spelling: another word (British for American) has none yet.
             if wid in by_id and by_id[wid]["word"] != row["word"]:
                 prov_by_id.pop(wid, None)
+            prov_by_id[wid] = {**prov_by_id.get(wid, {}), **held}
             by_id[wid] = row
         rows = list(by_id.values())
     out: list[SnapshotWord] = []
