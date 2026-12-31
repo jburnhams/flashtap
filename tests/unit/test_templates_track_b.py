@@ -85,8 +85,10 @@ def test_track_b_generators_check_and_trap_reasons() -> None:
         Step(label="s", scaffolding="supported", choices=4),
         random.Random(4),
     )
-    assert gpc_gen.check(rg.key, {"option": "name"}).reason == "misc.english.letter_name_for_sound"
-    assert gpc_gen.check(rg.key, {"option": "schwa"}).reason == "misc.english.added_schwa"
+    name = next(o.id for o in rg.options if o.distractor == "misc.english.letter_name_for_sound")
+    assert gpc_gen.check(rg.key, {"option": name}).reason == "misc.english.letter_name_for_sound"
+    schwa = next(o.id for o in rg.options if o.distractor == "misc.english.added_schwa")
+    assert gpc_gen.check(rg.key, {"option": schwa}).reason == "misc.english.added_schwa"
     with pytest.raises(ValueError, match="exceeds available grapheme sound options"):
         gpc_gen.generate(
             ctx,

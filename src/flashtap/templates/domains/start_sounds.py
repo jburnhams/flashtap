@@ -11,8 +11,8 @@ likewise.)
   way round (find the picture that starts like the one shown).
 - **Long or short oo** (`audio_respond`): the sound /uː/ (moon) or /ʊ/ (book) alone, and the learner taps a picture
   whose word has that oo (`short_and_long_vowels`). Steps: one picture with the sound, one without any oo; then the
-  other oo sound beside it; then pictures that all have oo. Its held-out form is **Same oo**: a picture is shown and the
-  learner taps the one whose oo sounds the same.
+  other oo sound beside it; then pictures that all have oo. Its held-out form is **Same oo**: a picture is shown, its
+  word said, and the learner taps the one whose oo sounds the same.
 """
 
 import random

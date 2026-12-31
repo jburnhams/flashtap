@@ -10719,7 +10719,7 @@
   {
    "round": {
     "mode": "copy_rhythm",
-    "version": 1,
+    "version": 2,
     "content": {
      "music": 1,
      "phonics.letters_and_sounds": 6

@@ -126,8 +126,9 @@ class AuthoredBuildGenerator:
         texts = {f"t{i}": t for i, t in enumerate(parts)} | {f"x{i}": t for i, t in enumerate(p.spare)}
         pile = list(texts)
         rng.shuffle(pile)
-        # A pile that already reads as the answer asks only to be copied.
-        while len(set(parts)) > 1 and [texts[k] for k in pile if k.startswith("t")] == list(parts):
+        # A pile that already reads as the answer asks only to be copied. Not with two tiles: refusing that order leaves
+        # only the reversed one, so a stem would sit in the same place every time (always last after a prefix).
+        while len(parts) > 2 and len(set(parts)) > 1 and [texts[k] for k in pile if k.startswith("t")] == list(parts):
             rng.shuffle(pile)
         places = tuple(
             # Either of two like tiles (the l and l of `ball`) fills either of their places.

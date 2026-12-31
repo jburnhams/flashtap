@@ -468,7 +468,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=7, cue=dates.cue, read_aloud=True,
         ),
         Template(
-            Mode.TOMORROW, 4, Mechanic.SELECT_ONE, "Tomorrow", "Today is one day: find tomorrow or yesterday",
+            Mode.TOMORROW, 5, Mechanic.SELECT_ONE, "Tomorrow", "Today is one day: find tomorrow or yesterday",
             (("maths.time.yesterday_tomorrow", P), ("maths.time.day_before_after", S)), _native_build,
             _aided(_dates((2, "tomorrow, 2 to pick from", 0, N), (3, "tomorrow, 3 to pick from", 0, N),
                    (3, "tomorrow, 3 to pick from", 0, X), (3, "yesterday or tomorrow, 3 to pick from", 1, X),
@@ -1687,7 +1687,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=th_sounds.MOST,
         ),
         Template(
-            Mode.SAME_TH, 1, Mechanic.SELECT_ONE, "Same th", "See a picture and find the one whose th sounds the same",
+            Mode.SAME_TH, 1, Mechanic.SELECT_ONE, "Same th", "Hear a picture's word and find the one whose th sounds the same",
             (("literacy.gpc.th_voiced_unvoiced", P),), _native_build, _picks(2, 3), held_out=True,
             most=th_sounds.MOST,
         ),
@@ -1931,7 +1931,7 @@ TEMPLATES: dict[Mode, Template] = {
             held_out=True, most=4, read_aloud=True,
         ),
         Template(
-            Mode.COPY_RHYTHM, 1, Mechanic.STEP_PATTERN, "Copy the rhythm", "Switch on the beats to make a rhythm",
+            Mode.COPY_RHYTHM, 2, Mechanic.STEP_PATTERN, "Copy the rhythm", "Switch on the beats to make a rhythm",
             (("music.rhythm.make", P),), _native_build,
             _built(("a row of 4 steps", helpers.RHYTHM_FOUR), ("a row of 6 steps", helpers.RHYTHM_SIX), ("two rows of 3 steps", helpers.RHYTHM_TWO_ROWS)),
         ),
@@ -1973,7 +1973,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=start_sounds.START_MOST,
         ),
         Template(
-            Mode.SAME_OO, 1, Mechanic.SELECT_ONE, "Same oo", "See a picture and find the one whose oo sounds the same",
+            Mode.SAME_OO, 1, Mechanic.SELECT_ONE, "Same oo", "Hear a picture's word and find the one whose oo sounds the same",
             (("literacy.gpc.oo_two_sounds", P),), _native_build, _picks(2, 3), held_out=True, most=start_sounds.OO_MOST,
         ),
         # Repeating patterns and paying with coins (0.58.0, kinds/everyday.py).
