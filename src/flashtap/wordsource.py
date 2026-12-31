@@ -116,15 +116,18 @@ def _with_provenance(row: dict[str, str], item: ListItem, *, phonics: bool = Tru
     with the rest of the row. A service holding nothing of the word leaves the row as it was, and the pinned provenance
     stands; one holding anything is right about all of it, so what was cleared there is cleared here."""
     row.pop("provenance", None)  # ours alone, never a column of the list
-    if any(item.raw.get(k) for k in PROVENANCE):
-        sources = item.raw.get("sources")
-        held: dict[str, object] = {
-            "sources": [x for x in cast("list[object]", sources) if isinstance(x, dict)]
-            if isinstance(sources, list)
-            else [],
-            "skills": _texts(item.raw.get("skills")),
-            "phonics": _phonics(item.raw.get("phonics")) if phonics else {},
-        }
+    sources = item.raw.get("sources")
+    held: dict[str, object] = {
+        "sources": [x for x in cast("list[object]", sources) if isinstance(x, dict)]
+        if isinstance(sources, list)
+        else [],
+        "skills": _texts(item.raw.get("skills")),
+        "phonics": _phonics(item.raw.get("phonics")),
+    }
+    # judged on what can be read of it: a lone value of the wrong shape must not clear the pinned provenance
+    if any(held.values()):
+        if not phonics:
+            held["phonics"] = {}
         row["provenance"] = json.dumps(held, ensure_ascii=False, sort_keys=True)
     return row
 

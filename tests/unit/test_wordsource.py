@@ -391,6 +391,39 @@ def test_a_group_never_loses_a_spelling(change: dict[str, Any]) -> None:
 
 
 @pytest.mark.usefixtures("live")
+def test_a_word_no_round_can_ask_does_not_hold_a_spelling_and_a_word_put_back_is_counted_again() -> None:
+    from flashtap.templates.families.spelling_patterns import SpellingPatternParams, spelling_words
+
+    ai = [w for w in spelling_words() if w.skill == "gpc_alt_ai"]
+    ee = [w for w in spelling_words() if (w.skill, w.spelling) == ("gpc_alt_ee", "ey")]
+    moved = [w for w in ai if w.spelling == "ey"]
+    assert ee and moved
+
+    def row(w: Any, **change: Any) -> ListItem:
+        return sourced(item(w.id, word=w.word, sound=w.sound, spelling=w.spelling), **change)
+
+    assert wordsource.refresh(
+        Spelling(
+            *[row(w, skills=["gpc_alt_ee"]) for w in moved],
+            *[row(w, skills=["no.rounds"]) for w in ee],
+            *[row(w, skills=["no.rounds"]) for w in ai if w.word == "eight"],
+        )
+    )
+    for group, spelling in (("gpc_alt_ee", "ey"), ("gpc_alt_ai", "ey"), ("gpc_alt_ai", "eigh")):
+        SpellingPatternParams(group=group, spellings=(spelling,))
+
+
+@pytest.mark.usefixtures("live")
+def test_phonics_of_the_wrong_shape_alone_leave_the_pinned_provenance() -> None:
+    from flashtap import snapshots
+
+    pinned = next(w for w in snapshots.load_picture_words() if w.id == "cat")
+    wordsource.refresh(Picture(sourced(item("cat", word="cat"), phonics={"segments": [1]})))
+    got = next(w for w in snapshots.load_picture_words() if w.id == "cat")
+    assert (got.segments, got.sources, got.skills) == (pinned.segments, pinned.sources, pinned.skills)
+
+
+@pytest.mark.usefixtures("live")
 def test_a_new_picture_word_has_the_services_sources_and_all_its_sounds_or_none() -> None:
     from flashtap import snapshots
 

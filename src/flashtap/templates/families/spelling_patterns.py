@@ -204,20 +204,31 @@ def spelling_words() -> tuple[SpellingWord, ...]:
         skills[str(w["id"])] = skill.removeprefix(_SKILL_PREFIX)
     known = set(skills.values())
     live = wordsource.kept_spelling()
-    placed: list[tuple[dict[str, str], dict[str, str], str | None]] = []
-    for r in rows:
-        given = live.get(r["id"])
-        row = _live(r, given)
-        placed.append((r, row, _skill(given if row is given else None, skills[r["id"]], known)))
-    # A template may name a group's spelling, so the service can never leave one with no words: the pinned ones return.
-    filled = {(skill, row["spelling"]) for _, row, skill in placed if skill}
-    out: list[SpellingWord] = []
-    for pinned, row, skill in placed:
-        if (skills[pinned["id"]], pinned["spelling"]) not in filled:
-            row, skill = pinned, skills[pinned["id"]]
-        if skill:
-            out.append(SpellingWord(row["id"], row["word"], row["sound"], row["spelling"], skill))
+
+    def place(reverted: set[str]) -> list[SpellingWord]:
+        out: list[SpellingWord] = []
+        for r in rows:
+            given = None if r["id"] in reverted else live.get(r["id"])
+            row = _live(r, given)
+            if skill := _skill(given if row is given else None, skills[r["id"]], known):
+                out.append(SpellingWord(row["id"], row["word"], row["sound"], row["spelling"], skill))
+        return out
+
+    # A template may name a group's spelling, so the service can never leave one with nothing to ask: the pinned words
+    # of that spelling come back. Again until it holds, since a word coming back leaves the group it had moved to.
+    asked = _askable(place(set(skills)))
+    reverted: set[str] = set()
+    while missing := asked - _askable(out := place(reverted)):
+        back = {r["id"] for r in rows if (skills[r["id"]], r["spelling"]) in missing} - reverted
+        if not back:
+            break
+        reverted |= back
     return tuple(out)
+
+
+def _askable(words: list[SpellingWord]) -> set[tuple[str, str]]:
+    """The (group, spelling) pairs a round can be made of."""
+    return {(w.skill, w.spelling) for w in words if (w.skill, w.spelling) not in _NOT_ASKED and wrong_spellings(w)}
 
 
 @cache
@@ -252,7 +263,10 @@ def respell(word: str, old: str, new: str) -> str:
 @cache
 def _real_words() -> frozenset[str]:
     words = lexicon.words()
-    known = {t.word for t in (*words.everything, *words.later)} | {w.word for w in spelling_words()} | REAL_WORDS
+    with (snapshots.SNAPSHOTS_DIR / "spelling-words.csv").open(encoding="utf-8", newline="") as f:
+        spelling = {r["word"] for r in csv.DictReader(f)}
+    spelling |= {row["word"] for row in wordsource.kept_spelling().values() if row.get("word")}
+    known = {t.word for t in (*words.everything, *words.later)} | spelling | REAL_WORDS
     known |= _OTHER_WORDS
     return frozenset(w.lower() for w in known)
 
