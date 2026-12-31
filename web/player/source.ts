@@ -41,7 +41,9 @@ export function playerSource(visit: string, send: typeof api = api): PlayerSourc
     },
     answer: (round, a) => {
       const play = plays.get(roundKey(round))! // every round on the board came from next
-      unsent.push({ play, ...a })
+      // How the round was tapped stays on Flashtap's own server (docs/data-protection.md): the player's copy gets none.
+      const { taps: _, ...sent } = a
+      unsent.push({ play, ...sent })
       flush().catch(() => undefined) // tried again before the next round
       return play
     },

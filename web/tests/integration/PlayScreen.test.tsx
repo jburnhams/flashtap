@@ -4,7 +4,7 @@ import { answers, type AttemptIn, type Next } from '../../src/api'
 import { modeLabel } from '../../src/screens/PlayScreen'
 import { rounds } from '../../src/mocks/fixtures'
 import { storyQuestionRound, attemptRefused, attemptUnreachable, decisionFor, handlers, learnersError, nextChoice, nextError, nextUnreachable, pickFails, quickLookGoes, ratingRefused, roundError, roundUnreachable, scoreError, scoreLoading, SESSION, sessionError, talkError, talkWritten, voiceLoading } from '../../src/mocks/handlers'
-import { act, openApp, screen, waitFor, within } from '../utils/render'
+import { act, fireEvent, openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
 import { PROMPT_AT_MOST } from '../../play/Board'
 import { expectOneFilledButton, installFakeSpeech } from 'strata-react/testing'
@@ -409,6 +409,31 @@ describe('Play records rounds for the learner playing', () => {
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await screen.findByRole('row', { name: tile('pig') })
     expect(mock.attempts).toEqual([])
+  })
+
+  it('sends how the round was tapped: presses on the shut board, when it opened, each tile and what pressed', async () => {
+    const speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
+    try {
+      const { user } = openApp(`/?mode=mixed&learner=${FOX}`)
+      const board = (await screen.findByRole('grid', { name: 'Choices' })).closest('section') as HTMLElement
+      // the board is shut while the prompt is said: each press on it is counted and answers nothing
+      fireEvent.pointerDown(board, { pointerType: 'touch' })
+      fireEvent.pointerDown(board, { pointerType: 'touch' })
+      fireEvent.pointerDown(board, { pointerType: '' }) // a press that does not say what made it still counts
+      expect(mock.attempts).toEqual([])
+      speech.finish()
+      await waitFor(() => expect(board.querySelector('[data-waiting]')).toBeNull())
+      await user.click(screen.getByRole('row', { name: tile('duck') }))
+      speech.finish()
+      await user.click(screen.getByRole('row', { name: tile('cow') }))
+      await vi.waitFor(() => expect(mock.attempts).toHaveLength(1))
+      const { taps } = mock.attempts[0]
+      expect(taps).toMatchObject({ shut: 3, pointer: 'touch', taps: [{ tile: 'duck' }, { tile: 'cow' }] })
+      expect(taps!.opened).toBeGreaterThanOrEqual(0)
+      expect(taps!.taps![0].at).toBeGreaterThanOrEqual(taps!.opened!)
+    } finally {
+      speech.uninstall()
+    }
   })
 
   it('sends the first answer, the tries and how the round ended, once', async () => {

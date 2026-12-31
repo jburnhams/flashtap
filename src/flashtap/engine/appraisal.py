@@ -23,7 +23,7 @@ from flashtap import rounds
 from flashtap.engine import pathway, policy
 from flashtap.engine.model import SHAPE, Graph, Knowledge, fold
 from flashtap.engine.replay import as_of
-from flashtap.learners import store
+from flashtap.learners import store, taps
 from flashtap.learners.evidence import Event, told_as_of
 from flashtap.learners.misconceptions import MisconceptionReport, MisconceptionStatus
 from flashtap.learners.report import ENOUGH, SkillInfo, SkillReport, State, skill_reports
@@ -71,6 +71,8 @@ class Day(ApiModel):
     date: str
     rounds: int
     right: int
+    # Sittings that day whose answers were rushed (learners/taps.py): a fact about the sitting, never about the learner.
+    rushed: int = 0
 
 
 class Standing(ApiModel):
@@ -311,10 +313,13 @@ def appraise(db: Session, learner_id: str, g: Graph, skills: list[SkillInfo]) ->
     played = [e for e in log if e.struck is None]
     days: Counter[str] = Counter()
     rights: Counter[str] = Counter()
+    sittings: dict[tuple[str, str], list[tuple[dict[str, object] | None, bool]]] = {}
     for e in played:
         if e.presented_at >= now - timedelta(days=DAYS):
             days[e.presented_at.date().isoformat()] += 1
             rights[e.presented_at.date().isoformat()] += e.first_correct
+            sittings.setdefault((e.presented_at.date().isoformat(), e.session_id), []).append((e.taps, e.first_correct))
+    hurried = Counter(day for (day, _), answers in sittings.items() if taps.sitting_rushed(answers))
     return Appraisal(
         learner_id=learner_id,
         nickname=row.nickname,
@@ -334,7 +339,7 @@ def appraise(db: Session, learner_id: str, g: Graph, skills: list[SkillInfo]) ->
             )
             for e in reversed(log[-RECENT_ROUNDS:])
         ],
-        days=[Day(date=d, rounds=n, right=rights[d]) for d, n in sorted(days.items(), reverse=True)],
+        days=[Day(date=d, rounds=n, right=rights[d], rushed=hurried[d]) for d, n in sorted(days.items(), reverse=True)],
     )
 
 

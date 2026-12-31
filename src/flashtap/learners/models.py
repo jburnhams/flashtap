@@ -192,6 +192,9 @@ class Attempt(Base):
     snapshots: Mapped[dict[str, str] | None] = mapped_column(JSON, default=None)
     # Canary trial flag (review-and-trial.md): excluded from BKT mastery, stairs, misconceptions, and pathway bands.
     trial: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # How the round was tapped (0.128.0, `learners/taps.py`): a small summary, never a stream of pointer positions.
+    # None for a round whose board keeps none and for every earlier attempt. Not sent to the player's copy.
+    taps: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
 
 
 class Decision(Base):

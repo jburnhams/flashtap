@@ -36,7 +36,9 @@ export type TakeAwayItem = Schema<'TakeAwayItem'>
 export type TemplateRoundOut = Schema<'TemplateRoundOut'>
 /** What a round reports once it ends; the rest of an attempt (who, which session, the round's own fields) comes from
  * the player that showed it. */
-export type Answered = Pick<Schema<'AttemptIn'>, 'tries' | 'outcome' | 'presented_at' | 'answered_at'> & { first_answer: FirstAnswer; ink?: Ink }
+export type Answered = Pick<Schema<'AttemptIn'>, 'tries' | 'outcome' | 'presented_at' | 'answered_at'> & { first_answer: FirstAnswer; ink?: Ink; taps?: Taps }
+/** How a round was tapped (src/flashtap/learners/taps.py): a small summary, times in ms from when it was shown. */
+export type Taps = NonNullable<Schema<'AttemptIn'>['taps']>
 /** A round's report, with whether its first answer was right by the round's own key (for a running score; the
  * server judges it again). */
 export type OnAnswered = (a: Answered, right: boolean) => void

@@ -452,6 +452,16 @@
       ],
       "title": "Snapshots"
      },
+     "taps": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TapSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "tries": {
       "maximum": 100.0,
       "minimum": 1.0,
@@ -1424,12 +1434,18 @@
      "rounds": {
       "title": "Rounds",
       "type": "integer"
+     },
+     "rushed": {
+      "default": 0,
+      "title": "Rushed",
+      "type": "integer"
      }
     },
     "required": [
      "date",
      "rounds",
-     "right"
+     "right",
+     "rushed"
     ],
     "title": "Day",
     "type": "object"
@@ -1695,6 +1711,18 @@
        }
       ],
       "title": "Struck At"
+     },
+     "taps": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Taps"
      },
      "traps": {
       "anyOf": [
@@ -6927,6 +6955,16 @@
       ],
       "title": "Snapshots"
      },
+     "taps": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TapSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "tries": {
       "maximum": 100.0,
       "minimum": 1.0,
@@ -10138,6 +10176,80 @@
      "count"
     ],
     "title": "TallyDrawing",
+    "type": "object"
+   },
+   "Tap": {
+    "description": "One tap that counted: when, and which tile.",
+    "properties": {
+     "at": {
+      "maximum": 3600000.0,
+      "minimum": 0.0,
+      "title": "At",
+      "type": "integer"
+     },
+     "tile": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Tile",
+      "type": "string"
+     }
+    },
+    "required": [
+     "at",
+     "tile"
+    ],
+    "title": "Tap",
+    "type": "object"
+   },
+   "TapSummary": {
+    "description": "What the board saw of one round's taps. Absent on a round that keeps none (an arrangement, a template board,\nthe player, and every answer from before 0.128.0), which then gives no evidence of hurry either way.",
+    "properties": {
+     "opened": {
+      "anyOf": [
+       {
+        "maximum": 3600000.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Opened"
+     },
+     "pointer": {
+      "anyOf": [
+       {
+        "enum": [
+         "mouse",
+         "touch",
+         "pen"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pointer"
+     },
+     "shut": {
+      "default": 0,
+      "maximum": 1000.0,
+      "minimum": 0.0,
+      "title": "Shut",
+      "type": "integer"
+     },
+     "taps": {
+      "items": {
+       "$ref": "#/components/schemas/Tap"
+      },
+      "maxItems": 50,
+      "title": "Taps",
+      "type": "array"
+     }
+    },
+    "title": "TapSummary",
     "type": "object"
    },
    "Task": {

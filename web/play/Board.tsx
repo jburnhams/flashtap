@@ -40,7 +40,7 @@
 import { ArrowRight, Check } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ArrayGrid, BranchingKey, CircuitBench, DaylightModel, FoodWeb, ParticleBox, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, Dialog, ChoiceGrid, CycleWheel, DotArrangement, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SentenceBuilder, CAPITAL_KEY, STOP_KEY, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
-import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type TileGroup } from './round'
+import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type Taps, type TileGroup } from './round'
 import { Picture } from './Picture'
 import { Demonstrate, toWatch, WatchFirst } from './WatchFirst'
 import { fitGrid, longestSharedWord, PICTURE_NAME, promptSize, sharedWordSize, tileText } from './fit'
@@ -120,25 +120,41 @@ export function useFaces(onRated: ((v: Face) => Promise<unknown>) | undefined, o
  * of page is) reports it as left, as long as there was a first answer. The report function is read
  * through a ref, so a new one on each render does not count as leaving.
  */
-function useAttempt(report: OnAnswered | undefined) {
+function useAttempt(report: OnAnswered | undefined, tracked = false) {
   const latest = useRef(report)
   useEffect(() => { latest.current = report })
   // One mutable record per round, made once when the round appears (a lazy state initialiser, not a ref read in render).
-  const [log] = useState(() => ({ presented: new Date().toISOString(), first: null as { answer: FirstAnswer; at: string; right: boolean } | null, tries: 0, sent: false }))
+  // `taps` is how it was tapped (src/flashtap/learners/taps.py), kept only by a board that says so (`tracked`): taps on
+  // the shut board, when it opened, each tap on a tile, and what pressed last. A summary, never where the pointer went.
+  const [log] = useState(() => ({ presented: new Date().toISOString(), began: Date.now(), first: null as { answer: FirstAnswer; at: string; right: boolean } | null, tries: 0, sent: false, taps: { shut: 0, opened: null, taps: [], pointer: null } as Required<Taps> }))
   const ended = useCallback((outcome: Answered['outcome']) => {
     const x = log
     if (x.sent || !x.first) return
     x.sent = true
-    latest.current?.({ first_answer: x.first.answer, tries: x.tries, outcome, presented_at: x.presented, answered_at: x.first.at }, x.first.right)
-  }, [log])
+    latest.current?.({ first_answer: x.first.answer, tries: x.tries, outcome, presented_at: x.presented, answered_at: x.first.at, ...(tracked && { taps: x.taps }) }, x.first.right)
+  }, [log, tracked])
   useEffect(() => () => ended('left'), [ended])
+  const since = () => Math.min(Date.now() - log.began, LONGEST_MS)
   const answered = (answer: FirstAnswer, right: boolean) => {
     const x = log
     x.tries += 1
     x.first ??= { answer, at: new Date().toISOString(), right }
+    if ('option' in answer && x.taps.taps.length < MOST_TAPS) x.taps.taps.push({ at: since(), tile: answer.option })
   }
-  return { answered, ended }
+  /** The board began to take taps: the first time counts, since a round opens once. */
+  const opened = useCallback(() => { log.taps.opened ??= Math.min(Date.now() - log.began, LONGEST_MS) }, [log])
+  /** A press anywhere on the board: what made it, and one more for the shut board when it could not count. */
+  const pressed = (kind: string, shut: boolean) => {
+    if (kind === 'mouse' || kind === 'touch' || kind === 'pen') log.taps.pointer = kind
+    if (shut && log.taps.shut < MOST_SHUT) log.taps.shut += 1
+  }
+  return { answered, ended, opened, pressed }
 }
+
+/** The server's bounds on a tap summary (src/flashtap/learners/taps.py): one past them would refuse the whole answer. */
+const LONGEST_MS = 3_600_000
+const MOST_TAPS = 50
+const MOST_SHUT = 1000
 
 /** Say it again, from the clips where they cover it: named by the words it says (a sound by its description). */
 export function Say({ text, verb }: { text: string; verb: string }) {
@@ -291,7 +307,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
   // A quick look takes no answer until its pictures have shown once: a tap during the first 3-2-1 would be a guess at
   // pictures not yet seen, counted as a first answer (Codex on #64).
   const [seen, setSeen] = useState(round.exposure_ms === null)
-  const attempt = useAttempt(onAnswered)
+  const attempt = useAttempt(onAnswered, true)
   const state = outcome(round, turn)
   const done = state !== 'playing'
   // A question set out in steps (`round.lead`, 0.44.0; the owner, 2026-11-30: "explain the premise in a couple of
@@ -302,6 +318,8 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
   // Every round's board waits, in its place and inert, until the prompt has been said (the owner, 2026-12-03): a tap or
   // a mouse passing over it before then would cut the prompt off, or answer a question not yet heard.
   const waiting = !prompted && !done
+  const { opened } = attempt
+  useEffect(() => { if (prompted) opened() }, [prompted, opened])
 
   // ChoiceGrid draws the state and refuses a second tap on a closed tile; the answer key stays here.
   const tileState = (o: Option): ChoiceState =>
@@ -338,6 +356,8 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
       aria-labelledby="prompt"
       className={cn('grid gap-6', fit && 'fit-board', fit && round.show !== '' && 'fit-lead')}
       style={fit ? (fitGrid(n) as CSSProperties) : undefined}
+      // A press on the shut board lands here, on the nearest thing that is not inert: counted, and nothing else.
+      onPointerDown={e => attempt.pressed(e.pointerType, waiting)}
     >
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} title={staged ? round.lead.join(' ') : round.prompt} />
       {(round.show || round.display || round.clock || round.fraction || round.drawing) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
