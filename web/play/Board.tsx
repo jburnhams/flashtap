@@ -861,7 +861,7 @@ export function DrawingView({ drawing, label, className }: { drawing: RoundDrawi
       return (
         <div role="img" aria-label={`${label}: switch ${drawing.on ? 'on' : 'off'}, ${drawing.wires.length} ${drawing.wires.length === 1 ? 'wire' : 'wires'}`} className={className}>
           {/* The bench's own switch button spells out "on" or "off", which answers the round: the drawing shows it. */}
-          <div inert className="[&_button]:hidden">
+          <div inert className="[&_section>.flex-wrap]:hidden">
             <CircuitBench label={label as string} parts={CIRCUIT_PARTS} wires={drawing.wires.map(([a, b]) => [a, b])} closed={drawing.on ? ['switch'] : []} />
           </div>
         </div>
