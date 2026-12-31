@@ -29,6 +29,7 @@ from flashtap.engine import held, shared, simulate
 from flashtap.engine.evaluate import Score, scores
 from flashtap.engine.model import Graph, fold
 from flashtap.engine.policy import (
+    CLOSED,
     POLICY,
     REPLAYS,
     Action,
@@ -472,84 +473,105 @@ def _from_set(
     a learner is not left without a round). A made round is played only if it still builds exactly as it was stored,
     since the answer is judged by building it again; one that does not is withdrawn."""
     from flashtap import settings
-    from flashtap.engine import made, picker
 
     if not settings.picker():
         return None
-    # What the engine weighs now is what may be played now: a kind taken back since the night is not among them.
-    allowed = {x.mode for x in c.candidates} - set(config.broken)
-    skip: set[str] = set()
+    # What the engine could play now is what may be played now: a kind taken back since the night is not among its
+    # candidates, or is there set aside as closed. One only spaced out (its area or kind has had its share) may be
+    # played: the picker does its own spacing.
+    allowed = {x.mode for x in c.candidates if x.set_aside not in CLOSED} - set(config.broken)
     try:
-        current = made.current(db, learner_id)
-        if current is None:
-            return None
-        skip = {r.id for r in made.rounds_of(db, current.id) if r.mode not in allowed}
-        form = shared.form_at(db, learner_id, when)
-        shares = made.parse_shares(settings.made_shares())
-        weights = picker.parse_weights(settings.picker_weights())
-        for _ in range(PICK_TRIES):
-            p = picker.pick(
-                db,
-                learner_id,
-                log,
-                when,
-                key,
-                shares=shares,
-                weights=weights,
-                form=form,
-                skip=frozenset(skip),
-                opening=opening,
-            )
-            if p is None:
-                return None
-            r = p.row
-            tpl = templates.get(r.template_id or split_candidate_key(r.mode)[0])
-            content = rounds.content_of(Mode(r.mode)) if r.mode in _MODE_VALUES_S else {}
-            snapshots = dict(tpl.snapshots) if tpl is not None and r.template_id is not None else None
-            try:
-                built = _build_for(
-                    db,
-                    r.mode,
-                    r.choices,
-                    r.seed,
-                    r.version,
-                    content,
-                    r.level,
-                    config,
-                    r.template_id,
-                    r.target_skill,
-                    snapshots,
-                )
-                same = _as_made(r.payload, *built)
-            except Exception as e:
-                log_.warning("made round %s of %s no longer builds: %s: %s", r.id, r.mode, type(e).__name__, e)
-                same = False
-            if not same:
-                r.state = made.WITHDRAWN  # kept with the decision that is logged; the night job makes it afresh
-                skip.add(r.id)
-                continue
-            why = [Why.MADE, *([Why.GENTLE] if p.opener else []), *([Why.AGAIN] if p.again else [])]
-            return p, Choice(
-                policy=picker.POLICY,
-                action=Action.ROUND,
-                mode=r.mode,
-                version=r.version,
-                content=content,
-                choices=r.choices,
-                seed=r.seed,
-                level=r.level,
-                skill=r.skill,
-                rationale=why,
-                probability=p.probability,
-                candidates=c.candidates,
-                rate=c.rate,
-                template_id=r.template_id,
-                target_skill=r.target_skill,
-                snapshots=snapshots,
-            )
+        # A savepoint: a failure undoes only what the picker did. The caller's transaction holds the learner's lock
+        # and what it has read, and rolling all of it back would let another request take this decision's number.
+        with db.begin_nested():
+            return _picked(db, learner_id, log, when, key, c, config, templates, opening, allowed)
     except Exception:
-        db.rollback()
         log_.exception("the picker failed for decision %s: the engine's round is played", key)
+    return None
+
+
+def _picked(
+    db: Session,
+    learner_id: str,
+    log: Sequence[Event],
+    when: datetime,
+    key: str,
+    c: Choice,
+    config: Config,
+    templates: Mapping[str, "RuntimeTemplate"],
+    opening: bool,
+    allowed: set[str],
+) -> "tuple[Picked, Choice] | None":
+    from flashtap import settings
+    from flashtap.engine import made, picker
+
+    current = made.current(db, learner_id)
+    if current is None:
+        return None
+    skip: set[str] = {r.id for r in made.rounds_of(db, current.id) if r.mode not in allowed}
+    form = shared.form_at(db, learner_id, when)
+    shares = made.parse_shares(settings.made_shares())
+    weights = picker.parse_weights(settings.picker_weights())
+    for _ in range(PICK_TRIES):
+        p = picker.pick(
+            db,
+            learner_id,
+            log,
+            when,
+            key,
+            shares=shares,
+            weights=weights,
+            form=form,
+            skip=frozenset(skip),
+            opening=opening,
+        )
+        if p is None:
+            return None
+        r = p.row
+        tpl = templates.get(r.template_id or split_candidate_key(r.mode)[0])
+        content = rounds.content_of(Mode(r.mode)) if r.mode in _MODE_VALUES_S else {}
+        snapshots = dict(tpl.snapshots) if tpl is not None and r.template_id is not None else None
+        try:
+            built = _build_for(
+                db,
+                r.mode,
+                r.choices,
+                r.seed,
+                r.version,
+                content,
+                r.level,
+                config,
+                r.template_id,
+                r.target_skill,
+                snapshots,
+            )
+            same = _as_made(r.payload, *built)
+        except Exception as e:
+            log_.warning("made round %s of %s no longer builds: %s: %s", r.id, r.mode, type(e).__name__, e)
+            same = False
+        if not same:
+            r.state = made.WITHDRAWN  # kept with the decision that is logged; the night job makes it afresh
+            skip.add(r.id)
+            continue
+        why = [Why.MADE, *([Why.GENTLE] if p.opener else []), *([Why.AGAIN] if p.again else [])]
+        return p, Choice(
+            policy=picker.POLICY,
+            action=Action.ROUND,
+            mode=r.mode,
+            version=r.version,
+            content=content,
+            choices=r.choices,
+            seed=r.seed,
+            level=r.level,
+            skill=r.skill,
+            rationale=why,
+            probability=p.probability,
+            candidates=c.candidates,
+            rate=c.rate,
+            template_id=r.template_id,
+            target_skill=r.target_skill,
+            snapshots=snapshots,
+        )
     return None
 
 

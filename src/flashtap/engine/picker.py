@@ -162,14 +162,23 @@ def known(same: Sequence[Answer]) -> bool:
 
 
 def stuck(same: Sequence[Answer], lowest: int | None, now: datetime) -> bool:
-    """Whether a kind is stuck: `STUCK_ANSWERS` or more first answers at its lowest step in a fortnight, and the
-    share right not clearly above a lucky tap for its tiles (two standard errors). It is then left out for a week
-    from the last of those answers, since more of the same round is not teaching."""
-    low = [a for a in same if a.level == lowest and now - a.at <= STUCK_OVER and a.options > 1]
-    if len(low) < STUCK_ANSWERS or now - low[-1].at > STUCK_FOR:
-        return False
-    chance = sum(1 / a.options for a in low) / len(low)
-    return sum(a.right for a in low) / len(low) <= chance + 2 * math.sqrt(chance * (1 - chance) / len(low))
+    """Whether a kind is stuck: some answer of the last week was the latest of `STUCK_ANSWERS` or more first answers
+    at its lowest step in the fortnight up to it, with the share right not clearly above a lucky tap for its tiles
+    (two standard errors). It is then left out for a week from that answer, since more of the same round is not
+    teaching. The fortnight is counted back from the answer, not from now, or the week would end early as the first
+    of the twelve grew old."""
+    low = [a for a in same if a.level == lowest and a.options > 1]
+    for i in range(len(low) - 1, -1, -1):
+        last = low[i]
+        if now - last.at > STUCK_FOR:
+            break
+        seen = [a for a in low[: i + 1] if last.at - a.at <= STUCK_OVER]
+        if len(seen) < STUCK_ANSWERS:
+            continue
+        chance = sum(1 / a.options for a in seen) / len(seen)
+        if sum(a.right for a in seen) / len(seen) <= chance + 2 * math.sqrt(chance * (1 - chance) / len(seen)):
+            return True
+    return False
 
 
 @dataclass(frozen=True)
@@ -301,21 +310,18 @@ def choose(
 ) -> tuple[Scored, float, bool, list[Scored]] | None:
     """The round to play among `rows`, as (the pick, its chance of being drawn, whether it is a gentle opener, every
     candidate scored, best first); None when no round may be played. `key` seeds the draw, so a choice can be made
-    again from its log. `opening` says the round opens a session: the first round of the next session is chosen as the
+    again from its log. With `again` the set has been played through and `rows` are in the order to go round in: the
+    first that may be played is the pick, by its place and not as a gentle opener. `opening` says the round opens a session: the first round of the next session is chosen as the
     one before it ends (`held.ahead`), when the learner has not been away yet, and it is gentle all the same."""
     by_mode: dict[str, list[Answer]] = {}
     for a in history:
         by_mode.setdefault(a.mode, []).append(a)
-    lowest: dict[str, int] = {}
-    for r in rows:
-        if r.level is not None:
-            lowest[r.mode] = min(lowest.get(r.mode, r.level), r.level)
     today = day(history, now)
     scored: list[Scored] = []
     for r in rows:
         same = by_mode.get(r.mode, [])
-        # The lowest step a kind was made at stands for its lowest: the night job makes one below the learner's.
-        if stuck(same, lowest.get(r.mode), now):
+        # A kind's steps count from 0, so that is its lowest whatever rounds of it are left in the set.
+        if stuck(same, None if r.level is None else 0, now):
             continue
         start = r.p_right
         if form is not None:
@@ -324,8 +330,10 @@ def choose(
         scored.append(score(r, predicted(start, r.level, same, now), same, today, shares, weights, now))
     if not scored:
         return None
-    opener = opening or away(history, now)
-    if opener:
+    opener = not again and (opening or away(history, now))
+    if again:
+        ranked = scored  # in the order given: least recently played first
+    elif opener:
         # A high chance on a kind the learner knows; with none known, the highest chance of any.
         pool = [s for s in scored if s.known] or scored
         ranked = sorted(pool, key=lambda s: (-s.p, s.id))
@@ -364,7 +372,7 @@ def pick(
             (r for r in made.rounds_of(db, current.id, made.PLAYED) if r.id not in skip and r.played_at is not None),
             key=lambda r: (utc(r.played_at) if r.played_at is not None else now, r.id),
         )
-        rows = seen[: max(0, len(seen) - AGAIN_AFTER)][:1]
+        rows = seen[: max(0, len(seen) - AGAIN_AFTER)]
     found = choose(
         rows,
         history,

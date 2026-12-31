@@ -25,6 +25,15 @@ the stuck rule in the night job, one session a day, the weekly report).
 - `docs/night-job.md`, `docs/data-protection.md`, `docs/implementation-plan.md`, `AGENTS.md`.
 - **New** `tests/unit/test_picker.py`.
 
+- Review (CodeRabbit, PR 419): a made round is refused when the engine has its kind set aside as closed
+  (`policy.CLOSED`), not only when the kind is missing from its candidates, so a kind taken back since the night is
+  not played; `replay.replay` passes over a decision that is not the engine's, so `flashtap learners rebuild` does
+  not fail on a picked round; `correction.answers` reads the engine's own decisions only; the picker runs in a
+  savepoint, so a failure no longer rolls back the caller's lock; `picker.stuck` counts its fortnight back from the
+  answer that made twelve and rests the kind a week from it, at step 0 whatever is left in the set; a set going
+  round again takes the first round that may be played, in order, and is never called a gentle opener. Tests for
+  each in `tests/unit/test_picker.py`, the taken-back one now by taking the real template back to draft.
+
 ## 2026-12-31: how a round was tapped, and the rushed mark (0.128.0)
 
 **Tap summary with each answer on a board of tiles, and a rushed mark for an answer and a sitting**

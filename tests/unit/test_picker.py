@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, select, update
 from sqlalchemy.orm import Session
 from strata_python.db.web import database
 
@@ -16,7 +16,7 @@ from flashtap.engine import correction, made, model, picker, sessions
 from flashtap.engine.picker import Answer, Day
 from flashtap.engine.policy import Config
 from flashtap.learners import store
-from flashtap.learners.models import Decision, MadeRound
+from flashtap.learners.models import TEMPLATES, Decision, MadeRound
 from flashtap.mechanics import Mode
 from flashtap.server.app import create_app
 from flashtap.templates import native_body
@@ -112,6 +112,17 @@ def test_a_kind_is_stuck_at_its_lowest_step_when_no_better_than_chance() -> None
     assert not picker.stuck([_a(right=True, level=0)] * 12, 0, NOW)
     assert not picker.stuck([_a(right=False, level=0, ago=timedelta(days=8))] * 12, 0, NOW)  # the week is over
     assert not picker.stuck([_a(right=False, level=0, options=0)] * 12, 0, NOW)  # placing: no chance to compare
+
+
+def test_a_stuck_kind_rests_a_whole_week_from_the_answer_that_showed_it() -> None:
+    # Twelve misses over thirteen days: the fortnight is counted back from the last of them, so the first growing
+    # older than a fortnight does not end the rest early.
+    misses = [_a(right=False, level=0, ago=timedelta(days=5 + i)) for i in range(13, 1, -1)]
+    assert picker.stuck(misses, 0, NOW)  # the first is 18 days back, the last 7: the week runs from the last
+    assert not picker.stuck(misses, 0, NOW + timedelta(hours=1))
+    # Answers since, too few to say anything themselves, do not end the rest early.
+    since = [_a(right=True, level=0, ago=timedelta(hours=h)) for h in (3, 2, 1)]
+    assert picker.stuck([*misses, *since], 0, NOW)
 
 
 def test_the_day_so_far_and_time_away() -> None:
@@ -219,6 +230,18 @@ def test_a_stuck_kind_is_left_out_and_nothing_left_is_no_pick() -> None:
     assert found is not None
     assert [s.id for s in found[3]] == ["free"]
     assert picker.choose(rows[:2], stuck, NOW, "k", shares=SHARES, weights=WEIGHTS) is None
+    # With the lowest step's round gone from the set, the kind is stuck all the same.
+    assert picker.choose(rows[1:2], stuck, NOW, "k", shares=SHARES, weights=WEIGHTS) is None
+
+
+def test_going_round_again_takes_the_first_that_may_be_played_and_is_no_gentle_opener() -> None:
+    stuck = [_a(right=False, level=0, ago=timedelta(minutes=9))] * 12
+    rows = [_row("stuck", level=0), _row("hard", "colours", p=0.3), _row("easy", "shapes", p=0.9)]
+    found = picker.choose(rows, stuck, NOW, "k", shares=SHARES, weights=WEIGHTS, again=True, opening=True)
+    assert found is not None
+    row, _, opener, scored = found
+    assert (row.id, opener) == ("hard", False)  # by its place, not the likeliest
+    assert {s.id for s in scored} == {"hard", "easy"}
     assert picker.choose([], [], NOW, "k", shares=SHARES, weights=WEIGHTS) is None
 
 
@@ -390,18 +413,50 @@ def test_a_kind_taken_back_since_the_night_is_not_played(client: TestClient) -> 
     learner = _learner(client)
     ids = _set(client, learner)
     with _db(client) as db:
-        rows = [db.get_one(MadeRound, i) for i in ids]
-        keep = rows[0].mode
-        for r in rows:
-            if r.mode != keep:
-                r.mode = "taken-back"
+        modes = {db.get_one(MadeRound, i).mode for i in ids}
+    keep = sorted(modes)[0]
+    gone = sorted(modes - {keep})
+    assert gone
+    with _db(client) as db:  # as taking each back to draft does
+        db.execute(update(TEMPLATES.templates).where(TEMPLATES.templates.c.id.in_(gone)).values(status="draft"))
         db.commit()
     session = _session(client, learner)
-    for seq in range(2):
+    played: list[str] = []
+    for seq in range(4):
         d = _next(client, session, seq)
-        if d["policy"] == picker.POLICY:
-            assert d["round"]["mode"] == keep
+        if d["action"] != "round":
+            break
+        assert d["round"]["mode"] not in gone
+        played += [d["policy"]]
         _answer(client, learner, d, right=True)
+    assert picker.POLICY in played  # the kind still live is played from the set
+
+
+def test_the_engines_forecasts_are_fitted_only_on_its_own_rounds(client: TestClient) -> None:
+    learner = _learner(client)
+    _set(client, learner)
+    session = _session(client, learner)
+    d = _next(client, session, 0)
+    assert d["policy"] == picker.POLICY
+    _answer(client, learner, d, right=True)
+    with _db(client) as db:
+        assert correction.answers(db) == []
+        row = db.get_one(Decision, d["id"])
+        row.policy = d["policy"].replace("picker@", "utility@")
+        db.commit()
+        assert len(correction.answers(db)) == 1
+
+
+def test_a_picked_round_is_not_a_difference_when_decisions_are_remade(client: TestClient) -> None:
+    learner = _learner(client)
+    _set(client, learner)
+    session = _session(client, learner)
+    d = _next(client, session, 0)
+    assert d["policy"] == picker.POLICY
+    out = client.post("/api/v1/evaluations/replay", json={"learner_id": learner})
+    assert out.status_code == 200, out.text
+    assert out.json()["differences"] == []
+    assert out.json()["reproduced"] == 0
 
 
 def test_a_set_played_through_goes_round_least_recently_played_first(client: TestClient) -> None:
@@ -415,7 +470,7 @@ def test_a_set_played_through_goes_round_least_recently_played_first(client: Tes
         db.commit()
     session = _session(client, learner)
     d = _next(client, session, 0)
-    assert d["rationale"] == ["made_ahead", "gentle_opener", "seen_again"]
+    assert d["rationale"] == ["made_ahead", "seen_again"]
     assert "come round again" in d["why"]
     kept = _decision(client, d["id"]).picker
     assert kept is not None

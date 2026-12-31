@@ -123,7 +123,9 @@ def answers(db: Session) -> list[Answer]:
         select(Decision, Attempt.mode, Attempt.first_correct)
         .join(Attempt, Attempt.decision_id == Decision.id)
         .outerjoin(Tombstone, Tombstone.event_id == Attempt.event_id)
-        .where(Tombstone.event_id.is_(None), Attempt.trial.is_not(True))
+        # The engine's own choices only: a round the picker played (`picker.py`) may be at another step than the
+        # candidate the engine weighed for its kind, so that candidate's chance is not a forecast of its answer.
+        .where(Tombstone.event_id.is_(None), Attempt.trial.is_not(True), Decision.policy.like("utility@%"))
         .order_by(Decision.at, Decision.id)
     )
     out: list[Answer] = []
