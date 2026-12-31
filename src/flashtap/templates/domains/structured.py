@@ -300,11 +300,11 @@ def groups_sum(rng: random.Random, choices: int, top: int | None = None) -> Body
     n = groups * per
     slips = [(groups, dx.GROUPS_COUNTED), (per, dx.GROUP_SIZE), (n + per, dx.NEAR_NUMBER), (n - per, dx.NEAR_NUMBER)]
     sum_ = " + ".join([str(per)] * groups)
+    # As in `groups_of`: the skill is the multiplication fact behind the sum, so the right answer says it.
+    right = f"{sum_} makes {word(n)}. {word(groups).capitalize()} times {word(per)} is {word(n)}."
     return Body(
         prompt=f"What is {sum_}?",
         say=f"What is {' plus '.join([word(per)] * groups)}?",
-        options=numeral_tiles(
-            n, 1, n + 2 * per, choices, rng, f"{sum_} makes {word(n)}.", slips, wrong="No, add them again."
-        ),
+        options=numeral_tiles(n, 1, n + 2 * per, choices, rng, right, slips, wrong="No, add them again."),
         answer=str(n),
     )
