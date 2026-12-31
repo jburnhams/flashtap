@@ -39,7 +39,7 @@
 
 import { ArrowRight, Check } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ArrayGrid, DaylightModel, FoodWeb, ParticleBox, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, Dialog, ChoiceGrid, CycleWheel, DotArrangement, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SentenceBuilder, CAPITAL_KEY, STOP_KEY, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
+import { ArrayGrid, CircuitBench, DaylightModel, FoodWeb, ParticleBox, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, Dialog, ChoiceGrid, CycleWheel, DotArrangement, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SentenceBuilder, CAPITAL_KEY, STOP_KEY, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type TileGroup } from './round'
 import { Picture } from './Picture'
 import { Demonstrate, toWatch, WatchFirst } from './WatchFirst'
@@ -749,12 +749,19 @@ const DRAWN: Record<RoundDrawing['kind'], string> = {
   food_web: 'Food web',
   particles: 'Particles in a box',
   daylight: 'The Earth going round a lamp',
+  circuit: 'A circuit',
   book: 'A book with a part highlighted',
 }
 
+const CIRCUIT_PARTS = [
+  { id: 'cell', kind: 'cell' as const, label: 'Cell', x: 0.5, y: 0.2 },
+  { id: 'switch', kind: 'switch' as const, label: 'Switch', x: 0.25, y: 0.68 },
+  { id: 'lamp', kind: 'lamp' as const, label: 'Lamp', x: 0.75, y: 0.68 },
+]
+
 const SHOWN_WIDTH: Record<RoundDrawing['kind'], string> = {
   money: 'w-48', coins: 'w-96', solid: 'w-48', fill: 'w-48', turn: 'w-48', balance: 'w-80', length: 'w-96', ten_frame: 'w-80', rekenrek: 'w-96', bond: 'w-80',
-  tally: 'w-80', pictogram: 'w-96', base_ten: 'w-80', number_line: 'w-96', groups: 'w-96', array: 'w-80', food_web: 'w-96 max-w-full', particles: 'w-80', daylight: 'w-96 max-w-full', book: 'w-96',
+  tally: 'w-80', pictogram: 'w-96', base_ten: 'w-80', number_line: 'w-96', groups: 'w-96', array: 'w-80', food_web: 'w-96 max-w-full', particles: 'w-80', daylight: 'w-96 max-w-full', circuit: 'w-96 max-w-full', book: 'w-96',
 }
 
 /**
@@ -845,6 +852,15 @@ export function DrawingView({ drawing, label, className }: { drawing: RoundDrawi
         <div role="img" aria-label={label as string} className={className}>
           <div inert>
             <DaylightModel label={label as string} position={drawing.position} places={[]} predictions={{}} />
+          </div>
+        </div>
+      )
+    case 'circuit':
+      // Only to look at, and named by its wires: which lamp shines is the question, so it is not passed.
+      return (
+        <div role="img" aria-label={`${label}: switch ${drawing.on ? 'on' : 'off'}, ${drawing.wires.length} ${drawing.wires.length === 1 ? 'wire' : 'wires'}`} className={className}>
+          <div inert>
+            <CircuitBench label={label as string} parts={CIRCUIT_PARTS} wires={drawing.wires.map(([a, b]) => [a, b])} closed={drawing.on ? ['switch'] : []} />
           </div>
         </div>
       )
