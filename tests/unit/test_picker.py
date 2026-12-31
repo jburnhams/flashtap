@@ -1,7 +1,9 @@
 """The picker (engine/picker.py): the predicted chance, the scored choice, and play served from the made set."""
 
+import json
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -11,7 +13,7 @@ from sqlalchemy import create_engine, select, update
 from sqlalchemy.orm import Session
 from strata_python.db.web import database
 
-from flashtap import settings
+from flashtap import cli, settings
 from flashtap.engine import correction, made, model, picker, sessions
 from flashtap.engine.picker import Answer, Day
 from flashtap.engine.policy import Config
@@ -447,12 +449,21 @@ def test_the_engines_forecasts_are_fitted_only_on_its_own_rounds(client: TestCli
         assert len(correction.answers(db)) == 1
 
 
-def test_a_picked_round_is_not_a_difference_when_decisions_are_remade(client: TestClient) -> None:
+def test_a_picked_round_is_not_a_difference_when_decisions_are_remade(
+    client: TestClient, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     learner = _learner(client)
     _set(client, learner)
     session = _session(client, learner)
     d = _next(client, session, 0)
     assert d["policy"] == picker.POLICY
+    export = client.get(f"/api/learners/{learner}/export").json()
+    saved = tmp_path / "fox.json"
+    saved.write_text(json.dumps(export), encoding="utf-8")
+    assert cli.main(["learners", "rebuild", str(saved)]) == 0
+    said = capsys.readouterr().out
+    assert "ok: 0 engine decision(s) remade exactly" in said
+    assert "1 picked round(s) not remade" in said
     out = client.post("/api/v1/evaluations/replay", json={"learner_id": learner})
     assert out.status_code == 200, out.text
     assert out.json()["differences"] == []
@@ -511,8 +522,9 @@ def test_the_kinds_record_is_read_across_all_play(client: TestClient) -> None:
     with _db(client) as db:  # the same round answered by another learner, missed
         first = db.scalars(select(Decision).where(Decision.id == d["id"])).one()
         row = db.get_one(MadeRound, first.picker["made"])  # pyright: ignore[reportOptionalSubscript]
-        row.state, row.played_at = made.UNPLAYED, None
-        row.learner_id = other
+        for r in made.rounds_of(db, row.set_id):  # the one round is all that is left of the set, now the other's
+            r.state, r.played_at, r.learner_id = made.WITHDRAWN, None, other
+        row.state = made.UNPLAYED
         db.get_one(made.MadeSet, row.set_id).learner_id = other
         db.commit()
     again = _next(client, _session(client, other), 0)

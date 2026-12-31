@@ -38,6 +38,7 @@ the stuck rule in the night job, one session a day, the weekly report).
   `20261231_282e1517eadd`); the default weights are one list, `settings.PICKER_WEIGHTS`; the `seen_again` sentence
   no longer says every round was played, since some may have been withdrawn (`engine/policy.py`); `picker.py`'s
   opening says the chosen round is still built again to check and to serve it; the record's test has two learners.
+- `flashtap learners rebuild` (`cli.py`) says how many picked rounds it did not remake, with a test on an export.
 
 ## 2026-12-31: how a round was tapped, and the rushed mark (0.128.0)
 

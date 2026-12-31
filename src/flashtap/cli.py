@@ -484,6 +484,10 @@ def cmd_learners_rebuild(args: argparse.Namespace) -> int:
     print(f"ok: {len(saved.events)} event(s) rebuild the {len(saved.skills)} skill estimates exactly")
     if saved.decisions:
         print(f"ok: {same} engine decision(s) remade exactly")
+    # The picker's choices are counted apart: they are not remade (`engine/replay.py`), so they are not "exact".
+    picked = sum(not d.policy.startswith("utility@") for d in saved.decisions)
+    if picked:
+        print(f"{picked} picked round(s) not remade: an export does not carry the made set they were drawn from")
     return 0
 
 
