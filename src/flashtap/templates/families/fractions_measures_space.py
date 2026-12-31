@@ -21,7 +21,7 @@ from collections.abc import Callable, Mapping, Sequence
 from itertools import pairwise
 from typing import Any, Literal, TypeVar, cast
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from strata_python.exercises import Verdict, check_labels, check_order
 from strata_python.templates import (
     BuiltOption,
@@ -339,8 +339,15 @@ class FractionGiveParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     parts: Literal[2, 4]
-    top: int | None = None
-    count: int | None = None
+    top: int | None = Field(
+        default=None,
+        description="The largest amount shared: each round draws a multiple of `parts` up to it. Ignored with `count`.",
+    )
+    count: int | None = Field(
+        default=None,
+        description="The exact number of things to share, so that many pieces are drawn. A number that is not a "
+        "multiple of `parts` (or is less than it) is ignored.",
+    )
 
 
 class FractionGiveGenerator:
@@ -385,7 +392,11 @@ class FractionGiveGenerator:
         del ctx, data, wording, step
         p = cast("FractionGiveParams", params)
         first = fractions.HALF_FIRST if p.parts == 2 else fractions.QUARTER_FIRST
-        whole = rng.choice(range(p.parts, (first if p.top is None else p.top) + 1, p.parts))
+        # An unshareable `count` is ignored, not refused, so a stored template still loads; the unused-param warning
+        # tells its author.
+        exact = p.count if p.count is not None and p.count >= p.parts and p.count % p.parts == 0 else None
+        most = first if p.top is None else p.top
+        whole = exact if exact is not None else rng.choice(range(p.parts, most + 1, p.parts))
         thing = rng.choice(lexicon.words().countable)
         n = whole // p.parts
         part = "half" if p.parts == 2 else "a quarter"
