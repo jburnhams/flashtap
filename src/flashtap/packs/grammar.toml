@@ -1,0 +1,18 @@
+# Skills of the research graph that a database template credits and no built-in round teaches, so learners' evidence
+# on them is listed under a skill. A pack of its own: with no words, adding to it changes no built-in round's content.
+
+pack = "english.grammar"
+version = 1
+title = "Grammar words"
+status = "draft"
+
+[[strands]]
+id = "english.composition_grammar"
+domain = "literacy"
+title = "Grammar"
+
+[[skills]]
+id = "english.grammar.terminology_ks1"
+title = "Use grammar words when you talk about writing"
+strand = "english.composition_grammar"
+description = "Use words such as letter, capital letter, word, sentence, punctuation, full stop, question mark, exclamation mark."

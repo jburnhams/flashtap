@@ -1404,7 +1404,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.REKENREK, 2, Mechanic.SELECT_ONE, "Rekenrek: how many", "See beads slid along a rekenrek and find how many",
-            (("maths.composition.bonds_to_10", P),), _native_build,  # ten as five and five: the rekenrek's point
+            (("maths.counting.objects", P),), _native_build,  # counting beads shows no bond: no missing part is asked
             _steps((2, "to 10", structured.REKENREK_TO_10), (3, "to 10", structured.REKENREK_TO_10),
                    (3, "to 20", structured.REKENREK_TO_20), (4, "to 20", structured.REKENREK_TO_20)),
             most=structured.MOST,
@@ -1461,7 +1461,7 @@ TEMPLATES: dict[Mode, Template] = {
         # pictogram to read, tens and ones as blocks, a dot on a number line, and equal groups.
         Template(
             Mode.TALLY_COUNT, 2, Mechanic.SELECT_ONE, "Count the tally", "See tally marks in bundles of five and find how many",
-            (("maths.data.pictogram_scaled", P),), _native_build,
+            (("maths.statistics.tally_charts", P),), _native_build,
             _steps((2, "to 10", charts.TALLY_TO_10), (3, "to 10", charts.TALLY_TO_10),
                    (3, "to 20", charts.TALLY_TO_20), (4, "to 30", charts.TALLY_TO_30)),
             most=charts.MOST,
@@ -1496,7 +1496,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=structured.MOST,
         ),
         Template(
-            Mode.GROUPS_OF, 1, Mechanic.SELECT_ONE, "Groups of", "See equal groups of dots and find how many in all",
+            Mode.GROUPS_OF, 2, Mechanic.SELECT_ONE, "Groups of", "See equal groups of dots and find how many in all",
             (("maths.groups.times_2_5_10", P),), _native_build,
             _steps((2, "groups of two to 10", structured.GROUPS_TO_10), (3, "groups of two to 10", structured.GROUPS_TO_10),
                    (3, "groups of two or five to 25", structured.GROUPS_TO_25), (4, "groups of two, five or ten to 50", structured.GROUPS_TO_50)),
@@ -1526,7 +1526,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.TALLY_FOR_NUMBER, 1, Mechanic.SELECT_ONE, "Tally for a number", "See a number and find the tally that shows it",
-            (("maths.data.pictogram_scaled", P),), _native_build,
+            (("maths.statistics.tally_charts", P),), _native_build,
             _steps((2, "to 20", 20), (3, "to 20", 20), (4, "to 30", 30)), held_out=True, most=structured.MOST, read_aloud=True,
         ),
         # Number sentences and ten more or less (0.58.0, kinds/equations.py): text and numerals only.
@@ -1809,7 +1809,7 @@ TEMPLATES: dict[Mode, Template] = {
         # held-out forms are the reading kinds of the same skills (Count the pictures, Tally for a number).
         Template(
             Mode.MAKE_TALLY, 2, Mechanic.BUILD_CHART, "Make a tally", "Add strokes one at a time to make a tally of a number",
-            (("maths.data.pictogram_scaled", P),), _native_build,
+            (("maths.statistics.tally_charts", P),), _native_build,
             _built(("a tally to 10", helpers.TALLY_TO_10), ("a tally to 20", helpers.TALLY_TO_20),
                    ("a tally to 30", helpers.TALLY_TO_30)),
         ),

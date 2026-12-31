@@ -186,7 +186,8 @@ def groups_of(rng: random.Random, choices: int, top: int | None = None) -> Body:
     groups = rng.randint(2, min(5, most // per))
     n = groups * per
     slips = [(groups, dx.GROUPS_COUNTED), (per, dx.GROUP_SIZE), (n + per, dx.NEAR_NUMBER), (n - per, dx.NEAR_NUMBER)]
-    right = f"{word(groups).capitalize()} groups of {word(per)} make {word(n)}."
+    # The skill is to see the groups as a multiplication fact, so the right answer says it.
+    right = f"{word(groups).capitalize()} groups of {word(per)} make {word(n)}. {word(groups).capitalize()} times {word(per)} is {word(n)}."
     return Body(
         prompt="How many dots are there in all?",
         drawing=GroupsDrawing(groups=groups, per_group=per),

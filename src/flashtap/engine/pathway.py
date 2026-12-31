@@ -34,7 +34,7 @@ TITLES: dict[str, str] = {
     "L0.4": "Early reading and number patterns",
     "L1.1": "Number to 20, measures, shapes and time",
     "L1.2": "Quarters, money, turns and the clock",
-    "L1.3": "Telling the time to five minutes",
+    "L1.3": "Telling the time to five minutes, groups and charts",
     "L2.1": "Telling the time in full",
 }
 

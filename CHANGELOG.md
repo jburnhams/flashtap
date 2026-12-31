@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-31: rounds are credited with the skill they show
+
+The owner, on round reviews that found skills credited for more than their rounds test: credit what rounds show.
+
+- `rounds.py`: Count the tally, Tally for a number and Make a tally credit `maths.statistics.tally_charts`, not the
+  scaled pictogram (which now has no held-out second form); Rekenrek credits `maths.counting.objects`, not bonds to
+  10; `groups_of` version 2. Attempts already logged keep the skills they were logged with.
+- `templates/domains/structured.py`: a right answer in Groups of also says the multiplication fact ("Three times five
+  is fifteen").
+- `packs/maths-structure.toml` (version 3): the tally skill; the pictogram skill's title and description drop tallies.
+- **New** `packs/grammar.toml`: `english.grammar.terminology_ks1`, which templates could credit but no pack listed.
+- `engine/pathway.py`: the band L1.3 is named for its groups and charts as well as the clock.
+- `docs/implementation-plan.md`: the halves of skills with no round yet.
+- `tests/unit/test_builds.py` and **new** `tests/unit/test_skill_credit.py`.
+
 ## 2026-12-31: fixes from agent reports
 
 **Wording, tiles and step settings from the authoring agents' reports**
