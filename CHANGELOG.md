@@ -33,6 +33,24 @@ compared. This records and marks; nothing yet weighs a rushed miss differently (
 - **New** `tests/unit/test_taps.py`; `tests/unit/test_teacher.py`, `web/tests/integration/PlayScreen.test.tsx` and
   `PlayerScreen.test.tsx` extended.
 
+## 2026-12-31: a gap is a pause, spellings are not read out, and a kit lists a repeated line
+
+**Three faults from agent reports about heard authored_choice rounds (2087, 2222, 2223).**
+
+- `templates/authored_choice.py`: a printed gap (`___`) is said as a pause ("..."), not "blank", in the question,
+  `say`, `hear`, hints and the right and wrong lines. Tiles that are near spellings of the answer (`cities` | `citys`)
+  are marked so they are not read aloud or said on hover; picture tiles still are. No version raised: the draws, tiles
+  and marking are unchanged, and stored templates get the fix as they are.
+- **New** `templates/quiet.py`: which tiles are near spellings (at most two letters apart, and at most half the word).
+- `templates/runtime.py`, `templates/native_body.py`: a marked round is served with `read_aloud` and `say_on_hover` off.
+- `voice.py`: the sweep voices a round's `hear` line, which had no clip unless it matched the question, and leaves
+  out the tile words of a marked template round.
+- `reviewkit.py`: a kit lists the question's lines each time they are said. It listed a repeated line once, so a
+  rhyme's refrain looked left out of the audio (the player already played it twice). It also cuts `hear` into its
+  lines as the player does.
+- `tests/unit/test_authored_choice.py`, `test_voice_templates.py`, `test_reviewkit.py`: cover these.
+- `web/tests/unit/voice.test.ts`, `web/tests/fixtures/voice-segments.json`: a pause at a gap and a repeated line.
+
 ## 2026-12-31: tomorrow's rounds are made overnight (0.127.0)
 
 **The night job: each learner's next day of rounds, made ahead and checked**

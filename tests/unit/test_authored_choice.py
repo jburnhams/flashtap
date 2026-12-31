@@ -132,13 +132,13 @@ def test_a_right_tile_is_named_by_its_own_stop(answer: str, said: str) -> None:
     assert next(o.feedback for o in built.options if o.correct) == said
 
 
-def test_a_printed_gap_is_said_as_blank() -> None:
+def test_a_printed_gap_is_a_pause_when_said() -> None:
     generator = default_registry().get("flashtap.authored_choice", 1)
     params = generator.ParamsModel.model_validate({"question": "I am ___.", "answer": "Sam", "others": ["sam"]})
     step = Step.model_construct(id="s", choices=None, params={}, level=0)
     built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
-    assert (built.prompt, built.say) == ("I am ___.", "I am blank.")
-    assert next(o.feedback for o in built.options if not o.correct).endswith("I am blank.")
+    assert (built.prompt, built.say) == ("I am ___.", "I am ...")
+    assert next(o.feedback for o in built.options if not o.correct).endswith("I am ...")
 
 
 def test_every_tile_may_carry_a_picture_or_none_do() -> None:
@@ -163,3 +163,88 @@ def test_part_of_a_question_can_be_marked_and_the_mistakes_say_why() -> None:
     for bad, why in (("z[o]o", "0 times"), ("u[]sual", "marked part"), ("[u][s]ual", "marked part"), ("s", "times")):
         with pytest.raises(ValueError, match=why):
             generator.ParamsModel.model_validate({**base, "highlight": bad})
+
+
+@pytest.mark.parametrize(
+    ("given", "said"),
+    [
+        ({"question": "I ate ___ biscuit."}, ("I ate ... biscuit.", "")),
+        ({"question": "___ is big."}, ("... is big.", "")),
+        ({"question": "Q?", "say": "The ___, ran.", "hear": "A ___ dog."}, ("The ..., ran.", "A ... dog.")),
+    ],
+)
+def test_an_authors_own_lines_pause_at_a_gap_too(given: dict[str, str], said: tuple[str, str]) -> None:
+    generator = default_registry().get("flashtap.authored_choice", 1)
+    params = generator.ParamsModel.model_validate({**given, "answer": "one", "others": ["seven"], "why": "A ___ b."})
+    step = Step.model_construct(id="s", choices=None, params={}, level=0)
+    built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
+    assert (built.say, built.hear) == said
+    assert not any("_" in o.feedback for o in built.options)
+
+
+@pytest.mark.parametrize(
+    ("answer", "other", "quiet"),
+    [
+        ("cities", "citys", True),
+        ("cat", "cot", True),
+        ("Monday", "monday", True),
+        ("a lot", "alot", True),
+        ("freind", "friend", True),
+        ("solid", "liquid", False),
+        ("yes", "no", False),
+        ("12", "13", False),
+        (",", ";", False),
+        ("The cat sat.", "The cat sat up.", False),
+    ],
+)
+def test_near_spellings_are_not_read_out_before_the_tap(answer: str, other: str, quiet: bool) -> None:
+    generator = default_registry().get("flashtap.authored_choice", 1)
+    params = generator.ParamsModel.model_validate({"question": "Q?", "answer": answer, "others": [other]})
+    step = Step.model_construct(id="s", choices=None, params={}, level=0)
+    built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
+    assert bool(built.stimulus.get("quiet_tiles")) is quiet
+
+
+def test_picture_tiles_are_still_named() -> None:
+    generator = default_registry().get("flashtap.authored_choice", 1)
+    params = generator.ParamsModel.model_validate(
+        {
+            "question": "Q?",
+            "answer": "cat",
+            "others": ["cap"],
+            "pictures": {"cat": "noto:cat", "cap": "noto:billed-cap"},
+        }
+    )
+    step = Step.model_construct(id="s", choices=None, params={}, level=0)
+    built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
+    assert "quiet_tiles" not in built.stimulus
+
+
+@pytest.mark.parametrize(
+    ("question", "said"),
+    [
+        ("Find the ___s.", "Find the ..."),
+        ("It is ___cm long.", "It is ... cm long."),
+        ("Read ___000 aloud.", "Read ... 000 aloud."),
+        ("Ready...go!", "Ready...go!"),
+        ("A ___...can you guess?", "A ... can you guess?"),
+        ("I see a ___.", "I see a ..."),
+    ],
+)
+def test_a_gap_takes_an_ending_stuck_to_it_and_nothing_else(question: str, said: str) -> None:
+    generator = default_registry().get("flashtap.authored_choice", 1)
+    params = generator.ParamsModel.model_validate({"question": question, "answer": "cats", "others": ["pig"]})
+    step = Step.model_construct(id="s", choices=None, params={}, level=0)
+    built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
+    assert built.say == said
+
+
+def test_only_the_tiles_drawn_decide_whether_they_are_read() -> None:
+    generator = default_registry().get("flashtap.authored_choice", 1)
+    params = generator.ParamsModel.model_validate({"question": "Q?", "answer": "cat", "others": ["cot", "pig"]})
+    step = Step.model_construct(id="s", choices=2, params={}, level=0)
+    quiet = {}
+    for seed in range(20):
+        built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(seed))
+        quiet[next(o.label for o in built.options if not o.correct)] = bool(built.stimulus.get("quiet_tiles"))
+    assert quiet == {"cot": True, "pig": False}

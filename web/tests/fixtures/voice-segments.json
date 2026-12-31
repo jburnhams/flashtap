@@ -13,6 +13,8 @@
     ["  Look quickly!   How many cows? ", ["Look quickly!", "How many cows?"]],
     ["You put 3 in the basket. That’s too many. Here is the answer.", ["You put 3 in the basket.", "That’s too many.", "Here is the answer."]],
     ["Put 1/2 in", ["Put 1/2 in"]],
+    ["I ate ... biscuit and then stopped.", ["I ate ...", "biscuit and then stopped."]],
+    ["Rain, go away. Come again. Rain, go away.", ["Rain, go away.", "Come again.", "Rain, go away."]],
     ["", []]
   ],
   "joins": [
