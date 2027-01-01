@@ -343,7 +343,8 @@ def score(
         score=sum(weights.get(k, 0.0) * v for k, v in factors.items()),
         watch=bool(row.watch),
         negative=bool(row.negative),
-        waiting=row.review == madereview.DUE,
+        # A quick rebuild's round may be played before its review (the plan's one exception), and is marked so.
+        waiting=row.review == madereview.DUE and not row.quick,
     )
 
 
@@ -553,7 +554,7 @@ def pick(
             # place: the candidates below are then the rounds seen before, and without this the log could not tell
             # it from a set with none left. One of a stuck kind is listed too, though its kind kept it out first.
             **(
-                {"held": [r.id for r in fresh if r.review == madereview.DUE]}
+                {"held": [r.id for r in fresh if r.review == madereview.DUE and not r.quick]}
                 if hold and again and not chosen.waiting
                 else {}
             ),

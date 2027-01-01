@@ -232,6 +232,7 @@ def add_learner_routes(
     def post_learner(body: NicknameIn, s: Db) -> store.LearnerRow:  # pyright: ignore[reportUnusedFunction]
         row = store.add_learner(s, body.nickname)
         jobs.queue_learner_build(job_queue(app))
+        jobs.queue_first_set(job_queue(app), row.id)  # something checked to play before the first night
         return row
 
     @app.patch("/api/learners/{learner_id}", response_model=store.LearnerRow)

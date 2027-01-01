@@ -640,6 +640,12 @@ def test_a_round_waiting_for_its_review_is_no_candidate_while_rounds_are_held() 
         assert found is not None
         assert (found[0].id, found[0].waiting) == ("plain", False)
         assert {s.id: s.waiting for s in found[3]} == {"waiting": True, "plain": False}  # still logged as weighed
+    # A quick rebuild's round is the one exception: it may be played before its review.
+    waiting.quick = True
+    quick = picker.choose(rows[:1], [], NOW, "k", shares=SHARES, weights=WEIGHTS, hold=True)
+    assert quick is not None
+    assert (quick[0].id, quick[0].waiting) == ("waiting", False)
+    waiting.quick = False
     # Alone it is no pick while held (`pick` then looks at rounds seen before), and with no reviewer at work it was
     # never kept back.
     assert picker.choose(rows[:1], [], NOW, "k", shares=SHARES, weights=WEIGHTS, hold=True) is None
