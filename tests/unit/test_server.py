@@ -195,6 +195,7 @@ def test_settings_refuse_a_bad_value(client):
         "made_floor": 40,
         "made_factor": 2,
         "made_shares": "reading=35,number=30,measures=10,stories=10,world=10,other=5",
+        "made_hold": "stories,lessons",
         "picker": "on",
         "picker_weights": "learning=1,rate=1,area=0.5,variety=2,miss=1",
     }  # numbers: Settings(numbers=True)

@@ -146,6 +146,10 @@ class MadeRound(Base):
     payload: Mapped[dict[str, Any]]  # {"round": ...} or {"template_round": ...}, as `sessions.Next` sends them
     state: Mapped[str] = mapped_column(String(16), default="unplayed")  # unplayed, played or withdrawn
     played_at: Mapped[datetime | None] = mapped_column(default=None)
+    # The marks the picker reads (`engine/marks.py`): made from a ready draft that has never been live, and a round
+    # that asks a negative question. Neither is ever the first question, and negative rounds are kept apart.
+    watch: Mapped[bool] = mapped_column(default=False, server_default=false())
+    negative: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 class Attempt(Base):

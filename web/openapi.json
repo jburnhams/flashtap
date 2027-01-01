@@ -2104,6 +2104,10 @@
       "title": "Made Floor",
       "type": "integer"
      },
+     "made_hold": {
+      "title": "Made Hold",
+      "type": "string"
+     },
      "made_shares": {
       "title": "Made Shares",
       "type": "string"
@@ -2526,6 +2530,7 @@
      "made_floor",
      "made_factor",
      "made_shares",
+     "made_hold",
      "picker",
      "picker_weights"
     ],
@@ -12084,6 +12089,7 @@
      "trial_calibration",
      "trial_ramp",
      "made_ahead",
+     "on_watch",
      "gentle_opener",
      "seen_again"
     ],
