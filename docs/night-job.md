@@ -150,7 +150,7 @@ and `POST /api/v1/made/reviews`, with `flashtap rounds due` and `rounds reviewed
 | Part | What happens | Plan step |
 | --- | --- | --- |
 | Which rounds | Every made round on watch or of a template nobody has answered yet, and one in ten of the rest, drawn at random when the set is made. A carried round keeps the review it had. Only a round of a stored template is drawn, and not one made for a single skill of a template that serves several (the story and lesson overlays), which a kit cannot rebuild yet | 8 |
-| What is asked | The rounds waiting, by template and version, each as its step and seed. The same round made for two learners is asked for once, and nothing of a learner is sent | 8 |
+| What is asked | The rounds waiting, by template and stored version, each as its step and seed. A built-in kind's round is built from its first stored version and carries the kind's own version in the code, so the stored one is looked up (`made.template_versions`, 0.149.0). The same round made for two learners is asked for once, and nothing of a learner is sent | 8 |
 | The kit | `flashtap kinds kit --template ID@V --rounds 0:123,1:456` writes a review kit holding exactly those rounds in place of a sample, so the reviewer sees what a learner will | 8 |
 | What comes back | For each round the kit held: `clean`, `minor` or `major`, with the findings, the reviewer's run and whether the blind solver disagreed. A blocker, a major or a doubt about the keyed answer withdraws the round for every learner it was made for; such a finding on the whole kind withdraws every waiting round of the template. Nits are kept and the round is clean | 8 |
 | The next night | A template with a withdrawn round is not made the next night, one night only | 8 |
@@ -197,7 +197,7 @@ Withdraw lasts for the set in play: the next night makes the kind again unless i
 `uv run flashtap rounds report [--days 7] [--json]` (`src/flashtap/engine/weekly.py`) prints the report where
 Flashtap runs. It names learners by nickname, so its output is never committed or pasted into a pull request. Nothing
 is stored for it: every figure is counted from the sets, the made rounds, the picker's log and the answers, so any
-week can be printed again.
+week can be printed again. `--days` is from 1 to 3660 (0.138.0); anything else is refused in words.
 
 | Figure | How it is counted |
 | --- | --- |

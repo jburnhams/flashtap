@@ -317,6 +317,11 @@ def cmd_rounds_report(args: argparse.Namespace) -> int:
     from flashtap.learners import db, store
 
     _utf8()
+    try:
+        weekly.check_days(args.days)  # asked here, before the database is opened
+    except ValueError as e:
+        print(f"--{e}", file=sys.stderr)
+        return 2
     with Session(db.open_engine()) as s:
         found = weekly.report(s, store.now(), days=args.days)
     print(found.model_dump_json(indent=2) if args.json else "\n".join(weekly.lines(found)))

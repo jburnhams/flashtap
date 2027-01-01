@@ -327,6 +327,23 @@ def rounds_of(db: Session, set_id: str, state: str | None = None) -> list[MadeRo
     return list(db.scalars(q.order_by(MadeRound.id)))
 
 
+def template_versions(db: Session) -> Callable[[MadeRound], int | None]:
+    """What says which stored version of its template a made round was built from, or None when it has none.
+    `MadeRound.version` is that only for a round built from a template. A built-in kind's round carries the kind's own
+    version in the code, which is counted apart, so anything that looks the template up must ask here."""
+    of_kind: dict[str, int | None] = {}  # each kind looked up once
+
+    def version(r: MadeRound) -> int | None:
+        if r.template_id is None or "template_round" in r.payload:
+            return None if r.template_id is None else r.version
+        if r.template_id not in of_kind:
+            stored = native_body.stored_version(sessions.engine_of(db), r.template_id)
+            of_kind[r.template_id] = None if stored is None else stored.version
+        return of_kind[r.template_id]
+
+    return version
+
+
 def due(db: Session, now: datetime) -> list[str]:
     """The learners to make a set for: played in the last 14 days, or with no good set yet."""
     have = set(db.scalars(select(MadeSet.learner_id).where(MadeSet.status == GOOD)))

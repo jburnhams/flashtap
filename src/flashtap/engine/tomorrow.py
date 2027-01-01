@@ -118,6 +118,7 @@ def rows(db: Session) -> list[MadeRow]:
         s.id for s in (made.current(db, lid) for lid in sorted(set(db.scalars(select(MadeSet.learner_id))))) if s
     ]
     since = {tid: at for (tid, _), at in sorted(watch.entered(db).items(), key=lambda kv: kv[1])}
+    stored = made.template_versions(db)  # the page opens a round of a template at its stored version
     out: dict[tuple[Any, ...], MadeRow] = {}
     for r in db.scalars(
         select(MadeRound).where(MadeRound.set_id.in_(current), MadeRound.state == made.UNPLAYED).order_by(MadeRound.id)
@@ -130,7 +131,7 @@ def rows(db: Session) -> list[MadeRow]:
             made=r.id,
             mode=r.mode,
             template_id=r.template_id,
-            version=r.version,
+            version=stored(r) or r.version,
             level=r.level,
             seed=r.seed,
             area=r.area,

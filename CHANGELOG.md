@@ -1,5 +1,26 @@
 # Changelog
 
+## 2027-01-01: a made round of a built-in kind is reviewed at its stored version (0.149.0)
+
+**The nightly review asked for template versions that do not exist, and `rounds report --days` took any number**
+
+The first real nightly review could not read four kinds ("no spec for" `fair_share@3`, `same_letter@3` and `sort_sounds@4`;
+`rhyme@2` was read but did not save). **Correction** to 0.131.0 and 0.139.0: a built-in kind is stored as a template too, but
+its round carries the kind's own version in the code, and that number was sent as the template's version. Where the
+store happened to have a version of that number, the reviewer was shown another version's round.
+
+- `templates/native_body.py`: `stored_version`, the stored version a built-in kind is built from (the first, or the one in
+  use where there is no first), taken out of `_lookup_in_store`, which now reads it.
+- `engine/made.py`: `template_versions`, which gives a made round the template version it was built from. Rounds already
+  made are put right too, since it reads the round and changes no row.
+- `engine/madereview.py`: `due` and `record` go by it. A kind no longer stored is not asked for.
+- `engine/tomorrow.py`: the page of tomorrow's rounds opens a round at it (the same fault).
+- `templates/seed.py`: `sound_word_assets`. `rhyme` failed the save check at every stored version: it may show the sound word
+  "man", whose picture left the list of known pictures when "father" got its own drawing.
+- `engine/weekly.py`, `cli.py`: `MAX_DAYS` (3660) and `check_days`; `rounds report --days 1000000` said OverflowError and now
+  says what `--days` may be and exits 2, before the database is opened.
+- `tests/unit/test_madereview.py`, `test_tomorrow.py`, `test_weekly.py`, `test_library_picture_refs.py`; `docs/night-job.md`.
+
 ## 2027-01-01: off the shared recommender (0.153.0)
 
 **The draw is Flashtap's own again, and decisions are no longer copied to a second log (branch `claude/project-thread-m78tkp`)**

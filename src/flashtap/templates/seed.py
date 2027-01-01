@@ -201,6 +201,21 @@ def library_assets(rows: Iterable[Mapping[str, str]]) -> dict[str, EtchAsset]:
     return out
 
 
+def sound_word_assets(rows: Iterable[Mapping[str, str]]) -> dict[str, EtchAsset]:
+    """The pictures of the word service's sound words that Flashtap has itself. A round may show one that no picture
+    word uses any more ("man", once "father" had its own drawing), and the picture words are what the manifest lists."""
+    out: dict[str, EtchAsset] = {}
+    for row in rows:
+        if row.get("concept") or not row.get("word"):
+            continue
+        try:
+            name = strip_icon_prefix(snapshots.resolve_picture_id(row["word"]))
+        except ValueError:  # kept while a picture had that name: no round can show it now
+            continue
+        out[name] = EtchAsset(name=name, look="early")
+    return out
+
+
 def build_verification_context(
     engine: Engine | None = None,
     *,
@@ -297,7 +312,8 @@ def build_verification_context(
         for region in live.regions if live.image else ():  # each place coloured in, to be named
             picture = etchmaps.coloured(live, region.label)
             etch_assets[picture] = EtchAsset(name=picture, look="educational")
-    for name, asset in library_assets((*wordsource.kept().values(), *wordsource.kept_sounds().values())).items():
+    sounded = wordsource.kept_sounds().values()
+    for name, asset in (library_assets((*wordsource.kept().values(), *sounded)) | sound_word_assets(sounded)).items():
         etch_assets.setdefault(name, asset)
     clips: frozenset[str] | None = None
     if voice_store is not None:

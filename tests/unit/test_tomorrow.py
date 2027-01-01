@@ -30,10 +30,13 @@ def test_the_rounds_made_are_listed_once_each_with_the_newest_templates_first(wa
     assert len(rows) < 40  # two sets of twenty
     assert sum(r["sets"] for r in rows) == 40
     new = [r for r in rows if r["template_id"] == NEW]
+    assert new  # the sets do hold some, or the next lines would say nothing
     assert rows[: len(new)] == new  # on watch since tonight: first
     assert all(r["watch"] and r["new_since"] for r in new)
     assert all(r["new_since"] is None for r in rows[len(new) :])
     assert "learner_id" not in rows[0]
+    # Each opens at its template's stored version: a built-in kind's own version in the code is no version of it.
+    assert {r["version"] for r in rows if r["template_id"]} == {1}
 
 
 def test_not_this_on_a_made_round_pulls_a_template_on_watch(watched: TestClient) -> None:
