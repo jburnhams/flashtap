@@ -127,6 +127,22 @@ def test_a_rollback_is_a_decision_too(app, client):
     assert said(app) == [(42, "approved", "", ""), (43, "approved", "", ""), (43, "rejected", "other", "v1 was better")]
 
 
+def test_a_rollback_with_no_version_goes_to_the_one_live_before_and_is_refused_where_there_was_none(app, client):
+    """Publishing records what was live before, which the retired trial's promotion used to do."""
+    assert client.post("/api/v1/templates/absent/rollback", json={"version": 1}).status_code == 404
+    save(client, None)
+    publish(client, 1)
+    first = client.post(f"{TPL}/rollback", json={})
+    assert first.status_code == 400
+    assert "no prior_live_version" in first.json()["detail"]
+    assert client.post(f"{TPL}/rollback", json={"version": 9}).status_code == 404
+    save(client, None, "Matching again")
+    publish(client, 2, sync_legacy=True)
+    got = client.post(f"{TPL}/rollback", json={"seeds": 5})
+    assert got.status_code == 200, got.text
+    assert got.json()["template"]["live_version"] == 1
+
+
 def test_a_withdrawal_that_another_decision_overtook_changes_nothing(app, client):
     keep_another_live(client)
     save(client, "42")

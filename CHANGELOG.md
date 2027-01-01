@@ -24,6 +24,9 @@ slots and its draw are replaced by the watch of 0.139.0.
 - **new** `tests/unit/test_trial_replay.py`: the tests of the kept draw and of a trial answer staying out of the
   estimates, moved from the removed file, with one for a logged slot that is broken, revoked, retired or out of
   reach. `tests/unit/test_watch.py`: a template left in trial goes back to draft and on watch.
+- **new** `tests/unit/test_round_reviews.py`: the test of `templates/reviews.py` and `templates record-review`, which
+  was in the removed file and still matters: a clean review is what makes a draft ready for watch.
+  `tests/unit/test_verdicts.py`: a rollback with no version goes to the one live before.
 - Not done: strata-python's `templates/trial.py` is untouched (`is_perfect_review` and the frozen draw still read
   it). A later version of a template that is already live has no canary now: it goes live by a hand publish.
 - `web/tests/visual/baselines/`: the two Canary trials shots are removed; no other baseline changed.
