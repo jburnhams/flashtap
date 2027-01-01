@@ -126,9 +126,12 @@ uv run flashtap set made_hold "stories,lessons,find_*"   # hold more; `none` hol
 uv run flashtap rounds made                              # each set, with how many rounds are on watch and negative
 ```
 
-Until the trial machinery is retired (the plan's phase 3 step 7) the engine's canary still claims a clean draft for
-a trial slot at a session start. Such a template stays on watch in the night's set too: its canary rounds are logged
-as trials and kept out of the estimates, its made rounds are not.
+The two-stage trial is retired (0.140.0, the plan's phase 3 step 7): no session draws a trial round, and its
+routes, queue, slots and settings are gone. A template it left in `trial` is taken back to draft by the night job
+before it settles (`watch.release_trials`), so it is a ready draft like any other and goes on watch when first
+made. A live template that had a later version on trial keeps playing its live version; the later version goes
+live by a publish by hand. Kept, so that older sessions replay: the engine's trial draw (it runs only for a
+session started with slots, and none is given any more), `Attempt.trial` and the `trial_*` columns.
 
 ## Built (0.131.0): some rounds are marked for a review
 
@@ -226,8 +229,7 @@ is tried twice, and a pull whose row is lost is pulled again the next night. A p
 the night job's last read and its write is not caught (the store compares nothing on publish).
 
 Own choices, not the plan's: "clearly above chance" as the one-in-twenty tail; a board with no tiles to tap held to a
-chance of one in five; settling at night, not at the fifteenth answer. A template the engine's canary has on trial is
-pulled or made live the same way until the trial machinery is retired.
+chance of one in five; settling at night, not at the fifteenth answer.
 
 ## Built (0.139.0): "Not this round" in play, and the page of tomorrow's rounds
 
@@ -259,8 +261,7 @@ In the plan's order. Each is a later change.
   for every decision, so the
   time a choice takes has not fallen yet.
 - **Which rounds, in full**: bands by area with a soft edge, the waves' order, ten rounds fit to open with.
-- **On watch, the rest of phase 3**: retiring the trial machinery;
-  a voice build for a draft when it first goes on watch (its lines are spoken by the browser's voice until one runs).
+- **On watch**: a voice build for a draft when it first goes on watch (its lines are spoken by the browser's voice until one runs).
   The built-in negative kinds keep their two-tile steps in play by the engine; in a made set those steps are left out.
 - **Voice**: a misheard clip dropping its round, once real nights say how to set that check; the voice build's
   sweep retired with the present engine.

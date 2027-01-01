@@ -118,23 +118,13 @@ def test_retiring_rejects_and_going_back_to_draft_rejects_only_with_a_reason(app
     assert said(app)[2:] == [(42, "rejected", "too_hard", ""), (43, "rejected", "other", "no use")]
 
 
-def test_a_trial_pulled_back_or_promoted_and_a_rollback_are_decisions_too(app, client):
+def test_a_rollback_is_a_decision_too(app, client):
     save(client, "42")
     save(client, "43", "Matching again")
-    client.post(f"{TPL}/trial", json={"version": 1}).raise_for_status()
-    assert said(app) == []  # starting a trial decides nothing
-    got = client.post(f"{TPL}/trial/quarantine", json={"reason": "manual_quarantine", "verdict_reason": "looks_wrong"})
-    assert got.status_code == 200
     publish(client, 1)
-    client.post(f"{TPL}/trial", json={"version": 2}).raise_for_status()
-    client.post(f"{TPL}/trial/promote", json={"seeds": 5}).raise_for_status()
+    publish(client, 2)
     client.post(f"{TPL}/rollback", json={"version": 1, "seeds": 5, "note": "v1 was better"}).raise_for_status()
-    assert said(app) == [
-        (42, "rejected", "looks_wrong", ""),
-        (42, "approved", "", ""),
-        (43, "approved", "", ""),
-        (43, "rejected", "other", "v1 was better"),
-    ]
+    assert said(app) == [(42, "approved", "", ""), (43, "approved", "", ""), (43, "rejected", "other", "v1 was better")]
 
 
 def test_a_withdrawal_that_another_decision_overtook_changes_nothing(app, client):

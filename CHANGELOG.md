@@ -1,5 +1,37 @@
 # Changelog
 
+## 2027-01-01: The trial machinery retired (0.140.0)
+
+**No round is drawn as a trial any more: a ready draft goes on watch, and play decides**
+
+The last step of phase 3 of learning-research `design/flashtap-way-forward.md` (step 7). The two-stage trial, its
+slots and its draw are replaced by the watch of 0.139.0.
+
+- **removed** `src/flashtap/templates/trials.py` and `tests/unit/test_template_trials.py`: the queue, the slots,
+  the two stages, the refinement brief.
+- `src/flashtap/server/app.py`, `src/flashtap/templates/api.py`: the routes `/api/v1/templates/trials`,
+  `/trials/rotate`, `/{id}/trial`, `/{id}/trial/promote` and `/{id}/trial/quarantine` are gone, with what watched
+  each answer and rating for a trial; a session starts with no trial slots (`trial_max_active=0`), so the engine's
+  draw never runs. `/rollback` stays.
+- `src/flashtap/settings.py`: the settings `trial_max_active` and `trial_max_per_band` are gone.
+- `src/flashtap/engine/watch.py`: `release_trials` takes every never-live template left in `trial` back to draft at
+  the start of each settling, so it goes on watch when first made. `engine/sessions.py` no longer records a trial's
+  build error.
+- Kept, so that older sessions replay: the trial draw in `engine/template_policy.py`, `Attempt.trial`, the `trial_*`
+  columns and the `TRIAL_*` reasons. The draw now reads only the slots a session logged: the branch that worked
+  slots out from the templates is gone, as is the block in `engine/sessions.py` that refreshed a session's slots on
+  each decision. `engine/policy.py`: `Config.trial_max_active` defaults to 0 (it was 4).
+- **new** `tests/unit/test_trial_replay.py`: the tests of the kept draw and of a trial answer staying out of the
+  estimates, moved from the removed file, with one for a logged slot that is broken, revoked, retired or out of
+  reach. `tests/unit/test_watch.py`: a template left in trial goes back to draft and on watch.
+- Not done: strata-python's `templates/trial.py` is untouched (`is_perfect_review` and the frozen draw still read
+  it). A later version of a template that is already live has no canary now: it goes live by a hand publish.
+- `web/tests/visual/baselines/`: the two Canary trials shots are removed; no other baseline changed.
+- `web/src/screens/KindsScreen.tsx`, `KindScreen.tsx`, `web/src/api.ts`, `web/src/mocks/`: no trial queue, no
+  "In trial" filter, no provenance column (it came from the queue), no start, promote or quarantine; rollback stays.
+  `web/stories/kinds.stories.tsx` loses its Canary trials story. `web/openapi.json`, `web/src/api.generated.ts`.
+- `AGENTS.md`, `docs/night-job.md`, `docs/wanted-assets.md`, `tests/unit/README.md`, `pyproject.toml`, `uv.lock`.
+
 ## 2027-01-01: "Not this round" in play, and the page of tomorrow's rounds (0.139.0)
 
 **A grown-up can see tomorrow's rounds, play one with nothing recorded, and withdraw one there or during play**
