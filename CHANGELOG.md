@@ -1,5 +1,20 @@
 # Changelog
 
+## 2027-01-01: the night job holds no transaction while it voices a round (0.143.0)
+
+**Making a set no longer fails when its new lines take longer to speak than the database's idle limit**
+
+On a real night about 280 rounds took 29 minutes to voice. `made.make` read the learner's log first and kept that
+transaction open through every voice call, so Postgres ended the session (`idle_in_transaction_session_timeout`, two
+minutes) and the set failed on its last insert.
+
+- `src/flashtap/engine/made.py`: **new** `_let_go` ends the transaction before each round's voice check, in `make` and
+  `quick`, and keeps the rows already read. It refuses when anything is waiting to be written, so half a set is never
+  kept; a carried round's watch and negative marks are therefore written with the set at the end, not as it is checked.
+- `tests/unit/test_made_voice.py`: no transaction is open in any voice call, for a first set, a carried one and a quick
+  rebuild; a night that fails after a wait leaves the set before as it was.
+- `docs/night-job.md`; `pyproject.toml`, `uv.lock`: 0.143.0.
+
 ## 2027-01-01: a ready light on the choice board (0.140.0)
 
 **The board says when a tap can count: red "Wait", then green "Go"**
