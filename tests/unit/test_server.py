@@ -96,14 +96,19 @@ def test_round_query_overrides_and_no_limit_on_tries(client):
     r = client.get("/api/round", params={"mode": "letters", "choices": 3, "seed": 11}).json()
     assert r["mode"] == "letters"
     assert len(r["options"]) == 3
-    assert r["tries"] is None
+    assert r["tries"] == 2  # the default: one second try at three tiles or more
+    two = client.get("/api/round", params={"mode": "letters", "choices": 2, "seed": 11}).json()
+    assert two["tries"] == 1  # and none at two, where the tile left over would be the answer
+    assert client.put("/api/settings", json={"tries": "0"}).status_code == 200
+    assert client.get("/api/round", params={"mode": "letters", "choices": 3, "seed": 11}).json()["tries"] is None
     assert sum(o["correct"] for o in r["options"]) == 1
 
 
 def test_a_round_at_a_step_of_difficulty(client):
     r = client.get("/api/round", params={"mode": "counting", "level": 0, "seed": 5}).json()
     assert (r["level"], r["choices"]) == (0, rounds.TEMPLATES[Mode.COUNTING].levels[0].choices)
-    assert r == rounds.at_level(Mode.COUNTING, 0, 5).model_dump(mode="json")
+    made = rounds.at_level(Mode.COUNTING, 0, 5)
+    assert r == {**made.model_dump(mode="json"), "tries": rounds.tries_allowed(2, made)}  # the setting's default
     assert client.get("/api/round", params={"mode": "counting", "seed": 5}).json()["level"] is None  # by hand: no step
     both = client.get("/api/round", params={"mode": "counting", "level": 0, "choices": 3})
     assert both.status_code == 400
@@ -182,7 +187,8 @@ def test_settings_refuse_a_bad_value(client):
     assert client.get("/api/settings").json() == {
         "mode": "mixed",
         "choices": 4,
-        "tries": 0,
+        "tries": 2,
+        "settle_ms": 700,
         "session_rounds": 20,
         "session_minutes": 15,
         "break_every": 10,

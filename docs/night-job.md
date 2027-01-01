@@ -54,7 +54,7 @@ the policy `picker@3` (`picker@2` in 0.130.0, `picker@1` before) and the reason 
 | Part | What happens | Plan |
 | --- | --- | --- |
 | Predicted chance | The learner's first answers on the kind, each one back counting 0.7 of the one after it and an answer at another step half, pulled towards a starting guess worth three answers. The guess is the engine's chance from the night the round was made (through the kept correction for recent form, `engine/correction.py`, where there is one), averaged with the kind's record at that step across all play once it has 20 answers, and never under a lucky tap. Then 0.1 down for each step above the one last played (up for a step below), and 0.01 down for each day since the kind was seen, 0.1 at most | "The predicted chance" |
-| A rushed miss | Counts 0.3 of a considered answer in the chance and in the day's rate, and is not followed by an easier round as a considered miss is; from 0.134.0 it also moves the skill estimates 0.3 as far (`bkt@3`, the engine's `utility@64`) | "A rushed wrong answer" |
+| A rushed miss | Counts 0.3 of a considered answer in the chance and in the day's rate, and is not followed by an easier round as a considered miss is; from 0.136.0 it also moves the skill estimates 0.3 as far (`bkt@3`, the engine's `utility@64`) | "A rushed wrong answer" |
 | The score | Five factors, each between -1 and 1, times its weight (`picker_weights`: learning 1, rate 1, area 0.5, variety 2, miss 1). Learning: new 1, unsteady 0.7, known and away a day 0.4, known and seen today 0.1. Rate: how near the chance is to the one that would bring the day's share of right first answers to 75%. Area: the area's share in `made_shares` less its share of the day so far. Variety: -1 for a kind played in the last three rounds, or over 8% of a day of twelve rounds or more. Miss: after a considered miss, the likelier round | "The choice" |
 | The draw | Among the best three by score, by a draw seeded with the session and the decision's number | "draws among the best few" |
 | The opener | Any round after two hours with no answer (one session a day: a sitting sooner than that carries on the day's session, so the gentle question comes once or twice a day, not at every sitting; 0.133.0). A set going round gives no gentle opener: its rounds come in their order, after time away too. A round made ahead for the next sitting that turns out to open a session is put back in the set and chosen again (`held.resume`): the highest chances among kinds the learner knows (five answers, 80% of them right, the latest counting most), and among all kinds when none is known | The first of the two rules |
@@ -128,7 +128,7 @@ Until the trial machinery is retired (the plan's phase 3 step 7) the engine's ca
 a trial slot at a session start. Such a template stays on watch in the night's set too: its canary rounds are logged
 as trials and kept out of the estimates, its made rounds are not.
 
-## Built (0.131.0): some rounds are reviewed before play
+## Built (0.131.0): some rounds are marked for a review
 
 The reviewer is strata-agent's round review (its `docs/round-review.md`), the one that reviews drafts: it sees the
 board as drawn, tries each round before it is shown the key, and puts rounds to a second model blind. Flashtap
@@ -145,7 +145,7 @@ and `POST /api/v1/made/reviews`, with `flashtap rounds due` and `rounds reviewed
 | The kit | `flashtap kinds kit --template ID@V --rounds 0:123,1:456` writes a review kit holding exactly those rounds in place of a sample, so the reviewer sees what a learner will | 8 |
 | What comes back | For each round the kit held: `clean`, `minor` or `major`, with the findings, the reviewer's run and whether the blind solver disagreed. A blocker, a major or a doubt about the keyed answer withdraws the round for every learner it was made for; such a finding on the whole kind withdraws every waiting round of the template. Nits are kept and the round is clean | 8 |
 | The next night | A template with a withdrawn round is not made the next night, one night only | 8 |
-| Until it comes back | The rounds stay `due` and stay in play. A round played before it was reviewed keeps `due`, which is how the weekly report will count it | |
+| Until it comes back | The rounds stay `due` and stay in play. A round played before it was reviewed keeps `due`, which is how the weekly report counts it | |
 
 ```
 uv run flashtap rounds due [--json]        # the rounds waiting, by template
@@ -153,13 +153,32 @@ uv run flashtap rounds reviewed FILE       # take in a JSON list of reviews
 uv run flashtap rounds made                # also says how each set's reviews stand
 ```
 
+## Built (0.134.0): the weekly report
+
+`uv run flashtap rounds report [--days 7] [--json]` (`src/flashtap/engine/weekly.py`) prints the report where
+Flashtap runs. It names learners by nickname, so its output is never committed or pasted into a pull request. Nothing
+is stored for it: every figure is counted from the sets, the made rounds, the picker's log and the answers, so any
+week can be printed again.
+
+| Figure | How it is counted |
+| --- | --- |
+| The night job | Sets made in the week, good and failed with the reason; rounds wanted, made, carried over and dropped by a check (each set's counts); rounds withdrawn by a review; rounds played, and of them how many were still `due` a review (shown unreviewed) |
+| Predicted chance against the result | Each answer to a round the picker chose, in five bands of the chance it logged: how many, the mean prediction, the share right first time |
+| The day's rate | For each learner, each play day of five answers or more against the 75% target, and how many came within 10 points |
+| Stuck and known | The share of the week's answers on a kind that was stuck when asked, and on one already known, by the picker's own rules read from the answers before it |
+| The next sitting | Of kinds met again in a later session than the last one they were met in, the share right first time at that meeting |
+| New skills | Skills a learner first answered a round of in the week |
+| On watch | Answers to made rounds on watch |
+
+Not in it, because nothing produces the figure yet: templates made live and pulled by play, and first-answer rates
+by time to first tap. The report prints the first as not built.
+
 ## Not built yet
 
 In the plan's order. Each is a later change.
 
 - **The rest of the picker**: the stuck rule in the night job (it still makes a stuck kind, and makes
-  nothing in its place); known kinds made only when a review is due; the next-sitting first answer and the weekly report that scores the
-  predicted chance against what happened. The engine's own choice is still worked out for every decision, so the
+  nothing in its place); known kinds made only when a review is due. The engine's own choice is still worked out for every decision, so the
   time a choice takes has not fallen yet.
 - **Which rounds, in full**: bands by area with a soft edge, the waves' order, ten rounds fit to open with.
 - **On watch, the rest of phase 3**: a template made live by play (15 first answers clearly above chance) or pulled
@@ -177,3 +196,11 @@ In the plan's order. Each is a later change.
   failure shown to the grown-up beyond the job's result.
 - **Coming off the shared recommender** for the engine's own decisions (the picker's are not copied to it), the
   learned fit, and the tap measures beyond the summary of 0.128.0.
+
+## Phase 1 beside it: guessing pays less (0.135.0)
+
+Built: a break that ends on right first answers (`/break?right=3`, six rounds at most), `tries` 2 by default (one tap
+at two tiles), the board open after 4 seconds at most, and `settle_ms` after a wrong tap. Not built yet, in the plan's
+order: the same-kind question straight after a miss, the three layers of instruction with the rules for when a board
+opens, the ready light, two right in a row to leave a two-tile step, the Letters repair and
+holding Clock quarters. The `negative` mark is built (0.130.0, above).

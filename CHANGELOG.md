@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: a rushed miss counts for less in the skill estimates (0.134.0)
+## 2027-01-01: a rushed miss counts for less in the skill estimates (0.136.0)
 
 **The picker's rules, second part begun: a rushed miss in the estimates (branch `claude/project-thread-m78tkp`)**
 
@@ -23,6 +23,48 @@ made only when a review is due.
   `test_template_trials.py` (ids), `tests/fixtures/player-journey.json` (policy id), `web/openapi.json`,
   `web/src/api.generated.ts`.
 - `docs/night-job.md`: the row for a rushed miss and "Not built yet".
+## 2027-01-01: guessing pays less (0.135.0)
+
+**A break ends on right first answers, no spare try at two tiles, a shorter wait for the board and a settle after a miss**
+
+The rest of phase 1 of learning-research `design/flashtap-way-forward.md` ("Stop rewarding guessing"), first part:
+steps 1 and 2 and, from "Taps, speech and the ready light", the 4 second escape and the settle after a miss. Not in
+this change: the question that follows a miss at the same kind and step (step 2's engine rule), the three layers of
+instruction and the rules for when a board opens (they need a short cue stored on each template), the ready light
+(strata-react's `ReadyLight`, once released), and steps 5, 7 and 8 (step 6, the `negative` mark, is 0.130.0's).
+
+- `web/src/screens/BreakScreen.tsx`: `/break?...&right=3` ends the break once that many first answers this visit were
+  right, read on Next, with a ceiling of `rounds` when the link gives it and `RIGHT_CEILING` (6) when it does not. A
+  link with no `right` ends on rounds as before. The link itself is set in the app that shows the break, which has to
+  add `right=3`. `web/src/score.tsx`: `useRightThisVisit`.
+- `src/flashtap/settings.py`: `tries` defaults to 2 (was 0, no limit), which `rounds.tries_allowed` already turns into
+  one tap at two tiles and two at three or more. **A deployment that saved `tries` keeps its value**: run
+  `flashtap set tries 2` there. **New** setting `settle_ms` (0 to 3000, default 700).
+- `web/play/Board.tsx`: `PROMPT_AT_MOST` is 4 seconds (was 20); a tap on a tile within the settle after a wrong tap is
+  not an answer and is counted as a press on a shut board (`Settle` context, `SETTLE_MS`); `web/play/index.ts` exports
+  them, and Play and Break give the setting.
+- `web/openapi.json`, `web/src/api.generated.ts`: regenerated for `settle_ms`. `web/src/mocks/fixtures.ts`: `settle_ms`
+  0, as `next_after` is, so a test need not wait it out.
+- Tests: `web/tests/integration/BreakScreen.test.tsx` (ends on rights, a miss is not counted, the ceiling),
+  `PlayScreen.test.tsx` (the settle), `tests/unit/test_settings.py`, `tests/unit/test_server.py` (the defaults, one
+  try at two tiles).
+- `README.md`, `docs/overview.md`, `docs/night-job.md`.
+
+## 2027-01-01: the weekly report (0.134.0)
+
+**`flashtap rounds report` prints the night job's counts and how the picker's guesses held up**
+
+Learning-research `design/flashtap-way-forward.md`, "The choice" step 6: a weekly report, printed where Flashtap runs
+and never committed. Not counted, since nothing produces them yet: templates made live and pulled by play, and
+first-answer rates by time to first tap.
+
+- **New** `engine/weekly.py`: `report` counts the week from the sets, the made rounds, the picker's log and the
+  answers (the night job, predicted chance against the result in bands, each day's rate against the target, the share
+  of answers on stuck and on known kinds, the next sitting, new skills, rounds on watch played); `lines` words it.
+- `cli.py`: **new** `rounds report [--days N] [--json]`.
+- **New** `tests/unit/test_weekly.py`.
+- `docs/night-job.md`, `AGENTS.md`, `README.md`, `pyproject.toml` (0.134.0).
+- **Correction** to the 0.131.0 entry's title below, `docs/night-job.md` and `AGENTS.md`: a round marked for a review is not kept from play until the review comes; it can be played first, and is then counted as shown unreviewed.
 
 ## 2027-01-01: a missed round comes back, and one session a day (0.133.0)
 
@@ -50,7 +92,6 @@ and known kinds made only when a review is due.
   still due; `shown` reads three values from each log, once per decision; the rate factor aims a half-counting
   round at the chance that brings the day to the target.
 - `docs/night-job.md`, `pyproject.toml`, `uv.lock`.
-
 
 ## 2027-01-01: whole voice clips for the rounds made overnight (0.132.0)
 
@@ -85,7 +126,7 @@ drop its round yet (`voice.HEARD_DROPS`), until real nights show how often the r
 - `docs/night-job.md`: what is built, and what is left of the voice; `README.md`, `AGENTS.md`.
 - `pyproject.toml`, `uv.lock`: 0.132.0.
 
-## 2027-01-01: some made rounds are reviewed before play (0.131.0)
+## 2027-01-01: some made rounds are marked for a review, which can withdraw them if it comes before play (0.131.0)
 
 **Every made round of a template nobody has answered, and one in ten of the rest, waits for strata-agent's round review**
 
@@ -110,6 +151,7 @@ listed once; `--rounds` without a template is refused.
 - `learners/models.py` and **new** migration `7e0655679608`: `made_rounds.review`, `review_notes`, `reviewed_at`.
 - `docs/night-job.md`, `docs/round-review.md`, `docs/data-protection.md`, `README.md`, `AGENTS.md`.
 - **New** `tests/unit/test_madereview.py`.
+
 ## 2026-12-31: ready drafts on watch, the hold list and negative rounds (0.130.0)
 
 **The night job makes ready drafts on watch and limits negative rounds; the picker keeps both from opening a sitting (branch `claude/project-thread-xphr86`)**
