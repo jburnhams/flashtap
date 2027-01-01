@@ -91,6 +91,20 @@ def test_counting_back_can_have_a_step_of_its_own() -> None:
     assert not any("back" in counting.count_steps(random.Random(s), 3, back=False).prompt for s in SEEDS)
 
 
+def test_counting_on_can_start_with_what_comes_next_to_20() -> None:
+    """Across a ten to 30 with the gap anywhere was the first step: here only the next number is asked for, to 20."""
+    params = {"variant": "count_on", "top": 0, "fair": True, "most": 20, "at_end": True}
+    places = [0, 0, 0]
+    for r in _built("flashtap.counting_sequence", params):
+        right = next(o for o in r.options if o.correct)
+        run = r.stimulus["run"]
+        assert run[-1] == "?"
+        assert [int(x) for x in run[:-1]] == list(range(int(right.label) - 4, int(right.label)))
+        assert int(right.label) <= 20
+        places[sorted(r.options, key=lambda o: int(o.label)).index(right)] += 1
+    assert max(places) < len(SEEDS) * 0.5, places  # the first numbers have none under them to offer
+
+
 @pytest.mark.parametrize("fair", [True, False])
 def test_a_bigger_whole_can_have_a_small_missing_part(fair: bool) -> None:
     answers = {int(structured.number_bond(random.Random(s), 3, 13, fair=fair, most_part=3).answer) for s in SEEDS}
@@ -143,6 +157,8 @@ BEFORE: dict[tuple[str, str, int | None], str] = {
     ("flashtap.calculation", "bonds_10", None): "5d54bc6790cef6d6",
     ("flashtap.counting_sequence", "count_steps", 1): "10ce9b9160ddb7a0",
     ("flashtap.counting_sequence", "count_steps", None): "1230c9ddc5b3a9c5",
+    ("flashtap.counting_sequence", "count_on", 0): "6d8374532281d612",
+    ("flashtap.counting_sequence", "count_on", None): "d00a6176ea770172",
     ("flashtap.structured_maths", "number_bond", 10): "89948b5e4a88d1d5",
     ("flashtap.structured_maths", "ten_frame", 10): "c7ee7e6bf7bdfe34",
     ("flashtap.early_quantity", "count_none", 5): "86a030a301de582e",
@@ -161,8 +177,11 @@ def test_with_no_new_param_every_seed_builds_as_it_did(ref: str, variant: str, t
         (CalculationParams, {"variant": "doubles", "most": 5}, "takes no `most`"),
         (CalculationParams, {"variant": "doubles", "most_second": 5}, "takes no `most_second`"),
         (CountingSequenceParams, {"variant": "count_on", "back": False}, "takes no `back`"),
-        (CountingSequenceParams, {"variant": "count_on", "most": 20}, "takes no `most`"),
+        (CountingSequenceParams, {"variant": "next_number", "most": 20}, "takes no `most`"),
         (StructuredMathsParams, {"variant": "ten_frame", "most_part": 2}, "takes no `most_part`"),
+        (CountingSequenceParams, {"variant": "count_steps", "top": 1, "at_end": True}, "takes no `at_end`"),
+        (CountingSequenceParams, {"variant": "count_on", "at_end": True}, "at_end needs a top"),
+        (CountingSequenceParams, {"variant": "count_on", "top": 0, "most": 15}, "whole tens from 20"),
         (EarlyQuantityParams, {"variant": "five_and", "plate": True}, "takes no `plate`"),
         (EarlyQuantityParams, {"variant": "count_none", "plate": True}, "plate needs a top"),
         (EarlyQuantityParams, {"variant": "count_none", "plate": True, "top": PLATE_HOLDS + 1}, "plate needs a top"),

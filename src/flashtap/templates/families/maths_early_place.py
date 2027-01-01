@@ -236,6 +236,7 @@ _FAIR = frozenset(
         "pairs_5",
         "pairs_10",
         "count_steps",
+        "count_on",
         "add",
         "take_away",
     }
@@ -243,6 +244,7 @@ _FAIR = frozenset(
 _ONLY_TEN = frozenset({"bonds_10", "pairs_10"})
 _SMALL = frozenset({"add", "take_away"})
 _COUNT_STEPS = frozenset({"count_steps"})
+_COUNT_ON = frozenset({"count_on"})
 
 
 def _fair_field() -> Any:
@@ -636,20 +638,31 @@ class CountingSequenceParams(BaseModel):
         default=None,
         ge=8,
         le=100,
-        description="The largest number in the run, so counting in a new step starts small. Never under one whole run (8 in 2s, 20 in 5s, 40 in 10s). Only for count_steps.",
+        description="The largest number in the run, so counting in a new step starts small. Never under one whole run (8 in 2s, 20 in 5s, 40 in 10s). For count_on, whole tens from 20. Only for count_steps and count_on.",
     )
     back: bool | None = Field(
         default=None,
         description="Always (true) or never (false) counted back; left out, only the mixed step is, half the time. Only for count_steps.",
+    )
+    at_end: bool = Field(
+        default=False,
+        description="The number missing is always the last of the run: what comes next. Only for count_on, and not with the ten missing (top 3).",
     )
 
     @model_validator(mode="after")
     def _fits(self) -> Self:
         if self.fair:
             _only_for(self.variant, "fair", _FAIR)
-        for name in ("most", "back"):
-            if getattr(self, name) is not None:
-                _only_for(self.variant, name, _COUNT_STEPS)
+        if self.back is not None:
+            _only_for(self.variant, "back", _COUNT_STEPS)
+        if self.most is not None:
+            _only_for(self.variant, "most", _COUNT_STEPS | _COUNT_ON)
+            if self.variant == "count_on" and (self.most < 20 or self.most % 10):
+                raise ValueError("most for count_on is whole tens from 20: every run crosses a ten")
+        if self.at_end:
+            _only_for(self.variant, "at_end", _COUNT_ON)
+            if self.top in (None, counting.THE_TEN):
+                raise ValueError("at_end needs a top of 0, 1 or 2: the ten is missing from inside the run")
         return self
 
 
@@ -701,6 +714,8 @@ class CountingSequenceGenerator:
         body = (
             counting.count_steps(rng, choices, p.top, fair=p.fair, most=p.most, back=p.back)
             if p.variant == "count_steps"
+            else counting.count_on(rng, choices, p.top, fair=p.fair, most=p.most, at_end=p.at_end)
+            if p.variant == "count_on"
             else _COUNTING_BUILDERS[p.variant](rng, choices, p.top)
         )
         return _build_option_round(p.variant, mechanic, body)

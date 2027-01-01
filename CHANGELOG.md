@@ -7,7 +7,7 @@ second line, and the middle of three tiles was usually right**
 
 - `src/flashtap/templates/domains/calculation.py`, `counting.py`, `structured.py`, `early.py`,
   `families/maths_early_place.py`: params, off by default: `most` and `most_second` (`add`, `take_away`), `most` and
-  `back` (`count_steps`), `most_part` (`number_bond`), and `plate` (`count_none`: things on a plate or an empty one,
+  `back` (`count_steps`), `most` and `at_end` (`count_on`: what comes next, to 20, as a first step), `most_part` (`number_bond`), and `plate` (`count_none`: things on a plate or an empty one,
   since a frame's empty rings look like counters).
 - `src/flashtap/distractors.py` **new** `either_side`: with `fair`, the answer of `number_bond`, `bonds_5`, `bonds_10`,
   and now `ten_frame` and `doubles` is as likely an end tile as the middle one. Correction: `fair` on the bonds still let
