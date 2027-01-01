@@ -236,6 +236,17 @@ def test_robot_bits_is_right_only_when_the_bits_blend_to_the_picture():
     assert answers == {"yes", "no"}
 
 
+def test_a_wrong_robot_mostly_keeps_the_first_sound():
+    kept = wrong = 0
+    for seed in range(400):
+        r = ph.robot_bits(random.Random(seed), 2)
+        if r.answer == "no":
+            said = r.hear.split(",")[0]
+            wrong += 1
+            kept += f" is {said}, then" in next(o.feedback for o in r.options if o.correct)
+    assert 0.6 < kept / wrong < 0.9  # the first sound alone must not tell a wrong robot from a right one
+
+
 def test_which_word_pairs_differ_by_one_sound_and_start_with_the_first_sound():
     for seed in range(40):
         r = ph.which_word(random.Random(seed), 2, ph.FIRST_SOUND)

@@ -1286,7 +1286,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("literacy.phonemic.blend_oral", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
-            Mode.ROBOT_BITS, 3, Mechanic.AUDIO_RESPOND, "Robot bits", "See a picture, hear a robot say its first sound and the rest and say if it is right",
+            Mode.ROBOT_BITS, 4, Mechanic.AUDIO_RESPOND, "Robot bits", "See a picture, hear a robot say its first sound and the rest and say if it is right",
             (("literacy.phonemic.blend_onset_rime", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(

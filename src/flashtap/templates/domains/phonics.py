@@ -640,15 +640,15 @@ def robot_talk(rng: random.Random, choices: int, unseen: bool = False) -> Body:
 
 def robot_bits(rng: random.Random, choices: int) -> Body:
     """Two bits the other way round: a picture, and a robot saying its first sound and then the rest; half the time the
-    robot changes one bit, the first sound (hat for cat) or the rest (cap for cat), so "yes" is right only when both
-    bits blend to the word and the first sound alone is never enough."""
+    robot changes one bit, the rest (cap for cat) three times in four and the first sound (hat for cat) else, so "yes"
+    is right only when both bits blend to the word and a learner who hears only the first sound is mostly caught out."""
     answer = rng.choice([t for t in _things() if len(t.sounds) == 3 and _vowel(t) == 1])
     right = rng.random() < 0.5
     onset = answer.sounds[0].phoneme
     end = said_end = _rime_token(answer)
     # Another word's end, so its clip is one Two bits already needs; no end is made up.
     ends = sorted({_rime_token(o) for o in _start_mates(answer) if len(o.sounds) == 3 and _vowel(o) == 1} - {end})
-    if not right and ends and rng.random() < 0.5:
+    if not right and ends and rng.random() < 0.75:
         said_end = rng.choice(ends)
     elif not right:
         inventory = sorted({g.phoneme for g in lexicon.words().gpcs} - {onset})
