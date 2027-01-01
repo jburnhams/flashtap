@@ -472,7 +472,8 @@ def template_only() -> dict[str, "RuntimeTemplate"]:
     }
 
 
-BOARD_WORDS = frozenset({"label", "name", "word"})  # the fields of a board's stimulus that print or name a button
+# The fields of a board's stimulus that print or name a button; the last two are a sorting round's boxes ("odd", "even").
+BOARD_WORDS = frozenset({"label", "name", "word", "matching_label", "complement_label"})
 BUTTON_WORDS = 6  # a longer label is a passage, not a button
 
 

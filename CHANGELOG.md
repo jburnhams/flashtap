@@ -8,6 +8,8 @@
   corners, edges, squares and sides as they are pressed, find two numbers that make a total by pressing the numbers, and
   draw the shortest way as a picture map whose roads are pressed. Number keys stop at 5 or 10 under a few things.
 - `src/flashtap/voice.py` `BOARD_LINES`: "corner", "edge", "square" and "side", which those boards now say.
+  `BOARD_WORDS`: a sorting round's two boxes ("odd", "not prime"), which only the browser's voice said.
+  `tests/unit/test_voice.py`.
 - `src/flashtap/templates/families/fractions_measures_space.py`: a short queue in `how_many_between` passes Verify. It
   asked every step for three different answers, and a queue of four only ever has one or two animals between.
   `tests/unit/test_first_steps.py`.
