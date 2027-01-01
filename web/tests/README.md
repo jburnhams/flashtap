@@ -38,6 +38,7 @@ Vitest 5, Testing Library, user-event, MSW, and strata-react's test helpers (`st
 | `src/screens/SystemScreen.tsx` | 100 | done | integration/SystemScreen.test.tsx, unit/logic.test.ts |
 | `src/screens/SettingsScreen.tsx` | 100 | done | integration/SettingsScreen.test.tsx |
 | `src/screens/ContentScreen.tsx` | 100 | done | integration/ContentScreen.test.tsx |
+| `src/screens/RoundsScreen.tsx`, `src/NotThis.tsx` | 100 | done | integration/RoundsScreen.test.tsx: the finding and order, a round opened with nothing recorded, Not this with a note, thinking again, a failed withdrawal, empty, loading and error; in Play: not offered off a made set, a tap ignored, a hold, the sum refused and passed |
 | `src/screens/LearnersScreen.tsx` | 100 | done | integration/LearnersScreen.test.tsx: list, add (empty and taken nicknames refused), nobody yet, nobody played, server error |
 | `src/screens/LearnerScreen.tsx` | 100 | done | integration/LearnerScreen.test.tsx: finding and both estimators, unobserved on All skills, evidence with reasons, strike with Undo and a failed strike, delete behind a confirm (and a failed one), a missing learner |
 | `src/screens/PlayScreen.tsx` (recording) | 100 | done | integration/PlayScreen.test.tsx: nothing sent for Nobody; first answer, tries and outcome sent once; a missed round, a round left half done, a placing round's first arrangement; an answer kept while the server is away and sent with Send now; a refused answer listed until dismissed; a kept round played offline, and one refused rather than replaced; learners that cannot load |

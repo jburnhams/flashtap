@@ -199,6 +199,20 @@ Own choices, not the plan's: "clearly above chance" as the one-in-twenty tail; a
 chance of one in five; settling at night, not at the fifteenth answer. A template the engine's canary has on trial is
 pulled or made live the same way until the trial machinery is retired.
 
+## Built (0.140.0): "Not this round" in play, and the page of tomorrow's rounds
+
+`engine/tomorrow.py` over `watch.not_this`, `GET /api/v1/made/rounds` and `POST /api/v1/made/not-this`; in the web
+app `web/src/NotThis.tsx`, the Rounds page (`screens/RoundsScreen.tsx`, `/rounds`) and a corner of the Play screen.
+
+| Rule | What is built |
+|---|---|
+| The page | Every round made and not yet played, across all learners' sets, one row for each distinct round (kind or template, version, step, seed) with how many sets hold it; templates newest on watch first. It names no learner. Each row opens the round as a learner meets it (`/review/round`), where nothing is recorded, and has "Not this" with a note |
+| In play | Beside "Why this round" on a round from a made set only: a control that answers to a press held for a second and a half (a tap does nothing; a longer hold is as good, so no exact timing is asked), then a sum of two numbers from 6 to 9 to type, then the note. Play moves on with nothing answered |
+| What it does | The unplayed rounds of that template, or of that built-in kind, leave every set at once. A template on watch is pulled as above; a live template and a built-in kind stay, and are made again the next night. Each use is logged in `watch_events` with the note and the counts, and a pull of a strata-agent draft goes back to its authoring run (`verdicts.tell`) |
+
+The hold is a stand-in for strata-react's `HoldToConfirmButton`, which is exported only from `strata-react/game`
+(strata-react issue 763).
+
 ## Not built yet
 
 In the plan's order. Each is a later change.
@@ -207,8 +221,7 @@ In the plan's order. Each is a later change.
   nothing in its place); known kinds made only when a review is due. The engine's own choice is still worked out for every decision, so the
   time a choice takes has not fallen yet.
 - **Which rounds, in full**: bands by area with a soft edge, the waves' order, ten rounds fit to open with.
-- **On watch, the rest of phase 3**: "Not this round" on the play screen (the command is there); the page of
-  tomorrow's rounds; retiring the trial machinery;
+- **On watch, the rest of phase 3**: retiring the trial machinery;
   a voice build for a draft when it first goes on watch (its lines are spoken by the browser's voice until one runs).
   The built-in negative kinds keep their two-tile steps in play by the engine; in a made set those steps are left out.
 - **Voice**: a misheard clip dropping its round, once real nights say how to set that check; the voice build's

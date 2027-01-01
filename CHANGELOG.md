@@ -1,5 +1,30 @@
 # Changelog
 
+## 2027-01-01: "Not this round" in play, and the page of tomorrow's rounds (0.140.0)
+
+**A grown-up can see tomorrow's rounds, play one with nothing recorded, and withdraw one there or during play**
+
+The rest of phase 3 of learning-research `design/flashtap-way-forward.md`, second part: steps 4 and 5. Not in this
+change: retiring the trial machinery.
+
+- **new** `src/flashtap/engine/tomorrow.py`: `rows` lists every learner's unplayed made rounds as one row a distinct
+  round, newest templates on watch first, naming no learner; `not_this` finds the round by its made id or by the
+  decision that showed it and hands it to `watch.not_this`.
+- `src/flashtap/engine/watch.py`: `withdraw` and `not_this` take a built-in kind (`mode`) as well as a template; the
+  logged use carries what was withdrawn.
+- `src/flashtap/server/app.py`: `GET /api/v1/made/rounds`, `POST /api/v1/made/not-this` (a pulled strata-agent draft
+  is told to its authoring run); `web/openapi.json`, `web/src/api.generated.ts`, `web/src/api.ts`.
+- **new** `web/src/NotThis.tsx`: the dialog (note, and in Play a sum to type) and the press-and-hold control, a
+  stand-in for strata-react's `HoldToConfirmButton` (strata-react issue 763).
+- **new** `web/src/screens/RoundsScreen.tsx`, route `/rounds` and the "Rounds" item in `Layout.tsx`;
+  `web/src/screens/PlayScreen.tsx` shows the hold beside "Why this round" on a round from a made set.
+- `web/src/mocks/handlers.ts`, **new** `web/stories/rounds.stories.tsx`, `web/strata-visual.config.ts`: the page's
+  states. Baselines: the two new route states and stories are new; every route shot changed by the new "Rounds"
+  item in the navigation.
+- **new** `tests/unit/test_tomorrow.py`, **new** `web/tests/integration/RoundsScreen.test.tsx`;
+  `web/tests/integration/TemplateBoard.test.tsx`, `web/tests/README.md`.
+- `docs/night-job.md`, `docs/implementation-plan.md`, `AGENTS.md`, `pyproject.toml`, `uv.lock`: as built, 0.140.0.
+
 ## 2027-01-01: play makes a template live or pulls it (0.139.0)
 
 **A template on watch goes live, or back to draft, by its first answers; three weeks lifts its nightly limit**
