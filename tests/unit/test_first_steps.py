@@ -43,7 +43,10 @@ def test_a_queue_of_animals_is_counted_between_two_of_them(top: int) -> None:
         assert right >= 1
         assert [o.id for o in r.options if o.correct] == [str(right)]
         assert len(r.options) == 3
-        assert str(right + 2) in {o.id for o in r.options if o.distractor == dx.ENDS_COUNTED}
+        over = {o.id for o in r.options if int(o.id) > right}
+        # both ends counted in leads the tiles over the answer; some rounds have none over, or it would never be the largest
+        assert not over or str(right + 2) in over
+        assert {o.distractor for o in r.options if o.id == str(right + 2)} <= {dx.ENDS_COUNTED}
         seen[right] += 1
     assert set(seen) == set(range(1, top - 1))
     # "one" is no safer a guess than any other: each comes up about as often

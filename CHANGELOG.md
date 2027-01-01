@@ -1,5 +1,22 @@
 # Changelog
 
+## 2027-01-01: every place among the tiles wins as often as the next (0.166.0)
+
+**Trying the gentler number drafts at 400 rounds a step showed steps where the smallest tile was right up to three times in four**
+
+`fair` drew wrong tiles on both sides of the answer, which does nothing for an answer with no number under it: the
+missing part of a bond to 5 is mostly 1 or 2. No stored template in play uses a round this changes.
+
+- `src/flashtap/templates/domains/even.py` **new**: with `fair`, the answer's place among the tiles is drawn first and the
+  round built again until it is there. On `bonds_5`, `bonds_10`, `doubles`, `add`, `take_away`, `count_on`, `count_steps`,
+  `number_bond` and `ten_frame`. Without `fair` a seed builds as it did; with it, another round than before.
+- `src/flashtap/distractors.py` **new** `steps_either_side`: `count_steps` takes wrong multiples from both sides.
+- `src/flashtap/templates/domains/counting.py`: `count_on` with `most` and `at_end` asks for what follows any run to `most`.
+  Correction: every run crossed a ten, so to 20 the answer was 20 half the time, and otherwise 11, 12 or 13.
+- `src/flashtap/templates/domains/position.py`: `how_many_between` spreads its tiles too, 0 among them. Both mistakes of
+  counting the ends are over the answer, so it was always the smallest tile.
+- `tests/unit/test_small_steps.py`, `docs/template-controls.md`.
+
 ## 2027-01-01: number rounds that grow gently, no winning tile, and review sees the board Play draws (0.165.0)
 
 **Reviews of the gentler number drafts found day cards with no numbers, one box alone on a line, and "how many between"

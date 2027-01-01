@@ -199,15 +199,15 @@ def how_many_between(rng: random.Random, choices: int, top: int | None = None) -
     rng.shuffle(ends)
     between = f"between {ends[0]} and {ends[1]}"
     done = f"{'One is' if n == 1 else f'{word(n).capitalize()} are'} {between}."
-    # Both ends counted in, then one of them, then one too few.
+    # Both ends counted in, then one of them, then one too few. `spread`, as the first two are over the answer and it
+    # was the smallest tile every time.
     slips = [(n + 2, dx.ENDS_COUNTED), (n + 1, dx.ENDS_COUNTED), *([(n - 1, dx.NEAR_NUMBER)] if n > 1 else [])]
     return Body(
         prompt=f"How many are {between}?",
         show=_show(row),
         display=PictureRowDisplay(items=[p for p, _ in row]),
         options=numeral_tiles(
-            n, 1, max(len(row), choices), choices, rng, done,
-            slips, wrong=f"Not that many. How many are {between}? Count only the ones in the middle.",
+            n, 0, max(len(row), choices), choices, rng, done, slips, spread=True, wrong=f"Not that many. How many are {between}? Count only the ones in the middle.",
         ),
         answer=str(n),
     )  # fmt: skip

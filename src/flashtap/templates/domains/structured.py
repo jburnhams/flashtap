@@ -26,6 +26,7 @@ from flashtap.mechanics import (
     TenFrameDrawing,
 )
 from flashtap.templates.domains.counting import word
+from flashtap.templates.domains.even import even
 
 MOST = 4  # numerals to pick from at most
 
@@ -91,6 +92,7 @@ def _tiles(answer: int, low: int, high: int, choices: int, rng: random.Random, r
     return numeral_tiles(answer, low, high, choices, rng, right)
 
 
+@even
 def ten_frame_count(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
     """How many counters: a ten frame (a second frame from 11) with some counters on it, numerals to pick from. `fair`:
     the answer is no more often the middle tile."""
@@ -118,6 +120,7 @@ def rekenrek_count(rng: random.Random, choices: int, top: int | None = None) -> 
     )
 
 
+@even
 def number_bond(
     rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False, most_part: int | None = None
 ) -> Body:

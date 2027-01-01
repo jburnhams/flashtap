@@ -13,7 +13,7 @@ from flashtap import content, reviewkit, rounds
 from flashtap import distractors as dx
 from flashtap.engine import marks
 from flashtap.mechanics import PLATE_HOLDS, Mode
-from flashtap.templates.domains import calculation, counting, place, structured
+from flashtap.templates.domains import calculation, counting, even, place, position, structured
 from flashtap.templates.families.maths_early_place import (
     ArrangementMathsParams,
     CalculationParams,
@@ -96,14 +96,17 @@ def test_counting_on_can_start_with_what_comes_next_to_20() -> None:
     """Across a ten to 30 with the gap anywhere was the first step: here only the next number is asked for, to 20."""
     params = {"variant": "count_on", "top": 0, "fair": True, "most": 20, "at_end": True}
     places = [0, 0, 0]
+    answers: set[int] = set()
     for r in _built("flashtap.counting_sequence", params):
         right = next(o for o in r.options if o.correct)
         run = r.stimulus["run"]
         assert run[-1] == "?"
         assert [int(x) for x in run[:-1]] == list(range(int(right.label) - 4, int(right.label)))
         assert int(right.label) <= 20
+        answers.add(int(right.label))
         places[sorted(r.options, key=lambda o: int(o.label)).index(right)] += 1
-    assert max(places) < len(SEEDS) * 0.5, places  # the first numbers have none under them to offer
+    assert max(places) < len(SEEDS) * 0.43, places
+    assert answers == set(range(5, 21))  # any run there is: across a ten it was 20 half the time, or 11 to 13
 
 
 @pytest.mark.parametrize("fair", [True, False])
@@ -124,6 +127,12 @@ def test_a_bigger_whole_can_have_a_small_missing_part(fair: bool) -> None:
         ("structured_maths", {"variant": "ten_frame", "top": 10}),
         ("calculation", {"variant": "bonds_10", "only_ten": True}),
         ("calculation", {"variant": "doubles"}),
+        # The answers of these sit at the low end of their range, so the smallest tile won most often.
+        ("calculation", {"variant": "bonds_5", "top": 0}),
+        ("calculation", {"variant": "take_away", "top": 0}),
+        ("calculation", {"variant": "add", "top": 0}),
+        ("counting_sequence", {"variant": "count_on", "top": 0, "most": 20, "at_end": True}),
+        ("counting_sequence", {"variant": "count_steps", "top": 1}),
     ],
 )
 def test_no_place_among_the_tiles_wins(ref: str, params: dict[str, Any]) -> None:
@@ -131,6 +140,22 @@ def test_no_place_among_the_tiles_wins(ref: str, params: dict[str, Any]) -> None
     for r in _built(f"flashtap.{ref}", {**params, "fair": True}):
         places[sorted(r.options, key=lambda o: int(o.label)).index(next(o for o in r.options if o.correct))] += 1
     assert max(places) < len(SEEDS) * 0.43, places  # a third each, and room for 300 draws to stray
+
+
+@pytest.mark.parametrize(("top", "most"), [(0, 50), (1, 10), (2, 25)])
+def test_a_short_count_in_steps_has_no_winning_tile(top: int, most: int) -> None:
+    """Its run nearly fills the numbers there are, so two can never be under the answer: one is, as often as none."""
+    places = [0, 0]
+    for r in _built("flashtap.counting_sequence", {"variant": "count_steps", "top": top, "most": most, "fair": True}):
+        places[sorted(r.options, key=lambda o: int(o.label)).index(next(o for o in r.options if o.correct))] += 1
+    assert max(places) < len(SEEDS) * 0.6, places
+
+
+@pytest.mark.parametrize("queue", [3, 4, 5, 7])
+def test_how_many_between_has_no_winning_tile_of_two(queue: int) -> None:
+    """Both mistakes of counting the ends are over the answer, so it was the smaller tile every time."""
+    small = sum(even.place(position.how_many_between(random.Random(s), 2, queue)) == 0 for s in SEEDS)
+    assert len(SEEDS) * 0.4 < small < len(SEEDS) * 0.6
 
 
 def test_none_at_all_is_an_empty_plate() -> None:

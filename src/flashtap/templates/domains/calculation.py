@@ -35,6 +35,7 @@ from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.kinds import Body
 from flashtap.mechanics import Option, RowsDisplay, TakeAwayDisplay, TakeAwayItem, TileGroup
+from flashtap.templates.domains.even import even
 
 MOST = 4  # numerals to pick from at most (`rounds.Template.most`)
 GROUPS = 3  # groups to compare at most: a fourth group of up to ten pictures does not fit a phone's tiles
@@ -233,10 +234,12 @@ def _bond(rng: random.Random, choices: int, top: int | None, wholes: Sequence[in
     )
 
 
+@even
 def bonds_5(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
     return _bond(rng, choices, top, (2, 3, 4, 5, 5), fair)  # 5 the most: it is the bond the kind is named for
 
 
+@even
 def bonds_10(
     rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False, only_ten: bool = False
 ) -> Body:
@@ -292,6 +295,7 @@ def pairs_10(
 # Doubles
 
 
+@even
 def doubles(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
     """`fair`: the double is no more often the biggest tile than any other."""
     top = DOUBLE_TO_20 if top is None else top
@@ -411,6 +415,7 @@ def _either_side(
     return shown
 
 
+@even
 def add(
     rng: random.Random,
     choices: int,
@@ -436,6 +441,7 @@ def add(
     return _pick_number(f"{a} + {b} = ?", f"{a} add {b} makes how many?", show, n, shown, f"{a} add {b} makes {n}.")
 
 
+@even
 def take_away(
     rng: random.Random,
     choices: int,
