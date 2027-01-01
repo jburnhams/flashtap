@@ -108,7 +108,9 @@ class RuntimeTemplate(SharedRuntimeTemplate):
         from flashtap.engine.model import SHAPE
 
         legacy = self._legacy_mode
-        if legacy is not None and legacy in SHAPE:
+        # A step a revised version added is none of the built-in kind's: the template's own tiles are counted.
+        known = legacy is not None and (level is None or level < len(rounds.TEMPLATES[legacy].levels))
+        if legacy is not None and known and legacy in SHAPE:
             return SHAPE[legacy].options(choices, level)
         if self.scoring in _NO_GUESS_SCORING or self.interaction in _PLACE_VALUES_RT:
             return 0
@@ -692,6 +694,8 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
             stimulus["show"] = drawn
         elif str(show).startswith("picture:"):  # asked for by name: never printed, and gone when there is no art yet
             stimulus["show"] = drawable(str(show)) or ""
+        elif show and (row := native_body.show_as_kind(b.built)):
+            stimulus["show"] = row  # a row of pictures, which the board would print as words ("llama llama")
         if display := restore_display_prefixes(stimulus.get("display")):
             stimulus["display"] = display
     else:

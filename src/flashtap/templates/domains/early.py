@@ -68,9 +68,10 @@ def frame_tiles(
 # How many, even none
 
 
-def count_none(rng: random.Random, choices: int, top: int | None = None) -> Body:
+def count_none(rng: random.Random, choices: int, top: int | None = None, *, none_share: float = 0.5) -> Body:
+    """`none_share` is how often the frame is empty."""
     high = NONE_TO_10 if top is None else top
-    n = 0 if rng.random() < 0.5 else rng.randint(1, high)
+    n = 0 if rng.random() < none_share else rng.randint(1, high)
     right = "There are none." if n == 0 else f"There {'is' if n == 1 else 'are'} {word(n)}."
     return Body(
         prompt="How many counters are on the frame?",

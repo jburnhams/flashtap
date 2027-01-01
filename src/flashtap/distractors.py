@@ -17,6 +17,7 @@ from typing import TypeVar
 T = TypeVar("T")
 
 NEAR_NUMBER = "near_number"
+ENDS_COUNTED = "ends_counted"  # how many are between, with one or both of the named ends counted in
 REVERSAL = "reversal"
 CONFUSABLE_GRAPHEME = "confusable_grapheme"
 PHONOLOGICAL_NEIGHBOUR = "phonological_neighbour"

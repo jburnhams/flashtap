@@ -52,7 +52,7 @@ WITH_SLOTS, NO_SLOTS = 0, 1
 # `top` for Doubles: 0 two groups of pictures, doubles to 5 + 5; 1 "3 + 3" in numerals; 2 doubles to 10 + 10.
 DOUBLE_PICTURES, DOUBLE_NUMERALS, DOUBLE_TO_20 = 0, 1, 2
 # `top` for Odd or even: 0 pictures in pairs, to 6; 1 to 10; 2 the numeral alone, to 20.
-PAIRS_TO_6, PAIRS_TO_10, NUMERAL_TO_20 = 0, 1, 2
+PAIRS_TO_6, PAIRS_TO_10, NUMERAL_TO_20, NUMERAL_TO_9 = 0, 1, 2, 3
 # `top` for Add and Take away: 0 pictures, to 5; 1 pictures, to 10; 2 numerals, to 10; 3 numerals, to 20.
 PICTURES_TO_5, PICTURES_TO_10, NUMERALS_TO_10, NUMERALS_TO_20 = 0, 1, 2, 3
 
@@ -68,11 +68,17 @@ def _picture_thing(rng: random.Random) -> lexicon.Thing:
 
 
 def _numerals(
-    rng: random.Random, n: int, choices: int, preferred: Sequence[tuple[int, str]], low: int, high: int
+    rng: random.Random,
+    n: int,
+    choices: int,
+    preferred: Sequence[tuple[int, str]],
+    low: int,
+    high: int,
+    skip: frozenset[int] = frozenset(),
 ) -> list[tuple[int, str]]:
-    """`n` and `choices - 1` wrong numbers in [low, high]: the named slips first, then the nearest."""
+    """`n` and `choices - 1` wrong numbers in [low, high], none of `skip`: the named slips first, then the nearest."""
     near = [(k, dx.NEAR_NUMBER) for k in dx.near_numbers(n, low, high, rng)]
-    shown = [(n, ""), *dx.fill(rng, min(choices, MOST) - 1, [*preferred, *near], range(low, high + 1), {n})]
+    shown = [(n, ""), *dx.fill(rng, min(choices, MOST) - 1, [*preferred, *near], range(low, high + 1), {n, *skip})]
     rng.shuffle(shown)
     return shown
 
@@ -200,7 +206,8 @@ def more_or_same(rng: random.Random, choices: int) -> Body:
 # Bonds
 
 
-def _bond(rng: random.Random, choices: int, top: int | None, wholes: Sequence[int]) -> Body:
+def _bond(rng: random.Random, choices: int, top: int | None, wholes: Sequence[int], fair: bool) -> Body:
+    """`fair`: no tile is the part shown or the whole, which are ruled out with no bond recalled."""
     whole = rng.choice(wholes)
     part = rng.randint(1, whole - 1)
     n = whole - part
@@ -209,7 +216,11 @@ def _bond(rng: random.Random, choices: int, top: int | None, wholes: Sequence[in
     show = " ".join([thing.picture] * part) + ((" " + " ".join([SLOT] * n)) if slots else "")
     # At two tiles the nearest number: the part in the heading as the only other tile is ruled out on sight.
     preferred = [(part, dx.GIVEN), (whole, dx.WHOLE_AMOUNT)] if choices > 2 else []
-    shown = _numerals(rng, n, choices, preferred, 0, whole + 2)
+    if fair:
+        # A whole too small to fill the tiles borrows the numbers just past it: two are kept out, hence + 2.
+        shown = _numerals(rng, n, choices, (), 1, max(whole - 1, min(choices, MOST) + 2), frozenset({part, whole}))
+    else:
+        shown = _numerals(rng, n, choices, preferred, 0, whole + 2)
     return _pick_number(
         f"{part} and how many make {whole}?",
         f"{part} and how many make {whole}?",
@@ -220,16 +231,19 @@ def _bond(rng: random.Random, choices: int, top: int | None, wholes: Sequence[in
     )
 
 
-def bonds_5(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    return _bond(rng, choices, top, (2, 3, 4, 5, 5))  # 5 the most: it is the bond the kind is named for
+def bonds_5(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
+    return _bond(rng, choices, top, (2, 3, 4, 5, 5), fair)  # 5 the most: it is the bond the kind is named for
 
 
-def bonds_10(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    return _bond(rng, choices, top, (6, 7, 8, 9, 10, 10, 10))
+def bonds_10(
+    rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False, only_ten: bool = False
+) -> Body:
+    return _bond(rng, choices, top, (10,) if only_ten else (6, 7, 8, 9, 10, 10, 10), fair)
 
 
-def _pairs(rng: random.Random, choices: int, whole: int) -> Body:
-    """Transfer for the bonds: which two numbers make `whole`, among pairs that make one more or one less."""
+def _pairs(rng: random.Random, choices: int, whole: int, fair: bool) -> Body:
+    """Transfer for the bonds: which two numbers make `whole`, among pairs that make one more or one less. `fair`: no
+    two wrong tiles are one pair turned round, which rules both out at once."""
     choices = min(choices, MOST)
     a = rng.randint(1, whole - 1)
     right = (a, whole - a)
@@ -237,6 +251,8 @@ def _pairs(rng: random.Random, choices: int, whole: int) -> Body:
     for total in rng.sample((whole - 1, whole + 1), 2):
         for x in rng.sample(range(1, total), total - 1):
             pair = (x, total - x)
+            if fair and (total - x, x) in (p for p, _ in wrong):
+                continue
             if pair not in (p for p, _ in wrong) and len(wrong) < choices - 1:
                 wrong.append((pair, dx.NEAR_NUMBER))
     shown = [(right, ""), *wrong[: choices - 1]]
@@ -259,12 +275,16 @@ def _pairs(rng: random.Random, choices: int, whole: int) -> Body:
     )
 
 
-def pairs_5(rng: random.Random, choices: int) -> Body:
-    return _pairs(rng, choices, rng.choice((4, 5, 5)))
+def pairs_5(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
+    del top  # one fixed range
+    return _pairs(rng, choices, rng.choice((4, 5, 5)), fair)
 
 
-def pairs_10(rng: random.Random, choices: int) -> Body:
-    return _pairs(rng, choices, rng.choice((8, 9, 10, 10)))
+def pairs_10(
+    rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False, only_ten: bool = False
+) -> Body:
+    del top  # one fixed range
+    return _pairs(rng, choices, 10 if only_ten else rng.choice((8, 9, 10, 10)), fair)
 
 
 # Doubles
@@ -317,10 +337,10 @@ def _parity(k: int) -> str:
 
 def odd_even(rng: random.Random, choices: int, top: int | None = None) -> Body:
     top = NUMERAL_TO_20 if top is None else top
-    k = rng.randint(1, {PAIRS_TO_6: 6, PAIRS_TO_10: 10}.get(top, 20))
+    k = rng.randint(1, {PAIRS_TO_6: 6, PAIRS_TO_10: 10, NUMERAL_TO_9: 9}.get(top, 20))
     thing = _picture_thing(rng)
     pairs = [" ".join([thing.picture] * 2)] * (k // 2) + ([thing.picture] if k % 2 else [])
-    show = PAIR.join(pairs) if top != NUMERAL_TO_20 else str(k)
+    show = PAIR.join(pairs) if top in (PAIRS_TO_6, PAIRS_TO_10) else str(k)
     right = _parity(k)
     why = "they all pair up" if right == "even" else "one is left over"
     return Body(
@@ -370,7 +390,25 @@ def _sum(rng: random.Random, top: int, take: bool) -> tuple[int, int]:
     return (whole, b) if take else (whole - b, b)
 
 
-def add(rng: random.Random, choices: int, top: int | None = None) -> Body:
+def _either_side(
+    rng: random.Random, n: int, choices: int, slips: Sequence[tuple[int, str]], low: int
+) -> list[tuple[int, str]]:
+    """`n` and its wrong numbers with `n` as likely to be the smallest tile as the largest or one between. The named
+    slips of adding are all under the total and those of taking away mostly over it, so "the biggest" or "the smallest"
+    won with no sum done. The slips lead on their side only past two tiles, where one is not the whole choice."""
+    wrong = min(choices, MOST) - 1
+    under = min(rng.randint(0, wrong), n - low)
+    near = [(k, dx.NEAR_NUMBER) for k in dx.near_numbers(n, low, n + MOST, rng)]
+    ranked = [*(slips if wrong > 1 else ()), *near]
+    below = dx.fill(rng, under, [(k, why) for k, why in ranked if low <= k < n], (), {n})
+    above = dx.fill(rng, wrong - under, [(k, why) for k, why in ranked if k > n], (), {n})
+    shown = [(n, ""), *below, *above]
+    rng.shuffle(shown)
+    return shown
+
+
+def add(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
+    """`fair`: the total is no more often the biggest tile than any other (`_either_side`)."""
     top = NUMERALS_TO_20 if top is None else top
     a, b = _sum(rng, top, take=False)
     n = a + b
@@ -378,11 +416,15 @@ def add(rng: random.Random, choices: int, top: int | None = None) -> Body:
     pictures = top <= PICTURES_TO_10
     show = f"{' '.join([thing.picture] * a)} + {' '.join([thing.picture] * b)}" if pictures else ""
     preferred = [(abs(a - b), dx.WRONG_OPERATION), (max(a, b), dx.GIVEN)]
-    shown = _numerals(rng, n, choices, preferred, 0, max(n + 2, 5))
+    if fair:
+        shown = _either_side(rng, n, choices, preferred, 1)
+    else:
+        shown = _numerals(rng, n, choices, preferred, 0, max(n + 2, 5))
     return _pick_number(f"{a} + {b} = ?", f"{a} add {b} makes how many?", show, n, shown, f"{a} add {b} makes {n}.")
 
 
-def take_away(rng: random.Random, choices: int, top: int | None = None) -> Body:
+def take_away(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
+    """`fair`: what is left is no more often the smallest tile than any other (`_either_side`)."""
     top = NUMERALS_TO_20 if top is None else top
     a, b = _sum(rng, top, take=True)
     n = a - b
@@ -400,7 +442,10 @@ def take_away(rng: random.Random, choices: int, top: int | None = None) -> Body:
         else None
     )
     preferred = [(a + b, dx.WRONG_OPERATION), (b, dx.GIVEN), (a, dx.WHOLE_AMOUNT)]
-    shown = _numerals(rng, n, choices, preferred, 0, max(a + b, 5))
+    if fair:
+        shown = _either_side(rng, n, choices, preferred, 0)
+    else:
+        shown = _numerals(rng, n, choices, preferred, 0, max(a + b, 5))
     return _pick_number(
         f"{a} {MINUS} {b} = ?",
         f"{a} take away {b} leaves how many?",

@@ -40,7 +40,7 @@ import math
 import random
 import uuid
 from collections import Counter, defaultdict
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Container, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
@@ -59,6 +59,7 @@ from flashtap.learners import models, store
 from flashtap.learners.evidence import told_as_of
 from flashtap.learners.models import Attempt, MadeRound, MadeSet, utc
 from flashtap.learners.store import Event
+from flashtap.mechanics import Mode
 from flashtap.pictures import ready
 from flashtap.templates import native_body
 from flashtap.templates.runtime import RuntimeTemplate, expand_candidates, load_runtime_templates, split_candidate_key
@@ -72,13 +73,15 @@ UNPLAYED, PLAYED, WITHDRAWN = "unplayed", "played", "withdrawn"
 DAY_STARTS = 4  # local hour: a day runs 04:00 to 04:00, so a late evening counts with its own day
 BUSIEST_OVER = timedelta(days=30)
 PLAYED_WITHIN = timedelta(days=14)  # a learner away longer gets no new set; the one they have stays
-SPREAD = (0, -1, 1)  # the learner's step first, then one easier, then one harder
+SPREAD = (0, -1, 1)  # the learner's step first, then one easier, then one harder (never before a right answer)
+LIKELY = 0.4  # a draft nobody has answered right is not made for a learner under this chance at its first step
 PER_STEP = 2  # rounds of one kind at one step, at most: more of a kind is the same question again
 SEED_LIMIT = 2**31
 WITHDRAW, QUICK, FULL = "withdraw", "quick", "full"
 SIZES = (WITHDRAW, QUICK, FULL)
 AGAIN_TRIES = 3  # fresh seeds a quick rebuild gives a round that no longer builds as it was stored
 WATCH_SHARE = 5  # rounds on watch are at most one in this many of a set
+_BUILT_IN = frozenset(m.value for m in Mode)
 WATCH_PER = 3  # rounds of one template on watch in a set
 WATCH_ANSWERS = 6  # until it has this many answers, from anyone
 NEGATIVE_SHARE = 10  # negative rounds are at most one in this many of a set
@@ -156,17 +159,27 @@ class Slot:
 
 
 def plan(
-    cands: Sequence[Candidate], steps: Mapping[str, int], shares: Mapping[str, float], n: int, per: int | None = None
+    cands: Sequence[Candidate],
+    steps: Mapping[str, int],
+    shares: Mapping[str, float],
+    n: int,
+    per: int | None = None,
+    unmet: Container[str] = (),
 ) -> list[Slot]:
     """The `n` rounds to make from the open candidates: each area's share, the best candidates of an area first, a
     kind's own step before the steps beside it. `per` is the most rounds of one kind at one step: `PER_STEP`, or as
-    many as it takes for a learner with few kinds open to have a full set. Fewer than `n` when they cannot fill it."""
+    many as it takes for a learner with few kinds open to have a full set. Fewer than `n` when they cannot fill it. A
+    kind in `unmet` is never made a step harder than the learner's own: nothing yet says they can do that one."""
     laid: list[tuple[Candidate, list[tuple[int | None, int]]]] = []
     for c in sorted(cands, key=lambda c: (-c.utility, c.mode)):
         levels: list[tuple[int | None, int]] = [(c.level, 0)]
         if c.level is not None:
             top = steps.get(c.mode)
-            levels += [(c.level + d, d) for d in SPREAD[1:] if c.level + d >= 0 and (top is None or c.level + d < top)]
+            levels += [
+                (c.level + d, d)
+                for d in SPREAD[1:]
+                if c.level + d >= 0 and (top is None or c.level + d < top) and not (d > 0 and c.mode in unmet)
+            ]
         laid.append((c, levels))
     places = sum(len(levels) for _, levels in laid)
     if per is None:
@@ -205,6 +218,14 @@ def plan(
         need -= took
         left = {a: s for a, s in left.items() if s}
     return out[:n]
+
+
+def first_met(c: Candidate, step: float) -> Candidate | None:
+    """A draft on watch as a learner who has never answered it right meets it: at its first step, whatever the skills
+    before it suggest, since a new board is new even where the sum is not. `step` is the chance a step is worth. None
+    where even that is unlikely to come right (the owner, 2027-01-01, of rounds made at 15 and 22 in a hundred)."""
+    p = min(0.98, c.p_right + step * (c.level or 0))
+    return None if p < LIKELY else c.model_copy(update={"level": None if c.level is None else 0, "p_right": p})
 
 
 def _face(o: Mapping[str, Any]) -> Any:
@@ -315,10 +336,22 @@ def due(db: Session, now: datetime) -> list[str]:
     ]
 
 
-def _payload(db: Session, slot: Slot, choices: int, seed: int, config: Config) -> dict[str, Any]:
+def _payload(
+    db: Session, slot: Slot, choices: int, seed: int, config: Config, stored: int | None = None
+) -> dict[str, Any]:
     c = slot.cand
     r, tr = sessions.build_round(
-        db, c.mode, choices, seed, None, None, slot.level, config, c.template_id, c.target_skill
+        db,
+        c.mode,
+        choices,
+        seed,
+        stored,
+        None,
+        slot.level,
+        config,
+        c.template_id,
+        c.target_skill,
+        force_template=stored is not None,
     )
     if r is not None:
         return {"round": r.model_dump(mode="json")}
@@ -328,12 +361,12 @@ def _payload(db: Session, slot: Slot, choices: int, seed: int, config: Config) -
 
 
 def watching(engine: Engine, templates: Mapping[str, RuntimeTemplate], hold: Sequence[str]) -> set[str]:
-    """The templates that may be made on watch: never live, no built-in kind, their latest review clean
-    (`marks.ready`), and not on the hold list."""
+    """The templates that may be made on watch: never live, their latest review clean (`marks.ready`), not
+    on the hold list, and no built-in kind that was taken out of play."""
     from strata_python.templates.store import TemplateStore
 
     from flashtap.engine import watch  # here: it reads the picker, which imports this module
-    from flashtap.rounds import Mode
+    from flashtap.rounds import DISABLED
 
     store_ = TemplateStore(engine, models.TEMPLATES)
     rows = {r.id: r for r in store_.list_templates()}
@@ -344,7 +377,7 @@ def watching(engine: Engine, templates: Mapping[str, RuntimeTemplate], hold: Seq
         row = rows.get(tid)
         if row is None or row.status not in marks.NEVER_LIVE or row.live_version is not None:
             continue
-        if tid in Mode._value2member_map_ or marks.held(hold, tid, tid, tpl.spec.generator.ref):
+        if tid in DISABLED or marks.held(hold, tid, tid, tpl.spec.generator.ref):
             continue
         if pulled.get(tid, 0) >= row.latest_version:
             continue  # pulled by play or by a grown-up: not again until a repaired version is reviewed
@@ -484,6 +517,12 @@ class _Night:
             return True  # a review found a major fault in it last night (`madereview.held`): it sits this night out
         return marks.held(self.hold, c.mode, c.template_id, tpl.spec.generator.ref if tpl is not None else None)
 
+    def waits(self, c: Candidate) -> bool:
+        """Whether the easier kind of its skill has yet to go well (`marks.follows`)."""
+        tpl = self.expanded.get(c.mode)
+        right = Counter(split_candidate_key(a.mode)[0] for a in self.history if a.right)
+        return marks.waits(self.tid_of(c), tpl.spec.extensions if tpl is not None else None, right)
+
     def negative_at(self, c: Candidate, level: int | None) -> bool:
         tpl = self.expanded.get(c.mode)
         return marks.negative(
@@ -500,6 +539,16 @@ class _Night:
     def steady(self, c: Candidate) -> bool:
         return steady_from(set(self.positive_of.get(c.skill, set())), self.history)
 
+    def stored(self, c: Candidate) -> int | None:
+        """The stored version a built-in kind's round is made from, or None for one played as it was built in (and
+        for a template that is no built-in kind, which is always made from the store). One on watch is what its review
+        read, and one made live at a later version than its first is what was published: left to the built-in road it
+        would be its first version, whatever had been repaired since."""
+        tid, tpl = self.tid_of(c), self.expanded.get(c.mode)
+        if tpl is None or c.mode not in _BUILT_IN:
+            return None
+        return tpl.version if tid in self.on_watch or tpl.version > 1 else None
+
     def build(self, slot: Slot, seed: int) -> tuple[dict[str, Any], list[str]]:
         """The round of `slot` with `seed`, and what is wrong with it (empty when it may be played). Raises when it
         does not build at all."""
@@ -508,7 +557,7 @@ class _Night:
             tpl = self.expanded.get(c.mode)
             # a step lays out its own number of tiles, as a decision of the engine's does
             laid = tpl.step_choices(slot.level, self.config.choices) if tpl is not None else self.config.choices
-            payload = _payload(self.db, slot, laid, seed, self.config)
+            payload = _payload(self.db, slot, laid, seed, self.config, self.stored(c))
         level = _facts(payload)[2]
         wrong = problems(payload)
         if level != slot.level:
@@ -575,9 +624,10 @@ def _night(
     engine = sessions.engine_of(db)
     templates = load_runtime_templates(engine)
     # A ready draft is weighed as a live kind would be, so the pathway, its prerequisites and its voice decide whether
-    # this learner may meet it, as they do for any round. What comes of it is marked on watch.
+    # this learner may meet it, as they do for any round, but as one that teaches nothing yet (`marks.WEIGHED`). What
+    # comes of it is marked on watch.
     on_watch = watching(engine, templates, hold)
-    templates = {k: replace(t, status="live") if k in on_watch else t for k, t in templates.items()}
+    templates = {k: replace(t, status=marks.WEIGHED) if k in on_watch else t for k, t in templates.items()}
     if on_watch and config.live is not None:
         config = config.model_copy(update={"live": [*config.live, *sorted(on_watch - set(config.live))]})
     expanded = {t.key: t for t in expand_candidates(templates)}
@@ -585,7 +635,9 @@ def _night(
     config = config.model_copy(update={"choice_every": 0, "rate_every": 0})  # a set is plain rounds
     k = fold(as_of(log, now), g, told=told_as_of(store.told(db, learner_id), now), step_counts=steps)
     with native_body.use_engine_if_unscoped(lambda: engine):
-        choice = decide(k, past_of(now, [], log, key, now, 0), config, f"{key}:0", now, templates=templates)
+        choice = decide(
+            k, past_of(now, [], log, key, now, 0), config, f"{key}:0", now, templates=templates, taste=False
+        )
     weighed = waits.hold_back(choice.candidates, expanded, on_watch, k)
     night = _Night(
         db=db,
@@ -612,7 +664,15 @@ def _night(
     night.positive_of = positive
     # Held kinds leave first: one that is held and stuck is not made for the hold, so it is not named as stuck and
     # nothing is made in its place.
-    free = [c for c in weighed if not night.held(c)]
+    free = [c for c in weighed if not night.held(c) and not night.waits(c)]
+    right = {a.mode for a in night.history if a.right}
+    started: list[Candidate] = []
+    for c in free:
+        # A negative kind keeps its own step: an easier one may have too few tiles to be made at all.
+        new = night.tid_of(c) in on_watch and c.mode not in right and not night.negative_at(c, c.level)
+        if (met := first_met(c, picker.STEP) if new else c) is not None:
+            started.append(met)
+    free = started
     night.open, night.stuck = without_stuck(free, as_of(log, now), g, now)
     return night
 
@@ -713,21 +773,27 @@ def make(
         fresh.append(night.row(slot, seed, payload, set_id, learner_id, quick=quick, watch=watch, negative=negative))
 
     tried: Counter[tuple[str, int | None]] = Counter()
-    first = plan(open_, steps, shares, n)
+    # Never answered right yet: not made a step harder, unless the set would otherwise be too short to play from.
+    # A negative kind's own step may have too few tiles to be made at all, so its harder one is how it is first met.
+    unmet = {c.mode for c in open_ if not night.negative_at(c, c.level)} - {a.mode for a in night.history if a.right}
+    first = plan(open_, steps, shares, n, unmet=unmet)
     for slot in first:
         tried[(slot.cand.mode, slot.level)] += 1
         attempt(slot)
-    if len(fresh) + len(kept) < n:
-        # Rounds were dropped: fill their places from what the plan left out, in the same order of areas and kinds.
+    # Rounds were dropped: fill their places from what the plan left out, in the same order of areas and kinds.
+    per = 2 * max((n for n in tried.values()), default=PER_STEP)  # twice as many of each as the first pass asked
+    for need, waiting in ((n, unmet), (min(floor, n), frozenset[str]())):
+        if len(fresh) + len(kept) >= need:
+            break
         skip = Counter(tried)
-        per = 2 * max((n for n in tried.values()), default=PER_STEP)  # twice as many of each as the first pass asked
-        for slot in plan(open_, steps, shares, len(open_) * len(SPREAD) * per, per):
+        for slot in plan(open_, steps, shares, len(open_) * len(SPREAD) * per, per, waiting):
             key = (slot.cand.mode, slot.level)
             if skip[key] > 0:
                 skip[key] -= 1
                 continue
-            if len(fresh) + len(kept) >= n:
+            if len(fresh) + len(kept) >= need:
                 break
+            tried[key] += 1
             attempt(slot)
     out.made, out.carried = len(fresh), len(kept)
     playable = out.made + out.carried

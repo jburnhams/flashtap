@@ -17,6 +17,7 @@
 """
 
 import random
+from collections.abc import Sequence
 from typing import cast
 
 from flashtap import distractors as dx
@@ -79,9 +80,9 @@ def _answer_id(options: list[Option], right: str) -> str:
     return next(o.id for o in options if o.picture == right)
 
 
-def missing_in_pattern(rng: random.Random, choices: int) -> Body:
+def missing_in_pattern(rng: random.Random, choices: int, units: Sequence[str] = ()) -> Body:
     """Transfer for What comes next: the gap is inside the row and the pattern goes on after it."""
-    unit = UNITS[rng.choice(list(UNITS))]
+    unit = UNITS[rng.choice(units or list(UNITS))]
     kinds = max(unit) + 1
     pics = _pictures(rng, max(kinds + MOST, 5))
     length = len(unit) * 2 + len(unit)  # three runs: a gap in the middle has the pattern on both sides
