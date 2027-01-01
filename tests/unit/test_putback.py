@@ -163,6 +163,22 @@ def test_a_round_put_back_is_kept_while_its_template_sits_out_for_another(watche
         assert not putback.stays(counting[0], now + timedelta(days=4))
 
 
+@pytest.mark.parametrize("build", [made.make, made.quick])
+def test_a_kind_put_on_the_hold_list_takes_a_round_put_back_out_again(watched: TestClient, build: Any) -> None:
+    learner = _learner(watched)
+    _watch_set(watched, learner)
+    with _db(watched) as db:
+        (gone,) = _withdraw(db, "counting")
+        assert putback.restore(db, store.now(), gone).restored == 1
+        now = store.now() + timedelta(hours=1)
+        config = Config(choices=4, tries=0, live=[m.value for m in MODES])
+        known = {"factor": 2, "floor": 6, "shares": SHARES, "pictures": lambda _: True}
+        build(db, learner, model.graph(), config, now, hold=("counting",), **known)
+        waiting = {r.template_id for r in made.rounds_of(db, _current(db, learner).id, made.UNPLAYED)}
+        assert waiting
+        assert "counting" not in waiting
+
+
 def _set_template(watched: TestClient, tid: str, **values: Any) -> None:
     with _engine(watched).begin() as c:
         c.execute(update(TEMPLATES.templates).where(TEMPLATES.templates.c.id == tid).values(**values))
