@@ -15,6 +15,7 @@ first-answer rates by time to first tap.
 - **New** `tests/unit/test_weekly.py`.
 - `docs/night-job.md`, `AGENTS.md`, `README.md`, `pyproject.toml` (0.132.0).
 - **Correction** to the 0.131.0 entry's title below, `docs/night-job.md` and `AGENTS.md`: a round marked for a review is not kept from play until the review comes; it can be played first, and is then counted as shown unreviewed.
+- `tests/unit/test_made.py`: the once-a-night test failed when run in the hour before 03:00 by the runner's clock (an hour after the real time it was made was the next night); it now asks a second later.
 
 ## 2027-01-01: some made rounds are marked for a review, which can withdraw them if it comes before play (0.131.0)
 

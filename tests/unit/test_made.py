@@ -241,7 +241,8 @@ def test_the_night_job_makes_every_due_set_and_is_due_once_a_night(
     assert made.current(db, fox) is not None
     last = jobs.last_made()
     assert last is not None
-    jobs.queue_rounds_make(q, last + timedelta(hours=1))
+    # A second later, not an hour: `last` is the real clock, and an hour on from 02:30 is the next night.
+    jobs.queue_rounds_make(q, last + timedelta(seconds=1))
     assert q.step(jobs.HANDLERS) is None  # made once tonight
     assert not jobs.make_due(night.replace(hour=2) + timedelta(days=1), night)  # not before three
     assert jobs.make_due(night + timedelta(days=1), night)
