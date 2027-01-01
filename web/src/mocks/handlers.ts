@@ -7,7 +7,7 @@
 // state: `server.use(roundError)` in a test, `msw.use(roundError)` in a story's beforeEach,
 // `states: { error: [roundError] }` in the visual config.
 import { delay, http, HttpResponse } from 'msw'
-import { isMode, paths, type AttemptIn, type GameOut, type Made, type TalkOut, type LearnerRow, type MadeRow, Rebuild, type Next, type OfferOut, type OverrideIn, type Round, type Score, type Settings, type TemplateRoundOut, type TemplateSummary, type TemplateVersionOut, type Told, type VerificationReport } from '../api'
+import { isMode, paths, type AttemptIn, type GameOut, type Made, type TalkOut, type LearnerRow, type MadeRow, Rebuild, type Next, type OfferOut, type OverrideIn, type Round, type Score, type Settings, type TemplateRoundOut, type TemplateSummary, type TemplateVersionOut, type Told, type VerificationReport, type WithdrawnRow } from '../api'
 import { content } from './content'
 import { kindDetails, kindList } from './kinds'
 import { appraisals, outline, overlayOf } from './pathway'
@@ -28,6 +28,12 @@ export const madeRounds: MadeRow[] = [
   { made: 'm3', mode: 'counting', template_id: null, version: 3, level: 1, seed: 7, area: 'number', watch: false, negative: false, review: null, sets: 2, new_since: null },
   { made: 'm4', mode: 'odd_start', template_id: null, version: 1, level: 2, seed: 12, area: 'reading', watch: false, negative: true, review: 'minor', sets: 1, new_since: null },
   { made: 'm5', mode: 'colours', template_id: null, version: 4, level: null, seed: 3, area: 'words', watch: false, negative: false, review: 'major', sets: 1, new_since: null },
+]
+
+/** What the round review withdrew, as `GET /api/v1/made/withdrawn` sends it: one that may go back, one that may not. */
+export const withdrawnRounds: WithdrawnRow[] = [
+  { made: 'w1', mode: 'rhyme', template_id: null, version: 2, level: 0, seed: 19, area: 'reading', sets: 2, reviewed_at: '2026-11-22T04:20:00Z', findings: [{ severity: 'major', title: 'Two tiles rhyme with "cat"', body: 'Both "hat" and "mat" are offered, and only "hat" is keyed as right.' }, { severity: 'minor', title: 'The picture for "mat" is small', body: '' }], barred: null },
+  { made: 'w2', mode: 'fair_share', template_id: 'fair_share', version: 1, level: 1, seed: 8, area: 'number', sets: 1, reviewed_at: '2026-11-22T04:12:00Z', findings: [{ severity: 'blocker', title: 'The plates hold no more than two', body: 'Six shared by two needs three on each plate.' }], barred: 'Its template has changed since.' },
 ]
 
 const PLAN: Plan[] = ['counting', 'give', 'break', 'matching', 'end']
@@ -113,6 +119,9 @@ export const mock = {
   talk: structuredClone(talkFixed) as TalkOut,
   /** The rounds made ahead and unplayed. "Not this" takes a template's or a kind's out. */
   madeRounds: structuredClone(madeRounds) as MadeRow[],
+  withdrawnRounds: [] as WithdrawnRow[],
+  withdrawnRequests: 0,
+  putBack: [] as string[],
   /** The latest making of rounds (`GET /api/v1/made/rebuild`), and each one asked for. A poll moves one on a state. */
   rebuild: null as Rebuild | null,
   rebuilds: [] as { size: string; template?: string }[],
@@ -140,6 +149,9 @@ export function resetMock() {
   mock.stories = structuredClone(storyDetails)
   mock.storyWrites = []
   mock.madeRounds = structuredClone(madeRounds)
+  mock.withdrawnRounds = []
+  mock.withdrawnRequests = 0
+  mock.putBack = []
   mock.notThis = []
   mock.madeRequests = 0
   mock.rebuild = null
@@ -222,6 +234,20 @@ export const handlers = [
   http.get(at(`${paths.made}/rounds`), () => {
     mock.madeRequests += 1
     return HttpResponse.json(mock.madeRounds)
+  }),
+  http.get(at(`${paths.made}/withdrawn`), () => {
+    mock.withdrawnRequests += 1
+    return HttpResponse.json(mock.withdrawnRounds)
+  }),
+  http.post(at(`${paths.made}/put-back`), async ({ request }) => {
+    const { made } = (await request.json()) as { made: string }
+    mock.putBack.push(made)
+    const row = mock.withdrawnRounds.find(r => r.made === made)
+    if (!row) return HttpResponse.json({ detail: 'That round is not one a review withdrew in the last three days, or it is back already.' }, { status: 404 })
+    mock.withdrawnRounds = mock.withdrawnRounds.filter(r => r.made !== made)
+    const { findings: _, barred: __, reviewed_at: ___, ...kept } = row
+    mock.madeRounds = [...mock.madeRounds, { ...kept, watch: false, negative: false, review: 'clean', new_since: null }]
+    return HttpResponse.json({ template_id: row.template_id, mode: row.mode, restored: row.sets, already: 0 })
   }),
   http.get(at(`${paths.made}/rebuild`), () => {
     const now = mock.rebuild
@@ -849,6 +875,7 @@ export const nextMadeHeld = (gate: Promise<void>) => http.post(at(`${paths.sessi
   if (seq === 1) await gate
   return HttpResponse.json({ ...decisionFor(seq), policy: 'picker@6', rationale: ['made_ahead'] })
 })
+export const withdrawnError = http.get(at(`${paths.made}/withdrawn`), down)
 export const madeRoundsEmpty = http.get(at(`${paths.made}/rounds`), () => HttpResponse.json([]))
 export const madeRoundsLoading = http.get(at(`${paths.made}/rounds`), async () => { await delay('infinite'); return HttpResponse.json(null) })
 export const madeRoundsError = http.get(at(`${paths.made}/rounds`), down)
