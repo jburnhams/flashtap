@@ -72,8 +72,8 @@ class Event(BaseModel):
     distractor: str | None = None
     traps: dict[str, list[str]] | None = None
     trial: bool = False  # canary trial round (review-and-trial.md): isolated from BKT, stairs, and pathway bands
-    # How the round was tapped (learners/taps.py), as stored; None where the board kept none. Read only for the rushed
-    # mark (`rushed_miss`), which makes a miss count for less.
+    # How the round was tapped (learners/taps.py), as stored; None where the board kept none. Read for the rushed mark:
+    # `rushed_miss`, which makes a miss count for less, and the appraisal's rushed sittings (`taps.rushed_days`).
     taps: dict[str, object] | None = None
 
     @property
