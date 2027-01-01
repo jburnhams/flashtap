@@ -30,6 +30,10 @@ LONGEST_TILE = 256
 RUSHED_FIRST_MS = 1500
 # This many taps on a shut board is tapping until something happens, not one early press.
 RUSHED_SHUT = 3
+# What a rushed miss counts for, beside a considered answer's 1, wherever an answer is weighed: the picker's day and
+# chance (engine/picker.py), the skill estimate (learners/estimators.py `BKT` from version 3) and the engine's own
+# (engine/model.py `Params.rushed`, utility@64 on). A guess until real play gives a number.
+RUSHED_WEIGHT = 0.3
 # A sitting is rushed when this many of its answers are, and they are at least this share of those that say.
 SITTING_AT_LEAST = 3
 SITTING_SHARE = 1 / 3

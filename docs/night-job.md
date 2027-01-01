@@ -54,7 +54,7 @@ the policy `picker@3` (`picker@2` in 0.130.0, `picker@1` before) and the reason 
 | Part | What happens | Plan |
 | --- | --- | --- |
 | Predicted chance | The learner's first answers on the kind, each one back counting 0.7 of the one after it and an answer at another step half, pulled towards a starting guess worth three answers. The guess is the engine's chance from the night the round was made (through the kept correction for recent form, `engine/correction.py`, where there is one), averaged with the kind's record at that step across all play once it has 20 answers, and never under a lucky tap. Then 0.1 down for each step above the one last played (up for a step below), and 0.01 down for each day since the kind was seen, 0.1 at most | "The predicted chance" |
-| A rushed miss | Counts 0.3 of a considered answer in the chance and in the day's rate, and is not followed by an easier round as a considered miss is | "A rushed wrong answer" |
+| A rushed miss | Counts 0.3 of a considered answer in the chance and in the day's rate, and is not followed by an easier round as a considered miss is; from 0.136.0 it also moves the skill estimates 0.3 as far (`bkt@3`, the engine's `utility@64`) | "A rushed wrong answer" |
 | The score | Five factors, each between -1 and 1, times its weight (`picker_weights`: learning 1, rate 1, area 0.5, variety 2, miss 1). Learning: new 1, unsteady 0.7, known and away a day 0.4, known and seen today 0.1. Rate: how near the chance is to the one that would bring the day's share of right first answers to 75%. Area: the area's share in `made_shares` less its share of the day so far. Variety: -1 for a kind played in the last three rounds, or over 8% of a day of twelve rounds or more. Miss: after a considered miss, the likelier round | "The choice" |
 | The draw | Among the best three by score, by a draw seeded with the session and the decision's number | "draws among the best few" |
 | The opener | Any round after two hours with no answer (one session a day: a sitting sooner than that carries on the day's session, so the gentle question comes once or twice a day, not at every sitting; 0.133.0). A set going round gives no gentle opener: its rounds come in their order, after time away too. A round made ahead for the next sitting that turns out to open a session is put back in the set and chosen again (`held.resume`): the highest chances among kinds the learner knows (five answers, 80% of them right, the latest counting most), and among all kinds when none is known | The first of the two rules |
@@ -67,14 +67,16 @@ the policy `picker@3` (`picker@2` in 0.130.0, `picker@1` before) and the reason 
 | The log | On the decision: the set and round, the predicted chance, the day's rate and answers so far, the weights, each factor, the score, and every candidate with its chance and score (factors for the best ten) | "Every choice is logged" |
 | If it fails | Any error in the picker is logged and the engine's round is played. `flashtap set picker off` turns it off | |
 
-## Built (0.132.0): every line as one whole clip, checked
+## Built (0.132.0, 0.137.0): every line as one whole clip, checked
 
 Code: `voice.py` (`made_lines`, `build`'s `whole`, `check_whole`, `MadeVoice`); `made.make`'s `voiced`.
 
 The last check on a made round is its voice (plan steps 6 and 7). Every line the round can say (the question, what the
 speaker replays, each tile's answer, the reveal after a miss, tile names where they are read out, a run as its replay
-says it, a sentence's words as they are picked up), read from the round as it is stored, is made as one clip,
-with no head joined to a closing noun. Clips are kept by their text, so a line said on an earlier night, or already
+says it, a sentence's words as they are picked up, what a give-a-number round says of the count), read from the
+round as it is stored, is made as one clip, with no head joined to a closing noun. The words said around every round
+alike ("Not yet.", "Try again.", "Here is the answer.", the cheers and the rest of the talk) are not a round's: the
+voice build makes them, and one missing is said by the browser's voice and drops no round. Clips are kept by their text, so a line said on an earlier night, or already
 voiced whole by the voice build, is not made again, unless the voice, the speak model or its settings have changed
 since, or the clip's file has gone from the store. Both players say a line's own clip before any join, so nothing in
 play changes for this.
@@ -170,11 +172,11 @@ week can be printed again.
 | New skills | Skills a learner first answered a round of in the week |
 | On watch | Answers to made rounds on watch |
 
-Since 0.138.0 it also gives the templates made live by play, those pulled with the reason, the uses of "Not this"
+Since 0.139.0 it also gives the templates made live by play, those pulled with the reason, the uses of "Not this"
 and the templates over three weeks on watch. Not in it, because nothing produces the figure yet: first-answer rates by
 time to first tap.
 
-## Built (0.138.0): play makes a template live or pulls it
+## Built (0.139.0): play makes a template live or pulls it
 
 `engine/watch.py`, run by the night job before it makes the sets (`watch.settle`), and the table `watch_events`,
 which keeps each step with the counts it was decided on. It names templates, never a learner.
@@ -201,8 +203,7 @@ pulled or made live the same way until the trial machinery is retired.
 
 In the plan's order. Each is a later change.
 
-- **The rest of the picker**: a rushed miss weighing less in the skill estimates (it does in the picker's own chance
-  and the day's rate; the estimates the appraisal shows are unchanged); the stuck rule in the night job (it still makes a stuck kind, and makes
+- **The rest of the picker**: the stuck rule in the night job (it still makes a stuck kind, and makes
   nothing in its place); known kinds made only when a review is due. The engine's own choice is still worked out for every decision, so the
   time a choice takes has not fallen yet.
 - **Which rounds, in full**: bands by area with a soft edge, the waves' order, ten rounds fit to open with.
