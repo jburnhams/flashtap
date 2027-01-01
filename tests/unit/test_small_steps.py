@@ -261,7 +261,7 @@ def test_a_fair_number_bond_says_the_part_it_shows_and_the_whole_fact_at_the_end
         right = next(o for o in round_.options if o.correct)
         assert int(right.word) + known == drawing.whole
         fact = f"{counting.word(int(right.word)).capitalize()} and {counting.word(known)} make {counting.word(5)}."
-        assert (right.feedback, right.reveal) == (fact, f"It was {right.word}. {fact}")
+        assert (right.feedback, right.reveal) == (f"Yes! {fact}", f"It was {right.word}. {fact}")
 
 
 def test_a_fair_ten_frame_of_one_says_there_is_one_counter() -> None:
