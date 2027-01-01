@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: the reading spine: causes fixed, missing letter rounds written (0.144.0)
+## 2027-01-01: the reading spine: causes fixed, missing letter rounds written (0.143.0)
 
 **The major findings on early English drafts are fixed by cause, and the three skills with no round have one**
 
@@ -23,7 +23,29 @@ Asked: phase 4 of learning-research `design/flashtap-way-forward.md`. The table 
   sounds; `double_count` is checked for having two answers.
 - Correction: `pal` is a word, so "paw" no longer has it as a misspelling (`spelling.REAL_WORDS`).
 - **new** `tests/unit/test_first_letters.py`; `tests/_synthetic.py` and the tests of each changed kind.
-- `AGENTS.md`, `docs/night-job.md`, `docs/template-controls.md`, `pyproject.toml`, `uv.lock`: as built, 0.144.0.
+- `AGENTS.md`, `docs/night-job.md`, `docs/template-controls.md`, `pyproject.toml`, `uv.lock`: as built, 0.143.0.
+
+## 2027-01-01: a round waits for its review (0.141.0)
+
+**The picker keeps back a round whose agent review has not come back (branch `claude/project-thread-m78tkp`)**
+
+Asked for in learning-research `design/flashtap-way-forward.md`, phase 2, night job step 8: a made round drawn for the
+agent review is reviewed before a learner sees it. Until now a `due` round stayed in play.
+
+- `src/flashtap/engine/picker.py`: policy `picker@4`. `Scored.waiting`; with `choose(hold=)` a waiting round is no candidate, and `pick`
+  tries the new rounds, then the set going round, and only then the waiting ones, since nothing is built during
+  play. The log gains `waiting` and `hold`, and each candidate kept back is marked `waiting` (after review: the
+  first version showed a waiting round before a reviewed one seen before).
+  A repeat played in place of waiting new rounds logs them as `held`. A quick rebuild's round (`made_rounds.quick`,
+  0.138.0) is never waiting: the plan lets it be played before its review.
+- `src/flashtap/engine/madereview.py`: `at_work`, whether any review came back in the last 36 hours. The picker
+  holds only then: where no reviewer runs, `due` never clears and holding would keep every round on watch out of play.
+  Corrects the module's note that `due` rounds always stay in play.
+- `tests/unit/test_picker.py`: the hold in `choose`, and through play with and without a reviewer at work.
+- `tests/unit/test_tomorrow.py`: a test from 0.139.0 failed for some random ids (seen on Windows). It made one round a
+  copy of another but left out the `watch` mark, so the copy listed could be one not on watch. It copies the mark now.
+- `docs/night-job.md`: the review table's row and "Not built yet".
+
 ## 2027-01-01: a ready light on the choice board (0.140.0)
 
 **The board says when a tap can count: red "Wait", then green "Go"**

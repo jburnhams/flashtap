@@ -1,6 +1,6 @@
 # The reading spine: what reviews found in the early English drafts, by cause
 
-Phase 4 of learning-research `design/flashtap-way-forward.md` (0.144.0). Strata-agent's round review left a major or a
+Phase 4 of learning-research `design/flashtap-way-forward.md` (0.143.0). Strata-agent's round review left a major or a
 blocker on 57 templates of early English, 94 findings in all. They come from far fewer causes, and each is fixed once,
 in the generator or the kind, so every template over it is better. A fixed draft still needs a new review before it goes
 on watch.
