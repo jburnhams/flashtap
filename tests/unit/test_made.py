@@ -913,3 +913,35 @@ def test_adding_a_learner_queues_their_first_set_and_the_rebuild_runs_by_hand(
     bad = q.get(step.id)
     assert bad is not None
     assert (bad.state, bad.result["failed"]) == ("done", ["A rebuild is one of withdraw, quick, full, not 'huge'."])
+
+
+def _answers(kind: str, rights: list[bool], level: int | None = 2) -> list[picker.Answer]:
+    return [
+        picker.Answer(kind, level, r, NOW - timedelta(days=2, minutes=len(rights) - i), 1.0, "number", 3)
+        for i, r in enumerate(rights)
+    ]
+
+
+def test_a_known_kind_is_one_at_its_top_step_with_nearly_every_late_answer_right() -> None:
+    steps = {"counting": 3}
+    top = _cand("counting", "maths.number.count").model_copy(update={"level": 2})
+    nineteen = _answers("counting", [False] * 5 + [True] * 9 + [False] + [True] * 10)  # 19 of the last 20
+    assert made.fully_known(top, nineteen, steps)
+    assert not made.fully_known(top, _answers("counting", [True] * 18 + [False, False]), steps)  # 18 of 20
+    assert not made.fully_known(top, _answers("counting", [True] * 19), steps)  # too few to say
+    assert not made.fully_known(top.model_copy(update={"level": 1}), nineteen, steps)  # a step still to climb
+    assert not made.fully_known(top, nineteen, {})  # how many steps it has is not known
+    assert made.fully_known(top.model_copy(update={"level": None}), nineteen, {})  # a kind with no steps
+
+
+def test_a_known_kind_is_made_only_when_its_review_is_due() -> None:
+    steps = {"counting": 3, "shapes": 3}
+    known = _cand("counting", "maths.number.count", 2.0).model_copy(update={"level": 2, "action": Why.CONSOLIDATE})
+    other = _cand("shapes", "maths.shape.name").model_copy(update={"level": 0})
+    history = _answers("counting", [True] * 20) + _answers("shapes", [True] * 20, level=0)
+    kept, gone = made.without_known([known, other], history, steps)
+    assert ([c.mode for c in kept], gone) == (["shapes"], ["counting"])
+    due = known.model_copy(update={"action": Why.REVIEW})
+    assert made.without_known([due, other], history, steps) == ([due, other], [])
+    # With nothing else to make, the known kind is made after all: a set of known rounds is better than none.
+    assert made.without_known([known], history, steps) == ([known], [])

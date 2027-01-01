@@ -29,6 +29,8 @@ What a night does for one learner (`make`):
    review to ask for and answer. A template with a major finding is not made the next night.
 10. **Stuck** (`without_stuck`): a kind the picker's rule calls stuck is not made, and the kinds on the skills it
     rests on are made in its place.
+11. **Known** (`without_known`): a kind at its top step with 95% of its last 20 first answers right is made only
+    when the engine says its review is due, so a set is not filled with what the learner can already do.
 
 The same work by hand, in three sizes (`rebuild`): **withdraw** takes named kinds out of the set in play, **quick**
 makes again only the rounds that no longer build as they were stored (or the named kinds'), and **full** is the night
@@ -50,7 +52,7 @@ from sqlalchemy.orm import Session
 
 from flashtap.engine import marks, sessions
 from flashtap.engine.model import Graph, fold
-from flashtap.engine.policy import CLOSED, Candidate, Config, decide
+from flashtap.engine.policy import CLOSED, Candidate, Config, Why, decide
 from flashtap.engine.replay import as_of, past_of
 from flashtap.engine.template_policy import step_counts_of
 from flashtap.learners import models, store
@@ -75,6 +77,8 @@ PER_STEP = 2  # rounds of one kind at one step, at most: more of a kind is the s
 SEED_LIMIT = 2**31
 WITHDRAW, QUICK, FULL = "withdraw", "quick", "full"
 SIZES = (WITHDRAW, QUICK, FULL)
+KNOWN_LAST = 20  # the plan, "Known rounds go to spaced review only": the last 20 first answers of the kind,
+KNOWN_SHARE = 0.95  # 95% of them right, at its top step
 AGAIN_TRIES = 3  # fresh seeds a quick rebuild gives a round that no longer builds as it was stored
 WATCH_SHARE = 5  # rounds on watch are at most one in this many of a set
 WATCH_PER = 3  # rounds of one template on watch in a set
@@ -254,6 +258,7 @@ class Made:
     watch: int = 0  # rounds on watch in the set
     negative: int = 0
     stuck: list[str] = field(default_factory=list[str])  # kinds left out as stuck (`picker.stuck`)
+    known: list[str] = field(default_factory=list[str])  # kinds left out as known with no review due
     withdrawn: int = 0  # rounds a rebuild by hand took out of the set
     size: str = FULL
 
@@ -266,6 +271,7 @@ class Made:
             "watch": self.watch,
             "negative": self.negative,
             "stuck": len(self.stuck),
+            "known": len(self.known),
         }
 
 
@@ -407,6 +413,34 @@ def without_stuck(
     return out, sorted(names)
 
 
+def fully_known(c: Candidate, same: "Sequence[Answer]", steps: Mapping[str, int]) -> bool:
+    """Whether a kind is known through and through: the engine would play it at its top step (a kind with no steps
+    has only the one), and `KNOWN_SHARE` of its last `KNOWN_LAST` first answers were right. Fewer answers than that
+    is not known yet, however good they were."""
+    top = steps.get(c.mode)
+    if c.level is not None and (top is None or c.level < top - 1):
+        return False
+    last = same[-KNOWN_LAST:]
+    return len(last) == KNOWN_LAST and sum(a.right for a in last) >= KNOWN_SHARE * KNOWN_LAST
+
+
+def without_known(
+    cands: Sequence[Candidate], history: "Sequence[Answer]", steps: Mapping[str, int]
+) -> tuple[list[Candidate], list[str]]:
+    """The candidates less the known kinds whose review is not due, and those kinds' names. The engine says when a
+    review is due (`Why.REVIEW`: the skill is mastered and its recall has faded), so a known kind comes back on the
+    engine's spacing and not every night. Were nothing else open the known kinds stay, since a set of rounds the
+    learner can do is better than none."""
+    by_mode: defaultdict[str, list[Answer]] = defaultdict(list)
+    for a in history:
+        by_mode[a.mode].append(a)
+    gone = {c.mode for c in cands if c.action is not Why.REVIEW and fully_known(c, by_mode[c.mode], steps)}
+    kept = [c for c in cands if c.mode not in gone]
+    if not kept:
+        return list(cands), []
+    return kept, sorted(gone)
+
+
 @dataclass
 class _Night:
     """What every round of one learner's build reads: the engine, the templates, the candidates and the marks."""
@@ -419,6 +453,7 @@ class _Night:
     weighed: Sequence[Candidate]  # every candidate of the engine's, set aside or not
     open: list[Candidate]
     stuck: list[str]
+    known: list[str]
     log: Sequence[Event]
     pictures: Callable[[Mapping[str, Any]], bool | None]
     hold: Sequence[str]
@@ -538,6 +573,7 @@ def _night(
         weighed=choice.candidates,
         open=[],
         stuck=[],
+        known=[],
         log=log,
         pictures=pictures or _pictures,
         hold=hold,
@@ -555,6 +591,10 @@ def _night(
     # nothing is made in its place.
     free = [c for c in choice.candidates if not night.held(c)]
     night.open, night.stuck = without_stuck(free, as_of(log, now), g, now)
+    # After the stuck rule, so a known kind lifted in a stuck one's place is still made: it is there to be practised.
+    lifted = {c.mode for c in night.open} - {c.mode for c in free if c.set_aside is None}
+    rest, night.known = without_known([c for c in night.open if c.mode not in lifted], night.history, steps)
+    night.open = [c for c in night.open if c.mode in lifted or c in rest]
     return night
 
 
@@ -581,7 +621,7 @@ def make(
     night = _night(db, learner_id, g, config, now, set_id, pictures, hold)
     open_, steps, on_watch = night.open, night.steps, night.on_watch
     n = wanted(night.log, now, factor=factor, floor=floor)
-    out = Made(learner_id=learner_id, set_id=set_id, status=GOOD, wanted=n, stuck=night.stuck)
+    out = Made(learner_id=learner_id, set_id=set_id, status=GOOD, wanted=n, stuck=night.stuck, known=night.known)
     last = current(db, learner_id)
     source = last.id if last is not None else None  # read now: the set carried rounds must still be in when they move
     old: defaultdict[tuple[str, int | None], list[MadeRound]] = defaultdict(list)

@@ -1,5 +1,21 @@
 # Changelog
 
+## 2027-01-01: what is known through and through waits for its review (0.145.0)
+
+**The night job makes a known kind only when the engine says its review is due (branch `claude/project-thread-m78tkp`)**
+
+Asked for in learning-research `design/flashtap-way-forward.md`, phase 2 ("Known rounds go to spaced review only"): a
+set was partly filled with kinds the learner gets right every time.
+
+- `src/flashtap/engine/made.py`: `fully_known` (the top step, 95% of the last 20 first answers right; fewer than 20
+  answers is not known) and `without_known`, run after the stuck rule. A known kind still comes when its review is due
+  (`spaced_review`), when it is made in a stuck kind's place, and when nothing else is open. `Made.known` and the
+  set's counts say how many were left out. Not built: the ten rounds fit to open a sitting with, which the plan wants
+  on known kinds even when no review is due; `docs/night-job.md` lists it.
+- `src/flashtap/jobs.py`, `src/flashtap/cli.py`: the job's result and `flashtap rounds make` name the known kinds.
+- `tests/unit/test_made.py`: what counts as known, and which known kinds stay out of the candidates.
+- `docs/night-job.md`: a row for it, and "Not built yet".
+
 ## 2027-01-01: a round waits for its review (0.141.0)
 
 **The picker keeps back a round whose agent review has not come back (branch `claude/project-thread-m78tkp`)**

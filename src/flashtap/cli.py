@@ -238,6 +238,8 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
             print(f"{names[d.learner_id]}: {d.status}, {c['made']} made, {c['carried']} {kept}, {c['dropped']} dropped")
         for kind in d.stuck:
             print(f"  stuck {kind}: not made; the kinds it rests on are made in its place")
+        for kind in d.known:
+            print(f"  known {kind}: not made; no review is due")
         for kind, why in sorted(d.dropped.items()):
             print(f"  dropped {kind}: {why[0]}")
         if d.reason:
