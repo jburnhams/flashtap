@@ -2,7 +2,7 @@
 
 ## 2026-12-31: the stuck rule at night, a first set, and the rebuild by hand (0.131.0)
 
-**The night job leaves a stuck kind out and makes what it rests on; a new learner gets a set at once; a rebuild runs in three sizes**
+**The night job leaves a stuck kind out and makes what it rests on; adding a learner queues their first set; a rebuild runs in three sizes**
 
 Three items of `docs/night-job.md` "Not built yet", from learning-research `design/flashtap-way-forward.md` phase 2
 (the night job's steps 1 and 12, and "A stuck rule"). The rebuild's button on the grown-up's page is not built: there
@@ -20,7 +20,16 @@ is no route for it yet.
 - `server/app.py`: adding a learner queues their first set.
 - `cli.py`: **new** `flashtap rounds rebuild withdraw|quick|full [--template T] [--learner NAME]`; `rounds make`
   names stuck kinds.
-- `docs/night-job.md`, `docs/implementation-plan.md`, `AGENTS.md`.
+- `docs/night-job.md`: a "Built (0.131.0)" section for the three parts with the commands, and the three items taken
+  out of "Not built yet"; `docs/implementation-plan.md`: the way-forward paragraph names them; `AGENTS.md`: the
+  engine's description and the `rounds rebuild` command.
+- `pyproject.toml`, `uv.lock`: 0.131.0.
+- `tests/integration/test_cli_end_to_end.py`: the first set queued over HTTP and run, and `rounds rebuild` as a
+  process.
+- Review (CodeRabbit, PR 425): `withdraw` removes a round only while it is still unplayed and marks it withdrawn
+  otherwise, so a round picked meanwhile keeps the row its decision points to; a quick rebuild removes a round only
+  from the set it read it in; a named kind gets its rounds whatever its area's share; this entry said a new learner
+  "gets a set at once", which is a queued job (a correction).
 - `tests/unit/test_made.py`: the stuck rule on candidates and on stored answers, each size, the first set through
   the route and the job, the command.
 

@@ -742,10 +742,15 @@ def withdraw(db: Session, learner_id: str, names: Sequence[str]) -> Made:
     for row in rounds_of(db, cur.id):
         if not named(row, names) or row.state == WITHDRAWN:
             continue
-        if row.state == UNPLAYED:
-            db.delete(row)
-        else:
-            row.state = WITHDRAWN
+        # Removed only while it is still unplayed: one picked since it was read has a decision that points to it, so
+        # it keeps its row and is marked instead.
+        if row.state != UNPLAYED or not _take(db, row):
+            db.execute(
+                update(MadeRound)
+                .where(MadeRound.id == row.id)
+                .values(state=WITHDRAWN)
+                .execution_options(synchronize_session=False)
+            )
         out.withdrawn += 1
     db.commit()
     return out
@@ -843,10 +848,12 @@ def quick(
     if names:
         held = {r.mode for r in rows}
         wanted_ = [c for c in night.open if named(c, names) and c.mode not in held]
-        for slot in plan(wanted_, night.steps, shares, PER_STEP * len(wanted_), PER_STEP):
+        # Every named kind gets its rounds at the learner's step: the shares by area are for a whole set, and would
+        # leave out a named kind of an area with no share.
+        for slot in [Slot(c, c.level, 0, area_of(c.skill)) for c in wanted_ for _ in range(PER_STEP)]:
             c = slot.cand
             negative = night.negative_at(c, slot.level)
-            if slot.spread != 0 or (negative and not night.steady(c)) or (got := again(slot, None)) is None:
+            if (negative and not night.steady(c)) or (got := again(slot, None)) is None:
                 continue
             if negative and _tiles(got[1]) < marks.NEGATIVE_TILES:
                 continue
@@ -867,7 +874,8 @@ def quick(
 def _take(db: Session, row: MadeRound) -> bool:
     took = db.execute(
         delete(MadeRound)
-        .where(MadeRound.id == row.id, MadeRound.state == UNPLAYED)
+        # still in the set it was read from: a night job running beside this may have carried it to a newer one
+        .where(MadeRound.id == row.id, MadeRound.set_id == row.set_id, MadeRound.state == UNPLAYED)
         .execution_options(synchronize_session=False)
     )
     return cast("CursorResult[Any]", took).rowcount == 1
