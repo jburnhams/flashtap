@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-31: the stuck rule at night, a first set, and the rebuild by hand (0.130.0)
+## 2026-12-31: the stuck rule at night, a first set, and the rebuild by hand (0.131.0)
 
 **The night job leaves a stuck kind out and makes what it rests on; a new learner gets a set at once; a rebuild runs in three sizes**
 
@@ -11,9 +11,9 @@ is no route for it yet.
 - `engine/made.py`: **new** `without_stuck` (a kind `picker.stuck` names is not made; kinds on its prerequisite skills
   that the engine had only spaced out join the plan, weighed at least as the stuck kind was), `withdraw`, `quick`,
   `rebuild` and `named`; building and checking one round moved out of `make` into `_Night.build`, which `quick`
-  shares; `make` no longer carries a round marked `quick`, and takes `quick=True` for a first set; `Made` gains
+  shares with the hold list and the on-watch and negative marks of 0.130.0; `make` no longer carries a round marked `quick`, and takes `quick=True` for a first set; `Made` gains
   `stuck`, `withdrawn` and `size`, and its counts `stuck`.
-- `learners/models.py` and **new** migration `7d113162be41`: `made_rounds.quick`.
+- `learners/models.py` and **new** migration `7d113162be41` (after `b7c41d2e9a10`): `made_rounds.quick`.
 - `jobs.py`: `rounds_make` reads `size` and `templates`, names stuck kinds and withdrawn rounds in its result, and
   answers a size it cannot run in its result (a retry would not mend it); only a full run for everyone counts as the
   night's; **new** `queue_first_set`.
@@ -23,6 +23,37 @@ is no route for it yet.
 - `docs/night-job.md`, `docs/implementation-plan.md`, `AGENTS.md`.
 - `tests/unit/test_made.py`: the stuck rule on candidates and on stored answers, each size, the first set through
   the route and the job, the command.
+
+## 2026-12-31: ready drafts on watch, the hold list and negative rounds (0.130.0)
+
+**The night job makes ready drafts on watch and limits negative rounds; the picker keeps both from opening a sitting (branch `claude/project-thread-xphr86`)**
+
+Asked: the part of learning-research `design/flashtap-way-forward.md` on ready drafts going live on watch with a
+hold list, plus the negative and on-watch marks and the picker rules that read them (phase 1 step 6, phase 2 night
+job steps 2 and 9 and "The choice", phase 3 step 1). Made live or pulled by play, and retiring the trial machinery,
+are not in this change; `docs/night-job.md` lists them.
+
+- **New** `engine/marks.py`: `negative` (a template's `extensions.negative`, or a built-in kind in
+  `NATIVE_NEGATIVE`), `ready` (never live, latest review clean), `parse_hold` and `held` (the hold list, with the
+  groups `stories` and `lessons`).
+- `engine/made.py`: `watching` finds the ready drafts not on the hold list, and `make` weighs them as live kinds and
+  marks their rounds on watch (a fifth of a set, three of a template until it has six answers, `answered`); nothing
+  held is made; negative rounds are a tenth of a set, need three tiles and wait for the learner to be steady on a
+  positive round of the skill (`steady_from`); a carried round takes tonight's marks; a set's counts give `watch`
+  and `negative`. `make` and `make_all` take `hold`.
+- `engine/picker.py`: `picker@2`. A negative round is not within five rounds of another nor straight after a miss,
+  and neither a negative round nor one on watch is the first question, unless nothing else is left; `Answer.negative`
+  and the marks in the log. Correction to 0.129.0's doc, which listed these two rules as not built.
+- `engine/sessions.py`: a round on watch may be played though its template is a draft, while it is the version made
+  and not held; reason `on_watch` (`engine/policy.py`).
+- `learners/models.py` and **new** migration `b7c41d2e9a10`: `made_rounds.watch`, `made_rounds.negative`.
+- `templates/wanted.py`: the mark is kept from the generator with `extensions.assets`, and a malformed one is the
+  verify error `NEGATIVE_MARK_INVALID`.
+- `settings.py`: `made_hold` (default `stories,lessons`); `jobs.py` and `cli.py` pass it, and `flashtap rounds made`
+  prints how many rounds are on watch and negative. `web/openapi.json`, `web/src/api.generated.ts`,
+  `web/src/mocks/fixtures.ts` and `tests/unit/test_server.py` follow.
+- `docs/night-job.md`, `AGENTS.md`, `pyproject.toml` (0.130.0).
+- **New** `tests/unit/test_marks.py`; `tests/unit/test_made.py`, `tests/unit/test_picker.py`.
 
 ## 2026-12-31: play from the rounds made overnight (0.129.0)
 

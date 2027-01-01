@@ -1,7 +1,7 @@
 """a made round marked as from a quick rebuild
 
 Revision ID: 7d113162be41
-Revises: 282e1517eadd
+Revises: b7c41d2e9a10
 Create Date: 2026-12-31 23:35:03.420370
 
 """
@@ -13,7 +13,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "7d113162be41"
-down_revision: str | Sequence[str] | None = "282e1517eadd"
+down_revision: str | Sequence[str] | None = "b7c41d2e9a10"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

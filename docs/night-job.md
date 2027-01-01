@@ -65,17 +65,41 @@ the policy `picker@1` and the reason `made_ahead`.
 | The log | On the decision: the set and round, the predicted chance, the day's rate and answers so far, the weights, each factor, the score, and every candidate with its chance and score (factors for the best ten) | "Every choice is logged" |
 | If it fails | Any error in the picker is logged and the engine's round is played. `flashtap set picker off` turns it off | |
 
-## Built (0.130.0): the stuck rule at night, a first set, and the rebuild by hand
+## Built (0.130.0): ready drafts on watch, the hold list and negative rounds
+
+Code: `src/flashtap/engine/marks.py`; the columns `made_rounds.watch` and `made_rounds.negative`; the setting
+`made_hold`. The plan's phase 1 step 6 (the mark), phase 2 night job steps 2 and 9, "The choice", and phase 3 step 1.
+
+| Part | What happens |
+| --- | --- |
+| Ready | A template that has never been live, is no built-in kind, and whose latest version has a clean review: nothing found, or minor points only on a version revised since an earlier review (`templates/reviews.py` applies that rule when it keeps a review). No trial slot and no approval |
+| On watch | The night job weighs a ready draft as it weighs a live kind, so the pathway, its prerequisites and its voice decide whether this learner may meet it. Its rounds are marked on watch: at most a fifth of the set, and three rounds of one template until it has six answers from anyone |
+| The hold list | `made_hold` (default `stories,lessons`): templates, kinds and groups the night job never makes, live or draft, whatever their review says. A name may use `*`; the groups are `stories` (kinds named `story_...`, and templates of the story overlay generator) and `lessons` (`lesson_...`, the lesson overlay generator); `none` holds nothing. A held area's share passes to the others |
+| The negative mark | A template carries `extensions.negative`: `true` for every step, or the list of steps, counted from 0, that ask for the one that is not, is different or is wrong. Verify refuses any other value (`NEGATIVE_MARK_INVALID`). The built-in kinds Odd start, Odd rhyme, Fix the story and Not in the story carry it in code (`marks.NATIVE_NEGATIVE`) |
+| Negative rounds in a set | At most a tenth. One is made only with three tiles or more, and only once the learner is steady (five answers, 80% of them right, the latest counting most) on a kind that asks the same skill as a positive question, where there is one |
+| In play | A round on watch is played while its template is still the version made, not retired, not made live, and not held; its decision carries the reason `on_watch`. Its answer is judged and counted like any other |
+| The picker (`picker@2`) | A negative round is not played within five rounds of another, nor straight after a miss. Neither a negative round nor one on watch opens a session or follows two hours away. Each rule gives way only when it would leave nothing in the set to play, since nothing is built during play. The log keeps both marks for the pick and for every candidate |
+
+```
+uv run flashtap set made_hold "stories,lessons,find_*"   # hold more; `none` holds nothing
+uv run flashtap rounds made                              # each set, with how many rounds are on watch and negative
+```
+
+Until the trial machinery is retired (the plan's phase 3 step 7) the engine's canary still claims a clean draft for
+a trial slot at a session start. Such a template stays on watch in the night's set too: its canary rounds are logged
+as trials and kept out of the estimates, its made rounds are not.
+
+## Built (0.131.0): the stuck rule at night, a first set, and the rebuild by hand
 
 Code: `engine/made.py` (`without_stuck`, `withdraw`, `quick`, `rebuild`); the column `made_rounds.quick`; the job
 `rounds_make` with the options `size` and `templates`; `flashtap rounds rebuild`.
 
 | Part | What happens | Plan |
 | --- | --- | --- |
-| Stuck at night | A kind the picker's rule calls stuck is not made. The kinds on the skills it rests on (the skill graph's prerequisites) are made in its place: one the engine had only spaced out joins the plan, and each is weighed at least as the stuck kind was. A kind the engine has closed stays out. The set's counts and the job's result name the stuck kinds | "A stuck rule" |
+| Stuck at night | A kind the picker's rule calls stuck is not made. The kinds on the skills it rests on (the skill graph's prerequisites) are made in its place: one the engine had only spaced out joins the plan, and each is weighed at least as the stuck kind was. A kind the engine has closed, or one on the hold list, stays out. The set's counts and the job's result name the stuck kinds | "A stuck rule" |
 | A first set | Adding a learner queues the quick size for them, which for a learner with no set makes a whole one at the step their record starts at, so there is something checked to play before the first night. If it fails the engine serves them and the night tries again | 1 |
 | Withdraw | The named kinds leave the set in play at once: unplayed rounds are removed; a played round keeps its row and is marked withdrawn, so it is never picked again, even when the set goes round. Nothing is made | 12 |
-| Quick | Every unplayed round of the set in play (or only the named kinds') is built again from what it stores. One that builds the same and passes the checks stays. One that does not (its template, a picture or a line changed) is made again with a fresh seed, up to three, checked, and put in its place in the same set; with none that passes, it goes. A kind no longer played goes. A named kind the set has no unplayed round of gets two at the learner's step. A round it makes is marked `quick`, and the next night makes it again and does not carry it | 12 |
+| Quick | Every unplayed round of the set in play (or only the named kinds') is built again from what it stores. One that builds the same and passes the checks stays. One that does not (its template, a picture or a line changed) is made again with a fresh seed, up to three, checked, and put in its place in the same set; with none that passes, it goes. A round of a kind no longer played, held or stuck goes. A round keeps its on-watch and negative marks. A named kind the set has no unplayed round of gets two at the learner's step. A round it makes is marked `quick`, and the next night makes it again and does not carry it | 12 |
 | Full | The night job, for one learner or everyone who is due | 12 |
 
 A rebuild never touches a played round; a quick rebuild lands in one commit in the set already in play, so play
@@ -102,12 +126,16 @@ In the plan's order. Each is a later change.
 - **The rest of the picker**: a rushed miss weighing less in the skill estimates (it does in the picker's own chance
   and the day's rate; the estimates the appraisal shows are unchanged); a missed round with no second try coming back
   once the same day; an answer to a round seen before counting for less, and not towards making a template live;
-  negative rounds kept apart and rounds on watch never first (neither mark exists yet); one session a day; known kinds made only when a
-  review is due; the next-sitting first answer and the weekly report that scores the predicted chance against what
-  happened. The engine's own choice is still worked out for every decision, so the time a choice takes has not
-  fallen yet.
-- **Which rounds, in full**: ready drafts on watch, the hold list, bands by area with a soft edge, the waves' order,
-  ten rounds fit to open with, the limit on negative rounds (which needs the `negative` mark of phase 1).
+  one session a day;
+  known kinds made only when a review is due; the next-sitting first answer and the weekly report that scores the
+  predicted chance against what happened. The engine's own choice is still worked out for every decision, so the
+  time a choice takes has not fallen yet.
+- **Which rounds, in full**: bands by area with a soft edge, the waves' order, ten rounds fit to open with.
+- **On watch, the rest of phase 3**: a template made live by play (15 first answers clearly above chance) or pulled
+  by it (six no better than chance, or a grown-up's "Not this"), and a pulled one not ready again until repaired; the
+  three-week limit; "Not this round" on the play screen; the page of tomorrow's rounds; retiring the trial machinery;
+  a voice build for a draft when it first goes on watch (its lines are spoken by the browser's voice until one runs).
+  The built-in negative kinds keep their two-tile steps in play by the engine; in a made set those steps are left out.
 - **Voice in full**: every line of a made round as one whole clip, heard back by the speech model.
 - **Checks**: clips present and of a sensible length; the three layers of instruction; wrong tiles that differ in
   meaning, not only in look.
