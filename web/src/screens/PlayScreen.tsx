@@ -188,6 +188,8 @@ export const listedLabels: Record<Listed, string> = {
   story_who: 'Who did it',
   story_truefalse: 'True or false story',
   story_gap: 'Fill the story gap',
+  story_fix: 'Fix the story',
+  story_clue: 'Which sentence said it',
   story_ordinal: 'Second or third',
   story_feelings: 'How do they feel',
   story_notin: 'Not in the story',
