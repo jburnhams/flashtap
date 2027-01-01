@@ -9,13 +9,16 @@ from typing import Any
 import pytest
 from sqlalchemy import create_engine, select, update
 from sqlalchemy.orm import Session
+from strata_python.templates import RoundTemplate
+from strata_python.templates.store import TemplateStore
 
-from flashtap.engine import made, marks, model, picker, template_policy
-from flashtap.engine.policy import Candidate, Config, Why
+from flashtap.engine import made, marks, model, picker, template_policy, waits
+from flashtap.engine.policy import Candidate, Config, SetAside, Why
 from flashtap.learners import models, store
 from flashtap.learners.models import MadeRound, MadeSet
 from flashtap.mechanics import Mode
 from flashtap.templates import native_body
+from flashtap.templates.runtime import RuntimeTemplate
 from tests import _synthetic as syn
 
 NOW = datetime(2026, 6, 1, 3, 0, tzinfo=UTC)
@@ -550,6 +553,39 @@ def test_a_ready_draft_is_made_on_watch_within_its_limits(drafts: Session) -> No
     current = made.current(drafts, out.learner_id)
     assert current is not None
     assert current.counts["watch"] == len(watch)
+
+
+def test_a_draft_waits_for_the_skills_before_its_own_though_no_live_kind_teaches_them(drafts: Session) -> None:
+    """The draft asks for tch, dge and ge, which come after Phase 3's letters; only another draft teaches those."""
+    spec = made.load_runtime_templates(made.sessions.engine_of(drafts))["colours_new"].spec
+    for name, skill in (("late", "read_tch_dge_ge"), ("first", "gpc_phase3")):
+        raw = spec.model_dump(mode="json")
+        raw["id"] = name
+        raw["curriculum"]["skills"] = [{"skill": f"english.word_reading.{skill}", "role": "primary"}]
+        store = TemplateStore(made.sessions.engine_of(drafts), models.TEMPLATES)
+        store.save_version(RoundTemplate.model_validate(raw), author="human", review_summary=CLEAN)
+    learner = _learner(drafts)
+    config = Config(choices=3, tries=0, live=LIVE)
+    night = made._night(drafts, learner, model.graph(), config, NOW, "k", lambda _: True, ())
+    assert {"late", "first", "colours_new"} <= night.on_watch
+    aside = {c.mode: c.set_aside for c in night.weighed}
+    assert aside["late"] is SetAside.NOT_YET
+    assert aside["first"] is not SetAside.NOT_YET  # nothing here asks for what comes before it
+    assert aside["colours_new"] is None
+
+
+def test_a_waiting_draft_opens_once_the_skills_before_it_are_shown() -> None:
+    tpl = syn.synthetic_templates_for_modes(MODES)["colours"]
+    raw = tpl.model_dump(mode="json")
+    raw["curriculum"]["skills"] = [{"skill": "english.word_reading.read_tch_dge_ge", "role": "primary"}]
+    draft = RuntimeTemplate(
+        id="late", version=1, status="draft", content_hash="", spec=RoundTemplate.model_validate(raw), snapshots={}
+    )
+    phase3 = "english.word_reading.gpc_phase3"
+    assert phase3 in waits.before("english.word_reading.read_tch_dge_ge")  # through Phase 5, which has no round
+    assert waits.unmet(draft, frozenset({phase3}), lambda _: False) == [phase3]
+    assert waits.unmet(draft, frozenset({phase3}), lambda _: True) == []
+    assert waits.unmet(draft, frozenset(), lambda _: False) == []  # nothing asks for it, so nobody could show it
 
 
 def test_steps_a_review_named_count_as_negative_when_the_writer_left_the_mark_out(drafts: Session) -> None:
