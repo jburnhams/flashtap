@@ -39,6 +39,8 @@ if TYPE_CHECKING:
 
 TEMPLATES_FROM = 62
 TRIALS_FROM = 63
+# Built-in kinds the owner retired (`rounds.DISABLED`), by their ids: a live stored template of one is never offered.
+_RETIRED_KINDS = frozenset({"tap_beat", "story_fix", "story_clue"})
 HOLDS_FROM = 65
 # A kind held until another has been steady at its top step once (utility@65): the quarters opened as soon as the hours'
 # skill was rated known, which its easiest steps alone could do, so they came before half past was steady. The
@@ -463,6 +465,8 @@ def decide_from_templates(
             set_aside = SetAside.DISABLED
         elif not is_live:
             set_aside = SetAside.DRAFT
+        elif tid in _RETIRED_KINDS:  # after the draft mark, so a logged decision that listed a draft replays as it was
+            set_aside = SetAside.DISABLED
         elif held and not due:
             set_aside = SetAside.HELD_OUT
         elif any((k.state(q).own >= 2 or k.state(q).told) and k.p(q) < 0.3 for q in before):

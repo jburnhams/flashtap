@@ -117,6 +117,9 @@ def _top_refs() -> list[str]:
         # The other two need the packs' data to build at all, which their own tests give them.
         if ref.startswith("flashtap.") and "top" in gen.ParamsModel.model_fields
         if ref not in ("flashtap.colour_mix", "flashtap.experiment")
+        # A story step's `top` picks among the stories by length and shows a story's picture, which the two synthetic
+        # stories (equally long, with no picture) cannot show: tests/unit/test_story_repairs.py builds with it.
+        if ref != "flashtap.story_overlay"
     )
 
 
