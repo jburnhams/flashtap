@@ -652,29 +652,15 @@ def next_decision(
     from flashtap.engine.template_policy import step_counts_of
     from flashtap.templates.runtime import expand_candidates
 
-    # Live quarantine/retirement/restart revocation for active sittings: record `revoked_at_seq` on the session
-    # snapshot so this and later decisions stop serving the withdrawn run while replay of earlier decisions stays exact.
-    if config.trial_candidates:
-        from flashtap.engine.policy import TrialSlotSnapshot
-
-        revoked_any = False
-        updated_slots: list[TrialSlotSnapshot] = []
-        for slot in config.trial_candidates:
-            if slot.revoked_at_seq is None:
-                tpl_now = templates.get(slot.template_id)
-                cur_run_id = (tpl_now.trial_meta or {}).get("run_id") if tpl_now is not None else None
-                if (
-                    tpl_now is None
-                    or tpl_now.status == "retired"
-                    or tpl_now.trial_version != slot.version
-                    or (slot.run_id is not None and cur_run_id != slot.run_id)
-                ):
-                    slot = slot.model_copy(update={"revoked_at_seq": seq})
-                    revoked_any = True
-            updated_slots.append(slot)
-        if revoked_any:
-            config = config.model_copy(update={"trial_candidates": updated_slots})
-            sitting.config = config.model_dump()
+    # A session begun before the trial was retired may still hold slots: they end at this decision. By number, not by
+    # emptying the list, so the decisions before it replay with the slots they were drawn from.
+    if any(s.revoked_at_seq is None for s in config.trial_candidates or []):
+        ended = [
+            s if s.revoked_at_seq is not None else s.model_copy(update={"revoked_at_seq": seq})
+            for s in config.trial_candidates or []
+        ]
+        config = config.model_copy(update={"trial_candidates": ended})
+        sitting.config = config.model_dump()
 
     step_counts = step_counts_of(expand_candidates(templates))
     for attempt in range(MAX_SKIPS + 1):
@@ -720,16 +706,6 @@ def next_decision(
             db.commit()  # the unique (session, seq) backs up the lock
         except Exception as e:
             db.rollback()
-            if is_trial_rationale(c.rationale) and c.template_id is not None and c.version is not None:
-                from flashtap.templates import trials
-
-                trials.record_trial_runtime_error(
-                    _engine_of(db),
-                    c.template_id,
-                    version=c.version,
-                    reason=f"{type(e).__name__}: {e}",
-                    db=db,
-                )
             bad = _unbuildable(db, c, config)
             if not bad or attempt == MAX_SKIPS:
                 raise

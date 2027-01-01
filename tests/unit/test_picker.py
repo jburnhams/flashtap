@@ -14,11 +14,11 @@ from sqlalchemy.orm import Session
 from strata_python.db.web import database
 
 from flashtap import cli, settings
-from flashtap.engine import correction, held, made, madereview, model, picker, sessions
+from flashtap.engine import correction, held, made, madereview, model, picker, policy, sessions
 from flashtap.engine.picker import Answer, Day
 from flashtap.engine.policy import Config
 from flashtap.learners import store
-from flashtap.learners.models import TEMPLATES, Attempt, Decision, MadeRound
+from flashtap.learners.models import TEMPLATES, Attempt, Decision, MadeRound, Sitting
 from flashtap.mechanics import Mode
 from flashtap.server.app import create_app
 from flashtap.templates import native_body
@@ -1095,3 +1095,21 @@ def test_a_log_from_before_the_last_showing_was_kept_leaves_a_round_seen_before_
         kept = db.get_one(Decision, ahead["id"]).picker
         assert kept is not None
         assert kept["unseen"] is True
+
+
+def test_a_session_begun_before_the_trial_was_retired_has_its_slots_ended_at_its_next_decision(
+    watched: TestClient,
+) -> None:
+    session = _session(watched, _learner(watched))
+    slot = policy.TrialSlotSnapshot(
+        template_id="colours_new", version=1, stage="ramp", band=0, primary_skill="", steps_count=1
+    )
+    past = slot.model_copy(update={"revoked_at_seq": 7})
+    with _db(watched) as db:
+        sitting = db.get_one(Sitting, session)
+        sitting.config = {**sitting.config, "trial_candidates": [slot.model_dump(), past.model_dump()]}
+        db.commit()
+    _next(watched, session, 0)
+    with _db(watched) as db:
+        kept = db.get_one(Sitting, session).config["trial_candidates"]
+    assert [s["revoked_at_seq"] for s in kept] == [0, 7]

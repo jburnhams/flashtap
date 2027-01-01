@@ -24,9 +24,8 @@ FOUND = "negative_steps"  # the key a review\'s own list of them is kept under, 
 # Built-in kinds that ask a negative question at every step.
 NATIVE_NEGATIVE = frozenset({"odd_start", "odd_rhyme", "story_fix", "story_notin"})
 NEGATIVE_TILES = 3  # a negative question needs at least three things to choose from
-# The statuses a template that may go on watch has. One the engine's canary has on trial is among them: the plan
-# retires the trial machinery (phase 3 step 7) and its templates go on watch when first made, and a clean draft is
-# claimed for a trial slot at the next session start, so leaving trials out would leave almost nothing to watch.
+# The statuses a template that may go on watch has. `trial` is what the retired two-stage trial left some in: the
+# night job takes those back to draft before it settles (`watch.release_trials`), and until it has they count.
 NEVER_LIVE = ("draft", "reviewed", "trial")
 
 # The hold list's groups, by what a template or kind is made by or named. Anything else on the list is a name, with

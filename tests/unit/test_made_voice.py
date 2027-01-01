@@ -2,7 +2,7 @@
 sensible length and played back to the speech model, with strata-models answered by the plugin's stand-in."""
 
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -258,7 +258,8 @@ def db(db_env: str) -> Iterator[Session]:
 
 def _make(db: Session, learner: str, **kw: Any) -> made.Made:
     config = Config(choices=3, tries=0, live=[m.value for m in MODES])
-    return made.make(db, learner, model.graph(), config, NOW, factor=2, floor=6, shares=SHARES, **kw)
+    now = kw.pop("now", NOW)
+    return made.make(db, learner, model.graph(), config, now, factor=2, floor=6, shares=SHARES, **kw)
 
 
 SHARES = made.parse_shares(made.DEFAULT_SHARES)
@@ -322,6 +323,58 @@ def test_the_night_drops_a_round_whose_voice_fails_and_names_it(
     bad = _make(db, other, voiced=voice.MadeVoice(voice.Store(tmp_path / "empty"), speak=refuse, hear=Hearer(store)))
     assert bad.status == made.FAILED
     assert any("has no clip: no GPU." in why for whys in bad.dropped.values() for why in whys)
+
+
+def test_no_transaction_is_open_while_a_rounds_lines_are_voiced(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    """New lines can take half an hour, and Postgres ends a session idle in a transaction after two minutes."""
+    learner = learners.add_learner(db, "Fox").id
+    held: list[bool] = []
+
+    def voiced(_payload: Any) -> list[str]:
+        held.append(db.in_transaction())
+        return []
+
+    first = _make(db, learner, voiced=voiced)
+    assert first.status == made.GOOD
+    again = _make(db, learner, now=NOW + timedelta(days=1), voiced=voiced)  # with rounds carried between the waits
+    assert again.status == made.GOOD
+    assert again.carried > 0
+    before = len(held)
+    real = made.problems
+    seen: list[int] = []
+
+    def once_wrong(payload: Any) -> list[str]:  # every other round must be made again, so its new one is voiced
+        seen.append(1)
+        return ["Changed."] if len(seen) % 2 else real(payload)
+
+    monkeypatch.setattr(made, "problems", once_wrong)
+    config = Config(choices=3, tries=0, live=[m.value for m in MODES])
+    quick = made.quick(db, learner, model.graph(), config, NOW, factor=2, floor=6, shares=SHARES, voiced=voiced)
+    assert quick.status == made.GOOD
+    assert len(held) > before
+    assert not any(held)
+
+
+def test_a_night_that_fails_after_a_wait_leaves_the_set_before_as_it_was(
+    db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    learner = learners.add_learner(db, "Fox").id
+    first = _make(db, learner)
+    rows = {r.id: (r.watch, r.negative, r.state) for r in made.rounds_of(db, first.set_id)}
+    monkeypatch.setattr(made.marks, "negative", lambda *_a: True)  # tonight every round would be marked negative
+    monkeypatch.setattr(made, "NEGATIVE_SHARE", 1)
+    monkeypatch.setattr(made, "steady_from", lambda *_a: True)
+    calls: list[int] = []
+
+    def voiced(_payload: Any) -> list[str]:
+        calls.append(1)
+        return [] if len(calls) < 3 else ["No clip."]
+
+    bad = _make(db, learner, now=NOW + timedelta(days=1), voiced=voiced)
+    assert bad.status == made.FAILED
+    assert len(calls) >= 3
+    db.expire_all()
+    assert {r.id: (r.watch, r.negative, r.state) for r in made.rounds_of(db, first.set_id)} == rows
 
 
 def test_a_round_whose_lines_cannot_be_worked_out_is_dropped_not_the_night(db: Session) -> None:
