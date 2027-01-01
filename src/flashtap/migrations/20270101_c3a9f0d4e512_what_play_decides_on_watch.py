@@ -1,7 +1,7 @@
 """what play decides about a template on watch
 
 Revision ID: c3a9f0d4e512
-Revises: 7e0655679608
+Revises: 7d113162be41
 Create Date: 2027-01-01 06:00:00.000000
 
 """
@@ -13,7 +13,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "c3a9f0d4e512"
-down_revision: str | Sequence[str] | None = "7e0655679608"
+down_revision: str | Sequence[str] | None = "7d113162be41"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
