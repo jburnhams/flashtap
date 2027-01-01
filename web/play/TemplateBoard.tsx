@@ -333,6 +333,7 @@ function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onChe
   const [view, setView] = useState<GameView | undefined>(undefined)
   const [playError, setPlayError] = useState<string | null>(null)
   const playing = useRef(false)
+  const lastSent = useRef('')
   const latestView = view ?? (stimulus.kind === 'game_engine' ? (stimulus as unknown as { view: GameView }).view : undefined)
   const play = async (action: GameAction | GuessAction) => {
     // One step at a time: a second tap before the answer would be made against a board that has moved on.
@@ -377,8 +378,14 @@ function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onChe
         game={stimulus.kind === 'game_engine' && onPlay ? { view: latestView, onAction: action => void play(action) } : undefined}
         onSubmit={onCheck ? response => {
           // A wrong answer checked again unchanged is not another try: what was wrong with it is said again.
-          if (turn.verdict && !done) turn.tell(turn.feedback!)
-          else void turn.submit(response as Record<string, unknown>, onCheck)
+          // The answers are compared, as a board whose press is the answer changes and sends it at once, before the
+          // change has cleared the verdict here.
+          const sent = JSON.stringify(response)
+          if (turn.verdict && !done && sent === lastSent.current) turn.tell(turn.feedback!)
+          else {
+            lastSent.current = sent
+            void turn.submit(response as Record<string, unknown>, onCheck)
+          }
         } : undefined}
         className="mx-auto w-full"
       />

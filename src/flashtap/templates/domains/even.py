@@ -25,7 +25,7 @@ def even[**P](
     build: Callable[Concatenate[random.Random, int, P], Body],
 ) -> Callable[Concatenate[random.Random, int, P], Body]:
     """A builder whose `fair` rounds have the answer in each place among the tiles as often as the next, of the places
-    its numbers allow. Without `fair` every seed builds as it did."""
+    its numbers allow: one they do not is passed over for the next drawn. Without `fair` every seed builds as it did."""
 
     @functools.wraps(build)
     def built(rng: random.Random, choices: int, *args: P.args, **kwargs: P.kwargs) -> Body:
@@ -37,6 +37,7 @@ def even[**P](
                 body = build(rng, choices, *args, **kwargs)
                 if place(body) == wanted:
                     return body
-        return body  # pragma: no cover  (a round always has its answer in some place, so one was met above)
+        # Every place missed by chance, which no step has ever done: the last round built still asks a fair question.
+        return body  # pragma: no cover
 
     return built

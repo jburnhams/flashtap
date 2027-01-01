@@ -15,7 +15,9 @@ missing part of a bond to 5 is mostly 1 or 2. No stored template in play uses a 
   Correction: every run crossed a ten, so to 20 the answer was 20 half the time, and otherwise 11, 12 or 13.
 - `src/flashtap/templates/domains/position.py`: `how_many_between` spreads its tiles too, 0 among them. Both mistakes of
   counting the ends are over the answer, so it was always the smallest tile.
-- `tests/unit/test_small_steps.py`, `docs/template-controls.md`.
+- `web/play/TemplateBoard.tsx`: an answer sent again after a miss counts as the same one only when it is the same. A board
+  whose press is the answer sends before the miss has cleared, and its next try was lost.
+- `tests/unit/test_small_steps.py`, `tests/unit/test_first_steps.py`, `docs/template-controls.md`.
 
 ## 2027-01-01: number rounds that grow gently, no winning tile, and review sees the board Play draws (0.165.0)
 
