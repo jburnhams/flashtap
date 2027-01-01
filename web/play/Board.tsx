@@ -831,7 +831,7 @@ function GroupsView({ groups }: { groups: string[][] }) {
  * quick look (`Glimpse`) is only as wide as what is in it.
  */
 function Arranged({ display }: { display: Extract<RoundDisplay, { kind: 'arranged' }> }) {
-  // A round made before 0.154.0 gives no size: its points are for small things in a square, which is kept small.
+  // A round made before 0.155.0 gives no size: its points are for small things in a square, which is kept small.
   const { points, dots, aspect = 1, size = 0.125 } = display
   const width = aspect === 1 ? 'min(100cqi, 24rem)' : '100cqi'
   return (

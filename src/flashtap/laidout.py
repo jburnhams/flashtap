@@ -5,7 +5,7 @@ consistent but size should still be bigger", the space shared out by the most th
 (a screen has more width than height to spare) cut into `room` places, no fewer than a step ever shows, and each thing
 fills its place whatever the count is: one duck is drawn as large as five, and its size says nothing of how many.
 
-`strata_python.arrange` made these layouts until 0.154.0, as points in a square with no size, which had to be drawn
+`strata_python.arrange` made these layouts until 0.155.0, as points in a square with no size, which had to be drawn
 small enough for the most crowded picture it can make.
 """
 
