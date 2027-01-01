@@ -49,7 +49,7 @@ settings `picker` (on or off) and `picker_weights`.
 
 The engine still decides when a session breaks, ends or offers a choice of two, and still plays its own canary
 trials. Where it would play a round and the learner has a good set, the picker's round is played in its place, with
-the policy `picker@3` (`picker@2` in 0.130.0, `picker@1` before) and the reason `made_ahead`.
+the policy `picker@4` (`picker@3` in 0.133.0, `picker@2` in 0.130.0, `picker@1` before) and the reason `made_ahead`.
 
 | Part | What happens | Plan |
 | --- | --- | --- |
@@ -99,7 +99,7 @@ The job's result gains `voice`: `checked`, `lines` (said by the night's rounds),
 night, and is tried the next time a night's round says its line). The recogniser is given two minutes a clip, and after
 three clips in a row with no answer no more are played back that night, so a stuck recogniser cannot hold the job.
 
-No database transaction is open while a round is voiced (0.143.0): the first night of new lines takes half an hour, and
+No database transaction is open while a round is voiced (0.142.0): the first night of new lines takes half an hour, and
 Postgres ends a session idle in a transaction after two minutes. The set is still written in one commit at the end.
 
 When strata-models does not answer as the job starts, `voice` is `{"checked": false}`: the rounds are still made and
@@ -150,7 +150,7 @@ and `POST /api/v1/made/reviews`, with `flashtap rounds due` and `rounds reviewed
 | The kit | `flashtap kinds kit --template ID@V --rounds 0:123,1:456` writes a review kit holding exactly those rounds in place of a sample, so the reviewer sees what a learner will | 8 |
 | What comes back | For each round the kit held: `clean`, `minor` or `major`, with the findings, the reviewer's run and whether the blind solver disagreed. A blocker, a major or a doubt about the keyed answer withdraws the round for every learner it was made for; such a finding on the whole kind withdraws every waiting round of the template. Nits are kept and the round is clean | 8 |
 | The next night | A template with a withdrawn round is not made the next night, one night only | 8 |
-| Until it comes back | The rounds stay `due` and stay in play. A round played before it was reviewed keeps `due`, which is how the weekly report counts it | |
+| Until it comes back | The rounds stay `due`. From 0.141.0 the picker keeps a `due` round back (not one from a quick rebuild, which may be played before its review) while any other may be played, a round seen before included, once a reviewer has sent something back in the last 36 hours (`madereview.at_work`); with no reviewer at work they stay in play, so a night with none is not a failed night. A round played before it was reviewed keeps `due`, which is how the weekly report counts it | |
 
 ```
 uv run flashtap rounds due [--json]        # the rounds waiting, by template
@@ -268,7 +268,7 @@ In the plan's order. Each is a later change.
 - **Voice**: a misheard clip dropping its round, once real nights say how to set that check; the voice build's
   sweep retired with the present engine.
 - **Checks**: the three layers of instruction; wrong tiles that differ in meaning, not only in look.
-- **The agent review, in full**: holding an unreviewed round out of play; rounds of the kinds that
+- **The agent review, in full**: rounds of the kinds that
   are no stored template; rounds made for one skill of a story or lesson overlay (the kit takes no target skill).
   strata-agent runs the review (`strata-agent round-review --made`); its nightly run is set up where it is deployed.
   Rounds a quick rebuild makes are not drawn for a review until the next night carries them.
