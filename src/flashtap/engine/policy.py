@@ -367,7 +367,8 @@ class Config(BaseModel):
     # one when a decision fails and decides again), set aside as `disabled` so the learner skips it, not the session.
     broken: list[str] = Field(default_factory=list[str])
     # utility@63 on: WIP caps and immutable session-start snapshot of active canary trial slots (`review-and-trial.md`).
-    trial_max_active: int = Field(default=4, ge=0, le=20)
+    # 0 since the two-stage trial was retired (0.143.0): nothing draws one unless a logged session says otherwise.
+    trial_max_active: int = Field(default=0, ge=0, le=20)
     trial_max_per_band: int = Field(default=2, ge=0, le=20)
     trial_candidates: list[TrialSlotSnapshot] | None = None
     games: list[GameSlot] = Field(default_factory=list[GameSlot])

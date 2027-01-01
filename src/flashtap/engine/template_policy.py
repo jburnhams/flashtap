@@ -22,8 +22,6 @@ from strata_python.templates.trial import (
     DEFAULT_T1_EXPOSURE,
     DEFAULT_T1_MASTERY_THRESHOLD,
     DEFAULT_T2_EXPOSURE,
-    TrialCandidate,
-    select_trial_slots,
 )
 
 from flashtap.content import bundle
@@ -692,60 +690,9 @@ def decide_from_templates(
     ):
         from flashtap.engine.policy import TrialSlotSnapshot
 
-        slots: list[TrialSlotSnapshot]
-        if config.trial_candidates is not None:
-            slots = list(config.trial_candidates)
-        else:
-            raw_cands: list[TrialCandidate] = []
-            tpl_by_id: dict[str, RuntimeTemplate] = {}
-            for tpl in templates.values():
-                if tpl.status == "retired" or tpl.trial_version is None:
-                    continue
-                b = (
-                    band_idx[tpl.band_override]
-                    if tpl.band_override is not None and tpl.band_override in band_idx
-                    else skill_idx.get(tpl.primary_skill, 0)
-                )
-                raw_cands.append(
-                    TrialCandidate(
-                        template_id=tpl.id,
-                        version=tpl.trial_version,
-                        band=f"B{b}",
-                        is_live_refinement=tpl.status == "live",
-                    )
-                )
-                tpl_by_id[tpl.id] = tpl
-            picked_slots = select_trial_slots(
-                raw_cands,
-                (),
-                max_active=config.trial_max_active,
-                max_per_band=config.trial_max_per_band or None,
-            )
-            slots = []
-            for cand_s in picked_slots:
-                tpl = tpl_by_id[cand_s.template_id]
-                meta = tpl.trial_meta or {}
-                b = (
-                    band_idx[tpl.band_override]
-                    if tpl.band_override is not None and tpl.band_override in band_idx
-                    else skill_idx.get(tpl.primary_skill, 0)
-                )
-                raw_run = meta.get("run_id")
-                slots.append(
-                    TrialSlotSnapshot(
-                        template_id=tpl.id,
-                        version=cand_s.version,
-                        stage="ramp" if meta.get("stage") == "ramp" else "calibration",
-                        band=b,
-                        primary_skill=tpl.pack_primary_skill,
-                        steps_count=max(1, tpl.steps_count),
-                        step_choices=[s.choices for s in tpl.spec.steps],
-                        ahead_of_band=bool(meta.get("ahead_of_band", False)),
-                        is_live_refinement=tpl.status == "live",
-                        snapshots=dict(tpl.snapshots),
-                        run_id=raw_run if isinstance(raw_run, str) else None,
-                    )
-                )
+        # Only the slots a session was started with: every session from `utility@63` on logged its own (none, now that
+        # the trial is retired), so nothing is worked out from the templates here.
+        slots: list[TrialSlotSnapshot] = list(config.trial_candidates or [])
 
         seq_idx = len(past.decisions)
         eligible: list[tuple[TrialSlotSnapshot, Why, float]] = []

@@ -1090,40 +1090,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/templates/trials": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Template Trials */
-        get: operations["get_template_trials_api_v1_templates_trials_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/templates/trials/rotate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Template Trials Rotate */
-        post: operations["post_template_trials_rotate_api_v1_templates_trials_rotate_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/templates/verify": {
         parameters: {
             query?: never;
@@ -1277,57 +1243,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/templates/{template_id}/trial": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Template Start Trial */
-        post: operations["post_template_start_trial_api_v1_templates__template_id__trial_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/templates/{template_id}/trial/promote": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Template Promote Trial */
-        post: operations["post_template_promote_trial_api_v1_templates__template_id__trial_promote_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/templates/{template_id}/trial/quarantine": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Template Quarantine Trial */
-        post: operations["post_template_quarantine_trial_api_v1_templates__template_id__trial_quarantine_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/templates/{template_id}/versions": {
         parameters: {
             query?: never;
@@ -1434,36 +1349,6 @@ export interface components {
          */
         Action: "round" | "choice" | "break" | "end";
         /**
-         * ActiveTrialOut
-         * @description One active canary trial row returned by `GET /api/v1/templates/trials`.
-         */
-        ActiveTrialOut: {
-            /** Band */
-            band: string | null;
-            /** Id */
-            id: string;
-            /** Live Version */
-            live_version: number | null;
-            /**
-             * Review Provenance
-             * @enum {string}
-             */
-            review_provenance: "unreviewed_legacy" | "reviewed_with_findings" | "verified_clean";
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "draft" | "reviewed" | "trial" | "live" | "retired";
-            /** Title */
-            title: string;
-            /** Trial Meta */
-            trial_meta: {
-                [key: string]: unknown;
-            };
-            /** Trial Version */
-            trial_version: number;
-        };
-        /**
          * Activity
          * @description `flashtap player import`: what the player recorded since the last sync collected it.
          */
@@ -1478,37 +1363,6 @@ export interface components {
              * @constant
              */
             format: "flashtap-player-activity@1";
-        };
-        /**
-         * AnonymizedTrialSample
-         * @description Strictly anonymized round sample for a `strata-agent` refinement brief (zero learner or session PII).
-         */
-        AnonymizedTrialSample: {
-            /** Latency Ms */
-            latency_ms: number;
-            /** Outcome */
-            outcome: string;
-            /** Rating */
-            rating?: number | null;
-            /** Response */
-            response?: {
-                [key: string]: unknown;
-            };
-            /** Seed */
-            seed: number;
-            /**
-             * Stage
-             * @enum {string}
-             */
-            stage: "calibration" | "ramp";
-            /** Step */
-            step?: number | null;
-            /** Template Id */
-            template_id: string;
-            /** Tries */
-            tries: number;
-            /** Version */
-            version: number;
         };
         /** Appraisal */
         Appraisal: {
@@ -1997,7 +1851,7 @@ export interface components {
             trial_candidates?: components["schemas"]["TrialSlotSnapshot"][] | null;
             /**
              * Trial Max Active
-             * @default 4
+             * @default 0
              */
             trial_max_active: number;
             /**
@@ -2362,10 +2216,6 @@ export interface components {
             session_rounds: number;
             /** Settle Ms */
             settle_ms: number;
-            /** Trial Max Active */
-            trial_max_active: number;
-            /** Trial Max Per Band */
-            trial_max_per_band: number;
             /** Tries */
             tries: number;
         };
@@ -3943,23 +3793,6 @@ export interface components {
             /** Total */
             total: number | null;
         };
-        /** PromoteTrialIn */
-        PromoteTrialIn: {
-            /** Expected Run Id */
-            expected_run_id?: string | null;
-            /** Expected Version */
-            expected_version?: number | null;
-            /** Note */
-            note?: string | null;
-            /** Seeds */
-            seeds?: number | null;
-            /**
-             * Verdict Reason
-             * @default
-             * @enum {string}
-             */
-            verdict_reason: "" | "incorrect" | "unclear" | "too_hard" | "too_easy" | "looks_wrong" | "off_brief" | "not_needed" | "other";
-        };
         /** PublishIn */
         PublishIn: {
             /**
@@ -4014,61 +3847,6 @@ export interface components {
          * @enum {string}
          */
         QRole: "primary" | "secondary" | "confound";
-        /** QuarantineTrialIn */
-        QuarantineTrialIn: {
-            /** Expected Run Id */
-            expected_run_id?: string | null;
-            /** Expected Version */
-            expected_version?: number | null;
-            /** Meta */
-            meta?: {
-                [key: string]: unknown;
-            } | null;
-            /** Note */
-            note?: string | null;
-            /** Reason */
-            reason: string;
-            /**
-             * Verdict Reason
-             * @default
-             * @enum {string}
-             */
-            verdict_reason: "" | "incorrect" | "unclear" | "too_hard" | "too_easy" | "looks_wrong" | "off_brief" | "not_needed" | "other";
-        };
-        /**
-         * QueuedTrialOut
-         * @description One `perfect_review` revision awaiting a WIP-capped trial slot.
-         */
-        QueuedTrialOut: {
-            /** Band */
-            band: string | null;
-            /** Id */
-            id: string;
-            /**
-             * Is Live Refinement
-             * @default false
-             */
-            is_live_refinement: boolean;
-            /**
-             * Queue Reason
-             * @default
-             */
-            queue_reason: string;
-            /**
-             * Review Provenance
-             * @enum {string}
-             */
-            review_provenance: "unreviewed_legacy" | "reviewed_with_findings" | "verified_clean";
-            /**
-             * Skill Served
-             * @default false
-             */
-            skill_served: boolean;
-            /** Title */
-            title: string;
-            /** Version */
-            version: number;
-        };
         /**
          * Rated
          * @description One rating, as the log keeps it and an export carries it.
@@ -4193,27 +3971,6 @@ export interface components {
             minor: number;
             /** Unknown */
             unknown: number;
-        };
-        /**
-         * RefinementBriefOut
-         * @description Anonymized quarantine handoff brief ready for `strata-agent` `round_template` refinement.
-         */
-        RefinementBriefOut: {
-            /** Quarantined At */
-            quarantined_at: string;
-            /** Reason */
-            reason: string;
-            /** Samples */
-            samples: components["schemas"]["AnonymizedTrialSample"][];
-            /**
-             * Stage
-             * @enum {string}
-             */
-            stage: "calibration" | "ramp";
-            /** Template Id */
-            template_id: string;
-            /** Version */
-            version: number;
         };
         /** Refused */
         Refused: {
@@ -4949,17 +4706,6 @@ export interface components {
             /** Week */
             week: number;
         };
-        /** StartTrialIn */
-        StartTrialIn: {
-            /** Meta */
-            meta?: {
-                [key: string]: unknown;
-            } | null;
-            /** Note */
-            note?: string | null;
-            /** Version */
-            version: number;
-        };
         /** Started */
         Started: {
             /** Job */
@@ -5650,22 +5396,6 @@ export interface components {
             right: number;
             /** Tried */
             tried: number;
-        };
-        /**
-         * TrialQueueOut
-         * @description WIP-capped canary queue overview for `/kinds` and CLI inspection.
-         */
-        TrialQueueOut: {
-            /** Active */
-            active: components["schemas"]["ActiveTrialOut"][];
-            /** Max Active */
-            max_active: number;
-            /** Max Per Band */
-            max_per_band: number | null;
-            /** Quarantined Briefs */
-            quarantined_briefs: components["schemas"]["RefinementBriefOut"][];
-            /** Queued */
-            queued: components["schemas"]["QueuedTrialOut"][];
         };
         /**
          * TrialSlotSnapshot
@@ -8072,46 +7802,6 @@ export interface operations {
             };
         };
     };
-    get_template_trials_api_v1_templates_trials_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrialQueueOut"];
-                };
-            };
-        };
-    };
-    post_template_trials_rotate_api_v1_templates_trials_rotate_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrialQueueOut"];
-                };
-            };
-        };
-    };
     post_template_verify_api_v1_templates_verify_post: {
         parameters: {
             query?: never;
@@ -8399,111 +8089,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["flashtap__templates__api__StatusIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TemplateSummary"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_template_start_trial_api_v1_templates__template_id__trial_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                template_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StartTrialIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TemplateSummary"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_template_promote_trial_api_v1_templates__template_id__trial_promote_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                template_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PromoteTrialIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublishOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_template_quarantine_trial_api_v1_templates__template_id__trial_quarantine_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                template_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["QuarantineTrialIn"];
             };
         };
         responses: {
