@@ -339,7 +339,16 @@ def rounds_make(job: Job) -> dict[str, Any]:
                 )
             except ValueError as e:
                 # A size or a list of templates that cannot be run is the same at every retry: say so and stop.
-                return {"learners": 0, "made": 0, "carried": 0, "dropped": 0, "failed": [str(e)], "size": size}
+                return {
+                    "learners": 0,
+                    "made": 0,
+                    "carried": 0,
+                    "dropped": 0,
+                    "failed": [str(e)],
+                    "size": size,
+                    "withdrawn": 0,
+                    "stuck": [],
+                }
     finally:
         engine.dispose()
     if (

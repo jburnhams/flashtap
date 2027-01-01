@@ -519,7 +519,6 @@ def _night(
     k = fold(as_of(log, now), g, told=told_as_of(store.told(db, learner_id), now), step_counts=steps)
     with native_body.use_engine_if_unscoped(lambda: engine):
         choice = decide(k, past_of(now, [], log, key, now, 0), config, f"{key}:0", now, templates=templates)
-    open_, stuck = without_stuck(choice.candidates, as_of(log, now), g, now)
     night = _Night(
         db=db,
         engine=engine,
@@ -528,7 +527,7 @@ def _night(
         config=config,
         weighed=choice.candidates,
         open=[],
-        stuck=stuck,
+        stuck=[],
         log=log,
         pictures=pictures or _pictures,
         hold=hold,
@@ -541,7 +540,10 @@ def _night(
         if not night.negative_at(x, x.level):
             positive.setdefault(x.skill, set()).add(x.mode)
     night.positive_of = positive
-    night.open = [c for c in open_ if not night.held(c)]
+    # Held kinds leave first: one that is held and stuck is not made for the hold, so it is not named as stuck and
+    # nothing is made in its place.
+    free = [c for c in choice.candidates if not night.held(c)]
+    night.open, night.stuck = without_stuck(free, as_of(log, now), g, now)
     return night
 
 
@@ -735,6 +737,7 @@ def withdraw(db: Session, learner_id: str, names: Sequence[str]) -> Made:
     Nothing is made."""
     if not names:
         raise ValueError("Name the templates to withdraw.")
+    store.get_learner(db, learner_id)  # an unknown learner fails, as it does in the other sizes
     cur = current(db, learner_id)
     out = Made(learner_id, cur.id if cur is not None else "", GOOD, 0, size=WITHDRAW)
     if cur is None:
@@ -807,8 +810,9 @@ def quick(
     fresh: list[tuple[MadeRound | None, MadeRound]] = []  # (the round it takes the place of, the new round)
     gone: list[MadeRound] = []
 
-    def again(slot: Slot, first: int | None) -> tuple[int, dict[str, Any]] | None:
-        """A round of `slot` that passes: with seed `first` where it has one, then with fresh ones."""
+    def again(slot: Slot, first: int | None, was: dict[str, Any] | None = None) -> tuple[int, dict[str, Any]] | None:
+        """A round of `slot` that passes: with seed `first` where it has one, then with fresh ones. `was` is the
+        round it takes the place of: only a round that comes out as it was may be one the set already holds."""
         why: list[str] = []
         for seed in [*([first] if first is not None else []), *(rng.randrange(SEED_LIMIT) for _ in range(AGAIN_TRIES))]:
             try:
@@ -819,7 +823,7 @@ def quick(
             shown = f"{slot.cand.mode}|{slot.level}|{payload!r}"
             if wrong:
                 why = wrong
-            elif seed == first or shown not in seen:
+            elif shown not in seen or (was is not None and payload == was):
                 seen.add(shown)
                 return seed, payload
         if why:
@@ -835,8 +839,8 @@ def quick(
             gone.append(row)
             continue
         slot = Slot(c, row.level, row.spread, row.area)
-        got = again(slot, row.seed)
-        if got is None:
+        got = again(slot, row.seed, row.payload)
+        if got is None or (row.negative and _tiles(got[1]) < marks.NEGATIVE_TILES):
             gone.append(row)
         elif got[1] == row.payload:
             out.carried += 1

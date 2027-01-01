@@ -666,6 +666,10 @@ def test_a_set_names_the_kinds_left_out_as_stuck(db: Session) -> None:
     assert out.status == made.GOOD
     assert out.stuck == [kind]
     assert out.counts()["stuck"] == 1
+    # Held as well, it is left out for the hold: it is not named as stuck and nothing is made in its place.
+    held = _make(db, learner, now=NOW + timedelta(days=1, hours=1), hold=(kind,))
+    assert held.stuck == []
+    assert kind not in {r.mode for r in made.rounds_of(db, held.set_id)}
     assert kind not in {r.mode for r in made.rounds_of(db, out.set_id)}
     again = _make(db, learner, now=NOW + timedelta(days=9))  # the week over, it is made again
     assert again.stuck == []
@@ -694,6 +698,8 @@ def test_withdraw_takes_named_kinds_out_of_the_set_in_play_and_makes_nothing(db:
     assert made.withdraw(db, learner, [kind]).withdrawn == 0
     with pytest.raises(ValueError, match="Name the templates"):
         made.withdraw(db, learner, [])
+    with pytest.raises(KeyError, match="No learner"):
+        made.withdraw(db, "nobody", [kind])
     assert made.withdraw(db, _learner(db, "Hen"), ["counting"]).withdrawn == 0  # no set: nothing to take out
 
 
@@ -822,6 +828,8 @@ def test_rebuild_runs_each_size_and_a_failure_leaves_the_set_as_it_was(db: Sessi
     assert {r.id for r in made.rounds_of(db, full[0].set_id)} == held
     out = made.rebuild(db, g, _config(), later, made.WITHDRAW, names=[_most(db, full[0].set_id)], **args)
     assert out[0].withdrawn > 0
+    gone = made.rebuild(db, g, _config(), later, made.WITHDRAW, names=["counting"], only=["nobody"], **args)
+    assert [(d.status, d.size) for d in gone] == [(made.FAILED, made.WITHDRAW)]
 
 
 def test_adding_a_learner_queues_their_first_set_and_the_rebuild_runs_by_hand(
