@@ -1145,6 +1145,13 @@
       "title": "Games",
       "type": "array"
      },
+     "held": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Held",
+      "type": "object"
+     },
      "live": {
       "anyOf": [
        {

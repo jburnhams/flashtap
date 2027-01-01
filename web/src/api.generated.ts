@@ -1812,6 +1812,10 @@ export interface components {
             fit?: components["schemas"]["Learned"] | null;
             /** Games */
             games?: components["schemas"]["GameSlot"][];
+            /** Held */
+            held?: {
+                [key: string]: number;
+            };
             /** Live */
             live?: string[] | null;
             /**

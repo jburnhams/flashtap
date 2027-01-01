@@ -72,7 +72,7 @@ from flashtap import (
     voice,
     wordsource,
 )
-from flashtap.engine import appraisal, held, learned, madereview, model, outline, sessions, tomorrow
+from flashtap.engine import appraisal, held, learned, madereview, marks, model, outline, sessions, tomorrow
 from flashtap.engine.policy import Action, Config
 from flashtap.learners import db as learner_db
 from flashtap.learners import ink, store
@@ -87,6 +87,7 @@ from flashtap.templates import native_body, overlays_api, seed
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 LANDING = os.path.join(os.path.dirname(os.path.abspath(__file__)), "landing.html")
+MIXED_DRAWS = 200  # goes at a kind that is not on hold, each another seed: more than enough while one is open
 RESERVE_MOST = 20  # rounds a device may ask to keep at once (GET /api/rounds)
 PORT = 8361  # python-app-template's 8360 plus one, so both can run on one machine
 
@@ -110,6 +111,20 @@ def _offered(mode: Mode) -> None:
     """A retired kind (`rounds.DISABLED`) is not served, even when asked for by name."""
     if mode in rounds.DISABLED:
         raise ValueError(f"{mode.value} is no longer played")
+
+
+def _mixed(mode: Mode, make: Callable[[], Round]) -> Round:
+    """Mixed draws its own kind, so it passes over the ones on hold (`made_hold`). A kind asked for by name is still
+    served: that is how a grown-up sees whether it is mended."""
+    hold = marks.parse_hold(settings.made_hold())
+    r = make()
+    if mode is not Mode.MIXED or not hold:
+        return r
+    for _ in range(MIXED_DRAWS):
+        if not marks.held(hold, r.mode.value):
+            return r
+        r = make()
+    raise ValueError("Every kind of round Mixed could draw is on hold.")
 
 
 def create_app() -> FastAPI:
@@ -143,7 +158,13 @@ def create_app() -> FastAPI:
             elif seed is not None:  # a named round is that round
                 r = served.keep(rounds.generate(played, choices or settings.choices(), seed, version))
             else:
-                r = served.keep(drawable(lambda: rounds.generate(played, choices or settings.choices(), None, version)))
+                r = served.keep(
+                    drawable(
+                        lambda: _mixed(
+                            played, lambda: rounds.generate(played, choices or settings.choices(), None, version)
+                        )
+                    )
+                )
         r.tries = rounds.tries_allowed(settings.tries(), r)
         return r
 
@@ -160,9 +181,9 @@ def create_app() -> FastAPI:
         _offered(played)
         n = choices or settings.choices()
         with native_body.use_engine_if_unscoped(lambda: database(app).engine()):
-            out = [rounds.generate(played, n) for _ in range(count)]
+            out = [_mixed(played, lambda: rounds.generate(played, n)) for _ in range(count)]
             if not picture_ready.complete(RoundList(rounds=out)):  # one question for the lot, then only if short
-                out = [drawable(lambda: rounds.generate(played, n)) for _ in range(count)]
+                out = [drawable(lambda: _mixed(played, lambda: rounds.generate(played, n))) for _ in range(count)]
             out = [served.keep(r) for r in out]
         for r in out:
             r.tries = rounds.tries_allowed(settings.tries(), r)
@@ -643,9 +664,13 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
     ) -> templates_api.TemplateCheckOut:
         del s
         try:
-            return templates_api.check_response(database(app).engine(), template_id, body)
+            out = templates_api.check_response(database(app).engine(), template_id, body)
         except KeyError as exc:
             raise HTTPException(404, str(exc)) from exc
+        # What a board says of an answer depends on the answer, so no build can make its clip first: the first time it
+        # is said the browser says it, and its clip is made for the next (the owner, 2027-01-01: "voice clips missing").
+        jobs.queue_lines(job_queue(app), [x for x in (out.message, *(out.item_messages or [])) if x])
+        return out
 
     @app.post("/api/v1/templates/{template_id}/play", response_model=templates_api.TemplatePlayOut)
     def post_template_play(  # pyright: ignore[reportUnusedFunction]

@@ -53,7 +53,8 @@ number on `which_bond`, `frame_for_number`, `make_balance` and `next_number`. `p
 `count` things when it is a multiple of `parts` and at least `parts`, and ignores it otherwise). `spelling_build`'s `top` is ignored with explicit `words`. A step's `choices` sets the tiles
 of an arrangement round too.
 
-Of the step `aids`, `read_aloud` and `say_on_hover` reach every round; `hide_cue` only changes the generators that have
+Of the step `aids`, `read_aloud` and `say_on_hover` reach every round (a tile says its name on hover whatever `say_on_hover`
+is, unless the name is the answer: `templates/quiet.py` `names_said`; turning it on says it even then); `hide_cue` only changes the generators that have
 a cue to hide (`choose`, `pool_pick`, the maps, the authored builds and `sentence_build`, among others); nothing here
 reads `worked_example`, and `scaffolding` is a label.
 
