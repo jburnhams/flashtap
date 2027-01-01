@@ -298,6 +298,9 @@ def cmd_rounds_report(args: argparse.Namespace) -> int:
     from flashtap.learners import db, store
 
     _utf8()
+    if not 1 <= args.days <= weekly.MAX_DAYS:  # said here, before the database is opened
+        print(f"--days must be between 1 and {weekly.MAX_DAYS}, not {args.days}", file=sys.stderr)
+        return 2
     with Session(db.open_engine()) as s:
         found = weekly.report(s, store.now(), days=args.days)
     print(found.model_dump_json(indent=2) if args.json else "\n".join(weekly.lines(found)))

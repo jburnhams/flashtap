@@ -158,7 +158,7 @@ uv run flashtap rounds made                # also says how each set's reviews st
 `uv run flashtap rounds report [--days 7] [--json]` (`src/flashtap/engine/weekly.py`) prints the report where
 Flashtap runs. It names learners by nickname, so its output is never committed or pasted into a pull request. Nothing
 is stored for it: every figure is counted from the sets, the made rounds, the picker's log and the answers, so any
-week can be printed again.
+week can be printed again. `--days` is from 1 to 3660 (0.138.0); anything else is refused in words.
 
 | Figure | How it is counted |
 | --- | --- |

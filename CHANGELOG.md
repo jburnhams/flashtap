@@ -1,5 +1,16 @@
 # Changelog
 
+## 2027-01-01: the weekly report refuses a span it cannot count (0.138.0)
+
+**`flashtap rounds report --days 1000000` said OverflowError; it now says what `--days` may be**
+
+A review of another change found it. **Correction** to 0.134.0: `--days` was taken as any whole number.
+
+- `engine/weekly.py`: `MAX_DAYS` (3660); `report` raises a `ValueError` for days outside 1 to `MAX_DAYS`.
+- `cli.py`: `rounds report` says so and exits 2, before the database is opened.
+- `tests/unit/test_weekly.py`: both, and the longest span worked out.
+- `docs/night-job.md`; `pyproject.toml`, `uv.lock`: 0.138.0.
+
 ## 2027-01-01: guessing pays less (0.135.0)
 
 **A break ends on right first answers, no spare try at two tiles, a shorter wait for the board and a settle after a miss**

@@ -113,3 +113,20 @@ def test_a_failed_night_is_named(client: TestClient) -> None:  # noqa: F811
         w = weekly.report(db, store.now() + timedelta(minutes=1))
     assert (w.night.sets_good, w.night.sets_failed) == (0, 1)
     assert w.night.failed_reasons
+
+
+@pytest.mark.parametrize("days", [0, -3, weekly.MAX_DAYS + 1, 1_000_000])
+def test_days_out_of_range_are_refused_in_words(
+    client: TestClient,  # noqa: F811
+    capsys: pytest.CaptureFixture[str],
+    days: int,
+) -> None:
+    assert cli.main(["rounds", "report", "--days", str(days)]) == 2
+    assert f"not {days}" in capsys.readouterr().err
+    with _db(client) as db, pytest.raises(ValueError, match="days must be between"):
+        weekly.report(db, store.now(), days=days)
+
+
+def test_the_longest_report_can_be_worked_out(client: TestClient) -> None:  # noqa: F811
+    with _db(client) as db:
+        assert weekly.report(db, store.now(), days=weekly.MAX_DAYS).night.made == 0

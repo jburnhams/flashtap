@@ -41,6 +41,7 @@ from flashtap.learners.store import Event
 BANDS = (0.0, 0.5, 0.65, 0.8, 0.9, 1.0)  # of predicted chance; narrowest about the target, where most picks fall
 NEAR = 0.1  # a day within this of the target counts as on it
 DAY_FROM = 5  # first answers before a day's rate is worth reading
+MAX_DAYS = 3660  # ten years: far more than there is to count, and well inside what a date can hold
 
 
 class NightJob(BaseModel):
@@ -179,7 +180,10 @@ def _learner(nickname: str, log: Sequence[Event], since: datetime, until: dateti
 
 
 def report(db: Session, now: datetime, days: int = 7) -> Weekly:
-    """The report for the `days` up to `now`."""
+    """The report for the `days` up to `now`. `days` is held to `MAX_DAYS`: a date that far back cannot be worked out
+    (an OverflowError), and nothing was made before the night job was."""
+    if not 1 <= days <= MAX_DAYS:
+        raise ValueError(f"days must be between 1 and {MAX_DAYS}, not {days}")
     until, since = now, now - timedelta(days=days)
     out = Weekly(since=since, until=until, night=_night(db, since, until))
     pairs: list[tuple[float, bool]] = []
