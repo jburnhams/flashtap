@@ -21,7 +21,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any, Self
 
 from pydantic import BaseModel, Field, model_validator
-from sqlalchemy import Engine, func, select
+from sqlalchemy import Engine, exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from flashtap import cues, rounds, served
@@ -46,7 +46,7 @@ from flashtap.engine.replay import as_of, likes_from, past_of, replay
 from flashtap.games import GameOut
 from flashtap.learners import store
 from flashtap.learners.evidence import told_as_of
-from flashtap.learners.models import Attempt, Decision, MadeRound, Sitting, utc
+from flashtap.learners.models import Attempt, Decision, MadeRound, Sitting, Tombstone, utc
 from flashtap.learners.store import Conflict, Event, IdText, now
 from flashtap.mechanics import Mode, Round
 from flashtap.pictures import ready
@@ -56,6 +56,7 @@ from flashtap.templates.runtime import (
     build_template_round,
     built_round_to_api,
     load_runtime_templates,
+    resolve_template_spec,
     split_candidate_key,
 )
 
@@ -231,11 +232,20 @@ engine_of = _engine_of
 
 def _first_answers(db: Session, d: Logged, mode: str) -> list[bool]:
     """Whether the learner's latest first answers to this kind before decision `d` were right, oldest first: as many as
-    `cues` asks about. Read up to the decision's own time, so the decision built again later says the same."""
+    `cues` asks about. Read up to the decision's own time and never its own answer (a device's clock can put that
+    first), so the decision built again later says the same. Struck answers and trial rounds are left out, as they are
+    of everything else that says what a learner knows."""
     learner = select(Sitting.learner_id).where(Sitting.id == d.session_id).scalar_subquery()
     latest = db.scalars(
         select(Attempt.first_correct)
-        .where(Attempt.learner_id == learner, Attempt.mode == mode, Attempt.answered_at <= d.at)
+        .where(
+            Attempt.learner_id == learner,
+            Attempt.mode == mode,
+            Attempt.answered_at <= d.at,
+            Attempt.trial.is_(False),
+            or_(Attempt.decision_id.is_(None), Attempt.decision_id != d.id),
+            ~exists().where(Tombstone.event_id == Attempt.event_id),
+        )
         .order_by(Attempt.answered_at.desc(), Attempt.event_id)
         .limit(cues.KNOWN_ROUNDS)
     )
@@ -254,9 +264,13 @@ def _cue(
         return None
     mode = r.mode.value if r is not None else tr.template_id if tr is not None else ""
     tpl = (templates or {}).get(mode)
+    extensions = tpl.spec.extensions if tpl is not None else None
+    if tr is not None and (tpl is None or tpl.version != tr.template_version):
+        # A version on trial or on watch, or one since replaced: its own cue, not the live version's.
+        extensions = resolve_template_spec(_engine_of(db), mode, tr.template_version)[0].extensions
     return cues.for_round(
         mode,
-        tpl.spec.extensions if tpl is not None else None,
+        extensions,
         prompt=shown.prompt,
         hear=shown.hear,
         lead=shown.lead,

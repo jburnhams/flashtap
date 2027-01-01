@@ -586,8 +586,10 @@ def choices_of_two(modes: Iterable[str]) -> set[str]:
 
 
 def _add_cues(kinds: dict[str, set[str]]) -> None:
-    """Each kind's short cue among its lines (`cues.py`): the round does not carry it, so its sweep never meets it."""
+    """Each kind's short cue among its lines (`cues.py`), a version on trial's too: the round does not carry it, so its
+    sweep never meets it."""
     from flashtap.templates import native_body
+    from flashtap.templates.runtime import resolve_template_spec
 
     try:
         templates = native_body.load_active_runtime_templates()
@@ -595,9 +597,12 @@ def _add_cues(kinds: dict[str, set[str]]) -> None:
         templates = {}
     for kind, said in kinds.items():
         tpl = templates.get(kind)
-        found = cues.of(kind, tpl.spec.extensions if tpl is not None else None)
-        if found is not None and found[1]:
-            said.add(found[1])
+        declared = [tpl.spec.extensions if tpl is not None else None]
+        if tpl is not None and tpl.trial_version is not None and tpl.trial_version != tpl.version:
+            declared.append(
+                resolve_template_spec(native_body.active_db_engine(), kind, tpl.trial_version)[0].extensions
+            )
+        said.update(found[1] for x in declared if (found := cues.of(kind, x)) is not None and found[1])
 
 
 def swept(seeds: int = SWEEP_SEEDS, step_seeds: int = STEP_SEEDS) -> Swept:

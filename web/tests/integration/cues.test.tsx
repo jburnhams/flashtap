@@ -58,3 +58,30 @@ it('says the whole sentence and then opens where the answer is in the words', as
   await waitFor(async () => expect(await board()).toBeNull())
   expect(screen.getByRole('img', { name: 'Count' })).toBeVisible()
 })
+
+it('says no more of the sentence after a wrong tap that leaves the round open', async () => {
+  mock.plan = ['counting', 'counting', 'end']
+  server.use(nextWithCue({ ...cue, explain: true }, { say: 'How many ducks are there? Tap the number.', tries: 2 }))
+  const { user } = openApp(`/?mode=next&learner=${FOX}`)
+  await waitFor(() => expect(said()).toHaveLength(1))
+  speech.finish()
+  await waitFor(() => expect(said().at(-1)).toBe('How many ducks are there?'))
+  const wrong = decisionFor(0).round!.options.find(o => !o.correct)!
+  await user.click(screen.getByRole('row', { name: new RegExp(`^${wrong.word}(,|$)`) }))
+  await new Promise(r => setTimeout(r, 30))
+  expect(said()).not.toContain('Tap the number.')
+  expect(speech.said.at(-1)?.cancelled).toBe(false) // the words about the tap are left to finish
+})
+
+it('starts no other sentence once the learner has left the round', async () => {
+  mock.plan = ['counting', 'counting', 'end']
+  server.use(nextWithCue({ ...cue, explain: true }, { say: 'How many ducks are there? Tap the number.' }))
+  const { unmount } = openApp(`/?mode=next&learner=${FOX}`)
+  await waitFor(() => expect(said()).toHaveLength(1))
+  speech.finish()
+  await waitFor(() => expect(said().at(-1)).toBe('How many ducks are there?'))
+  unmount()
+  speech.finish()
+  await new Promise(r => setTimeout(r, 30))
+  expect(said()).not.toContain('Tap the number.')
+})

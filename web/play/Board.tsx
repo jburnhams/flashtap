@@ -136,6 +136,9 @@ export function useFaces(onRated: ((v: Face) => Promise<unknown>) | undefined, o
   return { screen: asking && onRated ? <HowWasIt onRated={onRated} onDone={onNext} /> : null, leave: onRated ? () => setAsking(true) : onNext }
 }
 
+/** Told of every try at a round, the ones that do not end it too: `Played` says no more of its question after one. */
+const Tried = createContext<() => void>(() => undefined)
+
 /**
  * Keeps one round's attempt: when it was shown, the first answer and when, and the tries. `ended`
  * reports it once; leaving the round half done (Next is not offered then, but a change of kind or
@@ -159,7 +162,9 @@ function useAttempt(report: OnAnswered | undefined, tracked = false) {
     latest.current?.({ first_answer: x.first.answer, tries: x.tries, outcome, presented_at: x.presented, answered_at: x.first.at, ...(tracked && { taps: x.taps }) }, x.first.right)
   }, [log, tracked])
   useEffect(() => () => ended('left'), [ended])
+  const tried = useContext(Tried)
   const answered = (answer: FirstAnswer, right: boolean) => {
+    tried()
     const x = log
     x.tries += 1
     x.first ??= { answer, at: new Date().toISOString(), right }
@@ -228,6 +233,7 @@ function Played({ round, onNext, onAnswered }: PlayedProps) {
     if (!voice.ready) return
     hushed.current = false
     let timer: ReturnType<typeof setTimeout> | undefined
+    let left = false // this round or this voice has gone: a sentence of it that ends later starts no other
     const opening = talk.current.opening(round.mode)
     const hello = (line: string) => (opening ? `${opening} ${line}` : line)
     const short = cue.current?.say
@@ -244,6 +250,7 @@ function Played({ round, onNext, onAnswered }: PlayedProps) {
     // time: an answer drops what is left and lets the one being said end, so nothing stops in the middle of a word.
     const lines = [hello(short), ...(cue.current?.explain ? round.say.split(/(?<=[.?!])\s+/) : [])]
     const next = (i: number) => {
+      if (left) return
       if (i === 1) unlock()
       const line = lines[i]
       if (line === undefined || hushed.current) return over()
@@ -252,7 +259,7 @@ function Played({ round, onNext, onAnswered }: PlayedProps) {
     }
     if (cue.current?.known) unlock()
     next(0)
-    return () => clearTimeout(timer)
+    return () => { left = true; clearTimeout(timer) }
   }, [round, round.say, round.mode, voice])
   // The escape runs from the round's start, not from the voice being ready: a clips request that hangs must not leave
   // the board locked for good (Greptile on #103). The reading out waits longer, or it would cut a long sentence off.
@@ -264,13 +271,18 @@ function Played({ round, onNext, onAnswered }: PlayedProps) {
   useEffect(() => dropQueued, [])
   const prompted = open === round
   const quiet = said === round
-  const answered: OnAnswered = (...a) => { hushed.current = true; onAnswered?.(...a) }
-  if (round.mechanic === 'stamp_grid') return <StampTheGrid round={round} prompted={prompted} onNext={onNext} onAnswered={answered} />
-  if (round.mechanic === 'step_pattern') return <StepTheRhythm round={round} prompted={prompted} onNext={onNext} onAnswered={answered} />
-  if (round.mechanic === 'mix_paints') return <MixThePaints round={round} prompted={prompted} onNext={onNext} onAnswered={answered} />
-  if (round.mechanic === 'build_chart') return <BuildTheChart round={round} prompted={prompted} onNext={onNext} onAnswered={answered} />
-  if (round.mechanic === 'set_clock') return <SetTheClock round={round} prompted={prompted} onNext={onNext} onAnswered={answered} />
-  return PLACE_MECHANICS.includes(round.mechanic) ? <Arrange round={round} prompted={prompted} quiet={quiet} onNext={onNext} onAnswered={answered} /> : <Choose round={round} prompted={prompted} quiet={quiet} onNext={onNext} onAnswered={answered} />
+  const hush = useCallback(() => { hushed.current = true }, [])
+  return <Tried.Provider value={hush}><Mechanic round={round} prompted={prompted} quiet={quiet} onNext={onNext} onAnswered={onAnswered} /></Tried.Provider>
+}
+
+/** The board a round's mechanic is played on. */
+function Mechanic({ round, prompted, quiet, onNext, onAnswered }: PlayedProps & { prompted: boolean; quiet: boolean }) {
+  if (round.mechanic === 'stamp_grid') return <StampTheGrid round={round} prompted={prompted} onNext={onNext} onAnswered={onAnswered} />
+  if (round.mechanic === 'step_pattern') return <StepTheRhythm round={round} prompted={prompted} onNext={onNext} onAnswered={onAnswered} />
+  if (round.mechanic === 'mix_paints') return <MixThePaints round={round} prompted={prompted} onNext={onNext} onAnswered={onAnswered} />
+  if (round.mechanic === 'build_chart') return <BuildTheChart round={round} prompted={prompted} onNext={onNext} onAnswered={onAnswered} />
+  if (round.mechanic === 'set_clock') return <SetTheClock round={round} prompted={prompted} onNext={onNext} onAnswered={onAnswered} />
+  return PLACE_MECHANICS.includes(round.mechanic) ? <Arrange round={round} prompted={prompted} quiet={quiet} onNext={onNext} onAnswered={onAnswered} /> : <Choose round={round} prompted={prompted} quiet={quiet} onNext={onNext} onAnswered={onAnswered} />
 }
 
 /**

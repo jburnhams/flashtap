@@ -1,15 +1,22 @@
 """The sign and short cue of each kind (`cues.py`), and the cue a decision carries."""
 
 from collections.abc import Mapping
+from datetime import timedelta
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
+from strata_python.templates.store import TemplateStore
 
 from flashtap import cues, rounds, voice
-from flashtap.templates import wanted
+from flashtap.engine import sessions
+from flashtap.learners import models, store
+from flashtap.learners.models import Attempt, Decision, Tombstone
+from flashtap.templates import native_body, runtime, wanted
 from tests.unit.test_picker import (
     _answer,  # pyright: ignore[reportPrivateUsage]
+    _db,  # pyright: ignore[reportPrivateUsage]
     _learner,  # pyright: ignore[reportPrivateUsage]
     _next,  # pyright: ignore[reportPrivateUsage]
     _session,  # pyright: ignore[reportPrivateUsage]
@@ -92,3 +99,48 @@ def test_the_short_cue_is_voiced(voice_lines: Any) -> None:
     kinds = voice.kept().kinds
     assert "How many?" in kinds["counting"]
     assert "Which starts with this?" in kinds["letters"]
+
+
+def test_struck_answers_trials_and_the_decision_s_own_answer_say_nothing_of_what_is_known(client: TestClient) -> None:  # noqa: F811
+    learner = _learner(client)
+    session = _session(client, learner)
+    for seq in range(4):
+        _answer(client, learner, _next(client, session, seq), right=True)
+    with _db(client) as db:
+        attempts = db.scalars(select(Attempt).order_by(Attempt.answered_at)).all()
+        for a in attempts:
+            a.mode = "counting"
+        last = store.logged(db.get_one(Decision, attempts[-1].decision_id))
+        last.at = attempts[-1].answered_at + timedelta(seconds=1)  # a device's clock behind the server's
+        firsts = sessions._first_answers  # pyright: ignore[reportPrivateUsage]
+        assert firsts(db, last, "counting") == [True] * 3  # its own answer is not one it was made from
+        attempts[0].trial = True
+        db.add(Tombstone(event_id=attempts[1].event_id, reason="test", at=store.now()))
+        db.flush()
+        assert firsts(db, last, "counting") == [True]
+
+
+def test_a_round_of_a_version_on_trial_has_that_version_s_cue_and_it_is_voiced(client: TestClient) -> None:  # noqa: F811
+    learner = _learner(client)
+    d = _next(client, _session(client, learner), 0)
+    with _db(client) as db:
+        eng = db.get_bind()
+        kept = TemplateStore(eng, models.TEMPLATES)  # pyright: ignore[reportArgumentType]
+        live = next(t for t in runtime.load_runtime_templates(eng).values() if t.status == "live")  # pyright: ignore[reportArgumentType]
+        new = live.spec.model_copy(update={"extensions": {"cue": {"sign": "most", "say": "Which has most?"}}})
+        version = kept.save_version(new, author="human").version
+        kept.start_trial(live.id, version, meta={"stage": "ramp"})
+        templates = runtime.load_runtime_templates(eng)  # pyright: ignore[reportArgumentType]
+        assert (templates[live.id].version, templates[live.id].trial_version) == (live.version, version)
+        tr = runtime.built_round_to_api(runtime.build_template_round(eng, live.id, version=version, level=0, seed=1))  # pyright: ignore[reportArgumentType]
+        found = sessions._cue(db, store.logged(db.get_one(Decision, d["id"])), None, tr, templates)  # pyright: ignore[reportPrivateUsage]
+        assert found is not None
+        assert found.sign == "most"
+        kinds: dict[str, set[str]] = {live.id: set()}
+        scoped = native_body._SPECS_VAR.set(None)  # pyright: ignore[reportPrivateUsage]  # the database, not conftest's
+        try:
+            with native_body.use_template_store(eng):  # pyright: ignore[reportArgumentType]
+                voice._add_cues(kinds)  # pyright: ignore[reportPrivateUsage]
+        finally:
+            native_body._SPECS_VAR.reset(scoped)  # pyright: ignore[reportPrivateUsage]
+        assert "Which has most?" in kinds[live.id]

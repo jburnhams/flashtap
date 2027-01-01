@@ -871,12 +871,12 @@ export const nextMade = http.post(at(`${paths.sessions}/:id/next`), async ({ req
   const d = decisionFor(seq)
   return HttpResponse.json(d.action === 'round' ? { ...d, policy: 'picker@4', rationale: ['made_ahead'] } : d)
 })
-/** Every round comes with this sign and short cue (the server's `cues.py`). */
-export const nextWithCue = (cue: NonNullable<Next['cue']>) => http.post(at(`${paths.sessions}/:id/next`), async ({ request }) => {
+/** Every round comes with this sign and short cue (the server's `cues.py`), and with `over` in place of its own. */
+export const nextWithCue = (cue: NonNullable<Next['cue']>, over: Partial<NonNullable<Next['round']>> = {}) => http.post(at(`${paths.sessions}/:id/next`), async ({ request }) => {
   const { seq } = (await request.json()) as { seq: number }
   mock.nextRequests.push(seq)
   const d = decisionFor(seq)
-  return HttpResponse.json(d.action === 'round' ? { ...d, cue } : d)
+  return HttpResponse.json(d.action === 'round' ? { ...d, cue, round: d.round && { ...d.round, ...over } } : d)
 })
 /** The same, with the reply for the second round kept back until `gate` opens. */
 export const nextMadeHeld = (gate: Promise<void>) => http.post(at(`${paths.sessions}/:id/next`), async ({ request }) => {
