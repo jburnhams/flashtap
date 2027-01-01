@@ -112,6 +112,7 @@ VARIANT_NUDGES: dict[str, str] = {
 SLIPS: dict[str, str] = {
     dx.WRONG_WAY: "Check which way the numbers are going.",
     dx.IN_ONES: "Look at how big each jump is.",
+    dx.ENDS_COUNTED: "Count only the ones in the middle.",
     dx.GROUPS_COUNTED: "Count every thing, not only the groups.",
     dx.GROUP_SIZE: "Count all the groups, not only one.",
     dx.PICTURES_COUNTED: "Look at what each picture stands for.",

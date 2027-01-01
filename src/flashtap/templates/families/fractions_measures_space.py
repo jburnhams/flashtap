@@ -1689,8 +1689,15 @@ def _row_tiles(
 class RowPositionParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    kind: Literal["next_to", "left_right", "hop", "name_place", "true_sentence", "hop_back"]
+    kind: Literal["next_to", "left_right", "hop", "name_place", "true_sentence", "hop_back", "how_many_between"]
     top: int | None = None
+
+    @model_validator(mode="after")
+    def _fits(self) -> Self:
+        low, high = position.QUEUE_SHORTEST, position.QUEUE_LONGEST
+        if self.kind == "how_many_between" and self.top is not None and not low <= self.top <= high:
+            raise ValueError(f"how_many_between takes a queue (top) of {low} to {high}")
+        return self
 
 
 _EXTRA_POSITION_BUILDERS: Mapping[str, Callable[[random.Random, int], Body]] = {
@@ -1762,6 +1769,9 @@ class RowPositionGenerator:
         choices = step.choices or rounds.MIN_CHOICES
         if p.kind in _EXTRA_POSITION_BUILDERS:
             return _body_to_option_round(p.kind, _EXTRA_POSITION_BUILDERS[p.kind](rng, choices))
+        if p.kind == "how_many_between":
+            # drawn as Next to is: the same row of pictures
+            return _body_to_option_round(Mode.NEXT_TO.value, position.how_many_between(rng, choices, p.top))
         if p.kind == "next_to":
             return self._next_to(rng, choices, p.top)
         if p.kind == "left_right":

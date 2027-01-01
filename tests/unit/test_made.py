@@ -170,6 +170,12 @@ def test_plan_takes_a_kinds_own_step_first_and_stays_inside_its_steps() -> None:
     assert made.plan(cands, {}, SHARES, 3)[2].cand.mode == "a"  # the second round of the best kind
 
 
+def test_plan_makes_no_harder_step_of_a_kind_never_answered_right() -> None:
+    cands = [_cand("new", "maths.a", level=0), _cand("met", "maths.b", level=1)]
+    slots = made.plan(cands, {"new": 3, "met": 3}, SHARES, 100, unmet={"new"})
+    assert {(s.cand.mode, s.level) for s in slots} == {("new", 0), ("met", 1), ("met", 0), ("met", 2)}
+
+
 def test_plan_uses_an_area_with_no_share_only_when_the_rest_run_out() -> None:
     cands = [_cand("a", "maths.a", level=None), _cand("m", "music.m", level=None)]
     shares = made.parse_shares("number=1")

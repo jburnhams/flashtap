@@ -52,7 +52,7 @@ WITH_SLOTS, NO_SLOTS = 0, 1
 # `top` for Doubles: 0 two groups of pictures, doubles to 5 + 5; 1 "3 + 3" in numerals; 2 doubles to 10 + 10.
 DOUBLE_PICTURES, DOUBLE_NUMERALS, DOUBLE_TO_20 = 0, 1, 2
 # `top` for Odd or even: 0 pictures in pairs, to 6; 1 to 10; 2 the numeral alone, to 20.
-PAIRS_TO_6, PAIRS_TO_10, NUMERAL_TO_20 = 0, 1, 2
+PAIRS_TO_6, PAIRS_TO_10, NUMERAL_TO_20, NUMERAL_TO_9 = 0, 1, 2, 3
 # `top` for Add and Take away: 0 pictures, to 5; 1 pictures, to 10; 2 numerals, to 10; 3 numerals, to 20.
 PICTURES_TO_5, PICTURES_TO_10, NUMERALS_TO_10, NUMERALS_TO_20 = 0, 1, 2, 3
 
@@ -337,10 +337,10 @@ def _parity(k: int) -> str:
 
 def odd_even(rng: random.Random, choices: int, top: int | None = None) -> Body:
     top = NUMERAL_TO_20 if top is None else top
-    k = rng.randint(1, {PAIRS_TO_6: 6, PAIRS_TO_10: 10}.get(top, 20))
+    k = rng.randint(1, {PAIRS_TO_6: 6, PAIRS_TO_10: 10, NUMERAL_TO_9: 9}.get(top, 20))
     thing = _picture_thing(rng)
     pairs = [" ".join([thing.picture] * 2)] * (k // 2) + ([thing.picture] if k % 2 else [])
-    show = PAIR.join(pairs) if top != NUMERAL_TO_20 else str(k)
+    show = PAIR.join(pairs) if top in (PAIRS_TO_6, PAIRS_TO_10) else str(k)
     right = _parity(k)
     why = "they all pair up" if right == "even" else "one is left over"
     return Body(

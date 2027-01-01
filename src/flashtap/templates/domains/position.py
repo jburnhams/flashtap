@@ -19,6 +19,8 @@ import random
 from flashtap import distractors as dx
 from flashtap.kinds import Body
 from flashtap.mechanics import Option, PictureRowDisplay
+from flashtap.templates.domains.counting import word
+from flashtap.templates.domains.structured import numeral_tiles
 
 MOST = 4  # tiles at most: the pictures in the row, one tile for each
 
@@ -36,10 +38,22 @@ THINGS = (
     ("noto:house", "the house"),
 )
 FROG = "noto:frog"
+# A queue: animals told apart at a glance, so nobody in it is known by a name that has to be read.
+ANIMALS = (
+    ("noto:cat-face", "the cat"),
+    ("noto:dog-face", "the dog"),
+    ("noto:rabbit-face", "the rabbit"),
+    ("noto:frog", "the frog"),
+    ("noto:cow", "the cow"),
+    ("noto:elephant", "the elephant"),
+    ("noto:snail", "the snail"),
+    ("noto:duck", "the duck"),
+)
 
 # Steps' `top`: how the question is put (the template's levels set it).
 ENDS_OF_THREE, ENDS_OF_FOUR, BESIDE_NAMED = 0, 1, 2
 BETWEEN, NEXT_TO, NEXT_ON_SIDE = 0, 1, 2
+QUEUE_SHORTEST, QUEUE_LONGEST = 3, 7  # `top` for How many between: animals in the queue
 HOP_ONE, HOP_TWO, HOP_THREE, HOP_EITHER = 1, 2, 3, 4
 
 
@@ -170,6 +184,32 @@ def next_to(rng: random.Random, choices: int, top: int | None = None) -> Body:
         options=tiles,
         answer=answer[1].removeprefix("the "),
     )
+
+
+def how_many_between(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """How many animals stand between two named ones in a queue of `top`: three at first, so one is between. The two
+    never stand side by side: "none" is another question, and a hard one to start with."""
+    row = rng.sample(ANIMALS, QUEUE_SHORTEST if top is None else top)
+    first, last = sorted(rng.sample(range(len(row)), 2))
+    while last - first < 2:
+        first, last = sorted(rng.sample(range(len(row)), 2))
+    n = last - first - 1
+    ends = [row[first][1], row[last][1]]
+    rng.shuffle(ends)
+    between = f"between {ends[0]} and {ends[1]}"
+    done = f"{'One is' if n == 1 else f'{word(n).capitalize()} are'} {between}."
+    # Both ends counted in, then one of them, then one too few.
+    slips = [(n + 2, dx.ENDS_COUNTED), (n + 1, dx.ENDS_COUNTED), *([(n - 1, dx.NEAR_NUMBER)] if n > 1 else [])]
+    return Body(
+        prompt=f"How many are {between}?",
+        show=_show(row),
+        display=PictureRowDisplay(items=[p for p, _ in row]),
+        options=numeral_tiles(
+            n, 1, max(len(row), choices), choices, rng, done,
+            slips, wrong=f"Not that many. How many are {between}? Count only the ones in the middle.",
+        ),
+        answer=str(n),
+    )  # fmt: skip
 
 
 def hop(rng: random.Random, choices: int, top: int | None = None) -> Body:

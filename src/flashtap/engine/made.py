@@ -40,7 +40,7 @@ import math
 import random
 import uuid
 from collections import Counter, defaultdict
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Container, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
@@ -72,7 +72,7 @@ UNPLAYED, PLAYED, WITHDRAWN = "unplayed", "played", "withdrawn"
 DAY_STARTS = 4  # local hour: a day runs 04:00 to 04:00, so a late evening counts with its own day
 BUSIEST_OVER = timedelta(days=30)
 PLAYED_WITHIN = timedelta(days=14)  # a learner away longer gets no new set; the one they have stays
-SPREAD = (0, -1, 1)  # the learner's step first, then one easier, then one harder
+SPREAD = (0, -1, 1)  # the learner's step first, then one easier, then one harder (never before a right answer)
 PER_STEP = 2  # rounds of one kind at one step, at most: more of a kind is the same question again
 SEED_LIMIT = 2**31
 WITHDRAW, QUICK, FULL = "withdraw", "quick", "full"
@@ -157,17 +157,27 @@ class Slot:
 
 
 def plan(
-    cands: Sequence[Candidate], steps: Mapping[str, int], shares: Mapping[str, float], n: int, per: int | None = None
+    cands: Sequence[Candidate],
+    steps: Mapping[str, int],
+    shares: Mapping[str, float],
+    n: int,
+    per: int | None = None,
+    unmet: Container[str] = (),
 ) -> list[Slot]:
     """The `n` rounds to make from the open candidates: each area's share, the best candidates of an area first, a
     kind's own step before the steps beside it. `per` is the most rounds of one kind at one step: `PER_STEP`, or as
-    many as it takes for a learner with few kinds open to have a full set. Fewer than `n` when they cannot fill it."""
+    many as it takes for a learner with few kinds open to have a full set. Fewer than `n` when they cannot fill it. A
+    kind in `unmet` is never made a step harder than the learner's own: nothing yet says they can do that one."""
     laid: list[tuple[Candidate, list[tuple[int | None, int]]]] = []
     for c in sorted(cands, key=lambda c: (-c.utility, c.mode)):
         levels: list[tuple[int | None, int]] = [(c.level, 0)]
         if c.level is not None:
             top = steps.get(c.mode)
-            levels += [(c.level + d, d) for d in SPREAD[1:] if c.level + d >= 0 and (top is None or c.level + d < top)]
+            levels += [
+                (c.level + d, d)
+                for d in SPREAD[1:]
+                if c.level + d >= 0 and (top is None or c.level + d < top) and not (d > 0 and c.mode in unmet)
+            ]
         laid.append((c, levels))
     places = sum(len(levels) for _, levels in laid)
     if per is None:
@@ -714,21 +724,27 @@ def make(
         fresh.append(night.row(slot, seed, payload, set_id, learner_id, quick=quick, watch=watch, negative=negative))
 
     tried: Counter[tuple[str, int | None]] = Counter()
-    first = plan(open_, steps, shares, n)
+    # Never answered right yet: not made a step harder, unless the set would otherwise be too short to play from.
+    # A negative kind's own step may have too few tiles to be made at all, so its harder one is how it is first met.
+    unmet = {c.mode for c in open_ if not night.negative_at(c, c.level)} - {a.mode for a in night.history if a.right}
+    first = plan(open_, steps, shares, n, unmet=unmet)
     for slot in first:
         tried[(slot.cand.mode, slot.level)] += 1
         attempt(slot)
-    if len(fresh) + len(kept) < n:
-        # Rounds were dropped: fill their places from what the plan left out, in the same order of areas and kinds.
+    # Rounds were dropped: fill their places from what the plan left out, in the same order of areas and kinds.
+    per = 2 * max((n for n in tried.values()), default=PER_STEP)  # twice as many of each as the first pass asked
+    for need, waiting in ((n, unmet), (min(floor, n), frozenset[str]())):
+        if len(fresh) + len(kept) >= need:
+            break
         skip = Counter(tried)
-        per = 2 * max((n for n in tried.values()), default=PER_STEP)  # twice as many of each as the first pass asked
-        for slot in plan(open_, steps, shares, len(open_) * len(SPREAD) * per, per):
+        for slot in plan(open_, steps, shares, len(open_) * len(SPREAD) * per, per, waiting):
             key = (slot.cand.mode, slot.level)
             if skip[key] > 0:
                 skip[key] -= 1
                 continue
-            if len(fresh) + len(kept) >= n:
+            if len(fresh) + len(kept) >= need:
                 break
+            tried[key] += 1
             attempt(slot)
     out.made, out.carried = len(fresh), len(kept)
     playable = out.made + out.carried

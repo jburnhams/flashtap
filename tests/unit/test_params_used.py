@@ -42,7 +42,7 @@ NO_TOP = {
     "flashtap.phonics_letters": "double_count word_with_letters two_sounds_letters",
     "flashtap.phonics_words": "word_for_picture missing_word",
     "flashtap.print_concepts": "robot_book",
-    "flashtap.row_position": "name_place true_sentence hop_back",
+    "flashtap.row_position": "name_place true_sentence hop_back",  # how_many_between: its own case below
     "flashtap.solid_pick": "name_shape_3d",
     "flashtap.timekeeping": "clock_minutes day_parts day_order read_minutes day_doing day_first twenty_four_words "
     "roman_number",
