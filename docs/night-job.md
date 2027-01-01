@@ -120,5 +120,5 @@ In the plan's order. Each is a later change.
 Built: a break that ends on right first answers (`/break?right=3`, six rounds at most), `tries` 2 by default (one tap
 at two tiles), the board open after 4 seconds at most, and `settle_ms` after a wrong tap. Not built yet, in the plan's
 order: the same-kind question straight after a miss, the three layers of instruction with the rules for when a board
-opens, the ready light, two right in a row to leave a two-tile step, the `negative` mark, the Letters repair and
-holding Clock quarters.
+opens, the ready light, two right in a row to leave a two-tile step, the Letters repair and
+holding Clock quarters. The `negative` mark is built (0.130.0, above).

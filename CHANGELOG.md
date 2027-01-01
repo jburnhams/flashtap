@@ -8,7 +8,7 @@ The rest of phase 1 of learning-research `design/flashtap-way-forward.md` ("Stop
 steps 1 and 2 and, from "Taps, speech and the ready light", the 4 second escape and the settle after a miss. Not in
 this change: the question that follows a miss at the same kind and step (step 2's engine rule), the three layers of
 instruction and the rules for when a board opens (they need a short cue stored on each template), the ready light
-(strata-react's `ReadyLight`, once released), and steps 5 to 8.
+(strata-react's `ReadyLight`, once released), and steps 5, 7 and 8 (step 6, the `negative` mark, is 0.130.0's).
 
 - `web/src/screens/BreakScreen.tsx`: `/break?...&right=3` ends the break once that many first answers this visit were
   right, read on Next, with a ceiling of `rounds` when the link gives it and `RIGHT_CEILING` (6) when it does not. A
