@@ -76,7 +76,7 @@ describe('Reading the tiles aloud', () => {
     const restore = pointsWith('mouse')
     try {
       speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
-      openApp('/?mode=tomorrow')
+      const { user } = openApp('/?mode=tomorrow')
       await screen.findByRole('heading', { level: 1, name: 'Pretend today is Sunday. What day was yesterday?' })
       await waitFor(() => expect(speech.texts().at(-1)).toBe('Pretend today is Sunday. What day was yesterday?'))
       speech.finish()
@@ -85,6 +85,10 @@ describe('Reading the tiles aloud', () => {
         expect(speech.texts().at(-1)).toBe('Friday')
       })
       expect(screen.queryByRole('button', { name: 'Hear Friday' })).not.toBeInTheDocument()
+      await user.tab() // the keyboard, which has no speaker to press either, comes to the tiles and along them
+      tile('Monday').focus()
+      expect(speech.texts().at(-1)).toBe('Monday')
+      expect(tile('Monday')).toHaveAttribute('data-choice', 'open')
     } finally {
       restore()
     }

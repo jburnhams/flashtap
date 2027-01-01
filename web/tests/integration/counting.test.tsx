@@ -49,7 +49,7 @@ describe('counting pictures laid out', () => {
   })
 
   it('draws each as large as the most there can be leave room for, and small ones made before as they were', async () => {
-    const widths = () => [...document.querySelectorAll<HTMLElement>('[data-arranged] > span > span > span')].map(el => el.style.width)
+    const widths = () => [...document.querySelectorAll<HTMLElement>('[data-arranged] > span')].map(el => el.style.width)
     server.use(lineToCount)
     const view = openApp('/?mode=counting')
     await waitFor(() => expect(widths()).toEqual(Array(5).fill('16.8%')))

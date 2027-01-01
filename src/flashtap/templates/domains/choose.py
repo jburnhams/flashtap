@@ -192,7 +192,7 @@ def quick_look(rng: random.Random, choices: int, top: int | None = None) -> Body
         ),
         answer=f"n{n}",
     )
-    return replace(body, display=_arranged(thing.picture, n, GLANCE_ROOM, _glance_layout(top), rng, rows=2))
+    return replace(body, display=_arranged(thing.picture, n, max(GLANCE_ROOM, most), _glance_layout(top), rng, rows=2))
 
 
 MISSING_RANGE = (0, 10)  # numerals 0 to 10: the first pack's slice (maths.numerals.zero is in it)
@@ -379,7 +379,7 @@ def quick_dots(rng: random.Random, choices: int, top: int | None = None) -> Body
         ),
         answer=f"n{n}",
     )
-    return replace(body, display=_arranged(DOT, n, GLANCE_ROOM, _glance_layout(top), rng, rows=2))
+    return replace(body, display=_arranged(DOT, n, max(GLANCE_ROOM, most), _glance_layout(top), rng, rows=2))
 
 
 def one_more(rng: random.Random, choices: int, top: int | None = None) -> Body:

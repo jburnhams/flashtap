@@ -770,8 +770,11 @@ export const matchingHeard = http.get(at(paths.round), () =>
 /** The answers of a counting round with its right one made the number that is drawn. */
 const answeredBy = (mode: 'counting' | 'quick_look', n: number) => {
   const { options } = roundFor(mode)
-  if (options.some(o => o.word === `${n}`)) return { answer: `n${n}`, options: options.map(o => ({ ...o, correct: o.word === `${n}` })) }
-  return { answer: `n${n}`, options: options.map(o => (o.correct ? { ...o, id: `n${n}`, word: `${n}`, picture: `${n}` } : o)) }
+  const offered = options.some(o => o.word === `${n}`)
+  return { answer: `n${n}`, options: options.map(o => {
+    const word = !offered && o.correct ? `${n}` : o.word
+    return { ...o, id: `n${word}`, word, picture: word, correct: word === `${n}`, feedback: word === `${n}` ? `Yes! There are ${n}.` : `No, that's ${word}.` }
+  }) }
 }
 /** Counting with the pictures placed (0.127.0): scattered apples, and dots in a circle. */
 const arranged = (mode: 'counting' | 'quick_look', item: string, points: [number, number][], how: object) => http.get(at(paths.round), () =>
@@ -784,7 +787,7 @@ export const circleOfDots = arranged('counting', '\u{1F535}', [[0.5, 0.1525], [0
 /** Which one is pink: six pictures, each with a speaker of its own once the board opens. */
 export const whichIsPink = http.get(at(paths.round), () => HttpResponse.json({
   ...roundFor('matching'), choices: 6, prompt: 'Which one is pink?', say: 'Which one is pink?', show: '', say_on_hover: true, answer: 'pig',
-  options: ['dress', 'key', 'leopard', 'tractor', 'star', 'pig'].map(w => ({ ...roundFor('matching').options[0]!, id: w, word: w, picture: `noto:${w}`, correct: w === 'pig' })),
+  options: ['dress', 'key', 'leopard', 'tractor', 'star', 'pig'].map(w => ({ ...roundFor('matching').options[0]!, id: w, word: w, picture: `noto:${w}`, correct: w === 'pig', feedback: w === 'pig' ? 'Yes! The pig is pink.' : `No, that's a ${w}.` })),
 }))
 /** A round made before 0.155.0, as a learner's device may still hold: small things in a square, with no size given. */
 export const roundMadeBefore = arranged('counting', 'noto:red-apple', [[0.2, 0.1], [0.65, 0.12], [0.4, 0.5]], {})

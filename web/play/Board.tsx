@@ -38,7 +38,7 @@
 // learner who does not know what to do sees what to press.
 
 import { ArrowRight, Check } from 'lucide-react'
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type FocusEvent } from 'react'
 import { ArrayGrid, BranchingKey, CircuitBench, DaylightModel, FoodWeb, ParticleBox, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, Dialog, ChoiceGrid, CueSign, CycleWheel, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, ReadyLight, SayAgain, SayPicture, SentenceBuilder, CAPITAL_KEY, STOP_KEY, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useShowing, useSpeaking, type ChoiceState, type CueSignName, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type Taps, type TileGroup } from './round'
 import { Picture } from './Picture'
@@ -449,6 +449,11 @@ function Choose({ round, prompted = false, quiet = prompted, onNext, onAnswered,
   // A round of pictures sizes its tiles and the picture to match as one, to what the screen has (theme.css `fit-board`).
   const fit = !drawn && round.options.every(x => x.group == null && tileText(x.picture) === 'picture')
   const n = round.options.length
+  /** A tile come to with the keyboard says its name, as one a mouse comes over does; choosing it is still a press. */
+  const sayFocused = (e: FocusEvent<HTMLElement>) => {
+    const at = [...e.currentTarget.querySelectorAll('[data-choice]')].indexOf(e.target)
+    if (at >= 0 && hovers() && !round.map?.regions.length && e.target.matches(':focus-visible')) reading.hover?.(round.options[at]!.word)
+  }
 
   return (
     <section
@@ -463,7 +468,7 @@ function Choose({ round, prompted = false, quiet = prompted, onNext, onAnswered,
       {(round.show || round.display || round.clock || round.fraction || round.drawing) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
       {/* Its room is kept once the round is over, so the board does not move when the light goes. */}
       <ReadyLight open={!waiting && seen && !settling} words={{ shut: 'Wait', open: 'Go' }} presses={shut} className={cn('justify-self-center', done && 'invisible')} />
-      <div className={cn(staged && 'invisible')} inert={waiting} data-staged={staged || undefined} data-waiting={waiting || undefined}>
+      <div className={cn(staged && 'invisible')} inert={waiting} data-staged={staged || undefined} data-waiting={waiting || undefined} onFocus={sayFocused}>
       {round.grid && <GridView grid={round.grid} />}
       {round.ladder ? (
         <PitchLadder
@@ -499,7 +504,8 @@ function Choose({ round, prompted = false, quiet = prompted, onNext, onAnswered,
         renderCaption={round.options.some(o => o.caption) ? o => o.caption : undefined}
         onHover={reading.hover && (o => reading.hover?.(o.word))}
         // A touch screen has no hover: each tile has a speaker of its own on a step that lets tiles be heard. A mouse
-        // hears a tile by coming over it, so there the picture has the speaker's room (the owner, 2027-01-01).
+        // hears a tile by coming over it and a keyboard by coming to it (`sayFocused`), so there the picture has the
+        // speaker's room (the owner, 2027-01-01).
         onHear={hovers() ? undefined : reading.hover && (o => reading.hover?.(o.word))}
         reading={reading.reading}
       />
@@ -835,15 +841,12 @@ function Arranged({ display }: { display: Extract<RoundDisplay, { kind: 'arrange
   const { points, dots, aspect = 1, size = 0.125 } = display
   const width = aspect === 1 ? 'min(100cqi, 24rem)' : '100cqi'
   return (
-    <div className="relative type-title" style={{ width, aspectRatio: aspect }} data-arranged role={dots ? 'img' : undefined} aria-label={dots ? 'Some dots' : undefined} aria-hidden={!dots || undefined}>
+    <div className="relative mx-auto type-title" style={{ width, aspectRatio: aspect }} data-arranged role={dots ? 'img' : undefined} aria-label={dots ? 'Some dots' : undefined} aria-hidden={!dots || undefined}>
       {display.items.map((item, i) => (
-        // Placed by a transform of a full-size layer, in percentages of the box, so no size needs measuring.
-        <span key={i} className="pointer-events-none absolute inset-0" style={{ transform: `translate(${(points[i]![0] - 0.5) * 100}%, ${(points[i]![1] - 0.5) * 100}%)` }}>
-          <span className="flex size-full items-center justify-center">
-            <span className="flex aspect-square items-center justify-center" style={{ width: `${size * 100}%` }}>
-              {dots ? <span className="size-full rounded-pill bg-primary" /> : pictureNode(item, 'size-full object-contain')}
-            </span>
-          </span>
+        // No bigger than the thing itself: a layer the size of the picture, moved, would count in the width `FitScreen`
+        // measures, and the round would be drawn smaller for it.
+        <span key={i} className="pointer-events-none absolute flex aspect-square -translate-1/2 items-center justify-center" style={{ left: `${points[i]![0] * 100}%`, top: `${points[i]![1] * 100}%`, width: `${size * 100}%` }}>
+          {dots ? <span className="size-full rounded-pill bg-primary" /> : pictureNode(item, 'size-full object-contain')}
         </span>
       ))}
     </div>

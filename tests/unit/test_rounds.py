@@ -162,6 +162,12 @@ def test_counting_is_laid_out_harder_as_the_numbers_grow(top: int, kind: Kind):
         assert all(points != lay_out(other, n, top).points for other in ("line", "array", "circle") if n > 1)
 
 
+def test_a_quick_look_has_room_for_more_than_eight_when_a_step_shows_more():
+    for build in (choose.quick_look, choose.quick_dots):
+        shown = [build(random.Random(seed), 4, 10).display for seed in range(40)]
+        assert max(len(display.points) for display in shown if isinstance(display, ArrangedDisplay)) > 8
+
+
 @pytest.mark.parametrize(("top", "kind"), [(3, "line"), (5, "scattered")])
 def test_a_quick_look_at_dots_is_a_line_to_three_and_scattered_past_it(top: int, kind: Kind):
     for seed in range(20):

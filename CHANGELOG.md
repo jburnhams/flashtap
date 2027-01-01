@@ -18,7 +18,8 @@ screenshots a quick look's things are over three times as wide as they were.
 - `src/flashtap/templates/domains/choose.py`: counting, quick look and quick dots lay out for the most there can be. A seed gives
   the same number and answers as before; only where the things are has moved. A quick look played by hand, with no step, is
   now scattered as its steps to five are.
-- `web/play/Board.tsx`: `Arranged` draws them, dots too.
+- `web/play/Board.tsx`: `Arranged` draws them, dots too. Each is no bigger than itself: the layers it was placed by reached past the
+  picture, and the round was measured as that wide and drawn smaller for it.
 - `web/src/mocks/`, `web/stories/play.stories.tsx`: Quick look's sample rounds had no layout, as live ones do, so its screenshots
   showed large pictures that Play never drew; they are laid out now. New stories: five in a quick look (and on a phone),
   counting in a line.
@@ -31,10 +32,10 @@ down, 8 to 35px past the tile's edge at the four window sizes measured. It is no
 
 - `web/src/styles/theme.css`: a tile's picture is a block, not a letter on a line.
 - `web/play/Board.tsx`: with a mouse a tile has no speaker, as coming over it says its name, so its picture has that room
-  too and does not shrink when the board opens. A touch screen keeps them.
+  too and does not shrink when the board opens. A touch screen keeps them. A tile come to with the keyboard says its name.
 - `web/stories/play.stories.tsx`: pictures with speakers, wide and on a phone. Speech never ends under the visual suite, so no
   screenshot had ever shown a speaker; in these it ends at once.
-- `web/tests/integration/read-aloud.test.tsx`: speakers by touch, none by mouse.
+- `web/tests/integration/read-aloud.test.tsx`: speakers by touch, none by mouse, names by keyboard.
 
 **Tests**
 
