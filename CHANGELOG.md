@@ -4,14 +4,14 @@
 
 **The same question again after a miss, two right to leave two tiles, Letters repaired, the clock's quarters held**
 
-Asked for by learning-research `design/flashtap-way-forward.md`, phase 1 steps 2, 5, 7 and 8. 0.142.0 and 0.143.0 are other pull requests'.
+Asked for by learning-research `design/flashtap-way-forward.md`, phase 1 steps 2, 5, 7 and 8.
 
 - `src/flashtap/engine/picker.py`: `picker@5`. `follows`: straight after a miss the next round is another of the same kind and step, when the set has one that may be played. One follow-up to a miss, so a second miss lets the day move on; never after a negative round or across two hours away. `Picked.follow`, and `follow` in the decision's log. `engine/policy.py` `Why.FOLLOW` ("same_after_miss") and its sentence; `engine/sessions.py` gives it. A set with no other round of that kind and step plays on as before: the night job does not yet make one for each round.
 - `src/flashtap/engine/model.py`, `engine/policy.py`: `utility@65`. `Params.two_tile_up`: two right first answers in a row before a step up from a round with two tiles, where a guess is right half the time; with more tiles one is still enough. 64 and before keep one (`LUCKY_TAP`) and replay.
 - `src/flashtap/engine/template_policy.py`: `HOLDS`. Quarter past and to waits until O'clock and half past has been steady at its top step once (`Stair.topped`, two right in a row there). A later miss does not shut it again, a grown-up's "can do it" on the hours opens it, and nothing waits for a kind that cannot be played. A learner who had already begun the quarters waits too.
 - `src/flashtap/templates/pool_pick.py` `_letters`, `templates/quiet.py` `READ_TILES`, `templates/registry.py`, `native_body.py`, `runtime.py`: at two and three tiles the pictures' names are read out after the question, and no wrong picture starts with a letter that looks like the answer's or a sound close to it; from four tiles they may, as before. A picture with a second name on another sound is never used. That leaves out the nut (peanut) and the pepper (chilli); the nut was the only picture for N, so Letters asks no N until the word list has another. The rule goes by the number of tiles, so the template in the database needs no change. `rounds.py`: Letters is at version 4.
 - `src/flashtap/mistakes.py`: the mirror-letter mistake is looked for in Letters from its third step, the first that now shows b, d and p together. This is not versioned: a replay of an older decision made while that mistake was open can differ in that one bonus.
-- `tests/unit/`: `test_picker.py`, `test_engine.py`, `test_slow.py`, `test_phase4a_templates.py`, `test_start_sounds.py`, `test_mistakes.py`, `test_server.py`, `test_template_trials.py`; `tests/fixtures/player-journey.json`. `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/handlers.ts`: the new reason and versions. `docs/night-job.md`, `pyproject.toml`, `uv.lock`.
+- `tests/unit/`: `test_picker.py`, `test_engine.py`, `test_slow.py`, `test_phase4a_templates.py`, `test_start_sounds.py`, `test_mistakes.py`, `test_server.py`; `tests/fixtures/player-journey.json`. `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/handlers.ts`: the new reason and versions. `docs/night-job.md`, `pyproject.toml`, `uv.lock`.
 - From the review of the pull request: a miss at the end of an earlier sitting no longer uses up the follow-up of a new one; a set played through keeps the same-kind rule; a Letters seed gives the answer it gave before (only nut and pepper are drawn again), so a stored template's board on a screen during the update is marked as shown; `docs/night-job.md` names the reason `same_after_miss`.
 - `src/flashtap/cues.py` (**new**): the plan's three layers of instruction. A sign and a short cue for each of the built-in practice kinds (`NATIVE`), or a template's own (`extensions.cue`, checked on saving as `CUE_INVALID`, `templates/wanted.py`). A kind has a short cue only where the board shows the rest of the question; where the sentence names what to find, or the answer is heard, it has a sign alone and is said whole.
 - `src/flashtap/engine/sessions.py`: `Next.cue`, the decision's sign and short cue with `known` (five rounds of the kind, the last two right first time) and `explain` (its first three rounds, or the round after a miss).
@@ -21,6 +21,63 @@ Asked for by learning-research `design/flashtap-way-forward.md`, phase 1 steps 2
 - From the second review: a wrong tap that leaves the round open stops the rest of the question being said, as a last one did, and leaving a round starts no other sentence of it (`web/play/Board.tsx` `Tried`, `Mechanic`); what a learner knows of a kind leaves out answers struck before the decision, trial rounds and the decision's own answer, and a version on trial or on watch has its own cue, not the live version's (`engine/sessions.py` `_first_answers`, `_cue`), which the sweep voices (`voice.py` `_add_cues`; `fingerprint` now changes with a built-in kind's trial). Tests in `test_cues.py` and `cues.test.tsx`; `mocks/handlers.ts` `nextWithCue` takes changes to the round.
 - Not done: review does not refuse a template with no cue yet; player journeys and rounds played by hand carry none.
 - Not changed: the Flashtap player's own step rule (`player/rule.py` and its twin), which still steps up at two tiles on its journey's `up_after`.
+
+## 2027-01-01: The trial machinery retired (0.143.0)
+
+**No round is drawn as a trial any more: a ready draft goes on watch, and play decides**
+
+The last step of phase 3 of learning-research `design/flashtap-way-forward.md` (step 7). The two-stage trial, its
+slots and its draw are replaced by the watch of 0.139.0.
+
+- **removed** `src/flashtap/templates/trials.py` and `tests/unit/test_template_trials.py`: the queue, the slots,
+  the two stages, the refinement brief.
+- `src/flashtap/server/app.py`, `src/flashtap/templates/api.py`: the routes `/api/v1/templates/trials`,
+  `/trials/rotate`, `/{id}/trial`, `/{id}/trial/promote` and `/{id}/trial/quarantine` are gone, with what watched
+  each answer and rating for a trial; a session starts with no trial slots (`trial_max_active=0`), so the engine's
+  draw never runs. `/rollback` stays.
+- `src/flashtap/settings.py`: the settings `trial_max_active` and `trial_max_per_band` are gone.
+- `src/flashtap/engine/watch.py`: `release_trials` takes every never-live template left in `trial` back to draft at
+  the start of each settling, so it goes on watch when first made. `engine/sessions.py` no longer records a trial's
+  build error.
+- Kept, so that older sessions replay: the trial draw in `engine/template_policy.py`, `Attempt.trial`, the `trial_*`
+  columns and the `TRIAL_*` reasons. The draw now reads only the slots a session logged: the branch that worked
+  slots out from the templates is gone. `engine/sessions.py`: a session begun before this that still holds slots has
+  them all ended at its next decision (`revoked_at_seq`), so no session draws a trial from here on. `engine/policy.py`: `Config.trial_max_active` defaults to 0 (it was 4).
+- **new** `tests/unit/test_trial_replay.py`: the tests of the kept draw and of a trial answer staying out of the
+  estimates, moved from the removed file, with one for a logged slot that is broken, revoked, retired or out of
+  reach. `tests/unit/test_watch.py`: a template left in trial goes back to draft and on watch.
+- **new** `tests/unit/test_round_reviews.py`: the test of `templates/reviews.py` and `templates record-review`, which
+  was in the removed file and still matters: a clean review is what makes a draft ready for watch.
+  `tests/unit/test_verdicts.py`: a rollback with no version goes to the one live before.
+- `src/flashtap/engine/marks.py`, `tests/unit/test_marks.py`: comments say why `trial` still counts as never live.
+  `tests/unit/test_server.py`: the two settings and the session's trial slots are gone from what is expected.
+  `tests/unit/test_music.py`, `tests/unit/test_voice_templates.py`: publish only, no trial. `tests/unit/test_picker.py`:
+  an older session's slots end at its next decision. `tests/unit/test_tomorrow.py`: the copied round takes its watch
+  mark too; without it the test failed now and then, since made ids are random.
+- `web/tests/integration/KindsScreen.test.tsx`: a template left in trial is listed with the drafts, no trial is
+  offered, and rollback still works; the trial queue's tests are gone.
+- Not done: strata-python's `templates/trial.py` is untouched (`is_perfect_review` and the frozen draw still read
+  it). A later version of a template that is already live has no canary now: it goes live by a hand publish.
+- `web/tests/visual/baselines/`: the two Canary trials shots are removed; no other baseline changed.
+- `web/src/screens/KindsScreen.tsx`, `KindScreen.tsx`, `web/src/api.ts`, `web/src/mocks/`: no trial queue, no
+  "In trial" filter, no provenance column (it came from the queue), no start, promote or quarantine; rollback stays.
+  `web/stories/kinds.stories.tsx` loses its Canary trials story. `web/openapi.json`, `web/src/api.generated.ts`.
+- `AGENTS.md`, `docs/night-job.md`, `docs/wanted-assets.md`, `tests/unit/README.md`, `pyproject.toml`, `uv.lock`.
+
+## 2027-01-01: the night job holds no transaction while it voices a round (0.142.0)
+
+**Making a set no longer fails when its new lines take longer to speak than the database's idle limit**
+
+On a real night about 280 rounds took 29 minutes to voice. `made.make` read the learner's log first and kept that
+transaction open through every voice call, so Postgres ended the session (`idle_in_transaction_session_timeout`, two
+minutes) and the set failed on its last insert.
+
+- `src/flashtap/engine/made.py`: **new** `_let_go` ends the transaction before each round's voice check, in `make` and
+  `quick`, and keeps the rows already read. It refuses when anything is waiting to be written, so half a set is never
+  kept; a carried round's watch and negative marks are therefore written with the set at the end, not as it is checked.
+- `tests/unit/test_made_voice.py`: no transaction is open in any voice call, for a first set, a carried one and a quick
+  rebuild; a night that fails after a wait leaves the set before as it was.
+- `docs/night-job.md`; `pyproject.toml`, `uv.lock`: 0.142.0.
 
 ## 2027-01-01: a round waits for its review (0.141.0)
 

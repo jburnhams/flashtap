@@ -1,7 +1,7 @@
 """What play decides about a template on watch (`engine/watch.py`)."""
 
 import json
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -390,3 +390,22 @@ def test_settling_clears_the_watch_mark_of_a_template_published_by_hand(
         assert db.scalars(marked).all()
         watch.settle(engine, db, store.now())
         assert not db.scalars(marked).all()  # or play would refuse the rounds of a live template
+
+
+def test_a_template_left_on_trial_is_taken_back_to_draft_and_is_on_watch_as_any_ready_draft(
+    watched: TestClient,
+) -> None:
+    engine = _engine(watched)
+    TemplateStore(engine, TEMPLATES).start_trial(NEW, 1)
+    assert _status(watched) == "trial"
+    with _db(watched) as db:
+        assert watch.settle(engine, db, datetime(2027, 1, 2, 3, tzinfo=UTC)) == {
+            watch.LIVE: [],
+            watch.PULLED: [],
+            watch.WAITS: [],
+        }
+    assert _status(watched) == "draft"
+    assert watch.release_trials(engine) == []  # none left
+    _watch_set(watched, _learner(watched))  # made on watch, with no slot and no draw
+    with _db(watched) as db:
+        assert watch.on_watch(db, engine) == {NEW: 1}

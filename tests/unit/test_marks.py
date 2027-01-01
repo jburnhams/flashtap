@@ -45,7 +45,7 @@ def test_a_draft_is_ready_when_never_live_and_its_review_is_clean() -> None:
     assert not marks.ready("draft", None, CLEAN | {"review_findings": [{"severity": "major"}]})
     assert not marks.ready("draft", 2, CLEAN)  # was live once: a refinement, not a new round
     assert not marks.ready("live", 1, CLEAN)
-    assert marks.ready("trial", None, CLEAN)  # claimed by the engine's canary meanwhile: on watch all the same
+    assert marks.ready("trial", None, CLEAN)  # left by the retired trial until the night job takes it back to draft
     assert not marks.ready("retired", None, CLEAN)
 
 
