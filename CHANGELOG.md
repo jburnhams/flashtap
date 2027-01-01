@@ -9,6 +9,8 @@ some of two digits, to sort into odd and even**
   for `flashtap.row_position`: how many animals stand between two of them in a queue of 3 to 7. Nothing is read, and
   the two named are never side by side. `distractors.py`, `templates/nudges.py`: the slip of counting the ends in.
 - `src/flashtap/templates/domains/calculation.py`: `NUMERAL_TO_9`, a step of `odd_even` with one single-digit number.
+- `pyproject.toml`, `uv.lock`: strata-python 1.18.3, whose odd or even boxes say just "odd" and "even" and whose
+  shortest way can be a picture map (`path_count` `walks`).
 - `src/flashtap/engine/made.py`: a kind never answered right is not made a step harder than the learner's own, which is
   how the second step of a round nobody had met came up; a kind waits for the easier kind of its skill;
   a draft on watch starts at its first step, and is left out where the learner is unlikely to get it right (`first_met`).
