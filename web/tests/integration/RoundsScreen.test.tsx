@@ -89,6 +89,8 @@ describe('Withdrawn by the review', () => {
   it('is not there when nothing was withdrawn', async () => {
     openApp('/rounds')
     await screen.findByRole('grid', { name: 'Rounds made ahead' })
+    await waitFor(() => expect(mock.withdrawnRequests).toBe(1))
+    await waitFor(() => expect(document.querySelector('[aria-busy="true"]')).toBeNull()) // the answer is drawn
     expect(screen.queryByRole('heading', { name: 'Withdrawn by the review' })).not.toBeInTheDocument()
   })
 

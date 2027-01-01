@@ -17,6 +17,7 @@ from typing import Any, cast
 from sqlalchemy import CursorResult, select, update
 from sqlalchemy.orm import Session
 from strata_python.contracts import ApiModel
+from strata_python.db.writes import lock_row
 from strata_python.templates.store import TemplateStore
 
 from flashtap import settings
@@ -101,6 +102,8 @@ def _bars(db: Session) -> Callable[[MadeRound], str | None]:
             return "Its kind is on the hold list."
         if row is not None and row.status == "retired":
             return "Its template has been retired."
+        if row is not None and not r.watch and row.status != "live":
+            return "Its template is not live now."  # only a round made on watch is played from a draft
         if "template_round" not in r.payload:
             # A built-in kind's round carries the kind's own version in the code.
             same = r.mode in {m.value for m in rounds.TEMPLATES} and rounds.TEMPLATES[Mode(r.mode)].version == r.version
@@ -158,20 +161,25 @@ def restore(db: Session, now: datetime, made_id: str) -> PutBackOut:
     out = PutBackOut(template_id=one.template_id, mode=one.mode, restored=0, already=0)
     row = TemplateStore(sessions.engine_of(db), models.TEMPLATES).get_template(one.template_id or one.mode)
     live = row is not None and row.live_version is not None
-    for r in [x for x in rows if _key(x) == _key(one)]:
+    # By learner, so two people putting rounds back take the locks in one order.
+    for r in sorted((x for x in rows if _key(x) == _key(one)), key=lambda x: x.learner_id):
+        # The night takes this lock to put its set in play (`made.make`): the set read here stays the one in play until
+        # this is committed.
+        lock_row(db, models.Learner, r.learner_id)
+        db.expire_all()
         cur = made.current(db, r.learner_id)
+        assert cur is not None  # noqa: S101 - the round's own set was a good one
         # The night has run since: the set in play is a newer one, and may have been given the same round.
-        # Such a copy stays out, as the round waits already; it is marked clean all the same, since left `major` it would
-        # stay on the list for good and keep its template out of the next night.
-        twice = cur is None or (
-            cur.id != r.set_id
-            and any(x.mode == r.mode and x.payload == r.payload for x in made.rounds_of(db, cur.id) if x.id != r.id)
-        )
-        values: dict[str, Any] = {
-            "review": madereview.CLEAN,
-            "review_notes": {**(r.review_notes or {}), PUT_BACK: now.isoformat()},
-        }
-        if not twice and cur is not None:
+        same = [
+            x
+            for x in made.rounds_of(db, cur.id)
+            if x.id != r.id and x.mode == r.mode and x.payload == r.payload and x.state != made.WITHDRAWN
+        ]
+        back = {PUT_BACK: now.isoformat()}
+        # A copy of one the set holds already stays out, as the round waits there. It is marked clean all the same: left
+        # `major` it would stay on the list for good and keep its template out of the next night.
+        values: dict[str, Any] = {"review": madereview.CLEAN, "review_notes": {**(r.review_notes or {}), **back}}
+        if not same:
             # Made on watch and made live since: an ordinary round now.
             values |= {"state": made.UNPLAYED, "set_id": cur.id, "watch": r.watch and not live}
         took = db.execute(
@@ -181,9 +189,14 @@ def restore(db: Session, now: datetime, made_id: str) -> PutBackOut:
             .values(**values)
             .execution_options(synchronize_session=False)
         )
-        if cast("CursorResult[Any]", took).rowcount:
-            out.already += twice
-            out.restored += not twice
+        if not cast("CursorResult[Any]", took).rowcount:
+            continue
+        out.already += bool(same)
+        out.restored += not same
+        for x in same:
+            if x.state == made.UNPLAYED:  # the one that will be played is the one judged fine
+                x.review, x.review_notes = madereview.CLEAN, {**(x.review_notes or {}), **back}
+        db.flush()
     db.commit()
     db.expire_all()
     return out

@@ -108,7 +108,8 @@ def test_it_goes_back_for_every_learner_and_into_the_set_in_play(watched: TestCl
         assert mine.set_id != _current(db, mine.learner_id).id
         # One of the two was given the same round again meanwhile.
         has = made.rounds_of(db, _current(db, other).id)[0]
-        has.mode, has.payload = mine.mode, mine.payload
+        has.mode, has.payload, has.review = mine.mode, mine.payload, madereview.DUE
+        waiting = has.id
         db.commit()
     (row,) = watched.get(WITHDRAWN).json()
     assert row["sets"] == 2
@@ -127,6 +128,11 @@ def test_it_goes_back_for_every_learner_and_into_the_set_in_play(watched: TestCl
             select(MadeRound).where(MadeRound.learner_id == other, MadeRound.state == made.WITHDRAWN)
         ).one()
         assert copy.review == madereview.CLEAN
+        # The one that waits is the one judged fine: not reviewed again, and kept the next night.
+        has = db.get(MadeRound, waiting)
+        assert has is not None
+        assert (has.state, has.review) == (made.UNPLAYED, madereview.CLEAN)
+        assert putback.stays(has, store.now())
         assert madereview.held(db, store.now()) == set()
     assert watched.get(WITHDRAWN).json() == []
 
@@ -203,6 +209,9 @@ def test_a_round_of_a_kind_or_template_that_is_no_longer_there(watched: TestClie
         row = db.get(MadeRound, gone)
         assert row is not None
         bar = putback._bars(db)  # pyright: ignore[reportPrivateUsage]
+        _set_template(watched, "counting", status="draft")
+        assert bar(row) == "Its template is not live now."
+        _set_template(watched, "counting", status="live")
         row.template_id, row.payload = "nothing", {"template_round": {}}
         assert bar(row) == "Its template is gone."
         row.template_id, row.mode, row.payload = None, "counting", {"round": {}}

@@ -287,7 +287,7 @@ them the next day and carry over the ones that are fine.
 | What is listed | Made rounds a review withdrew in the last three days and nobody played, one row for each distinct round, with what the review found. Not the ones "Not this", a pull or a failed rebuild took out |
 | Put back | For every learner it was made for: unplayed again and `clean`, so it is not reviewed twice and no longer counts towards its template sitting out (`madereview.held`). Once the night has run it is moved into the newer set, unless that set holds the same round already. The findings stay on it, with when it was put back |
 | Kept the next night | For three days a round put back goes on to the next set, and through a quick rebuild, even where there is no place for it: its template may still sit out for another of its rounds. The set may be that much longer. A kind on the hold list does not |
-| Refused, with why | Its kind is on the hold list; its template is retired, pulled or gone; its template or kind has changed since, so it would not build as it was |
+| Refused, with why | Its kind is on the hold list; its template is retired, pulled, no longer live or gone; its template or kind has changed since, so it would not build as it was |
 
 The weekly report counts a round put back as reviewed `clean`, not as withdrawn.
 

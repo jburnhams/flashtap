@@ -120,6 +120,7 @@ export const mock = {
   /** The rounds made ahead and unplayed. "Not this" takes a template's or a kind's out. */
   madeRounds: structuredClone(madeRounds) as MadeRow[],
   withdrawnRounds: [] as WithdrawnRow[],
+  withdrawnRequests: 0,
   putBack: [] as string[],
   /** The latest making of rounds (`GET /api/v1/made/rebuild`), and each one asked for. A poll moves one on a state. */
   rebuild: null as Rebuild | null,
@@ -149,6 +150,7 @@ export function resetMock() {
   mock.storyWrites = []
   mock.madeRounds = structuredClone(madeRounds)
   mock.withdrawnRounds = []
+  mock.withdrawnRequests = 0
   mock.putBack = []
   mock.notThis = []
   mock.madeRequests = 0
@@ -233,7 +235,10 @@ export const handlers = [
     mock.madeRequests += 1
     return HttpResponse.json(mock.madeRounds)
   }),
-  http.get(at(`${paths.made}/withdrawn`), () => HttpResponse.json(mock.withdrawnRounds)),
+  http.get(at(`${paths.made}/withdrawn`), () => {
+    mock.withdrawnRequests += 1
+    return HttpResponse.json(mock.withdrawnRounds)
+  }),
   http.post(at(`${paths.made}/put-back`), async ({ request }) => {
     const { made } = (await request.json()) as { made: string }
     mock.putBack.push(made)
@@ -844,8 +849,6 @@ export const nextMadeHeld = (gate: Promise<void>) => http.post(at(`${paths.sessi
   if (seq === 1) await gate
   return HttpResponse.json({ ...decisionFor(seq), policy: 'picker@6', rationale: ['made_ahead'] })
 })
-/** A review withdrew two of last night's rounds. */
-export const withdrawnTwo = http.get(at(`${paths.made}/withdrawn`), () => HttpResponse.json(withdrawnRounds))
 export const withdrawnError = http.get(at(`${paths.made}/withdrawn`), down)
 export const madeRoundsEmpty = http.get(at(`${paths.made}/rounds`), () => HttpResponse.json([]))
 export const madeRoundsLoading = http.get(at(`${paths.made}/rounds`), async () => { await delay('infinite'); return HttpResponse.json(null) })

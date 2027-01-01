@@ -56,6 +56,7 @@ from typing import TYPE_CHECKING, Any, cast
 from sqlalchemy import CursorResult, delete, func, select, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
+from strata_python.db.writes import lock_row
 
 from flashtap import cues
 from flashtap.engine import aim, marks, sessions
@@ -948,10 +949,13 @@ def make(
     in_set = {r.mode for r in fresh if not r.opener}
     in_set |= {r.mode for r, (_, _, opener, _) in zip(kept, marked, strict=True) if not opener}
     # What a person put back after a review goes on to the next set though the plan has no place for it: they said it is
-    # to be played. Read again here, since one may have been put back while this ran.
+    # to be played. Read again here, since one may have been put back while this ran, and under the learner's lock until
+    # the set is committed: `putback.restore` takes it too, so a round goes back either before this reads or after the
+    # new set is in play, and never into a set that has just stopped being it.
     from flashtap.engine import putback
 
     back: list[MadeRound] = []
+    lock_row(db, models.Learner, learner_id)
     if last is not None:
         ids = {r.id for r in kept}
         for r in rounds_of(db, last.id, UNPLAYED):
@@ -976,18 +980,20 @@ def make(
     out.carried += len(back)
     db.add(MadeSet(id=set_id, learner_id=learner_id, made_at=now, status=GOOD, counts=out.counts()))
     db.flush()
-    for r in back:
-        r.set_id = set_id
-    if kept:
+    if kept or back:
         # Moved only while they are still where they were read: a build by hand beside the night job may have carried
         # the same rounds into its own set, and taking them from it would leave the newest set short of what it counts.
         moved = db.execute(
             update(MadeRound)
-            .where(MadeRound.id.in_([r.id for r in kept]), MadeRound.set_id == source, MadeRound.state == UNPLAYED)
+            .where(
+                MadeRound.id.in_([r.id for r in (*kept, *back)]),
+                MadeRound.set_id == source,
+                MadeRound.state == UNPLAYED,
+            )
             .values(set_id=set_id)
             .execution_options(synchronize_session=False)
         )
-        if cast("CursorResult[Any]", moved).rowcount != len(kept):
+        if cast("CursorResult[Any]", moved).rowcount != len(kept) + len(back):
             raise RuntimeError("another build carried this learner's rounds while this one ran")
         for row, marks_ in zip(kept, marked, strict=True):
             row.watch, row.negative, row.opener, row.spread = marks_
