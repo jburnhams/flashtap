@@ -6,7 +6,7 @@
 
 A review of another change found it. **Correction** to 0.134.0: `--days` was taken as any whole number.
 
-- `engine/weekly.py`: `MAX_DAYS` (3660); `report` raises a `ValueError` for days outside 1 to `MAX_DAYS`.
+- `engine/weekly.py`: `MAX_DAYS` (3660) and `check_days`, the one place the rule is written; `report` raises its `ValueError`.
 - `cli.py`: `rounds report` says so and exits 2, before the database is opened.
 - `tests/unit/test_weekly.py`: both, and the longest span worked out.
 - `docs/night-job.md`; `pyproject.toml`, `uv.lock`: 0.138.0.

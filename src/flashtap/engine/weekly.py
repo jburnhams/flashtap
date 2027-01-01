@@ -179,11 +179,17 @@ def _learner(nickname: str, log: Sequence[Event], since: datetime, until: dateti
     return out
 
 
+def check_days(days: int) -> None:
+    """Refuse a span `report` cannot count, in words: the one place the rule is written (the command asks it before
+    the database is opened)."""
+    if not 1 <= days <= MAX_DAYS:
+        raise ValueError(f"days must be between 1 and {MAX_DAYS}, not {days}")
+
+
 def report(db: Session, now: datetime, days: int = 7) -> Weekly:
     """The report for the `days` up to `now`. `days` is held to `MAX_DAYS`: a date that far back cannot be worked out
     (an OverflowError), and nothing was made before the night job was."""
-    if not 1 <= days <= MAX_DAYS:
-        raise ValueError(f"days must be between 1 and {MAX_DAYS}, not {days}")
+    check_days(days)
     until, since = now, now - timedelta(days=days)
     out = Weekly(since=since, until=until, night=_night(db, since, until))
     pairs: list[tuple[float, bool]] = []
