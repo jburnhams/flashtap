@@ -124,7 +124,7 @@ def number_bond(rng: random.Random, choices: int, top: int | None = None, *, fai
         options=numeral_tiles(
             missing,
             1 if fair else 0,
-            max(whole - 1, choices + 2) if fair else whole,
+            max(whole - 1, min(choices, MOST) + 2) if fair else whole,
             choices,
             rng,
             right,

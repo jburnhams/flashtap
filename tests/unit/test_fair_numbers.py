@@ -62,6 +62,12 @@ def test_a_small_fair_bond_still_fills_its_tiles(choices: int) -> None:
             assert top not in _tiles(r)
 
 
+def test_a_fair_bond_asked_for_more_tiles_than_a_board_holds_borrows_none_it_need_not() -> None:
+    for r in _rounds("flashtap.structured_maths", 6, variant="number_bond", top=7, fair=True):
+        assert len(r.options) == 4
+        assert max(_tiles(r)) < 7
+
+
 def test_a_fair_bond_refuses_a_whole_with_no_two_parts() -> None:
     with pytest.raises(ValidationError, match="top of 2 or more"):
         family.StructuredMathsParams(variant="number_bond", top=1, fair=True)
