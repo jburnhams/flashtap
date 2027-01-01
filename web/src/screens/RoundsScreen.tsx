@@ -4,24 +4,16 @@
 // a learner meets it, with nothing recorded (./ReviewRoundScreen.tsx), and "Not this" withdraws it and the rest of
 // its template's rounds, with a note (../NotThis.tsx). "Make again" is the night job by hand, for a fix that should
 // be in play today, with how the last run went above the list (../Rebuild.tsx). Newest templates first, as the server
-// sends them. No learner is named: a round made for two learners is one row.
+// sends them. Below the list is what the round review withdrew, with why, to put back what is fine (../Withdrawn.tsx).
+// No learner is named: a round made for two learners is one row.
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, DataTable, DataView, EmptyState, format, PageHeader, RowAction, Skeleton, Status, TableSkeleton, TextLink, useLoad, type Column } from 'strata-react'
 import { api, keys, type MadeRow } from '../api'
 import { NotThisDialog } from '../NotThis'
 import { RebuildDialog, RebuildStatus } from '../Rebuild'
-
-const nameOf = (r: MadeRow) => (r.template_id ?? r.mode).replaceAll('_', ' ')
-const roundName = (r: MadeRow) => `${nameOf(r)}${r.level === null ? '' : `, step ${r.level + 1}`}`
-
-/** Where the round is drawn alone: the same page the round review takes its screenshots of. */
-export const roundLink = (r: MadeRow) => {
-  const q = new URLSearchParams(r.template_id ? { template: r.template_id, version: String(r.version) } : { mode: r.mode })
-  q.set('seed', String(r.seed))
-  if (r.level !== null) q.set('level', String(r.level))
-  return `/review/round?${q.toString()}`
-}
+import { nameOf, roundLink, roundName } from '../madeRound'
+import { Withdrawn } from '../Withdrawn'
 
 const REVIEW: Record<string, string> = { due: 'Waiting', clean: 'Nothing found', minor: 'Minor points', major: 'Major finding' }
 
@@ -48,6 +40,7 @@ function Nothing() {
       <EmptyState title="No rounds made yet" action={<Button onClick={() => setAsking(true)}>Make rounds now</Button>}>
         The night job makes each learner's rounds for the next day from 3 in the morning. Add a learner on the Learners page and their first rounds are made at once.
       </EmptyState>
+      <Withdrawn />
       {asking && <RebuildDialog onClose={() => setAsking(false)} />}
     </div>
   )
@@ -83,6 +76,7 @@ function Rounds({ rounds }: { rounds: MadeRow[] }) {
       <PageHeader title="Tomorrow's rounds" finding={{ text: `${format.count(rounds.length, 'round')} made and not yet played, ${format.integer(watched)} of them new and on watch. Open one to play it with nothing recorded.` }} actions={<Button onClick={() => setAgain('all')}>Make again</Button>} />
       <RebuildStatus />
       <DataTable caption="Rounds made ahead" columns={columns} rows={rounds} rowKey={r => r.made} />
+      <Withdrawn />
       {again && <RebuildDialog only={again === 'all' ? undefined : { template: again.template_id ?? again.mode, name: nameOf(again) }} onClose={() => setAgain(null)} />}
       {asked && (
         <NotThisDialog

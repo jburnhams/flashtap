@@ -77,7 +77,7 @@ def test_the_text_kinds_have_stories_and_open_with_utility_46():
 
 def test_gap_blanks_one_word_the_story_said_and_fix_changes_one():
     gap = rounds.generate(Mode.STORY_GAP, 3, 1)
-    assert "beep" in gap.say.split("Which word was missing?")[1]
+    assert "beep" in gap.say.split("missing?")[1]
     right = next(o for o in gap.options if o.correct)
     assert right.word
     assert right.word.lower() in gap.say.split("Which word was missing?")[0].lower()

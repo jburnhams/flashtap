@@ -1970,6 +1970,29 @@
     "title": "Finding",
     "type": "object"
    },
+   "FindingOut": {
+    "properties": {
+     "body": {
+      "title": "Body",
+      "type": "string"
+     },
+     "severity": {
+      "title": "Severity",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "severity",
+     "title",
+     "body"
+    ],
+    "title": "FindingOut",
+    "type": "object"
+   },
    "FirstAnswer": {
     "description": "The first answer given: one option's id (a one-tap round), a placement, or a verifier/template response.",
     "properties": {
@@ -7386,6 +7409,54 @@
     "title": "PublishOverlayOut",
     "type": "object"
    },
+   "PutBackIn": {
+    "properties": {
+     "made": {
+      "title": "Made",
+      "type": "string"
+     }
+    },
+    "required": [
+     "made"
+    ],
+    "title": "PutBackIn",
+    "type": "object"
+   },
+   "PutBackOut": {
+    "properties": {
+     "already": {
+      "title": "Already",
+      "type": "integer"
+     },
+     "mode": {
+      "title": "Mode",
+      "type": "string"
+     },
+     "restored": {
+      "title": "Restored",
+      "type": "integer"
+     },
+     "template_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Template Id"
+     }
+    },
+    "required": [
+     "template_id",
+     "mode",
+     "restored",
+     "already"
+    ],
+    "title": "PutBackOut",
+    "type": "object"
+   },
    "QRole": {
     "enum": [
      "primary",
@@ -12147,6 +12218,95 @@
     "title": "Why",
     "type": "string"
    },
+   "WithdrawnRow": {
+    "description": "One round a review withdrew. `made` is the id `restore` takes; the rest draws it again, as `tomorrow.MadeRow`.",
+    "properties": {
+     "area": {
+      "title": "Area",
+      "type": "string"
+     },
+     "barred": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Barred"
+     },
+     "findings": {
+      "items": {
+       "$ref": "#/components/schemas/FindingOut"
+      },
+      "title": "Findings",
+      "type": "array"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "made": {
+      "title": "Made",
+      "type": "string"
+     },
+     "mode": {
+      "title": "Mode",
+      "type": "string"
+     },
+     "reviewed_at": {
+      "format": "date-time",
+      "title": "Reviewed At",
+      "type": "string"
+     },
+     "seed": {
+      "title": "Seed",
+      "type": "integer"
+     },
+     "sets": {
+      "title": "Sets",
+      "type": "integer"
+     },
+     "template_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Template Id"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "made",
+     "mode",
+     "template_id",
+     "version",
+     "level",
+     "seed",
+     "area",
+     "sets",
+     "reviewed_at",
+     "findings",
+     "barred"
+    ],
+    "title": "WithdrawnRow",
+    "type": "object"
+   },
    "flashtap__engine__outline__Step": {
     "description": "One step of a kind's difficulty, in a grown-up's words.",
     "properties": {
@@ -13980,6 +14140,44 @@
     "summary": "Made Not This"
    }
   },
+  "/api/v1/made/put-back": {
+   "post": {
+    "operationId": "made_put_back_api_v1_made_put_back_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PutBackIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PutBackOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Made Put Back"
+   }
+  },
   "/api/v1/made/rebuild": {
    "get": {
     "operationId": "made_rebuild_latest_api_v1_made_rebuild_get",
@@ -14126,6 +14324,28 @@
      }
     },
     "summary": "Made Rounds"
+   }
+  },
+  "/api/v1/made/withdrawn": {
+   "get": {
+    "operationId": "made_withdrawn_api_v1_made_withdrawn_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/WithdrawnRow"
+         },
+         "title": "Response Made Withdrawn Api V1 Made Withdrawn Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Made Withdrawn"
    }
   },
   "/api/v1/overlays": {

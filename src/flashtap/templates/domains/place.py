@@ -145,11 +145,15 @@ BOX_PIECES = (3, 6)
 
 
 def _boxed(
-    rng: random.Random, choices: int, fits: list[lexicon.Thing], rest: list[lexicon.Thing]
+    rng: random.Random,
+    choices: int,
+    fits: list[lexicon.Thing],
+    rest: list[lexicon.Thing],
+    most: int | None = None,
 ) -> tuple[list[lexicon.Thing], list[lexicon.Thing]]:
-    """Some of `fits` (at least one, never all the pieces) and enough of `rest` to make the round's number of pieces."""
+    """Some of `fits` (at least one, at most `most`, never all the pieces) and enough of `rest` to make the round's number of pieces."""
     total = max(BOX_PIECES[0], min(BOX_PIECES[1], choices))
-    inside = rng.sample(fits, rng.randint(1, min(len(fits), total - 1)))
+    inside = rng.sample(fits, rng.randint(1, min(len(fits), total - 1, total if most is None else max(1, most))))
     outside = rng.sample(rest, min(len(rest), total - len(inside)))
     return inside, outside
 
@@ -174,20 +178,27 @@ def _box_round(
     )
 
 
-def colour_box(rng: random.Random, choices: int) -> Body:
+def colour_box(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """Every shape of the named colour into the box: the colour word picks out several things of different shapes,
-    where Colours asks for the one shape of that colour."""
+    where Colours asks for the one shape of that colour. `top` is the most there are to find: 1 for a first step, which
+    asks for one thing and says "the red shape"."""
     # A white shape is drawn in greys to show on the page, and nobody is wrong to call it grey.
     shapes = [t for t in lexicon.words().shapes if t.colour != "white"]
     colour = rng.choice(sorted({t.colour for t in shapes if t.colour}))
     inside, outside = _boxed(
-        rng, choices, [t for t in shapes if t.colour == colour], [t for t in shapes if t.colour != colour]
+        rng, choices, [t for t in shapes if t.colour == colour], [t for t in shapes if t.colour != colour], top
     )
-    body = _box_round(
-        rng, f"Put every {colour} shape in the box.", inside, outside, f"Yes! Every {colour} shape is in the box."
-    )
+    one = top is not None and top <= 1  # there is always at least one
+    which = "the" if one else "every"
+    done = f"Yes! {which.capitalize()} {colour} shape is in the box."
+    body = _box_round(rng, f"Put {which} {colour} shape in the box.", inside, outside, done)
     # The colour is said and not printed: the round is about knowing the colour's name, not reading it.
-    return replace(body, prompt="Listen, then put the shapes in the box.", say=body.prompt, hear=body.prompt)
+    return replace(
+        body,
+        prompt=f"Listen, then put the {'shape' if one else 'shapes'} in the box.",
+        say=body.prompt,
+        hear=body.prompt,
+    )
 
 
 def shape_box(rng: random.Random, choices: int) -> Body:

@@ -1286,7 +1286,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("literacy.phonemic.blend_oral", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
-            Mode.ROBOT_BITS, 3, Mechanic.AUDIO_RESPOND, "Robot bits", "See a picture, hear a robot say its first sound and the rest and say if it is right",
+            Mode.ROBOT_BITS, 4, Mechanic.AUDIO_RESPOND, "Robot bits", "See a picture, hear a robot say its first sound and the rest and say if it is right",
             (("literacy.phonemic.blend_onset_rime", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
@@ -1777,8 +1777,10 @@ TEMPLATES: dict[Mode, Template] = {
             (("language.listening.story", P),), _story("feelings"), _told((2, 0), (2, 1), (2, 2), (3, 4)), most=3,
         ),
         Template(
-            Mode.STORY_NOTIN, 2, Mechanic.AUDIO_RESPOND, "Not in the story", "Hear a story and tap the one thing it never named",
-            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("notin", rng, ch)), _picks(2, 3), most=3,
+            # Three tiles at both steps: with two, either is the odd one out (the round review, 1 January). So the step,
+            # not the tiles, says how long a story is told (`Level.top`). Two are still made when two are asked for.
+            Mode.STORY_NOTIN, 3, Mechanic.AUDIO_RESPOND, "Not in the story", "Hear a story and tap the one thing it never named",
+            (("language.listening.story", P),), _story("notin"), _told((3, 2), (3, 4)), most=3,
         ),
         Template(
             Mode.STORY_NEXT, 2, Mechanic.AUDIO_RESPOND, "What happens next", "Hear a story and tap what happened right after something",

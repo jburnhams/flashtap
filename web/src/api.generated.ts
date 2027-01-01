@@ -628,6 +628,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/made/put-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Made Put Back */
+        post: operations["made_put_back_api_v1_made_put_back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/made/rebuild": {
         parameters: {
             query?: never;
@@ -689,6 +706,23 @@ export interface paths {
         };
         /** Made Rounds */
         get: operations["made_rounds_api_v1_made_rounds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/made/withdrawn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Made Withdrawn */
+        get: operations["made_withdrawn_api_v1_made_withdrawn_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2192,6 +2226,15 @@ export interface components {
              * Title
              * @default
              */
+            title: string;
+        };
+        /** FindingOut */
+        FindingOut: {
+            /** Body */
+            body: string;
+            /** Severity */
+            severity: string;
+            /** Title */
             title: string;
         };
         /**
@@ -3885,6 +3928,22 @@ export interface components {
         PublishOverlayOut: {
             overlay: components["schemas"]["OverlaySummary"];
             report: components["schemas"]["VerificationReport"];
+        };
+        /** PutBackIn */
+        PutBackIn: {
+            /** Made */
+            made: string;
+        };
+        /** PutBackOut */
+        PutBackOut: {
+            /** Already */
+            already: number;
+            /** Mode */
+            mode: string;
+            /** Restored */
+            restored: number;
+            /** Template Id */
+            template_id: string | null;
         };
         /**
          * QRole
@@ -5655,6 +5714,37 @@ export interface components {
          */
         Why: "placement_probe" | "introduce" | "practise" | "spaced_review" | "consolidate" | "diagnostic_contrast" | "easier_after_misses" | "exploration" | "break_due" | "frustration_break" | "session_cap_rounds" | "session_cap_minutes" | "offered_choice" | "liked" | "step_up" | "step_down" | "misconception_probe" | "transfer_probe" | "longer_run" | "eased_after_slow" | "breather" | "variety_override" | "taste_of_harder" | "warm_up" | "trial_calibration" | "trial_ramp" | "made_ahead" | "as_stored" | "on_watch" | "gentle_opener" | "missed_before" | "same_after_miss" | "seen_again";
         /**
+         * WithdrawnRow
+         * @description One round a review withdrew. `made` is the id `restore` takes; the rest draws it again, as `tomorrow.MadeRow`.
+         */
+        WithdrawnRow: {
+            /** Area */
+            area: string;
+            /** Barred */
+            barred: string | null;
+            /** Findings */
+            findings: components["schemas"]["FindingOut"][];
+            /** Level */
+            level: number | null;
+            /** Made */
+            made: string;
+            /** Mode */
+            mode: string;
+            /**
+             * Reviewed At
+             * Format: date-time
+             */
+            reviewed_at: string;
+            /** Seed */
+            seed: number;
+            /** Sets */
+            sets: number;
+            /** Template Id */
+            template_id: string | null;
+            /** Version */
+            version: number;
+        };
+        /**
          * Step
          * @description One step of a kind's difficulty, in a grown-up's words.
          */
@@ -6923,6 +7013,39 @@ export interface operations {
             };
         };
     };
+    made_put_back_api_v1_made_put_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PutBackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PutBackOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     made_rebuild_latest_api_v1_made_rebuild_get: {
         parameters: {
             query?: never;
@@ -7045,6 +7168,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MadeRow"][];
+                };
+            };
+        };
+    };
+    made_withdrawn_api_v1_made_withdrawn_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WithdrawnRow"][];
                 };
             };
         };

@@ -30,6 +30,7 @@ from pydantic import BaseModel, ConfigDict
 from strata_python import lessons as sl
 from strata_python.exercises import Verdict
 from strata_python.stories import Story
+from strata_python.stories.model import Event
 from strata_python.stories.rounds import (
     CannotBuild,
     Card,
@@ -120,6 +121,9 @@ MOST_IN_ORDER = 4
 FEWEST_SHORT = 6
 # Kinds whose answer is a number the story's picture shows, so the picture is never drawn for them.
 COUNTED_KINDS = frozenset({"count", "sum", "difference", "compare"})
+# Kinds that never show the story's picture: it shows the number a counting kind asks for, and one moment of a story
+# whose question is how a thing changed, which is as likely the start as the end (the round review, 1 January).
+UNPICTURED = COUNTED_KINDS | {"change"}
 # The first step of a kind that is arranged, not tapped: how far above it a step is says how long a story it may tell.
 FIRST_STEP: Mapping[str, int] = {"order": 3, "route": 3}
 # The most places a route lays out (every ordinal): its labels are a word or two, so five fit where five events did not.
@@ -406,7 +410,89 @@ def _compare(story: Story, rng: random.Random, n: int) -> Item:
     counted = Counter(q.entity for q in story.quantities if q.kind == "count")
     if any(counted[c.id] != 1 for c in item.cards):
         raise CannotBuild("one of the two things is counted more than once, so which there are more of changes")
+    # Three buns, then "a bun fell" and "the ant ate the bun": the count the story gave is no longer how many there
+    # are, and the key still said buns (the round review, 1 January). A thing the story goes on to lose or gain is
+    # not compared.
+    order = [s.id for s in story.sentences]
+    for q in story.quantities:
+        if q.kind != "count" or q.entity not in {c.id for c in item.cards} or q.sentence not in order:
+            continue
+        name = next((e.name for e in story.entities if e.id == q.entity), q.entity)
+        thing = _stems(re.split(r"[\s-]+", name.strip())[-1])
+        for later in story.sentences[order.index(q.sentence) + 1 :]:
+            said = set(re.findall(r"[a-z']+", later.text.lower()))
+            stems = set[str]().union(*(_stems(w) for w in said))
+            if thing & stems and COUNT_CHANGES & stems:
+                raise CannotBuild("the story goes on to change how many of one of the two things there are")
     return item
+
+
+# Words that, said of a counted thing later in the story, mean its number is no longer the one that was told.
+COUNT_CHANGES = frozenset(
+    [
+        "ate",
+        "eat",
+        "eaten",
+        "fell",
+        "fall",
+        "lost",
+        "lose",
+        "gave",
+        "give",
+        "took",
+        "take",
+        "broke",
+        "break",
+        "popped",
+        "pop",
+        "burst",
+        "gone",
+        "left",
+        "more",
+        "another",
+        "found",
+        "find",
+        "bought",
+        "buy",
+        "picked",
+        "pick",
+        "dropped",
+        "drop",
+        "flew",
+        "fly",
+        "ran",
+        "away",
+        "hid",
+        "hide",
+        "added",
+        "add",
+        "one",
+        "only",
+        "last",
+        "melt",
+        "melted",
+        "sold",
+        "sell",
+        "spilled",
+        "spill",
+        "cracked",
+        "crack",
+    ]
+)
+
+
+def _stems(word: str) -> frozenset[str]:
+    """Every word this one may be the plural of, and itself: "shoes" gives shoes, shoe and sho.
+
+    A set, because no one rule takes a plural off: "foxes" loses "es" and "shoes" only "s", so two words are the
+    same thing when their sets share a word. It errs towards a match, which only costs a story its round.
+    """
+    word = word.lower()
+    found = {word}
+    for end, keep in (("ies", "y"), ("es", ""), ("s", "")):
+        if word.endswith(end) and len(word) > len(end) + 1:
+            found.add(word[: -len(end)] + keep)
+    return frozenset(found)
 
 
 def _who(story: Story, rng: random.Random, n: int) -> Item:
@@ -444,7 +530,10 @@ def _statements(story: Story) -> list[tuple[str, str, tuple[str, ...]]]:
             elif f.must_say and f.must_say[0] in f.text:
                 out.append((f.text, f.text.replace(f.must_say[0], w, 1), tuple(f.evidence)))
     facts = {f.text for f in story.facts}
-    return [o for o in out if not any(f in o[1] for f in facts)]
+    # A statement that is a sentence of the story word for word only echoes it, most of all where a step tells that
+    # sentence alone. It goes with its false twin, or a fact would only ever be asked as "false".
+    told = {_bare(s.text) for s in story.sentences}
+    return [o for o in out if not any(f in o[1] for f in facts) and _bare(o[0]) not in told]
 
 
 def _truefalse(story: Story, rng: random.Random, n: int) -> Item:
@@ -456,8 +545,19 @@ def _truefalse(story: Story, rng: random.Random, n: int) -> Item:
     return Item("truefalse", true if truth else false, (Card("true", "True"), Card("false", "False")), truth, evidence)
 
 
+def _several_words(item: Item) -> bool:
+    """Whether what is missing is more than one word. Read from the answer, since a sentence of the story can say
+    anything, the question's own words too."""
+    return any(len(c.text.split()) > 1 for c in item.cards if c.id in _key_ids(item))
+
+
 def _gap(story: Story, rng: random.Random, n: int) -> Item:
-    return gap_item(story, seed=rng.randrange(1 << 30))
+    item = gap_item(story, seed=rng.randrange(1 << 30))
+    if not _several_words(item):
+        return item
+    # What is missing may be two words ("her room"), and then neither the question nor the heading calls it a word.
+    asked = item.prompt.replace("Which word was missing?", "Which words were missing?", 1)
+    return dataclasses.replace(item, prompt=asked)
 
 
 def _fix(story: Story, rng: random.Random, n: int) -> Item:
@@ -511,10 +611,23 @@ def _problem_fix(story: Story, rng: random.Random, n: int) -> Item:
     # did is not lost behind two outcomes.
     joined = {x for r in story.relations if r.kind == "fix" for x in (r.a, r.b)}
     acted = dataclasses.replace(story, events=tuple(e for e in story.events if e.id in doing | joined))
-    item = problem_fix_item(acted, seed=rng.randrange(1 << 30))
+    seed = rng.randrange(1 << 30)
+    item = problem_fix_item(acted, seed=seed)
+    # Another problem's fix is a true thing the story did about a problem, so it is no fair wrong tile. The library is
+    # asked again without them, and with this fix's relation alone so the same seed keeps the same problem: leaving them
+    # out of its two wrong tiles afterwards would lose a story whose later events are fair ones.
+    # An event can mend one problem and be the next one: the problem asked about stays, or the library has no pair left.
+    asked = {x for r in story.relations if r.kind == "fix" and r.b in _key_ids(item) for x in (r.a, r.b)}
+    others = {r.b for r in story.relations if r.kind == "fix"} - asked
+    if others:
+        kept = tuple(r for r in acted.relations if r.kind != "fix" or r.b in _key_ids(item))
+        fair = tuple(e for e in acted.events if e.id not in others)
+        item = problem_fix_item(dataclasses.replace(acted, events=fair, relations=kept), seed=seed)
     if not _key_ids(item) <= doing:
         raise CannotBuild("the fix is not something a character does")
-    cards = tuple(c for c in item.cards if c.id in doing)
+    # Two problems can share a fix, and `asked` keeps both: the one not asked about may itself mend something.
+    mends = {r.b for r in story.relations if r.kind == "fix"} - _key_ids(item)
+    cards = tuple(c for c in item.cards if c.id in doing - mends)
     if len(cards) < 2:
         raise CannotBuild("needs another thing a character did to be the wrong answer")
     return dataclasses.replace(item, cards=cards)
@@ -630,7 +743,21 @@ def _next(story: Story, rng: random.Random, n: int) -> Item:
     events = [e for e in story.events if (e.caption or "").strip()]
     if len({(e.caption or "").strip().lower() for e in events}) < len(events) or len(events) < 3:
         raise CannotBuild("needs three different events")
-    k = rng.randrange(len(events) - 1)
+    # "Right after" is asked only of two events told in that order in two sentences: in "Pip cried because the boat
+    # sank" the reading lists the crying first and the key called the cause what happened next (the round review,
+    # 1 January), and "before" and "after" turn the order round the same way.
+    told = {s.id: (i, s.text.lower()) for i, s in enumerate(story.sentences)}
+
+    def in_order(a: Event, b: Event) -> bool:
+        first, second = told.get(a.sentence or ""), told.get(b.sentence or "")
+        if not first or not second or first[0] >= second[0]:
+            return False
+        return not any(re.search(r"\b(because|before|after)\b", text) for _, text in (first, second))
+
+    pairs = [k for k in range(len(events) - 1) if in_order(events[k], events[k + 1])]
+    if not pairs:
+        raise CannotBuild("needs two events told one after the other in two sentences")
+    k = rng.choice(pairs)
     now, after = events[k], events[k + 1]
     others = [
         e
@@ -785,7 +912,13 @@ def _question(item: Item) -> str:
     if item.round == "truefalse":
         return f"Is this true? {item.prompt}"
     if item.round == "change":
-        return item.prompt.replace("Then ", "At the start of the story, ", 1)
+        # `change_item` says how the thing was and asks how it is now. With two tiles, how it was and how it is, that
+        # gives the answer to a learner who heard none of the story: the tile not just named. So only the end is asked.
+        # The verb goes by how the thing was told ("Bram was"), not by the pronoun asked with: "they" may be one.
+        was = re.match(r"Then (?P<who>.+?) (?P<was>was|were) ", item.prompt)
+        if not (was and item.prompt.endswith("now?")):
+            raise CannotBuild("how a thing changed is not asked in words this round can turn into a question")
+        return f"How {'is' if was['was'] == 'was' else 'are'} {was['who']} at the end of the story?"
     return item.prompt
 
 
@@ -1083,7 +1216,7 @@ def _tap_built(
         for i, c in enumerate(shown)
     )
     return BuiltRound(
-        prompt=f"Listen to the story, then {_LISTEN[kind]}.",
+        prompt=f"Listen to the story, then {'tap the missing words' if kind == 'gap' and _several_words(item) else _LISTEN[kind]}.",
         say=_said_item(ov, item, told),
         pictures=(SPEAKER_ICON,),
         options=options,
@@ -1251,9 +1384,9 @@ def _build_scene(
 
 def _pictured(kind: str, built: BuiltRound, pictured: bool) -> BuiltRound:
     """A kind's first steps show the story's picture, where there is one, in place of the speaker: a first listener
-    holds a story by its picture, and the steps above take it away (`PLACES`). Every tapped kind has it but those that
-    ask how many (`COUNTED_KINDS`), since the picture shows the number."""
-    show = storypictures.shown(str(built.stimulus["overlay_id"])) if pictured and kind not in COUNTED_KINDS else ""
+    holds a story by its picture, and the steps above take it away (`PLACES`). Every tapped kind has it but those in
+    `UNPICTURED`: the picture gives a count away, or shows one moment of a change."""
+    show = storypictures.shown(str(built.stimulus["overlay_id"])) if pictured and kind not in UNPICTURED else ""
     return dataclasses.replace(built, stimulus={**built.stimulus, "show": show}) if show else built
 
 

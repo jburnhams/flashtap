@@ -72,7 +72,7 @@ from flashtap import (
     voice,
     wordsource,
 )
-from flashtap.engine import appraisal, held, learned, madereview, marks, model, outline, sessions, tomorrow
+from flashtap.engine import appraisal, held, learned, madereview, marks, model, outline, putback, sessions, tomorrow
 from flashtap.engine.policy import Action, Config
 from flashtap.learners import db as learner_db
 from flashtap.learners import ink, store
@@ -277,6 +277,15 @@ def add_learner_routes(
     @app.get("/api/v1/made/rounds", response_model=list[tomorrow.MadeRow])
     def made_rounds(db: Db) -> list[tomorrow.MadeRow]:  # pyright: ignore[reportUnusedFunction]
         return tomorrow.rows(db)
+
+    # What a review withdrew lately, and putting one back (`engine/putback.py`).
+    @app.get("/api/v1/made/withdrawn", response_model=list[putback.WithdrawnRow])
+    def made_withdrawn(db: Db) -> list[putback.WithdrawnRow]:  # pyright: ignore[reportUnusedFunction]
+        return putback.withdrawn(db, datetime.now(UTC))
+
+    @app.post("/api/v1/made/put-back", response_model=putback.PutBackOut)
+    def made_put_back(body: putback.PutBackIn, db: Db) -> putback.PutBackOut:  # pyright: ignore[reportUnusedFunction]
+        return putback.restore(db, datetime.now(UTC), body.made)
 
     # The night job by hand, and how the last one went, the night's own included (`tomorrow.rebuild`).
     @app.get("/api/v1/made/rebuild", response_model=tomorrow.RebuildOut | None)

@@ -46,6 +46,14 @@ A third review (2027-01-01, the eight drafts the second had passed, by a stronge
 Not taken: that a picture saying its name on `initial_cluster_read` gives the word away. The word is only printed, so it
 still has to be read to know which of the names it is.
 
+A fourth review (2027-01-01, the repaired drafts on the live word list, 0.167.1) left these for the code:
+
+| Round | What was wrong | Fixed by |
+|---|---|---|
+| `sort_sounds` | A rat drawn much like a mouse, sorted under r | `wordsource._phonics` dropped the first sound of a word with no `segments` (98 words); `Thing.ambiguous` also counts a confusable word whose first sound is not known |
+| `word_for_picture` | Words with a cluster on steps before clusters are taught | `top` 1: words with no two consonant sounds together |
+| `read_cluster` and the other cluster kinds | "stamp" and "frost" on the steps for a cluster at the start | `phase4.clusters` leaves out words with one at each end there |
+
 ## The missing rounds
 
 Three skills had no round to practise and one had only a diagnostic, so every skill after them opened on nothing. Two

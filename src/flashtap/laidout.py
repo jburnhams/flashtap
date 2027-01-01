@@ -11,6 +11,7 @@ small enough for the most crowded picture it can make.
 
 from __future__ import annotations
 
+import functools
 import math
 import random
 from dataclasses import dataclass
@@ -54,6 +55,12 @@ def _rows(rows: list[int], across: int, down: int) -> LaidOut:
 
 
 def _ring(n: int, room: int) -> LaidOut:
+    points, size = _ring_of(n, room)
+    return LaidOut(list(points), 2, size)
+
+
+@functools.cache  # the search walks a 720-point oval up to ninety times: a sweep of a template asks thousands of times
+def _ring_of(n: int, room: int) -> tuple[tuple[tuple[float, float], ...], float]:
     """Round an oval twice as wide as it is tall, from the top, the same way round it between each and the next."""
     steps = 720
     size = 0.0
@@ -71,7 +78,7 @@ def _ring(n: int, room: int) -> LaidOut:
         ):
             break
     points = [(0.0, 0.0)] if n == 1 else _along(oval, n)
-    return LaidOut([_at(x + 1, y + 0.5, 2, 1) for x, y in points], 2, _round(size / 2))
+    return tuple(_at(x + 1, y + 0.5, 2, 1) for x, y in points), _round(size / 2)
 
 
 def _along(path: list[tuple[float, float]], n: int) -> list[tuple[float, float]]:

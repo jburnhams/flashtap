@@ -39,8 +39,11 @@ from flashtap.templates.domains.phonics import (
 
 # `top` for the cluster kinds: 0 a cluster at the start of the word (frog, star); 1 at the end too (nest, milk).
 AT_START, AT_START_OR_END = 0, 1
-# `top` for Read a long word: 0 the syllables are shown apart; 1 the word is plain.
-APART, PLAIN = 0, 1
+# `top` for Read a long word: 0 the syllables are shown apart; 1 the word is plain. 2 and 3 are the same two with words
+# whose every vowel is one letter (rocket, sunset), for the steps before 0 and 1.
+APART, PLAIN, APART_EASY, PLAIN_EASY = 0, 1, 2, 3
+# `top` for Long word for the picture: 0 words whose every vowel is one letter (rocket, sunset); 1 any (lightning, artist).
+ONE_LETTER_VOWELS, ANY_VOWELS = 0, 1
 
 
 @cache
@@ -74,13 +77,14 @@ UNCLEAR_PICTURES = frozenset({"shelf", "stand"})
 
 @cache
 def clusters(top: int) -> tuple[Thing, ...]:
-    """One-syllable words with a cluster at the start, and from the second step at the end too."""
+    """One-syllable words with a cluster at the start, and from the second step at the end too. A word with one at each
+    end (stamp, frost) is two clusters to read, so the first step leaves it out."""
     return tuple(
         t
         for t in _segmented()
         if _vowels(t) == 1
         and t.word not in UNCLEAR_PICTURES
-        and (_run(t, False) or (top >= AT_START_OR_END and _run(t, True)))
+        and (_run(t, False) or _run(t, True) if top >= AT_START_OR_END else _run(t, False) and not _run(t, True))
     )
 
 
@@ -88,6 +92,11 @@ def clusters(top: int) -> tuple[Thing, ...]:
 def long_words() -> tuple[Thing, ...]:
     """Words of two syllables or more: those with two vowel sounds or more."""
     return tuple(t for t in _segmented() if _vowels(t) >= 2)
+
+
+def _one_letter_vowels(t: Thing) -> bool:
+    """No igh, ar or er: letters that say one vowel together are met after the first long words are."""
+    return all(len(g.grapheme) == 1 for g in t.sounds if not _consonant(g))
 
 
 def _cluster_word(rng: random.Random, top: int) -> Thing:
@@ -180,9 +189,11 @@ def read_cluster(rng: random.Random, choices: int, top: int | None = None) -> Bo
 
 def cluster_word_for_picture(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """Read a cluster word the other way round: the picture is given and its word found among written ones, those spelt
-    most like it: beside a word that only starts the same (sister for skin) the cluster need not be read."""
-    answer = _cluster_word(rng, AT_START_OR_END if top is None else top)
-    short = [t for t in _segmented() if _vowels(t) == 1]
+    most like it: beside a word that only starts the same (sister for skin) the cluster need not be read. Every option has
+    to be read, so the first step's wrong words have no cluster at the end either (stamp, nest)."""
+    top = AT_START_OR_END if top is None else top
+    answer = _cluster_word(rng, top)
+    short = [t for t in _segmented() if _vowels(t) == 1 and (top >= AT_START_OR_END or not _run(t, True))]
     wrong = dx.fill(rng, min(choices, MOST) - 1, nearest(rng, answer, short), short, {answer})
     shown = [(answer, ""), *wrong]
     rng.shuffle(shown)
@@ -271,11 +282,13 @@ def cluster_sounds_picture(rng: random.Random, choices: int) -> Body:
     )
 
 
-def _long_choices(rng: random.Random, answer: Thing, choices: int) -> list[tuple[Thing, str]]:
+def _long_choices(
+    rng: random.Random, answer: Thing, choices: int, pool: tuple[Thing, ...] | None = None
+) -> list[tuple[Thing, str]]:
     """The answer and its wrong words, shuffled: the long words spelt most like it first (length is no clue, and a word
     with nothing in common is ruled out by one letter), with one that starts the same after the first."""
-    pool = _segmented()
-    longs = nearest(rng, answer, long_words())
+    pool = _segmented() if pool is None else pool
+    longs = nearest(rng, answer, [t for t in long_words() if t in pool])
     starts = [(t, dx.SAME_START) for t in pool if t.id != answer.id and t.word[0] == answer.word[0]]
     rng.shuffle(starts)
     wrong = dx.fill(rng, min(choices, MOST) - 1, longs[:1] + starts[:1] + longs[1:], pool, {answer})
@@ -287,18 +300,23 @@ def _long_choices(rng: random.Random, answer: Thing, choices: int) -> list[tuple
 def read_long_word(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """A word of two syllables, written and never said: first with a dot between its syllables, then plain."""
     top = PLAIN if top is None else top
-    answer = rng.choice(long_words())
-    shown = _long_choices(rng, answer, choices)
+    easy = top in (APART_EASY, PLAIN_EASY)
+    answer = rng.choice([t for t in long_words() if not easy or _one_letter_vowels(t)])
+    shown = _long_choices(rng, answer, choices)  # pictures, which are not read
     return Body(
         prompt="Read the word, then tap its picture.",
-        show=apart(answer) if top == APART else answer.word,
+        show=apart(answer) if top in (APART, APART_EASY) else answer.word,
         options=picture_options(shown, answer, f"Yes! {answer.word}."),
         answer=answer.id,
     )
 
 
-def long_word_for_picture(rng: random.Random, choices: int) -> Body:
-    """Read a long word the other way round: the picture is given and its word found among written ones."""
-    answer = rng.choice(long_words())
-    shown = _long_choices(rng, answer, choices)
+def long_word_for_picture(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """Read a long word the other way round: the picture is given and its word found among written ones. Every word
+    is read unaided, so the first step's are all ones a learner can sound out a letter or two at a time."""
+    pool = _segmented()
+    if top is not None and top < ANY_VOWELS:
+        pool = tuple(t for t in pool if _one_letter_vowels(t))
+    answer = rng.choice([t for t in long_words() if t in pool])
+    shown = _long_choices(rng, answer, choices, pool)
     return _word_for_picture(answer, shown)

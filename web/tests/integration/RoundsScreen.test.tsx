@@ -1,8 +1,8 @@
 import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HOLD_MS } from '../../src/NotThis'
-import { madeRoundsEmpty, madeRoundsError, madeRoundsLoading, nightFailed, nextMade, nextMadeHeld, notThisError, notThisSlow, rebuildError } from '../../src/mocks/handlers'
-import { roundLink } from '../../src/screens/RoundsScreen'
+import { madeRoundsEmpty, madeRoundsError, madeRoundsLoading, nightFailed, nextMade, nextMadeHeld, notThisError, notThisSlow, rebuildError, withdrawnError, withdrawnRounds } from '../../src/mocks/handlers'
+import { roundLink } from '../../src/madeRound'
 import { openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
 
@@ -81,6 +81,55 @@ describe('Rounds', () => {
     loading.unmount()
     server.use(madeRoundsError)
     openApp('/rounds')
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+})
+
+describe('Withdrawn by the review', () => {
+  it('is not there when nothing was withdrawn', async () => {
+    openApp('/rounds')
+    await screen.findByRole('grid', { name: 'Rounds made ahead' })
+    await waitFor(() => expect(mock.withdrawnRequests).toBe(1))
+    await waitFor(() => expect(document.querySelector('[aria-busy="true"]')).toBeNull()) // the answer is drawn
+    expect(screen.queryByRole('heading', { name: 'Withdrawn by the review' })).not.toBeInTheDocument()
+  })
+
+  it('says what was found, opens the round, and puts one back in the list', async () => {
+    mock.withdrawnRounds = structuredClone(withdrawnRounds)
+    const { user } = openApp('/rounds')
+    const table = await screen.findByRole('grid', { name: 'Rounds withdrawn by the review' })
+    expect(within(table).getByText(/Two tiles rhyme with "cat"/)).toBeInTheDocument()
+    expect(within(table).getByText(/only "hat" is keyed as right/)).toBeInTheDocument()
+    expect(within(table).getByRole('link', { name: 'rhyme, step 1' })).toHaveAttribute('href', '/review/round?mode=rhyme&seed=19&level=0')
+    // One that could not be played says why in place of the button.
+    expect(within(table).getByText('Its template has changed since.')).toBeInTheDocument()
+    expect(within(table).queryByRole('button', { name: 'Put back fair share, step 2' })).not.toBeInTheDocument()
+    await user.click(within(table).getByRole('button', { name: 'Put back rhyme, step 1' }))
+    expect(mock.putBack).toEqual(['w1'])
+    expect(await screen.findByText(/^6\srounds made and not yet played/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Put back rhyme, step 1' })).not.toBeInTheDocument())
+  })
+
+  it('says so when one could not be put back, and reads the list again', async () => {
+    mock.withdrawnRounds = structuredClone(withdrawnRounds)
+    const { user } = openApp('/rounds')
+    const button = await screen.findByRole('button', { name: 'Put back rhyme, step 1' })
+    mock.withdrawnRounds = mock.withdrawnRounds.slice(1) // someone else has put it back meanwhile
+    await user.click(button)
+    expect(await screen.findByText(/That round is not one a review withdrew/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'rhyme, step 1' })).not.toBeInTheDocument())
+  })
+
+  it('shows them with no round left to play, and keeps the page when they cannot be read', async () => {
+    mock.withdrawnRounds = structuredClone(withdrawnRounds)
+    server.use(madeRoundsEmpty)
+    const empty = openApp('/rounds')
+    expect(await screen.findByRole('button', { name: 'Put back rhyme, step 1' })).toBeInTheDocument()
+    empty.unmount()
+    server.resetHandlers()
+    server.use(withdrawnError)
+    openApp('/rounds')
+    expect(await screen.findByRole('grid', { name: 'Rounds made ahead' })).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })
 })
