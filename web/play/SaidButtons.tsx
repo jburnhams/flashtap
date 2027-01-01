@@ -14,7 +14,7 @@ export function wordsOn(button: Element): string {
   // What a picture draws in letters is not print: a tile of six ducks says "ducks".
   const print = button.cloneNode(true) as Element
   print.querySelectorAll('[role=img], [aria-hidden=true]').forEach(p => p.remove())
-  const printed = (print.textContent ?? '').replace(/\s+/g, ' ').trim()
+  const printed = print.textContent!.replace(/\s+/g, ' ').trim()
   if (/[\p{L}\p{N}]/u.test(printed)) return printed
   const parts = name.split(',').map(p => p.trim()).filter(p => !/^(look here|wrong|right|correct|chosen)$/i.test(p))
   const last = parts.at(-1) ?? ''

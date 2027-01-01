@@ -7,8 +7,9 @@ export const LEAST = 0.4
 export const MOST = 2.4
 /** The narrowest a round is laid out: a small phone's width, under which its rows break up. */
 const NARROWEST = 320
-/** How much a bigger drawing counts against a fuller screen, when a layout is chosen (`fitScore`). */
-const SIZE_COUNTS = 2.5
+/** How much a bigger drawing counts against a fuller screen, when a layout is chosen (`fitScore`): 2 is the screen covered
+ * alone, 3 that times how large it is drawn. Under 3, two answers filled the window and left the question tiny. */
+const SIZE_COUNTS = 3
 
 export type Room = { width: number; height: number }
 
@@ -39,6 +40,8 @@ const ALONE_COUNTS = 0.3
 /** What a pattern broken over lines is worth beside one on a single line, which shows its repeats: it is split only
  * where one line would be drawn much smaller. */
 const SPLIT_COUNTS = 0.4
+/** What a layout is worth whose tiles are too narrow for what is in them ("365", three plates), which then runs over their edges. */
+const SPILT_COUNTS = 0.3
 
 /** Whether a row of things in `el` has wrapped and left one by itself. */
 function oneAlone(el: HTMLElement): boolean {
@@ -51,6 +54,11 @@ function oneAlone(el: HTMLElement): boolean {
     const counts = [...lines.values()]
     return counts.length > 1 && counts.at(-1) === 1 && counts.slice(0, -1).every(n => n > 1)
   })
+}
+
+/** Whether something in `el` is wider than the tile it is on. */
+function spills(el: HTMLElement): boolean {
+  return [...el.querySelectorAll<HTMLElement>('[role=row], [role=gridcell], button')].some(tile => tile.clientWidth > 0 && tile.scrollWidth > tile.clientWidth + 1)
 }
 
 /** Whether a strata-react `BalancedRow` in `el` is on more than one line. */
@@ -98,7 +106,7 @@ export function FitScreen({ children }: { children: ReactNode }) {
       if (again || !drawn) {
         let score = -1
         for (const w of fitWidths(room.width)) {
-          const s = fitScore(room, sizeAt(w)) * (oneAlone(el) ? ALONE_COUNTS : isSplit(el) ? SPLIT_COUNTS : 1)
+          const s = fitScore(room, sizeAt(w)) * (spills(el) ? SPILT_COUNTS : 1) * (oneAlone(el) ? ALONE_COUNTS : isSplit(el) ? SPLIT_COUNTS : 1)
           if (s > score) [score, best] = [s, w]
         }
       }

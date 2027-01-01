@@ -73,6 +73,9 @@ Size:
 - `web/play/FitScreen.tsx`: a round is laid out at a range of widths and the one that fills the window best is kept, scaled up
   as well as down; a layout with one thing alone on a line, or a pattern broken over lines, is kept only where nothing else
   comes near it in size. **new** `FitArea` marks the screen it fills. Once a round is pressed it only shrinks.
+  A layout that leaves the question tiny beside two big answers, or runs a tile's words over its edge, scores less.
+  Every Play screen's baseline is drawn again; **new** baselines for a comparison and a pattern board.
+- `web/package.json`, `web/package-lock.json`: strata-react `^3.26.2` (was `^3.26.1`).
 - `web/src/screens/PlayScreen.tsx`, `Layout.tsx`, `web/src/styles/theme.css`: the choices above a round are one row, and the
   round's heading is one line with its result and Next, so the height goes to the round. `BreakScreen.tsx`,
   `ReviewRoundScreen.tsx`, `web/player/PlayerScreen.tsx` use the same area.
@@ -98,6 +101,8 @@ By mouse alone (the owner: "all rounds should be able to be done fully by mouse"
 or other round parts can be clicked"):
 - `web/play/TemplateBoard.tsx`: strata-react's `TypingPad` round every board and the plain answer box: a number line while
   the question's numbers are small, else a pad of digits, and letters for a word.
+- `web/play/TemplateBoard.tsx`: a round that tells a story or talks first is let finish before its question is asked; the
+  story used to cut the question off.
 - strata-react PR 765: a compared picture or a drawn route is pressed itself, not through a button about it.
 
 Next and retry:

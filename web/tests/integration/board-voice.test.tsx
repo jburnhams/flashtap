@@ -4,9 +4,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import userEvent from '@testing-library/user-event'
 import { act, fireEvent, waitFor } from '@testing-library/react'
-import { beginShowing } from 'strata-react'
+import { beginShowing, useClips } from 'strata-react'
 import { installFakeSpeech, renderRoutes, type FakeSpeech } from 'strata-react/testing'
 import { NextAfter, TemplateBoard, type TemplateBoardProps, type TemplateRoundOut } from '../../play'
+import { SaidButtons, wordsOn } from '../../play/SaidButtons'
 import { linesOf, ProvideVoice } from '../../play/voice'
 import { sampleCompareRound, samplePatternRound } from '../../src/mocks/templates'
 import { screen } from '../utils/render'
@@ -68,6 +69,16 @@ describe('the voice of an exercise board', () => {
     const before = said().length
     await user.click(screen.getByRole('button', { name: 'Same' })) // still under the mouse: a press only chooses
     expect(said()).toHaveLength(before)
+  })
+
+  it('lets a story be told before its question, and says the board’s own instruction with it', async () => {
+    open({ ...sampleCompareRound, prompt: 'How many now?', say: '', stimulus: {
+      kind: 'word_problem_story', story: 'join', text: ['There are two ducks.', 'One more comes.'], scene: [], unit: 'ducks',
+      instruction: 'Listen to the story, then answer.', follow_up: false, asked: [{ id: 's1', form: 'answer' }],
+    } })
+    await waitFor(() => expect(said()).toEqual(['There are two ducks. One more comes.']))
+    await finish()
+    expect(said()).toEqual(['There are two ducks. One more comes.', 'How many now? Listen to the story, then answer.'])
   })
 
   it('says a button to a finger, which has no mouse-over, as it is pressed', async () => {
@@ -162,8 +173,8 @@ describe('the voice of an exercise board', () => {
 
 describe('a line looked up in the clips', () => {
   it('finds the same words in another case or with other punctuation, but never for a letter or a sound', () => {
-    const have = { 'the same': 'a', 'Monday': 'b', 'b': 'c', '/b/': 'd' }
-    expect(linesOf('The same.', have)).toEqual(['the same'])
+    const have = { 'the same': 'a', 'the same.': 'e', 'Monday': 'b', 'b': 'c', '/b/': 'd' }
+    expect(linesOf('The same!', have)).toEqual(['the same']) // the first made of two alike
     expect(linesOf('Monday.', have)).toEqual(['Monday'])
     expect(linesOf('B', have)).toEqual(['B'])
     expect(linesOf('/B/', have)).toEqual(['/B/'])
@@ -183,5 +194,44 @@ describe('a line looked up in the clips', () => {
     await user.click(screen.getByRole('button', { name: 'Check' }))
     await waitFor(() => expect(onCheck).toHaveBeenCalled())
     expect(onCheck.mock.calls[0]).toEqual(expect.arrayContaining([expect.objectContaining({ value: 4 })]))
+  })
+})
+
+describe('what a button is called', () => {
+  const named = (html: string) => {
+    const el = document.createElement('div')
+    el.innerHTML = html
+    return wordsOn(el.firstElementChild!)
+  }
+  it('is what is printed on it, else its picture, and nothing for a place or one that speaks for itself', () => {
+    expect(named('<button>  twenty <b>four</b></button>')).toBe('twenty four')
+    expect(named('<button aria-label="Hear it again">Hear</button>')).toBe('')
+    expect(named('<button><img alt="a duck"></button>')).toBe('a duck')
+    expect(named('<button><svg role="img" aria-label="duck 2"></svg></button>')).toBe('duck')
+    expect(named('<button aria-label="Row 1, space 3, empty"></button>')).toBe('')
+    expect(named('<button aria-label="wrong"></button>')).toBe('')
+    expect(named('<button></button>')).toBe('')
+  })
+
+  it('is not said for a button that cannot be pressed, nor as a finger passes over', async () => {
+    renderRoutes([{ index: true, element: <ProvideVoice clips={clips} ready><SaidButtons on><button disabled>ducks</button><button>fish</button></SaidButtons></ProvideVoice> }])
+    fireEvent.pointerOver(screen.getByRole('button', { name: 'ducks' }), { pointerType: 'mouse' })
+    fireEvent.pointerOver(screen.getByRole('button', { name: 'fish' }), { pointerType: 'touch' }) // a finger passing over, scrolling
+    expect(said()).toEqual([])
+  })
+})
+
+describe('the words a board says itself', () => {
+  it('are said from the same clips, and a sound with no clip is described', async () => {
+    function Board() {
+      const { say } = useClips()
+      return <><button onClick={() => say('/b/')}>one</button><button onClick={() => say('/k/')}>two</button></>
+    }
+    const sounds = [{ line: '/b/', describe: 'the first sound in bus' }] as never
+    renderRoutes([{ index: true, element: <ProvideVoice clips={{ clips: {}, sounds }} ready><Board /></ProvideVoice> }])
+    fireEvent.click(screen.getByRole('button', { name: 'one' }))
+    expect(said().at(-1)).toBe('the first sound in bus.')
+    fireEvent.click(screen.getByRole('button', { name: 'two' }))
+    expect(said().at(-1)).toBe('a sound.')
   })
 })
