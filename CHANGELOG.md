@@ -46,6 +46,8 @@ Asked for in learning-research `design/flashtap-way-forward.md`, phase 2, night 
   what sits too far above), `near` (the soft edge), `rank` and `WAVES` (the order inside an area).
 - `src/flashtap/engine/made.py`: uses them; `plan` takes an `order`; `_Night.openers` and the rounds made from it
   first; a carried round made to open with stays one. The counts gain `openers`.
+- `src/flashtap/engine/made.py`, a fix to 0.145.0: a known kind tried to fill a short set that failed its checks is
+  named as dropped only, not also as left out for its review.
 - `src/flashtap/engine/picker.py`: policy `picker@5`. A round made to open with opens a sitting, and is otherwise kept
   while another unplayed round may be played. Logged as `kept`.
 - `src/flashtap/engine/sessions.py`: a made round whose kind the engine sets aside only for its band may be played.

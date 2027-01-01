@@ -796,7 +796,8 @@ def make(
             attempt(slot)
     out.made, out.carried = len(fresh), len(kept)
     in_set = {r.mode for r in [*fresh, *kept] if not r.opener}
-    out.known = sorted(c.mode for c in night.known if c.mode not in in_set)
+    # One that was tried to fill the set and failed its checks is named as dropped, with why, and not as left out.
+    out.known = sorted(c.mode for c in night.known if c.mode not in in_set and c.mode not in out.dropped)
     playable = out.made + out.carried
     if playable < min(floor, n):
         out.status = FAILED

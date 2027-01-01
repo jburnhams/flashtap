@@ -978,6 +978,9 @@ def test_a_night_leaves_out_a_known_kind_and_says_so(db: Session) -> None:
     alone = _make(db, learner, now=NOW + timedelta(days=2), hold=others)
     assert (alone.status, alone.known) == (made.GOOD, [])
     assert {r.mode for r in made.rounds_of(db, alone.set_id)} == {kind}
+    # Tried for that and failing its checks, it is named as dropped and not as left out.
+    broken = _make(db, learner, now=NOW + timedelta(days=3), hold=others, pictures=lambda _: False)
+    assert (broken.status, broken.known, set(broken.dropped)) == (made.FAILED, [], {kind})
 
 
 def test_a_set_is_made_at_the_learners_step_and_not_the_warm_ups(db: Session) -> None:
