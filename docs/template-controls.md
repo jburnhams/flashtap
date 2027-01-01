@@ -47,6 +47,7 @@ did. A variant that has no use for one refuses it.
 | `plate` | `count_none` | Things on a plate, or an empty plate, in place of counters on a frame: its empty rings look like counters. Needs a `top` of 5 at most |
 | `most`, `most_second` | `add`, `take_away` | The largest total (or number taken from) and the largest second number, under the step's own limit, so pictures can go to 5, then 7, then 10 |
 | `most` | `count_steps` | The largest number in the run, so counting in 5s starts at 5 to 25. Never under one whole run: 8 in 2s, 20 in 5s, 40 in 10s |
+| `least` | `give` | The smallest number asked for, beside `top`: a later step never asks for fewer than an easier one |
 | `most`, `at_end` | `count_on` | The largest number in the run, in whole tens from 20; and the number missing is always the last, so a first step asks only what comes next |
 | `back` | `count_steps` | Always or never counted back; left out, only the mixed step is, half the time |
 | `most_part` | `number_bond` | The largest missing part, so a whole of 13 comes in before an answer over 10 |

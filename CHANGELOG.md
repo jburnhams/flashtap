@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: day cards show their numbers, and review sees the board Play draws (0.156.0)
+## 2027-01-01: day cards show their numbers, and review sees the board Play draws (0.158.0)
 
 **Reviews of the gentler number drafts found day cards with no numbers, one box alone on a line, and "how many between"
 that was always one**
@@ -12,12 +12,16 @@ that was always one**
   which it had missed, when it looks for one left alone on a line.
 - `src/flashtap/templates/domains/position.py` `how_many_between`: each number between is as likely as the next (one was
   two rounds in three of a queue of four). A stored seed builds another queue than it did.
+- `src/flashtap/templates/domains/place.py`, `families/maths_early_place.py`, `docs/template-controls.md`,
+  `tests/unit/test_params_used.py`: `least` for `give`, the smallest number asked for, so "up to 10" can mean 8 to 10. `plate` refuses a `top` below 1,
+  which crashed the round.
+- `src/flashtap/templates/unused_params.py`: compares 60 rounds and not 20, which said `top: 6` changed nothing.
 - `uv.lock`: strata-python 1.18.6, which lets a picture map of two roads be saved.
 - `tests/unit/test_first_steps.py`, `tests/unit/test_template_pictures.py`, `web/tests/integration/fit-screen.test.tsx`,
-  `web/tests/integration/ReviewRoundScreen.test.tsx`, `web/tests/integration/early.test.tsx` (the plate of 0.155.0 had a
+  `web/tests/integration/ReviewRoundScreen.test.tsx`, `web/tests/integration/early.test.tsx` (the plate below had a
   story and no test).
 
-## 2027-01-01: number rounds that grow gently, and no winning tile (0.155.0)
+## 2027-01-01: number rounds that grow gently, and no winning tile (0.158.0)
 
 **A stricter review of 29 gentler number drafts failed most of them: numbers grew too fast, a picture was left alone on a
 second line, and the middle of three tiles was usually right**
@@ -38,6 +42,15 @@ second line, and the middle of three tiles was usually right**
 - `docs/template-controls.md`, `docs/round-review.md`; `tests/unit/test_small_steps.py` (**new**),
   `tests/unit/test_round_reviews.py`, `web/tests/integration/fit-screen.test.tsx`.
 
+## 2027-01-01: a story step with nothing to tell takes the next place up (0.156.0)
+
+**A story template whose first step found no story could not be saved**
+
+Asked: the "Which came first" draft did not save on the deployed machine ("no story overlay could build a clean first round"); look at it. Its first step tells up to four sentences, and the part has to hold two events: few stories can give that (10 of the 69 measured, none of the deployed library's), and a step that found nothing failed the whole template.
+
+- `src/flashtap/templates/families/overlays.py`: `_build_story_built` tries the step's place and then each place above it (`_build_at`, the body it had), so a step with no story at its own place tells a little more where a place above can build one; only a library with no story for the kind at any place still has no round. A step that can build at its place builds what it did.
+- `tests/unit/test_story_repairs.py`: a first step that cannot be told in two sentences is told in up to four.
+- `docs/story-rounds.md`: says so under "From a sentence to a story". `pyproject.toml`, `uv.lock`: 0.156.0.
 ## 2027-01-01: review plays each round, and the rules for how a round climbs (0.154.0)
 
 **A board that could not be tried again after a miss passed every review, because review only saw it before an answer**

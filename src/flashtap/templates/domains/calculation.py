@@ -464,7 +464,9 @@ def take_away(
         else None
     )
     preferred = [(a + b, dx.WRONG_OPERATION), (b, dx.GIVEN), (a, dx.WHOLE_AMOUNT)]
-    if most is not None:  # a step kept small has no bigger number on its tiles
+    # A step kept small shows no slip bigger than its numbers (the sum, say). A tile beside the answer may still be past
+    # `most`, or an answer near it would always be the biggest tile.
+    if most is not None:
         preferred = [(k, why) for k, why in preferred if k <= most]
     if fair:
         shown = _either_side(rng, n, choices, preferred, 0)

@@ -245,6 +245,7 @@ _ONLY_TEN = frozenset({"bonds_10", "pairs_10"})
 _SMALL = frozenset({"add", "take_away"})
 _COUNT_STEPS = frozenset({"count_steps"})
 _COUNT_ON = frozenset({"count_on"})
+_GIVE = frozenset({"give"})
 
 
 def _fair_field() -> Any:
@@ -746,8 +747,8 @@ class EarlyQuantityParams(BaseModel):
             _only_for(self.variant, "none_share", frozenset({"count_none"}))
         if self.plate:
             _only_for(self.variant, "plate", frozenset({"count_none"}))
-            if self.top is None or self.top > PLATE_HOLDS:
-                raise ValueError(f"plate needs a top of {PLATE_HOLDS} or less: more things do not fit on it")
+            if self.top is None or not 1 <= self.top <= PLATE_HOLDS:
+                raise ValueError(f"plate needs a top from 1 to {PLATE_HOLDS}: more things do not fit on it")
         return self
 
 
@@ -832,6 +833,20 @@ class ArrangementMathsParams(BaseModel):
     choices: int
     top: int | None = None
     cue: int | None = None
+    least: int | None = Field(
+        default=None,
+        ge=1,
+        description="The smallest number asked for, so a later step never asks less than an easier one. No more than `top` (5 without one). Only for give.",
+    )
+
+    @model_validator(mode="after")
+    def _least_fits(self) -> ArrangementMathsParams:
+        if self.least is not None:
+            _only_for(self.variant, "least", _GIVE)
+            most = place.GIVE_MOST if self.top is None else self.top
+            if self.least > most:
+                raise ValueError(f"least ({self.least}) is more than the most asked for ({most})")
+        return self
 
 
 class ArrangementMathsGenerator:
@@ -879,7 +894,11 @@ class ArrangementMathsGenerator:
         p = cast("ArrangementMathsParams", params)
         # A step's `choices` was ignored for the generator's: a step's own params still win over it.
         choices = p.choices if "choices" in step.params else step.choices or p.choices
-        body = _ARRANGEMENT_BUILDERS[p.variant](rng, choices, p.top)
+        body = (
+            place.give(rng, choices, p.top, least=p.least)
+            if p.least is not None
+            else _ARRANGEMENT_BUILDERS[p.variant](rng, choices, p.top)
+        )
         if p.variant == "sort_sounds":
             body = kinds.words(body, p.cue)
         pieces = unsolved(rng, body.pieces, body.places)

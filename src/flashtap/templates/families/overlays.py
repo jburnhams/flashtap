@@ -1270,7 +1270,27 @@ def _build_story_built(
     4 any story with no picture). None reads it from `choices` (`_place`), which is all a kind whose steps add a tile
     needs; a kind that always has two tiles gives it, or every step would be its last."""
     cache_obj = _active_story_cache(overlays)
-    told, rung, pictured = PLACES[_place(kind, choices, top)]
+    # A small library may hold no story that can be told at an early place (a part of one or two sentences that stands
+    # alone is rare for "which came first"), so the step takes the next place up, not no round at all: a stored
+    # template could not even be saved where its first step found nothing.
+    place = _place(kind, choices, top)
+    for at in range(place, LAST):
+        try:
+            return _build_at(kind, cache_obj, rng, choices, at, overlay_id)
+        except CannotBuild:
+            continue
+    return _build_at(kind, cache_obj, rng, choices, max(place, LAST), overlay_id)
+
+
+def _build_at(
+    kind: StoryRoundKind,
+    cache_obj: _StoryPoolCache,
+    rng: random.Random,
+    choices: int,
+    place: int,
+    overlay_id: str | None,
+) -> BuiltRound:
+    told, rung, pictured = PLACES[place]
     if kind == "answer":
         return _pictured(kind, _build_answer(cache_obj, rng, choices, rung, told, overlay_id=overlay_id), pictured)
     if kind == "heard":

@@ -13,8 +13,9 @@ from flashtap import content, reviewkit, rounds
 from flashtap import distractors as dx
 from flashtap.engine import marks
 from flashtap.mechanics import PLATE_HOLDS, Mode
-from flashtap.templates.domains import calculation, counting, structured
+from flashtap.templates.domains import calculation, counting, place, structured
 from flashtap.templates.families.maths_early_place import (
+    ArrangementMathsParams,
     CalculationParams,
     CountingSequenceParams,
     EarlyQuantityParams,
@@ -182,14 +183,22 @@ def test_with_no_new_param_every_seed_builds_as_it_did(ref: str, variant: str, t
         (CountingSequenceParams, {"variant": "count_steps", "top": 1, "at_end": True}, "takes no `at_end`"),
         (CountingSequenceParams, {"variant": "count_on", "at_end": True}, "at_end needs a top"),
         (CountingSequenceParams, {"variant": "count_on", "top": 0, "most": 15}, "whole tens from 20"),
+        (ArrangementMathsParams, {"variant": "order", "choices": 3, "least": 2}, "takes no `least`"),
+        (ArrangementMathsParams, {"variant": "give", "choices": 3, "least": 6}, "more than the most"),
         (EarlyQuantityParams, {"variant": "five_and", "plate": True}, "takes no `plate`"),
         (EarlyQuantityParams, {"variant": "count_none", "plate": True}, "plate needs a top"),
         (EarlyQuantityParams, {"variant": "count_none", "plate": True, "top": PLATE_HOLDS + 1}, "plate needs a top"),
+        (EarlyQuantityParams, {"variant": "count_none", "plate": True, "top": 0}, "plate needs a top"),
     ],
 )
 def test_a_param_is_refused_where_it_does_nothing(model: Any, params: dict[str, Any], why: str) -> None:
     with pytest.raises(ValidationError, match=why):
         model(**params)
+
+
+def test_giving_up_to_ten_can_ask_for_eight_or_more() -> None:
+    asked = {place.give(random.Random(s), 3, 10, least=8).places[0].holds for s in range(60)}
+    assert asked == {8, 9, 10}
 
 
 def test_the_kit_names_the_easier_kind_a_kind_follows() -> None:

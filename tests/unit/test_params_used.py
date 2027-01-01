@@ -348,6 +348,7 @@ _cases("flashtap.pool_pick", {"pool": "letters"}, pool="same_start")
 _cases("flashtap.pool_pick", {"pool": "one_category", "distractor": "same_category"}, distractor="looks_alike")
 _cases("flashtap.pool_pick", {"pool": "letters"}, show="{answer_word}")
 _cases("flashtap.early_quantity", {"variant": "count_none"}, none_share=0.9)
+_cases("flashtap.arrangement_maths", {"variant": "give", "choices": 3}, least=4)
 _cases("flashtap.pattern_next", {"variant": "missing_in_pattern"}, units=["AB"])
 _cases("flashtap.robot_plan", {"variant": "make", "width": 4, "height": 4, "turns": 1}, cards=4)
 
