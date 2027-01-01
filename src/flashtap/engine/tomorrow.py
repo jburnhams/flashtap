@@ -99,9 +99,9 @@ def latest(q: "Queue") -> RebuildOut | None:
 def _rebuilt(task: Task) -> RebuildOut:
     told: dict[str, Any] = cast("dict[str, Any]", task.result or {})
     sets: Any = told.get("failed") or []
-    why: list[str] = [str(x) for x in sets]
+    why: list[str] = [made.told(str(x)) for x in sets]
     if task.error and not why:
-        why = ["The job stopped before it ended. The sets stay as they were."]
+        why = ["The job stopped before it ended. Some sets may have been made before it did."]
     return RebuildOut(
         id=int(task.id),
         state=task.state,

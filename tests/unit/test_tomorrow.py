@@ -106,6 +106,13 @@ def test_a_rebuild_is_queued_once_and_its_end_is_told_without_naming_a_learner(w
     assert watched.post("/api/v1/made/rebuild", json={"size": "withdraw"}).status_code == 422  # that is "Not this"
 
 
+def test_why_a_set_failed_is_told_without_the_errors_own_words() -> None:
+    full = made.because("The set could not be made", ValueError("Fox: /home/ada/x"))
+    assert full.endswith("ValueError: Fox: /home/ada/x")
+    assert made.told(full) == "The set could not be made (ValueError)."
+    assert made.told("Only 12 of 40 rounds could be made.") == "Only 12 of 40 rounds could be made."
+
+
 def test_how_the_last_rebuild_went_is_read_from_its_job(watched: TestClient) -> None:
     _watch_set(watched, _learner(watched, "Fox"))
     q = job_queue(watched.app)  # pyright: ignore[reportArgumentType]

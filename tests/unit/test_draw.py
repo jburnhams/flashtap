@@ -32,6 +32,13 @@ def test_the_uniform_share_goes_to_each_area_alike_and_the_order_given_changes_n
     assert sum(chances.values()) == pytest.approx(1.0)
 
 
+def test_with_no_temperature_the_best_is_drawn_outside_the_uniform_share() -> None:
+    chances, picked = draw(AREAS, policy="p", key="k", temperature=0.0, share=0.0)
+    assert (chances, picked) == ({"a": 1.0, "b": 0.0, "c": 0.0}, "a")
+    chances, _ = draw(AREAS, policy="p", key="k", temperature=0.0, share=0.1)
+    assert chances == pytest.approx({"a": 0.925, "b": 0.025, "c": 0.05})
+
+
 def test_what_cannot_be_drawn_from_is_refused() -> None:
     with pytest.raises(ValueError, match="same id"):
         draw([AREAS[0], AREAS[0]], policy="p", key="k", temperature=0.15, share=0.1)

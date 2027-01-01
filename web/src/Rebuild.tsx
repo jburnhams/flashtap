@@ -51,8 +51,17 @@ export function RebuildDialog({ only, onClose }: { only?: { template: string; na
   const queryClient = useQueryClient()
   const [size, setSize] = useState<'quick' | 'full'>('quick')
   const start = useAsyncAction(async () => {
-    // The answer is the run itself, waiting: shown at once, and being read as going is what starts the polling.
-    queryClient.setQueryData(keys.rebuild, await api.rebuild(only ? 'quick' : size, only?.template))
+    try {
+      const run = await api.rebuild(only ? 'quick' : size, only?.template)
+      // A read sent before the run was asked for must not put its older answer over this one.
+      await queryClient.cancelQueries({ queryKey: keys.rebuild })
+      // The answer is the run itself, waiting: shown at once, and being read as going is what starts the polling.
+      queryClient.setQueryData(keys.rebuild, run)
+    } catch (e) {
+      // The reply may be what was lost, with the run begun: the status line finds out.
+      void queryClient.invalidateQueries({ queryKey: keys.rebuild })
+      throw e
+    }
     onClose()
   })
   const busy = start.phase === 'pending'
@@ -75,7 +84,7 @@ export function RebuildDialog({ only, onClose }: { only?: { template: string; na
         <div className="flex flex-wrap items-center gap-3">
           <AsyncButton type="submit" variant="default" phase={start.phase} error={start.error} labels={{ idle: 'Make again', pending: 'Asking…', done: 'Asked for' }} />
           <Button onClick={close} disabled={busy}>Cancel</Button>
-          {start.phase === 'error' && <p className="type-body-sm text-danger">{start.error} Nothing was started.</p>}
+          {start.phase === 'error' && <p className="type-body-sm text-danger">{start.error} It may not have started: the page says so if it has.</p>}
         </div>
       </form>
     </Dialog>

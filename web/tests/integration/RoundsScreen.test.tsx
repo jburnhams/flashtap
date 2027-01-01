@@ -1,3 +1,4 @@
+import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HOLD_MS } from '../../src/NotThis'
 import { madeRoundsEmpty, madeRoundsError, madeRoundsLoading, nightFailed, nextMade, nextMadeHeld, notThisError, notThisSlow, rebuildError } from '../../src/mocks/handlers'
@@ -175,6 +176,28 @@ describe('Not this round, in Play', () => {
 })
 
 describe('Making rounds again', () => {
+  it('keeps the run just asked for when an older read of the status answers after it', async () => {
+    let answer = () => {}
+    const held = new Promise<void>(done => (answer = done))
+    let reads = 0
+    server.use(
+      http.get('*/api/v1/made/rebuild', async () => {
+        reads += 1
+        if (reads > 1) return undefined // the mock's own answer from the second read on
+        await held
+        return HttpResponse.json(null)
+      }),
+    )
+    const { user } = openApp('/rounds')
+    await user.click(await screen.findByRole('button', { name: 'Make again' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Make again' }))
+    const job = await screen.findByRole('region', { name: 'Making rounds' })
+    answer()
+    await new Promise(done => setTimeout(done, 100))
+    expect(job).toBeInTheDocument()
+    expect(within(job).getByText('Waiting')).toBeInTheDocument()
+  })
+
   it('starts a quick rebuild, shows how it goes, and reads the list again when it ends', async () => {
     const { user } = openApp('/rounds')
     await user.click(await screen.findByRole('button', { name: 'Make again' }))
@@ -202,14 +225,14 @@ describe('Making rounds again', () => {
     await waitFor(() => expect(mock.rebuilds).toEqual([{ size: 'full' }, { size: 'quick', template: 'counting' }]))
   })
 
-  it('says why a set was not made, and that nothing started when the server fails', async () => {
+  it('says why a set was not made, and looks again when asking for a rebuild fails', async () => {
     server.use(nightFailed, rebuildError)
     const { user } = openApp('/rounds')
     expect(await screen.findByText('Not all made')).toBeInTheDocument()
     expect(screen.getByText(/Only 12 of 40 rounds could be made; the set before stays in play\./)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Make again' }))
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Make again' }))
-    expect(await screen.findByText(/Nothing was started\./)).toBeInTheDocument()
+    expect(await screen.findByText(/It may not have started: the page says so if it has\./)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })

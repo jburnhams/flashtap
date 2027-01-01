@@ -57,7 +57,7 @@ from sqlalchemy.orm import Session
 
 from flashtap.engine import aim, marks, sessions
 from flashtap.engine.model import Graph, fold
-from flashtap.engine.policy import CLOSED, Candidate, Config, Why, decide
+from flashtap.engine.policy import CLOSED, Candidate, Config, SetAside, Why, decide
 from flashtap.engine.replay import as_of, past_of
 from flashtap.engine.template_policy import step_counts_of
 from flashtap.learners import models, store
@@ -392,13 +392,27 @@ def _facts(payload: Mapping[str, Any]) -> tuple[int, int, int | None]:
     return tr["template_version"], tr["choices"], tr["level"]
 
 
+_RAISED = ". Raised: "
+
+
+def because(what: str, e: Exception) -> str:
+    """Why a set failed, with the error in full: for the log, the set's record and the command line."""
+    return f"{what}{_RAISED}{type(e).__name__}: {e}"
+
+
+def told(reason: str) -> str:
+    """The same for a page: an error's own words may hold a path or a learner's data, so only its kind is kept."""
+    what, raised, error = reason.partition(_RAISED)
+    return f"{what} ({error.partition(':')[0]})." if raised else reason
+
+
 def without_stuck(
     cands: Sequence[Candidate], log: Sequence[Event], g: Graph, now: datetime
 ) -> tuple[list[Candidate], list[str]]:
     """The candidates a set is made from, and the kinds left out as stuck. A stuck kind (the picker's rule: 12 first
     answers at its lowest step in a fortnight, no better than a lucky tap) is not made, since the picker would not
     play it for a week. The kinds on the skills it rests on are made in its place: those the engine had only spaced
-    out join the plan, and each is weighed at least as the stuck kind was, so its rounds take the places left."""
+    out, or left for their band (`aim.placed` has looked at their sounds), join the plan, and each is weighed at least as the stuck kind was, so its rounds take the places left."""
     from flashtap.engine import picker  # here, not at the top: the picker reads this module
 
     by_mode: defaultdict[str, list[picker.Answer]] = defaultdict(list)
@@ -420,7 +434,7 @@ def without_stuck(
     for c in cands:
         if c.mode in names:
             continue
-        if c.skill in lift and c.set_aside not in CLOSED:
+        if c.skill in lift and c.set_aside not in CLOSED - {SetAside.LATER}:
             out.append(c.model_copy(update={"utility": max(c.utility, lift[c.skill]), "set_aside": None}))
         elif c.set_aside is None:
             out.append(c)
@@ -550,15 +564,16 @@ class _Night:
             opener=opener,
         )
 
-    def openers(self) -> list[Candidate]:
+    def openers(self) -> list[tuple[Candidate, int]]:
         """The kinds fit to open a sitting with, the likeliest right first: known to the learner, open, neither on
-        watch nor a negative question, at the step last played or below it. A kind left out as known is among them."""
+        watch nor a negative question, at the step last played or below it. A kind left out as known is among them. With
+        each, whether that is a step below the learner's own (-1) or at it (0)."""
         from flashtap.engine import picker
 
         by_mode: defaultdict[str, list[Answer]] = defaultdict(list)
         for a in self.history:
             by_mode[a.mode].append(a)
-        fit: list[tuple[float, Candidate]] = []
+        fit: list[tuple[float, Candidate, int]] = []
         for c in self.weighed:
             same = by_mode[c.mode]
             if c.set_aside in CLOSED or c.mode in self.stuck or self.held(c) or not picker.known(same):
@@ -568,8 +583,9 @@ class _Night:
             if self.tid_of(c) in self.on_watch or self.negative_at(c, level):
                 continue
             p = picker.predicted(c.p_right, level, same, self.now)
-            fit.append((p, c.model_copy(update={"level": level})))
-        return [c for _, c in sorted(fit, key=lambda x: (-x[0], x[1].mode))]
+            below = 0 if level is None or c.level is None or level == c.level else -1
+            fit.append((p, c.model_copy(update={"level": level}), below))
+        return [(c, below) for _, c, below in sorted(fit, key=lambda x: (-x[0], x[1].mode))]
 
 
 def _night(
@@ -760,10 +776,10 @@ def make(
     # the likeliest right first, then round again until there are enough.
     wanted_openers = min(OPENERS, n // OPENERS_MOST)
     known = night.openers()
-    for c in [c for _ in range(wanted_openers) for c in known]:
+    for c, below in [o for _ in range(wanted_openers) for o in known]:
         if out.openers >= wanted_openers:
             break
-        attempt(Slot(c, c.level, 0, area_of(c.skill)), opener=True)
+        attempt(Slot(c, c.level, below, area_of(c.skill)), opener=True)
 
     def order(c: Candidate) -> tuple[int, ...]:
         return (-1,) if c.mode in night.beneath else aim.rank(c)  # what a stuck kind rests on comes before all
@@ -872,9 +888,7 @@ def make_all(
             )
         except Exception as e:
             db.rollback()
-            failed = Made(
-                lid, uuid.uuid4().hex, FAILED, 0, reason=f"The set could not be made: {type(e).__name__}: {e}"
-            )
+            failed = Made(lid, uuid.uuid4().hex, FAILED, 0, reason=because("The set could not be made", e))
             try:
                 db.add(
                     MadeSet(
@@ -1128,6 +1142,6 @@ def rebuild(
                 )
         except Exception as e:
             db.rollback()
-            why = f"The {size} rebuild failed and the set stays as it was: {type(e).__name__}: {e}"
+            why = because(f"The {size} rebuild failed and the set stays as it was", e)
             out.append(Made(lid, "", FAILED, 0, reason=why, size=size))
     return out

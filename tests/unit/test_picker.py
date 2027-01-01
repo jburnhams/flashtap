@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from strata_python.db.web import database
 
 from flashtap import cli, settings
-from flashtap.engine import correction, held, made, madereview, model, picker, sessions
+from flashtap.engine import correction, held, made, madereview, model, picker, sessions, template_policy
 from flashtap.engine.picker import Answer, Day
 from flashtap.engine.policy import Config, SetAside
 from flashtap.learners import store
@@ -406,8 +406,13 @@ def test_a_made_round_the_engine_sets_aside_only_for_its_band_is_still_played(
     d = _next(client, session, 0)
     assert d["policy"] == picker.POLICY  # the night worked its band out for its own area
     _answer(client, learner, d, right=True)
+    with monkeypatch.context() as gone:  # a sound it needs was taken back since the night
+        gone.setattr(template_policy, "unvoiced", lambda *_: True)
+        e = _next(client, session, 1)
+        assert e["policy"].startswith("utility@")
+    _answer(client, learner, e, right=True)
     why = SetAside.PREREQUISITE
-    assert _next(client, session, 1)["policy"].startswith("utility@")  # a gap found since the night still stops it
+    assert _next(client, session, 2)["policy"].startswith("utility@")  # a gap found since the night still stops it
 
 
 def test_with_no_set_or_the_picker_off_the_engine_chooses(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:

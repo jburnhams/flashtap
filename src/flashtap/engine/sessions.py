@@ -26,7 +26,7 @@ from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
 from flashtap import rounds, served
-from flashtap.engine import correction, held, simulate
+from flashtap.engine import correction, held, simulate, template_policy
 from flashtap.engine.evaluate import Score, scores
 from flashtap.engine.model import Graph, fold
 from flashtap.engine.policy import (
@@ -491,11 +491,19 @@ def _from_set(
 
     if not settings.picker():
         return None
+
     # What the engine could play now is what may be played now: a kind taken back since the night is not among its
     # candidates, or is there set aside as closed. One only spaced out (its area or kind has had its share) may be
     # played: the picker does its own spacing. So may one set aside for its band alone: the night works a band out for
     # each area (`engine/aim.py`), and a round of it is in the set only when its own area had got there.
-    allowed = {x.mode for x in c.candidates if x.set_aside not in CLOSED - {SetAside.LATER}} - set(config.broken)
+    # The engine looks at the band before the sounds, so those are looked at here.
+    def waits(x: Candidate) -> bool:
+        tpl = templates.get(x.template_id or split_candidate_key(x.mode)[0])
+        return tpl is None or template_policy.unvoiced(tpl, config.unvoiced)
+
+    allowed = {
+        x.mode for x in c.candidates if x.set_aside not in CLOSED or (x.set_aside is SetAside.LATER and not waits(x))
+    } - set(config.broken)
     try:
         # A savepoint: a failure undoes only what the picker did. The caller's transaction holds the learner's lock
         # and what it has read, and rolling all of it back would let another request take this decision's number.

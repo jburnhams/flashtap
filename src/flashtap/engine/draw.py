@@ -32,7 +32,11 @@ def draw(
     if not all(math.isfinite(c.score) for c in open_):  # a softmax of infinities has no chances
         raise ValueError("a score is not a finite number")
     ranked = sorted(open_, key=lambda c: (-c.score, c.id))
-    weights = [math.exp((c.score - ranked[0].score) / temperature) for c in ranked]
+    # With no temperature the best is certain, as it was in the shared engine (a tie goes to the first by name).
+    weights = [
+        math.exp((c.score - ranked[0].score) / temperature) if temperature else float(i == 0)
+        for i, c in enumerate(ranked)
+    ]
     total = sum(weights)
     by_score = [w / total for w in weights]
     size = Counter(c.group for c in ranked)

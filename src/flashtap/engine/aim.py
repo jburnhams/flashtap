@@ -221,9 +221,11 @@ def placed(
             continue
         d = away[c.mode] = band_of_template(tpl) - reach.get(area_of(c.skill), 0)
         aside = c.set_aside
-        if aside is SetAside.LATER and d <= ABOVE:
-            # The engine looks at the band before the sounds, so a kind it stopped there may still be missing them.
-            aside = SetAside.UNVOICED if unvoiced(tpl, config.unvoiced) else None
+        # The engine looks at the band before the sounds, so a kind it stopped there may still be missing them.
+        if aside is SetAside.LATER and unvoiced(tpl, config.unvoiced):
+            aside = SetAside.UNVOICED
+        elif aside is SetAside.LATER and d <= ABOVE:
+            aside = None
         elif aside is None and d > ABOVE:
             aside = SetAside.LATER
         out.append(c if aside is c.set_aside else c.model_copy(update={"set_aside": aside}))

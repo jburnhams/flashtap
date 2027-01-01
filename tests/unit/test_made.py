@@ -620,32 +620,38 @@ def test_a_stuck_kind_is_not_made_and_the_kinds_it_rests_on_take_its_place() -> 
         _cand("a", "maths.a", 1.0).model_copy(update={"set_aside": SetAside.REPEAT}),  # only spaced out
         _cand("a2", "maths.a", 7.0),
         _cand("z", "maths.z", 1.0).model_copy(update={"set_aside": SetAside.DISABLED}),  # closed stays closed
+        _cand("a3", "maths.a", 1.0).model_copy(update={"set_aside": SetAside.LATER}),  # whatever its band
         _cand("c", "maths.c", 1.0).model_copy(update={"set_aside": SetAside.REPEAT}),  # nothing stuck rests on it
         _cand("d", "maths.c", 2.0),
     ]
     open_, stuck = made.without_stuck(cands, _missed("b"), g, NOW)
     assert stuck == ["b"]
-    assert [(c.mode, c.utility, c.set_aside) for c in open_] == [("a", 5.0, None), ("a2", 7.0, None), ("d", 2.0, None)]
+    assert [(c.mode, c.utility, c.set_aside) for c in open_] == [
+        ("a", 5.0, None),
+        ("a2", 7.0, None),
+        ("a3", 5.0, None),
+        ("d", 2.0, None),
+    ]
     # too few answers to call it stuck: the plan is the engine's open candidates, as before
     open_, stuck = made.without_stuck(cands, _missed("b", 11), g, NOW)
     assert (stuck, [c.mode for c in open_]) == ([], ["b", "a2", "d"])
 
 
-def _answer(db: Session, shown: MadeRound, n: int, *, right: bool, top: int = 0) -> None:
+def _answer(db: Session, shown: MadeRound, n: int, *, right: bool, top: int = 0, sitting: str = "a") -> None:
     """`n` first answers to the kind of `shown` at its lowest step, or a step up each time as far as `top`, a minute
     apart, eight hours after the night."""
     from flashtap.learners.models import Attempt, Sitting
 
     at = NOW + timedelta(hours=8)
-    db.add(Sitting(id="a" * 32, learner_id=shown.learner_id, started_at=at, last_at=at))
+    db.add(Sitting(id=sitting * 32, learner_id=shown.learner_id, started_at=at, last_at=at))
     db.flush()
     for i in range(n):
         when = at + timedelta(minutes=i)
         db.add(
             Attempt(
-                event_id=f"{i:032x}",
+                event_id=f"{sitting}{i:031x}",
                 learner_id=shown.learner_id,
-                session_id="a" * 32,
+                session_id=sitting * 32,
                 mode=shown.mode,
                 version=shown.version,
                 choices=3,
@@ -993,7 +999,7 @@ def test_a_set_is_made_at_the_learners_step_and_not_the_warm_ups(db: Session) ->
     assert own == {1}  # up a step after the right answer, and not laid out a step easier
 
 
-def test_a_known_kind_a_stuck_one_rests_on_is_still_made(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_known_kind_a_stuck_one_rests_on_is_still_made(db: Session) -> None:
     learner = _learner(db)
     first = _make(db, learner)
     kind = _most(db, first.set_id)
@@ -1003,14 +1009,9 @@ def test_a_known_kind_a_stuck_one_rests_on_is_still_made(db: Session, monkeypatc
     graph = model.graph()
     under = replace(graph, before={**graph.before, other.skill: frozenset({shown.skill})})
     assert _make(db, learner, now=NOW + timedelta(days=1)).known == [kind]
-    stuck = {other.mode}
-    monkeypatch.setattr(
-        made,
-        "without_stuck",
-        lambda c, *_: ([x for x in c if x.mode not in stuck and x.set_aside is None], sorted(stuck)),
-    )
+    _answer(db, other, 12, right=False, sitting="b")  # the real rule: twelve first answers, every one wrong
     out = made.make(db, learner, under, _config(), NOW + timedelta(days=1, hours=1), factor=2, floor=6, shares=SHARES)
-    assert out.known == []
+    assert (out.stuck, out.known) == ([other.mode], [])
     assert kind in {r.mode for r in made.rounds_of(db, out.set_id)}
 
 
@@ -1023,7 +1024,9 @@ def test_a_set_holds_rounds_to_open_with_on_what_the_learner_knows(db: Session) 
     out = _make(db, learner, now=NOW + timedelta(days=1), floor=40)
     rows = [r for r in made.rounds_of(db, out.set_id) if r.opener]
     assert out.openers == out.counts()["openers"] == len(rows) == made.OPENERS
-    assert {(r.mode, r.level) for r in rows} == {(kind, 0)}  # the step last played, not the harder one next
+    assert {(r.mode, r.level, r.spread) for r in rows} == {
+        (kind, 0, -1)
+    }  # the step last played, not the harder one next
     assert not any(r.watch or r.negative for r in rows)
     # Carried to the next night they are still the ones to open with, and a small set keeps room for the rest.
     later = _make(db, learner, now=NOW + timedelta(days=2), floor=8, factor=1)
