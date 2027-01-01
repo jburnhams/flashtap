@@ -18,6 +18,7 @@ Asked for by learning-research `design/flashtap-way-forward.md`, phase 1 steps 2
 - `web/play/Board.tsx`, `TemplateBoard.tsx`, `index.ts`, `web/src/screens/PlayScreen.tsx`: `ForCue` and `CueMark` (strata-react's `CueSign` beside the question). The board opens at once on a known kind, when the short cue ends on any other, and as before (after the whole sentence, 4 seconds at most) with no short cue. The whole sentence follows over the open board a sentence at a time, and an answer drops what is left. Correction to 0.135.0: when the 4-second escape opened a board its tiles began to be read out over a sentence still being said; the reading now waits for the sentence.
 - `src/flashtap/voice.py`, `engine/made.py`: short cues are made and checked as clips, in the sweep and for the night's rounds.
 - `tests/unit/test_cues.py`, `web/tests/unit/cues.test.ts`, `web/tests/integration/cues.test.tsx` (**new**), `test_made_voice.py`, `web/strata-visual.config.ts` and four new baselines, `docs/template-controls.md`.
+- `tests/unit/test_tomorrow.py`: the round copied into a second set takes its `watch` mark too. Without it the test failed when the learner ids, which are random, put a round on watch first (seen once on macOS).
 - Not done: review does not refuse a template with no cue yet; player journeys and rounds played by hand carry none.
 - Not changed: the Flashtap player's own step rule (`player/rule.py` and its twin), which still steps up at two tiles on its journey's `up_after`.
 
