@@ -35,6 +35,7 @@ makes again only the rounds that no longer build as they were stored (or the nam
 job. A new learner's first set is the quick size, which for a learner with no set makes a whole one.
 """
 
+import json
 import math
 import random
 import uuid
@@ -335,6 +336,20 @@ def watching(engine: Engine, templates: Mapping[str, RuntimeTemplate], hold: Seq
     return out
 
 
+def found_negative(db: Session, templates: Mapping[str, RuntimeTemplate]) -> dict[str, frozenset[int]]:
+    """The steps the last review of each template's playing version named as negative questions."""
+    v = models.TEMPLATES.versions
+    rows = db.execute(
+        select(v.c.template_id, v.c.version, v.c.review_summary).where(v.c.review_summary.contains(marks.FOUND))
+    ).all()
+    out: dict[str, frozenset[int]] = {}
+    for tid, version, summary in rows:
+        tpl = templates.get(tid)
+        if tpl is not None and tpl.version == version and (steps := marks.found_negative(json.loads(summary))):
+            out[tid] = steps
+    return out
+
+
 def answered(db: Session, template_ids: set[str]) -> Counter[str]:
     """How many answers each template has, from every learner's play."""
     if not template_ids:
@@ -407,6 +422,20 @@ def without_stuck(
     return out, sorted(names)
 
 
+def _let_go(db: Session) -> None:
+    """End the session's transaction and give its connection back, before a wait on another service: a night's new
+    lines can take half an hour to speak, and the database ends a session that sits in a transaction for two minutes
+    (strata-python's `idle_in_transaction_s`). The rows already read stay readable; the next query starts a new
+    transaction. Nothing may be waiting to be written when this is called, or half a set would be kept."""
+    if db.new or db.dirty or db.deleted:
+        raise RuntimeError("a set's rows are written at its end, not while its rounds are still being made")
+    expire, db.expire_on_commit = db.expire_on_commit, False
+    try:
+        db.commit()
+    finally:
+        db.expire_on_commit = expire
+
+
 @dataclass
 class _Night:
     """What every round of one learner's build reads: the engine, the templates, the candidates and the marks."""
@@ -425,6 +454,7 @@ class _Night:
     on_watch: set[str]
     history: "Sequence[Answer]"
     positive_of: Mapping[str, set[str]]  # skill -> the kinds that ask it as a positive question
+    found_negative: Mapping[str, frozenset[int]] = field(default_factory=dict[str, frozenset[int]])  # template -> steps
     review_out: set[str] | frozenset[str] = frozenset()  # templates a review held back for tonight
 
     def tid_of(self, c: Candidate) -> str:
@@ -438,7 +468,9 @@ class _Night:
 
     def negative_at(self, c: Candidate, level: int | None) -> bool:
         tpl = self.expanded.get(c.mode)
-        return marks.negative(c.mode, level, tpl.spec.extensions if tpl is not None else None)
+        return marks.negative(
+            c.mode, level, tpl.spec.extensions if tpl is not None else None, self.found_negative.get(self.tid_of(c), ())
+        )
 
     def steady(self, c: Candidate) -> bool:
         return steady_from(set(self.positive_of.get(c.skill, set())), self.history)
@@ -544,6 +576,7 @@ def _night(
         on_watch=on_watch,
         history=picker.answers(as_of(log, now)),
         positive_of={},
+        found_negative=found_negative(db, templates),
         review_out=madereview.held(db, now),
     )
     positive: dict[str, set[str]] = {}
@@ -590,6 +623,7 @@ def make(
             old[(row.mode, row.level)].append(row)
     rng = random.Random(set_id)  # noqa: S311 - a seed for a round, nothing secret
     kept: list[MadeRound] = []
+    marked: list[tuple[bool, bool]] = []  # each kept round's watch and negative marks tonight, written at the end
     fresh: list[MadeRound] = []
     seen: set[str] = set()  # the same round twice in a set is one round
     failed: Counter[tuple[str, int | None]] = Counter()
@@ -633,6 +667,7 @@ def make(
         if voiced is not None:
             # last, since it costs the most (after the rounds left out for their tiles or as a repeat, which need no
             # clip): every line as one whole clip, there, of a sensible length and heard back
+            _let_go(db)
             try:
                 wrong = voiced(payload)
             except Exception as e:  # its lines could not be worked out: the round's fault, not the night's
@@ -646,8 +681,8 @@ def make(
         out.negative += negative
         of_template[tid] += watch
         if before is not None and before.payload == payload:
-            before.watch, before.negative = watch, negative  # as it is marked tonight
             kept.append(before)
+            marked.append((watch, negative))
             return
         fresh.append(night.row(slot, seed, payload, set_id, learner_id, quick=quick, watch=watch, negative=negative))
 
@@ -694,6 +729,8 @@ def make(
         )
         if cast("CursorResult[Any]", moved).rowcount != len(kept):
             raise RuntimeError("another build carried this learner's rounds while this one ran")
+        for row, marks_ in zip(kept, marked, strict=True):
+            row.watch, row.negative = marks_
     db.add_all(fresh)
     db.flush()
     if last is not None:
@@ -875,6 +912,7 @@ def quick(
             if voiced is not None and payload != was:
                 # Last, as in `make`, since it costs the most: no clip is made for a round that is not kept. A round
                 # that comes out as it was keeps the clips the night checked; a new one has its own checked.
+                _let_go(db)
                 try:
                     wrong = voiced(payload)
                 except Exception as e:

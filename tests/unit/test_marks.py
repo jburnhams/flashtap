@@ -35,6 +35,9 @@ def test_a_round_is_negative_by_its_kind_or_its_templates_mark() -> None:
     assert marks.negative("new", 3, {"negative": True})
     assert marks.negative("new", 2, {"negative": [2]})
     assert not marks.negative("new", 1, {"negative": [2]})
+    assert marks.negative("new", 1, None, marks.found_negative({"negative_steps": [1]}))  # a review said so
+    assert not marks.negative("new", 0, None, marks.found_negative({"negative_steps": [1]}))
+    assert marks.found_negative(None) == marks.found_negative({"negative_steps": [True, "1", -1]}) == frozenset()
     assert marks.negative("new", 1, {"negative": "sometimes"})  # unreadable: the careful side
 
 
@@ -45,7 +48,7 @@ def test_a_draft_is_ready_when_never_live_and_its_review_is_clean() -> None:
     assert not marks.ready("draft", None, CLEAN | {"review_findings": [{"severity": "major"}]})
     assert not marks.ready("draft", 2, CLEAN)  # was live once: a refinement, not a new round
     assert not marks.ready("live", 1, CLEAN)
-    assert marks.ready("trial", None, CLEAN)  # claimed by the engine's canary meanwhile: on watch all the same
+    assert marks.ready("trial", None, CLEAN)  # left by the retired trial until the night job takes it back to draft
     assert not marks.ready("retired", None, CLEAN)
 
 

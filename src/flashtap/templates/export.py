@@ -19,6 +19,7 @@ from strata_python.templates.store import OverlayStore, TemplateStore
 
 from flashtap import __version__, voice
 from flashtap.learners import models
+from flashtap.templates import wanted
 from flashtap.templates.overlays import load_db_overlays
 from flashtap.templates.registry import default_registry
 from flashtap.templates.runtime import retired
@@ -115,14 +116,17 @@ def import_release_bundle(
             )
         ov_stories, ov_lessons = cached_overlays
         with use_overlay_pool(stories=ov_stories, lessons=ov_lessons):
-            return verify_template(
-                spec,
+            # As publishing by hand does it (`api.py`): the app's own extensions aside, and numbered tiles known.
+            raw = spec.model_dump(mode="json")
+            report = verify_template(
+                RoundTemplate.model_validate(wanted.for_verifier(raw)),
                 registry,
-                ctx,
+                wanted.with_stand_ins(raw, ctx, stand_in=False),
                 mode="publish",
                 seeds=verify_seeds,
                 overlays=(*ov_stories, *ov_lessons),
             )
+            return wanted.held_to(report, raw)
 
     # An older bundle may still hold retired templates: leave them out and name them, rather than store them again.
     entries: list[Mapping[str, Any]] = list(bundle_data.get("templates", []))

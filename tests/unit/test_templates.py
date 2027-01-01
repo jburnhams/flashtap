@@ -160,7 +160,7 @@ def test_canonical_skill_and_icon_helpers() -> None:
 def test_all_registered_generators_covered_by_synthetic_templates() -> None:
     reg = default_registry()
     all_refs = {g.ref for g in reg.list()}
-    assert len(all_refs) == 130
+    assert len(all_refs) == 132
     assert {t.generator.ref for t in ALL_SYN_TEMPLATES} == all_refs
 
 
@@ -543,7 +543,7 @@ def test_templates_cli_in_process(tmp_path: Path, capsys: pytest.CaptureFixture[
 def test_default_registry_contains_all_generators() -> None:
     refs = {g["ref"] for g in default_registry().capabilities()}
     assert "flashtap.legacy" not in refs
-    assert len(refs) == 130
+    assert len(refs) == 132
 
 
 def test_array_count_offers_the_product_among_the_slips_an_array_invites() -> None:

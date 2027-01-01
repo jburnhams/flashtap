@@ -444,7 +444,7 @@ class PhonicsLettersGenerator(_OptionMatchGeneratorBase):
         del data, step
         p = cast("PhonicsLettersParams", params)
         if p.variant == "double_count":
-            return 1
+            return 2
         if p.variant == "two_sounds_letters":
             return len(phonics.TWO_SOUNDS)
         if p.variant == "double_letters":
