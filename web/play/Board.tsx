@@ -705,7 +705,7 @@ function GroupView({ group, box }: { group: TileGroup; box: number }) {
  */
 function TakeAwayView({ items }: { items: TakeAwayItem[] }) {
   return (
-    <div aria-hidden className="type-picture picture-lead flex flex-wrap justify-center justify-self-center gap-x-3">
+    <div aria-hidden data-pictures className="type-picture picture-lead flex flex-wrap justify-center justify-self-center gap-x-3">
       {items.map((item, i) =>
         item.gone ? (
           <span key={i} className="relative">
@@ -740,10 +740,10 @@ function showNode(show: string) {
   return (
     <span className="inline-flex flex-wrap items-center justify-center gap-x-10">
       {groups.map((group, g) => (
-        <span key={g} className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-3">
+        <span key={g} data-pictures className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-3">
           {group.map((token, i) => (PICTURE_NAME.test(token)
             ? <Picture key={i} name={token} label="" className="size-[1em]" />
-            : <span key={i}>{token}</span>))}
+            : <span key={i} data-sign>{token}</span>))}
         </span>
       ))}
     </span>

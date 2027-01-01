@@ -45,9 +45,10 @@ const SPILT_COUNTS = 0.3
 
 /** Whether a row of things in `el` has wrapped and left one by itself. */
 function oneAlone(el: HTMLElement): boolean {
-  return [...el.querySelectorAll<HTMLElement>('[role=grid], [role=group], ul')].some(list => {
+  return [...el.querySelectorAll<HTMLElement>('[role=grid], [role=group], ul, [data-pictures]')].some(list => {
     const lines = new Map<number, number>()
     for (const item of list.children) {
+      if (item.hasAttribute('data-sign')) continue // a plus between pictures is no thing to count
       const { top, width } = item.getBoundingClientRect()
       if (width > 0) lines.set(Math.round(top), (lines.get(Math.round(top)) ?? 0) + 1)
     }
