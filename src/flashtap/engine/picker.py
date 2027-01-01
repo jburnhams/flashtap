@@ -43,7 +43,7 @@ from flashtap.learners.models import Attempt, Decision, MadeRound, Tombstone, ut
 from flashtap.learners.store import Event
 from flashtap.settings import PICKER_WEIGHTS
 
-POLICY = "picker@4"  # 4 (0.140.0): a round waiting for its review is kept back; 3 (0.133.0): a missed round comes back, a round seen before counts for less, one session a day
+POLICY = "picker@4"  # 4 (0.141.0): a round waiting for its review is kept back; 3 (0.133.0): a missed round comes back, a round seen before counts for less, one session a day
 TARGET = 0.75  # the share of right first answers a day should come to
 RUSHED_WEIGHT = taps.RUSHED_WEIGHT  # what a rushed miss counts for, beside a considered answer's 1
 DECAY = 0.7  # each answer back counts this much of the one after it

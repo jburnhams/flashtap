@@ -147,7 +147,7 @@ and `POST /api/v1/made/reviews`, with `flashtap rounds due` and `rounds reviewed
 | The kit | `flashtap kinds kit --template ID@V --rounds 0:123,1:456` writes a review kit holding exactly those rounds in place of a sample, so the reviewer sees what a learner will | 8 |
 | What comes back | For each round the kit held: `clean`, `minor` or `major`, with the findings, the reviewer's run and whether the blind solver disagreed. A blocker, a major or a doubt about the keyed answer withdraws the round for every learner it was made for; such a finding on the whole kind withdraws every waiting round of the template. Nits are kept and the round is clean | 8 |
 | The next night | A template with a withdrawn round is not made the next night, one night only | 8 |
-| Until it comes back | The rounds stay `due`. From 0.140.0 the picker keeps a `due` round back (not one from a quick rebuild, which may be played before its review) while any other may be played, a round seen before included, once a reviewer has sent something back in the last 36 hours (`madereview.at_work`); with no reviewer at work they stay in play, so a night with none is not a failed night. A round played before it was reviewed keeps `due`, which is how the weekly report counts it | |
+| Until it comes back | The rounds stay `due`. From 0.141.0 the picker keeps a `due` round back (not one from a quick rebuild, which may be played before its review) while any other may be played, a round seen before included, once a reviewer has sent something back in the last 36 hours (`madereview.at_work`); with no reviewer at work they stay in play, so a night with none is not a failed night. A round played before it was reviewed keeps `due`, which is how the weekly report counts it | |
 
 ```
 uv run flashtap rounds due [--json]        # the rounds waiting, by template
@@ -274,10 +274,12 @@ In the plan's order. Each is a later change.
 - **Coming off the shared recommender** for the engine's own decisions (the picker's are not copied to it), the
   learned fit, and the tap measures beyond the summary of 0.128.0.
 
-## Phase 1 beside it: guessing pays less (0.135.0)
+## Phase 1 beside it: guessing pays less (0.135.0, 0.140.0)
 
 Built: a break that ends on right first answers (`/break?right=3`, six rounds at most), `tries` 2 by default (one tap
-at two tiles), the board open after 4 seconds at most, and `settle_ms` after a wrong tap. Not built yet, in the plan's
-order: the same-kind question straight after a miss, the three layers of instruction with the rules for when a board
-opens, the ready light, two right in a row to leave a two-tile step, the Letters repair and
+at two tiles), the board open after 4 seconds at most, `settle_ms` after a wrong tap, and the ready light on a choice
+board (0.140.0: red "Wait" while a tap cannot count, green "Go" once it can, a pulse for each press it could not
+take, the settle after a miss included; the arrangement boards have none yet). Not built yet, in the
+plan's order: the same-kind question straight after a miss, the three layers of instruction with the rules for when a
+board opens, two right in a row to leave a two-tile step, the Letters repair and
 holding Clock quarters. The `negative` mark is built (0.130.0, above).
