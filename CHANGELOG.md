@@ -8,7 +8,7 @@
 The owner: "everything should be as big as possible to fill screen / viewable area. no voice over on buttons. voice clips
 missing"; "the next button countdown cut off the round finishing speech / animation"; "a wrong answer on the pattern
 round wouldn't let me click anything to try again"; and a pattern that overflowed by one item "should split so multiple on
-each line never single". 0.126's `FitScreen` only ever shrank a round, and the boards drawn by strata-react had never been
+each line never single". `FitScreen` only ever shrank a round, and the boards drawn by strata-react had never been
 given Flashtap's voice.
 
 Size:
@@ -38,6 +38,74 @@ Next and retry:
 - Tests: **new** `web/tests/integration/board-voice.test.tsx`; `fit-screen`, `PlayScreen`, `watch-first`, `test_made_voice.py`,
   `test_jobs.py`. **new** route `board` in `web/strata-visual.config.ts`; baselines of every Play screen change.
 - Not done: what a board says of a wrong answer is in the browser's voice the first time, until its clip is made.
+## 2027-01-01: the reading spine: causes fixed, missing letter rounds written (0.144.0)
+
+**The major findings on early English drafts are fixed by cause, and the three skills with no round have one**
+
+Asked: phase 4 of learning-research `design/flashtap-way-forward.md`. The table of causes, and what is left, is **new**
+`docs/reading-spine.md`.
+
+- **new** `src/flashtap/templates/track_b/first_letters.py`: `flashtap.letter_shapes@1` (a letter told from its
+  look-alikes, alone or in a word) and `flashtap.letters_for_sound@1` (the letters for a sound heard alone or in a
+  word, or a robot's sound to judge); registered in `track_b/__init__.py`.
+- `templates/track_b/literacy.py`: `grapheme_sound` takes `wrong` (`apart` or `near`) and never offers a sound the
+  letters also make; `cluster_decode` prefers words with another cluster.
+- `templates/wanted.py`: a numbered tile's number is no missing picture, which had kept every `grapheme_sound` template
+  with `graphemes` from verifying.
+- `templates/domains/phonics.py`, `phase4.py`, `er_words.py`, `spelling.py`, `opposites.py`, `place.py`: the causes in
+  the table. `distractors.py`: **new** `SOUNDS_RIGHT`. `families/wave3_choose_literacy.py`: `spelling_choice` takes `top`.
+- `rounds.py`: the changed kinds' versions go up by one; logged rounds keep their own.
+- `templates/reviews.py`, `engine/marks.py`, `engine/made.py`: the steps a review names as negative questions are kept
+  with it and count as marked.
+- `templates/export.py`: a release import checks a live template as publishing by hand does (numbered tiles and
+  `picture:` names known, the app's own extensions aside), so numbered tiles or a `negative` mark no longer stage it.
+- After review: a template's own `wrong_graphemes` cannot put ure beside or; a wrong tap on th or oo is told both its
+  sounds; `double_count` is checked for having two answers.
+- Correction: `pal` is a word, so "paw" no longer has it as a misspelling (`spelling.REAL_WORDS`).
+- **new** `tests/unit/test_first_letters.py`; `tests/_synthetic.py` and the tests of each changed kind.
+- `AGENTS.md`, `docs/night-job.md`, `docs/template-controls.md`, `pyproject.toml`, `uv.lock`: as built, 0.144.0.
+
+## 2027-01-01: The trial machinery retired (0.143.0)
+
+**No round is drawn as a trial any more: a ready draft goes on watch, and play decides**
+
+The last step of phase 3 of learning-research `design/flashtap-way-forward.md` (step 7). The two-stage trial, its
+slots and its draw are replaced by the watch of 0.139.0.
+
+- **removed** `src/flashtap/templates/trials.py` and `tests/unit/test_template_trials.py`: the queue, the slots,
+  the two stages, the refinement brief.
+- `src/flashtap/server/app.py`, `src/flashtap/templates/api.py`: the routes `/api/v1/templates/trials`,
+  `/trials/rotate`, `/{id}/trial`, `/{id}/trial/promote` and `/{id}/trial/quarantine` are gone, with what watched
+  each answer and rating for a trial; a session starts with no trial slots (`trial_max_active=0`), so the engine's
+  draw never runs. `/rollback` stays.
+- `src/flashtap/settings.py`: the settings `trial_max_active` and `trial_max_per_band` are gone.
+- `src/flashtap/engine/watch.py`: `release_trials` takes every never-live template left in `trial` back to draft at
+  the start of each settling, so it goes on watch when first made. `engine/sessions.py` no longer records a trial's
+  build error.
+- Kept, so that older sessions replay: the trial draw in `engine/template_policy.py`, `Attempt.trial`, the `trial_*`
+  columns and the `TRIAL_*` reasons. The draw now reads only the slots a session logged: the branch that worked
+  slots out from the templates is gone. `engine/sessions.py`: a session begun before this that still holds slots has
+  them all ended at its next decision (`revoked_at_seq`), so no session draws a trial from here on. `engine/policy.py`: `Config.trial_max_active` defaults to 0 (it was 4).
+- **new** `tests/unit/test_trial_replay.py`: the tests of the kept draw and of a trial answer staying out of the
+  estimates, moved from the removed file, with one for a logged slot that is broken, revoked, retired or out of
+  reach. `tests/unit/test_watch.py`: a template left in trial goes back to draft and on watch.
+- **new** `tests/unit/test_round_reviews.py`: the test of `templates/reviews.py` and `templates record-review`, which
+  was in the removed file and still matters: a clean review is what makes a draft ready for watch.
+  `tests/unit/test_verdicts.py`: a rollback with no version goes to the one live before.
+- `src/flashtap/engine/marks.py`, `tests/unit/test_marks.py`: comments say why `trial` still counts as never live.
+  `tests/unit/test_server.py`: the two settings and the session's trial slots are gone from what is expected.
+  `tests/unit/test_music.py`, `tests/unit/test_voice_templates.py`: publish only, no trial. `tests/unit/test_picker.py`:
+  an older session's slots end at its next decision. `tests/unit/test_tomorrow.py`: the copied round takes its watch
+  mark too; without it the test failed now and then, since made ids are random.
+- `web/tests/integration/KindsScreen.test.tsx`: a template left in trial is listed with the drafts, no trial is
+  offered, and rollback still works; the trial queue's tests are gone.
+- Not done: strata-python's `templates/trial.py` is untouched (`is_perfect_review` and the frozen draw still read
+  it). A later version of a template that is already live has no canary now: it goes live by a hand publish.
+- `web/tests/visual/baselines/`: the two Canary trials shots are removed; no other baseline changed.
+- `web/src/screens/KindsScreen.tsx`, `KindScreen.tsx`, `web/src/api.ts`, `web/src/mocks/`: no trial queue, no
+  "In trial" filter, no provenance column (it came from the queue), no start, promote or quarantine; rollback stays.
+  `web/stories/kinds.stories.tsx` loses its Canary trials story. `web/openapi.json`, `web/src/api.generated.ts`.
+- `AGENTS.md`, `docs/night-job.md`, `docs/wanted-assets.md`, `tests/unit/README.md`, `pyproject.toml`, `uv.lock`.
 
 ## 2027-01-01: the night job holds no transaction while it voices a round (0.142.0)
 

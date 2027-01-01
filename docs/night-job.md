@@ -119,7 +119,7 @@ Code: `src/flashtap/engine/marks.py`; the columns `made_rounds.watch` and `made_
 | Ready | A template that has never been live, is no built-in kind, and whose latest version has a clean review: nothing found, or minor points only on a version revised since an earlier review (`templates/reviews.py` applies that rule when it keeps a review). No trial slot and no approval |
 | On watch | The night job weighs a ready draft as it weighs a live kind, so the pathway, its prerequisites and its voice decide whether this learner may meet it. Its rounds are marked on watch: at most a fifth of the set, and three rounds of one template until it has six answers from anyone |
 | The hold list | `made_hold` (default `stories,lessons`): templates, kinds and groups the night job never makes, live or draft, whatever their review says. A name may use `*`; the groups are `stories` (kinds named `story_...`, and templates of the story overlay generator) and `lessons` (`lesson_...`, the lesson overlay generator); `none` holds nothing. A held area's share passes to the others |
-| The negative mark | A template carries `extensions.negative`: `true` for every step, or the list of steps, counted from 0, that ask for the one that is not, is different or is wrong. Verify refuses any other value (`NEGATIVE_MARK_INVALID`). The built-in kinds Odd start, Odd rhyme, Fix the story and Not in the story carry it in code (`marks.NATIVE_NEGATIVE`) |
+| The negative mark | A template carries `extensions.negative`: `true` for every step, or the list of steps, counted from 0, that ask for the one that is not, is different or is wrong. Verify refuses any other value (`NEGATIVE_MARK_INVALID`). The built-in kinds Odd start, Odd rhyme, Fix the story and Not in the story carry it in code (`marks.NATIVE_NEGATIVE`). Since 0.144.0 the steps a review named (`negative_steps`) count too, when the writer left the mark out |
 | Negative rounds in a set | At most a tenth. One is made only with three tiles or more, and only once the learner is steady (five answers, 80% of them right, the latest counting most) on a kind that asks the same skill as a positive question, where there is one |
 | In play | A round on watch is played while its template is still the version made, not retired, not made live, and not held; its decision carries the reason `on_watch`. Its answer is judged and counted like any other |
 | The picker (since `picker@2`) | A negative round is not played within five rounds of another, nor straight after a miss. Neither a negative round nor one on watch opens a session or follows two hours away. Each rule gives way only when it would leave nothing in the set to play, since nothing is built during play. The log keeps both marks for the pick and for every candidate |
@@ -129,9 +129,12 @@ uv run flashtap set made_hold "stories,lessons,find_*"   # hold more; `none` hol
 uv run flashtap rounds made                              # each set, with how many rounds are on watch and negative
 ```
 
-Until the trial machinery is retired (the plan's phase 3 step 7) the engine's canary still claims a clean draft for
-a trial slot at a session start. Such a template stays on watch in the night's set too: its canary rounds are logged
-as trials and kept out of the estimates, its made rounds are not.
+The two-stage trial is retired (0.143.0, the plan's phase 3 step 7): no session draws a trial round, and its
+routes, queue, slots and settings are gone. A template it left in `trial` is taken back to draft by the night job
+before it settles (`watch.release_trials`), so it is a ready draft like any other and goes on watch when first
+made. A live template that had a later version on trial keeps playing its live version; the later version goes
+live by a publish by hand. Kept, so that older sessions replay: the engine's trial draw (no session is
+given slots any more, and one begun with some has them ended at its next decision), `Attempt.trial` and the `trial_*` columns.
 
 ## Built (0.131.0): some rounds are marked for a review
 
@@ -229,8 +232,7 @@ is tried twice, and a pull whose row is lost is pulled again the next night. A p
 the night job's last read and its write is not caught (the store compares nothing on publish).
 
 Own choices, not the plan's: "clearly above chance" as the one-in-twenty tail; a board with no tiles to tap held to a
-chance of one in five; settling at night, not at the fifteenth answer. A template the engine's canary has on trial is
-pulled or made live the same way until the trial machinery is retired.
+chance of one in five; settling at night, not at the fifteenth answer.
 
 ## Built (0.139.0): "Not this round" in play, and the page of tomorrow's rounds
 
@@ -262,8 +264,7 @@ In the plan's order. Each is a later change.
   for every decision, so the
   time a choice takes has not fallen yet.
 - **Which rounds, in full**: bands by area with a soft edge, the waves' order, ten rounds fit to open with.
-- **On watch, the rest of phase 3**: retiring the trial machinery;
-  a voice build for a draft when it first goes on watch (its lines are spoken by the browser's voice until one runs).
+- **On watch**: a voice build for a draft when it first goes on watch (its lines are spoken by the browser's voice until one runs).
   The built-in negative kinds keep their two-tile steps in play by the engine; in a made set those steps are left out.
 - **Voice**: a misheard clip dropping its round, once real nights say how to set that check; the voice build's
   sweep retired with the present engine.

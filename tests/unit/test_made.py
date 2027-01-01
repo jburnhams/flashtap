@@ -535,6 +535,19 @@ def test_a_ready_draft_is_made_on_watch_within_its_limits(drafts: Session) -> No
     assert current.counts["watch"] == len(watch)
 
 
+def test_steps_a_review_named_count_as_negative_when_the_writer_left_the_mark_out(drafts: Session) -> None:
+    v = models.TEMPLATES.versions
+    summary = json.dumps({**CLEAN, "negative_steps": [0, 1, 2, 3, 4]})
+    drafts.execute(update(v).where(v.c.template_id == "colours_new").values(review_summary=summary))
+    drafts.commit()
+    _, rows = _night(drafts, _learner(drafts))
+    assert made.found_negative(drafts, made.load_runtime_templates(made.sessions.engine_of(drafts))) == {
+        "colours_new": frozenset(range(5))
+    }
+    # its skill has a positive round the learner is not steady on yet, so it waits, as `colours_odd` does
+    assert not any(r.mode == "colours_new" for r in rows)
+
+
 def test_negative_rounds_are_a_tenth_at_most_and_wait_for_the_positive_round(drafts: Session) -> None:
     out, rows = _night(drafts, _learner(drafts))
     negative = [r for r in rows if r.negative]

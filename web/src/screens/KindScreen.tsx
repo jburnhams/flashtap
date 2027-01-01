@@ -237,11 +237,10 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
   const activeReport = check.forVersion(selectedVersion)
   const refresh = () => Promise.all([
     queryClient.invalidateQueries({ queryKey: keys.templates }),
-    queryClient.invalidateQueries({ queryKey: keys.templateTrials }),
     queryClient.invalidateQueries({ queryKey: keys.template(detail.id) }),
     queryClient.invalidateQueries({ queryKey: keys.templateVersions(detail.id) }),
   ])
-  const runTrialOp = async (fn: () => Promise<unknown>) => {
+  const runOp = async (fn: () => Promise<unknown>) => {
     setPending(true)
     setRefusal(undefined)
     try {
@@ -256,13 +255,9 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
       setPending(false)
     }
   }
-  const publish = async (version: number, note: string) => runTrialOp(() => api.publishTemplate(detail.id, version, note, false, reason))
-  const startTrial = async (version: number, note: string) => runTrialOp(() => api.startTemplateTrial(detail.id, version, note))
-  const promoteTrial = async (note: string) => runTrialOp(() => api.promoteTemplateTrial(detail.id, note, detail.trial_version, reason))
-  const quarantineTrial = async (why: string, note: string) =>
-    runTrialOp(() => api.quarantineTemplateTrial(detail.id, why, note, detail.trial_version, reason))
+  const publish = async (version: number, note: string) => runOp(() => api.publishTemplate(detail.id, version, note, false, reason))
   const rollbackLive = async (version: number, note: string) =>
-    runTrialOp(() => api.rollbackTemplateLive(detail.id, version, note, detail.live_version, reason))
+    runOp(() => api.rollbackTemplateLive(detail.id, version, note, detail.live_version, reason))
   const setStatus = async (status: 'draft' | 'retired') => {
     setPending(true)
     setRefusal(undefined)
@@ -343,9 +338,6 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
         verifyMode="publish"
         onVerify={version => check.verify(version)}
         onPublish={publish}
-        onStartTrial={startTrial}
-        onPromoteTrial={promoteTrial}
-        onQuarantineTrial={quarantineTrial}
         onRollbackLive={rollbackLive}
         verifying={check.verifying}
         publishing={pending}
@@ -401,8 +393,7 @@ function Kind({ kind }: { kind: KindDetail }) {
         queryClient.invalidateQueries({ queryKey: keys.kind(kind.mode) }),
         queryClient.invalidateQueries({ queryKey: keys.kinds }),
         queryClient.invalidateQueries({ queryKey: keys.templates }),
-        queryClient.invalidateQueries({ queryKey: keys.templateTrials }),
-        queryClient.invalidateQueries({ queryKey: keys.template(kind.mode) }),
+            queryClient.invalidateQueries({ queryKey: keys.template(kind.mode) }),
         queryClient.invalidateQueries({ queryKey: keys.templateVersions(kind.mode) }),
       ])
       setPending(false)

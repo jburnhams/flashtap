@@ -1,0 +1,48 @@
+# The reading spine: what reviews found in the early English drafts, by cause
+
+Phase 4 of learning-research `design/flashtap-way-forward.md` (0.144.0). Strata-agent's round review left a major or a
+blocker on 57 templates of early English, 94 findings in all. They come from far fewer causes, and each is fixed once,
+in the generator or the kind, so every template over it is better. A fixed draft still needs a new review before it goes
+on watch.
+
+## Fixed in code
+
+| Cause | Kinds | What changed |
+|---|---|---|
+| The number of tiles or sounds gives the answer | `count_sounds`, `double_count`, `beats` | The count is drawn first, with the one above and below it in any place; half the letter pairs make two sounds |
+| Wrong words that could be ruled out at a glance | `word_for_picture`, `read_er`'s second form, long words, clusters, `spelled_right`, `r_vowel_sounds` | The nearest spellings come first (`phonics.nearest`); one er round tile does not end in er; one misspelling sounds right (`dx.SOUNDS_RIGHT`) |
+| The change is always in one place | `robot_bits`, `change_sound`, `cluster_word_for_picture`, `first_sounds` | It is at the start as often as later; a spare picture is left over |
+| The heading prints what is to be heard or read | `opposite_heard`, `colour_box`, `robot_bits`, `robot_blend` | The word or colour is only said |
+| A picture with a second name, or beats a learner could fairly count otherwise | `beats`, cluster words | Left out (`UNCLEAR_BEATS`, `UNCLEAR_PICTURES`) |
+| Two right answers | `r_vowel_sounds`, `centring_sounds` (or and ure), letters that also make the wrong sound (ow in snow) | Never offered together (`first_letters.ALSO_SAYS`) |
+| A step that is not harder, or not what it says | `spelled_right`, `cluster_decode`, `grapheme_sound` | `top` sets the word's sounds; `wrong` sets how near the wrong sounds are |
+| Numbered sound tiles could not be used | `grapheme_sound` with `graphemes` | The verifier knows a tile's number is the board's text, not a missing picture |
+
+## The missing rounds
+
+Three skills had no round to practise and one had only a diagnostic, so every skill after them opened on nothing. Two
+generators (`templates/track_b/first_letters.py`) and `flashtap.grapheme_sound` now cover them, each with a second form:
+
+| Skill | Practice | Second form |
+|---|---|---|
+| `letters_identify` | `flashtap.letter_shapes@1`, `form` `find` | the same, `form` `in_word` |
+| `sound_from_grapheme` | `flashtap.grapheme_sound@1` with Phase 2 `graphemes` | `flashtap.letters_for_sound@1`, `form` `robot` |
+| `gpc_phase3` | `flashtap.letters_for_sound@1`, `form` `heard` | the same, `form` `in_word` |
+| `sound_phase3` | `flashtap.grapheme_sound@1` with Phase 3 `graphemes` | `flashtap.letters_for_sound@1`, `form` `robot` |
+
+The templates are in the database, as all real ones are, not here.
+
+## Negative questions
+
+A first step never asks a "not" or "different" question, and an odd one out needs three things. Writers mark such steps
+(`extensions.negative`); the review now names them too, and `templates record-review` keeps its list
+(`negative_steps`), which the night job reads beside the mark (`marks.negative`).
+
+## Not fixed here
+
+- Stories and lessons (40 findings on 19 story templates, and one lesson kind): held out of play, and phase 6's.
+- Same th: where th stands gives the answer away, and no picture word starts with the sound in "this".
+- Artwork: pictures of uneven size in the oo and th rounds, the parts of a book, a plain cloud.
+- Capital letter and full stop (`build_sentence`) never decided by the learner; what happens next needs close wrong
+  scenes drawn.
+- Reported, and not faults: recorded-sound notation in a said line, and an uneven answer place over a few seeds.
