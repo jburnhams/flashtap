@@ -126,7 +126,7 @@ uv run flashtap set made_hold "stories,lessons,find_*"   # hold more; `none` hol
 uv run flashtap rounds made                              # each set, with how many rounds are on watch and negative
 ```
 
-The two-stage trial is retired (0.142.0, the plan's phase 3 step 7): no session draws a trial round, and its
+The two-stage trial is retired (0.143.0, the plan's phase 3 step 7): no session draws a trial round, and its
 routes, queue, slots and settings are gone. A template it left in `trial` is taken back to draft by the night job
 before it settles (`watch.release_trials`), so it is a ready draft like any other and goes on watch when first
 made. A live template that had a later version on trial keeps playing its live version; the later version goes

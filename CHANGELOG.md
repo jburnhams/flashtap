@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: The trial machinery retired (0.142.0)
+## 2027-01-01: The trial machinery retired (0.143.0)
 
 **No round is drawn as a trial any more: a ready draft goes on watch, and play decides**
 
