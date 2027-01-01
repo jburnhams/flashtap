@@ -4,6 +4,7 @@
 
 import json
 import os
+import random
 import re
 from collections.abc import Callable
 from pathlib import Path
@@ -12,6 +13,7 @@ from typing import Any
 
 import pytest
 from strata_python.clients.models import RoleSettings
+from strata_python.templates import Step, VerificationContext, Wording
 from strata_python.testing import sine_wav
 from strata_python.wav import WavError
 
@@ -20,6 +22,7 @@ from flashtap import blend, games, rounds, voice
 from flashtap.mechanics import Mode
 from flashtap.templates import native_body
 from flashtap.templates.domains import choose
+from flashtap.templates.registry import default_registry
 
 ROOT = Path(__file__).resolve().parents[2]
 # The real sweep's reach: minutes of CPU over two million rounds, so run on one CI leg, not on every test run; the
@@ -437,6 +440,17 @@ def test_the_words_play_reads_out_are_made_by_the_voice_build(voice_lines):
     assert {voice.RUN_GAP_SAID, "Monday", "December", "second", "7"} <= said
     play = (ROOT / "web/play/turns.ts").read_text(encoding="utf-8")
     assert f"RUN_GAP_SAID = '{voice.RUN_GAP_SAID}'" in play  # said the same in the web app
+
+
+def test_the_words_the_number_boards_say_are_made(voice_lines):
+    """A shape's parts are said as they are pressed to be counted, and a sorting round's boxes as they are pointed at."""
+    assert {"corner", "edge", "square", "side"} <= set(voice.lines())
+    gen = default_registry().get("strata.maths.classification", 1)
+    step = Step(label="s", scaffolding="independent", choices=2)
+    for op, boxes in (("odd", {"odd", "even"}), ("prime", {"prime", "not prime"})):
+        params = gen.ParamsModel.model_validate({"predicates": [op], "count": 4, "min_value": 2, "max_value": 12})
+        r = gen.generate(VerificationContext(), params, gen.DataModel(), Wording(), step, random.Random(1))
+        assert boxes <= set(voice.board_lines(r.stimulus))
 
 
 def test_a_blend_is_a_line_of_its_kind_not_a_sound_of_every_build(voice_lines):

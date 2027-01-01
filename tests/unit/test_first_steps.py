@@ -8,11 +8,15 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 from strata_python.templates import BuiltRound, Step, VerificationContext, Wording
+from strata_python.templates.verify import verify_template
 
 from flashtap import distractors as dx
+from flashtap.mechanics import Mode
 from flashtap.templates.domains import calculation, position
 from flashtap.templates.families.fractions_measures_space import RowPositionParams
 from flashtap.templates.registry import default_registry
+from flashtap.templates.seed import build_verification_context
+from tests import _synthetic as syn
 
 
 def _queues(top: int, choices: int = 3) -> list[BuiltRound]:
@@ -41,6 +45,22 @@ def test_a_queue_of_animals_is_counted_between_two_of_them(top: int) -> None:
         assert str(right + 2) in {o.id for o in r.options if o.distractor == dx.ENDS_COUNTED}
         seen.add(right)
     assert seen == set(range(1, top - 1))
+    gen = default_registry().get("flashtap.row_position", 1)
+    params = RowPositionParams(kind="how_many_between", top=top)
+    step = Step(label="s", scaffolding="independent", choices=3)
+    # what Verify holds a step's variety to, or no short queue could ever be a first step
+    assert gen.expected_cardinality(params, gen.DataModel(), step) == len(seen)
+
+
+@pytest.mark.parametrize("top", [None, 4])
+def test_a_short_queue_passes_verify(top: int | None) -> None:
+    """Three different answers are asked of a step that can give them; the shortest queues only ever have one or two."""
+    params = {"kind": "how_many_between"} | ({} if top is None else {"top": top})
+    template = syn.synthetic_mode_template(Mode.NEXT_TO, "flashtap.row_position", params=params)
+    # one step, as a template's own steps may set a `top` of their own
+    template = template.model_copy(update={"steps": (template.steps[0].model_copy(update={"params": {}}),)})
+    report = verify_template(template, default_registry(), build_verification_context(), mode="draft", seeds=200)
+    assert not [i for i in report.issues if i.severity == "error"]
 
 
 def test_a_queue_has_a_shortest_and_a_longest() -> None:
