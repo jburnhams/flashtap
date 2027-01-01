@@ -8,6 +8,7 @@ import pytest
 
 from flashtap import distractors as dx
 from flashtap import lexicon, mistakes, rounds, voice
+from flashtap.content.model import GPC
 from flashtap.mechanics import Mode
 from flashtap.templates.domains import early, phase4
 from flashtap.templates.domains import phonics as ph
@@ -233,6 +234,17 @@ def test_robot_bits_is_right_only_when_the_bits_blend_to_the_picture():
         answers.add(r.answer)
         assert [o.id for o in r.options] == ["yes", "no"]
     assert answers == {"yes", "no"}
+
+
+def test_a_wrong_robot_mostly_keeps_the_first_sound():
+    kept = wrong = 0
+    for seed in range(400):
+        r = ph.robot_bits(random.Random(seed), 2)
+        if r.answer == "no":
+            said = r.hear.split(",")[0]
+            wrong += 1
+            kept += f" is {said}, then" in next(o.feedback for o in r.options if o.correct)
+    assert 0.6 < kept / wrong < 0.9  # the first sound alone must not tell a wrong robot from a right one
 
 
 def test_which_word_pairs_differ_by_one_sound_and_start_with_the_first_sound():
@@ -712,7 +724,33 @@ def test_the_first_step_of_which_word_is_it_keeps_to_three_letter_words():
     assert any(len(o.word) > 4 for s in range(50) for o in ph.word_for_picture(random.Random(s), 3).options)
 
 
+def test_the_middle_step_of_which_word_is_it_has_no_clusters():
+    vowels = ph.VOWEL_LETTERS
+    spelt = {t.word: [g.grapheme for g in t.sounds] for t in ph._things()}  # pyright: ignore[reportPrivateUsage]
+    words = {o.word for s in range(200) for o in ph.word_for_picture(random.Random(s), 3, top=1).options}
+    for word in words:
+        assert "x" not in word
+        assert "".join("v" if g[0] in vowels else "c" for g in spelt[word]).count("cc") == 0, word
+    assert any(len(w) > 3 for w in words)  # wider than the first step: a letter pair is one sound
+
+
 def test_the_later_steps_of_cluster_counting_ask_endings_half_the_time():
     asked = [phase4.count_cluster_sounds(random.Random(seed), 3, phase4.AT_START_OR_END).hear for seed in range(300)]
     ends = {t.word for t in phase4.clusters(phase4.AT_START_OR_END) if phase4._run(t, True)}
     assert 120 < sum(w in ends for w in asked) < 220
+
+
+def test_a_word_to_count_has_two_sounds_or_more_and_the_first_ones_are_short(monkeypatch: pytest.MonkeyPatch) -> None:
+    def word(w: str, *parts: str) -> lexicon.Thing:
+        sounds = tuple(GPC(grapheme=p, phoneme=p, example=w) for p in parts)
+        return lexicon.Thing(id=w, picture=w, word=w, category="things", article="a", onset=sounds[0], sounds=sounds)
+
+    words = (word("ear", "ear"), word("hair", "h", "air"), word("cow", "c", "ow"), word("cat", "c", "a", "t"))
+    monkeypatch.setattr(ph, "_heard", lambda _top: words)
+    monkeypatch.setattr(ph, "_things", lambda _top=None: words)
+    ph._countable.cache_clear()
+    try:
+        assert [t.word for t in ph._countable(ph.ONE_LETTER_EACH)] == ["cow", "cat"]
+        assert [t.word for t in ph._countable(ph.TWO_LETTER_SOUNDS)] == ["hair", "cow"]
+    finally:
+        ph._countable.cache_clear()

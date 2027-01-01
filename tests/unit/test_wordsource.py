@@ -463,6 +463,17 @@ def test_a_new_picture_word_has_the_services_sources_and_all_its_sounds_or_none(
     assert len(all_read.sounds) == 3
 
 
+@pytest.mark.usefixtures("live")
+def test_a_word_with_its_first_sound_alone_keeps_it() -> None:
+    """98 picture words have an onset and no segments; without theirs they left every round about first sounds."""
+    row = sourced(item("narwhal", **{**WHALE, "word": "narwhal"}), phonics={"onset": "n", "decodable": False})
+    assert wordsource.refresh(Service(row))
+    narwhal = word("narwhal")
+    assert narwhal is not None
+    assert narwhal.onsets == {"n"}
+    assert not narwhal.sounds
+
+
 @pytest.mark.parametrize("phonics", [{"segments": None}, {"segments": [1]}, {"segments": [], "onset": 2}, "sh"])
 @pytest.mark.usefixtures("live")
 def test_phonics_of_another_shape_are_not_kept(phonics: object) -> None:

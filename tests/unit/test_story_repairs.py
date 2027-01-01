@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 from strata_python.stories import model as sm
-from strata_python.stories.rounds import CannotBuild
+from strata_python.stories.rounds import CannotBuild, Item
 from strata_python.templates import Step, VerificationContext, Wording
 from strata_python.templates.overlay import overlay_from_story
 
@@ -335,7 +335,49 @@ def test_words_a_character_says_never_change_the_heading() -> None:
     said = dataclasses.replace(item, prompt=f'Pip asked, "Which words were missing?" {item.prompt}')
     other = story_overlays._tap_built("next", POND_OV, said, random.Random(1), 2)
     assert "missing words" not in other.prompt
-    gap = story_overlays._tap_built(
-        "gap", POND_OV, dataclasses.replace(said, prompt="Which words were missing? x"), random.Random(1), 2
-    )
-    assert gap.prompt == "Listen to the story, then tap the missing words."
+
+
+def _gap_item() -> Item:
+    """A gap as the library words it; no fact of the synthetic stories has a wrong answer close enough to make one."""
+    item = story_overlays._next(POND, random.Random(1), 2)
+    return dataclasses.replace(item, prompt="Pip had a big ... . Which word was missing?")
+
+
+def test_a_gap_is_headed_by_how_many_words_are_missing() -> None:
+    made = _gap_item()
+    key = story_overlays._key_ids(made)
+
+    def missing(text: str, prompt: str) -> str:
+        cards = tuple(dataclasses.replace(c, text=text) if c.id in key else c for c in made.cards)
+        item = dataclasses.replace(made, cards=cards, prompt=prompt)
+        return story_overlays._tap_built("gap", POND_OV, item, random.Random(1), 2).prompt
+
+    assert missing("her room", made.prompt) == "Listen to the story, then tap the missing words."
+    # The story's own sentence may say the plural question; one word is still missing.
+    assert "missing words" not in missing("red", f'"Which words were missing?" {made.prompt}')
+
+
+def test_a_gap_of_two_words_asks_for_words(monkeypatch: pytest.MonkeyPatch) -> None:
+    made = _gap_item()
+    key = story_overlays._key_ids(made)
+    cards = tuple(dataclasses.replace(c, text="her room") if c.id in key else c for c in made.cards)
+    monkeypatch.setattr(story_overlays, "gap_item", lambda story, seed: dataclasses.replace(made, cards=cards))
+    assert "Which word was missing?" in made.prompt
+    assert "Which words were missing?" in story_overlays._gap(POND, random.Random(1), 2).prompt
+
+
+def test_a_problem_that_shares_a_fix_and_mends_another_is_no_wrong_tile() -> None:
+    mend = next(r for r in POND.relations if r.kind == "fix")
+    others = [r for r in POND.relations if r.kind != "fix"]
+    pairs = (("e3", "e4"), ("e2", "e4"), ("e1", "e2"))
+    fixes = [dataclasses.replace(mend, id=f"f{i}", a=a, b=b) for i, (a, b) in enumerate(pairs)]
+    shared = dataclasses.replace(POND, relations=(*others, *fixes))
+    built = 0
+    for seed in range(30):
+        try:
+            item = story_overlays._problem_fix(shared, random.Random(seed), 2)
+        except CannotBuild:
+            continue  # nothing fair is left to be wrong: another story is drawn
+        built += 1
+        assert not ({c.id for c in item.cards} - story_overlays._key_ids(item)) & {"e2", "e4"}
+    assert built

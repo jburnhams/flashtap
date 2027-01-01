@@ -545,9 +545,15 @@ def _truefalse(story: Story, rng: random.Random, n: int) -> Item:
     return Item("truefalse", true if truth else false, (Card("true", "True"), Card("false", "False")), truth, evidence)
 
 
+def _several_words(item: Item) -> bool:
+    """Whether what is missing is more than one word. Read from the answer, since a sentence of the story can say
+    anything, the question's own words too."""
+    return any(len(c.text.split()) > 1 for c in item.cards if c.id in _key_ids(item))
+
+
 def _gap(story: Story, rng: random.Random, n: int) -> Item:
     item = gap_item(story, seed=rng.randrange(1 << 30))
-    if all(len(c.text.split()) == 1 for c in item.cards if c.id in _key_ids(item)):
+    if not _several_words(item):
         return item
     # What is missing may be two words ("her room"), and then neither the question nor the heading calls it a word.
     asked = item.prompt.replace("Which word was missing?", "Which words were missing?", 1)
@@ -619,7 +625,9 @@ def _problem_fix(story: Story, rng: random.Random, n: int) -> Item:
         item = problem_fix_item(dataclasses.replace(acted, events=fair, relations=kept), seed=seed)
     if not _key_ids(item) <= doing:
         raise CannotBuild("the fix is not something a character does")
-    cards = tuple(c for c in item.cards if c.id in doing)
+    # Two problems can share a fix, and `asked` keeps both: the one not asked about may itself mend something.
+    mends = {r.b for r in story.relations if r.kind == "fix"} - _key_ids(item)
+    cards = tuple(c for c in item.cards if c.id in doing - mends)
     if len(cards) < 2:
         raise CannotBuild("needs another thing a character did to be the wrong answer")
     return dataclasses.replace(item, cards=cards)
@@ -1208,7 +1216,7 @@ def _tap_built(
         for i, c in enumerate(shown)
     )
     return BuiltRound(
-        prompt=f"Listen to the story, then {'tap the missing words' if kind == 'gap' and 'Which words were missing?' in item.prompt else _LISTEN[kind]}.",
+        prompt=f"Listen to the story, then {'tap the missing words' if kind == 'gap' and _several_words(item) else _LISTEN[kind]}.",
         say=_said_item(ov, item, told),
         pictures=(SPEAKER_ICON,),
         options=options,

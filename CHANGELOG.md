@@ -1,5 +1,23 @@
 # Changelog
 
+## 2027-01-01: no rat that could be a mouse, and two reading rounds kept to their step (0.167.1)
+
+**The review of tonight's made rounds found a rat that reads as a mouse in a sort by first sound**
+
+Asked: look into the findings on tonight's made rounds, and repair the English drafts a review faulted. The word lists say rat and mouse are confusable, and a sort by first sound leaves such pictures out, but Flashtap dropped the first sound of every word whose other sounds are not worked out: 98 of the live list's words, "mouse" among them, were in no round about first sounds since 0.126, and the rat looked as if it had one name only.
+
+- `src/flashtap/wordsource.py`: `_phonics` keeps a first sound given without `segments`. `tests/unit/test_wordsource.py`: a word that has only that.
+- `src/flashtap/lexicon.py`: **new** `Thing.start_unsure`, a word confusable with one whose first sound is not known; `ambiguous` counts it.
+- `src/flashtap/templates/domains/phonics.py`: `word_for_picture` takes `top` 1, words with no cluster (**new** `_plain_words`). `count_sounds` asks no word of one sound (it said "1 sounds") and keeps hair and bear out of its first step. `robot_bits` (version 4): a wrong robot changes the end of the word three times in four, not half, as the first sound alone answered too many.
+- `src/flashtap/templates/domains/phase4.py`: `clusters` leaves a word with a cluster at each end ("stamp") out of the first step, and `cluster_word_for_picture` keeps one with a cluster at the end out of its first wrong words too. `long_word_for_picture` takes `top` 0, words whose every vowel is one letter (rocket, not lightning); `templates/families/wave3_phonics.py` passes it on. `read_long_word` takes `top` 2 and 3: apart and plain, with those words.
+- `src/flashtap/templates/domains/er_words.py`, `templates/families/wave3_choose_literacy.py`: `er_word_for_picture` takes `top` 0 (ladder beside lad) and 1 (father beside fat too), so the first letters are not enough.
+- `src/flashtap/templates/domains/place.py`, `templates/families/maths_early_place.py`: `colour_box` takes `top`, the most shapes to find; 1 asks for "the red shape".
+- `src/flashtap/templates/authored_choice.py`: the picture goes in `show` too. A template with a built-in kind's id ("Spelled right") is drawn from `show` alone, so its board had no picture. `tests/unit/test_authored_choice.py`: such a template shows it.
+- `src/flashtap/templates/runtime.py`: a round's diagram or scene with no artwork yet is left out of `show`, as a picture is.
+- `src/flashtap/templates/families/overlays.py`, `tests/unit/test_story_repairs.py`: a story problem that shares its fix with another and itself mends a third is no longer a wrong tile, and a gap round's heading counts the missing words in the answer, not in what the story says.
+- `tests/unit/test_er_words.py`, `test_place.py`, `test_params_used.py`, `test_start_sounds.py`, `test_phonics.py`, `test_phase4.py`: a test for each.
+- `docs/reading-spine.md`, `docs/template-controls.md`: the findings and the new step. `pyproject.toml`, `uv.lock`: 0.167.1.
+
 ## 2027-01-01: two wrong answers the story review found (0.167.0)
 
 **"Which has more" after one was eaten, and a cause keyed as what came next**
