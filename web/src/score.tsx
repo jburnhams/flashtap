@@ -73,6 +73,12 @@ export function ScoreRead({ skeleton, children }: { skeleton: ReactNode; childre
   return <>{running.scored && running.read.status === 'loading' ? skeleton : children}</>
 }
 
+/** How many first answers kept this visit were right: what a break counts to know when it has been earned. 0 for
+ * nobody, whose answers are not kept. An answer the server refuses comes off, as it does off the score. */
+export function useRightThisVisit(): number {
+  return (useContext(RunningContext) as Running).added.right
+}
+
 /** The running score of the learner `Scored` keeps; nothing when nobody is scored. */
 export function RunningScore({ className }: { className?: string }) {
   const running = useContext(RunningContext) as Running

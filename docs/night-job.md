@@ -197,3 +197,11 @@ In the plan's order. Each is a later change.
   failure shown to the grown-up beyond the job's result.
 - **Coming off the shared recommender** for the engine's own decisions (the picker's are not copied to it), the
   learned fit, and the tap measures beyond the summary of 0.128.0.
+
+## Phase 1 beside it: guessing pays less (0.135.0)
+
+Built: a break that ends on right first answers (`/break?right=3`, six rounds at most), `tries` 2 by default (one tap
+at two tiles), the board open after 4 seconds at most, and `settle_ms` after a wrong tap. Not built yet, in the plan's
+order: the same-kind question straight after a miss, the three layers of instruction with the rules for when a board
+opens, the ready light, two right in a row to leave a two-tile step, the Letters repair and
+holding Clock quarters. The `negative` mark is built (0.130.0, above).

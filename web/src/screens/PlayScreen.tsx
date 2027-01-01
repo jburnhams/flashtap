@@ -42,7 +42,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { Button, ButtonLink, ChoiceGrid, DataView, Done, EmptyState, Field, format, isRefusal, NativeSelect, PageHeader, useLoad, useSearchParam, type Delivery, type Load } from 'strata-react'
-import { Board, Demonstrate, FitScreen, NextAfter, pickMarks, PLAY_AREA, pictureNode, RoundSkeleton, Rounds, Say, TemplateBoard, type Answered, type Played, type RoundSource, type TemplateRoundOut } from '../../play'
+import { Board, Demonstrate, FitScreen, NextAfter, Settle, pickMarks, PLAY_AREA, pictureNode, RoundSkeleton, Rounds, Say, TemplateBoard, type Answered, type Played, type RoundSource, type TemplateRoundOut } from '../../play'
 import { answers, hearTake, playStep, activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepPick, keepInk, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Listed, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { canDraw, GameOffer } from '../games'
 import { useVoice } from '../voice'
@@ -378,6 +378,7 @@ function Choices({ settings, learners, session }: { settings: Settings; learners
   const playing = known.find(x => x.id === learner) ?? null
   return (
     <NextAfter.Provider value={settings.next_after}>
+    <Settle.Provider value={settings.settle_ms}>
     <Scored learner={playing}>
     <FitScreen>
     <div className={PLAY_AREA}>
@@ -401,6 +402,7 @@ function Choices({ settings, learners, session }: { settings: Settings; learners
     </div>
     </FitScreen>
     </Scored>
+    </Settle.Provider>
     </NextAfter.Provider>
   )
 }
