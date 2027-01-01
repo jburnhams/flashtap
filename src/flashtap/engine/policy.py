@@ -269,7 +269,7 @@ class Why(StrEnum):
     WATCH = "on_watch"  # a made round of a ready draft that has never been live (`engine/marks.py`)
     GENTLE = "gentle_opener"  # the first question after time away: a likely right answer on a kind they know
     BACK = "missed_before"  # missed earlier today with no second try: back once, after a few other rounds
-    FOLLOW = "same_after_miss"  # another round of the kind and step just missed, straight after it (picker@4)
+    FOLLOW = "same_after_miss"  # another round of the kind and step just missed, straight after it (picker@5)
     AGAIN = "seen_again"  # the day's set had been played through, so a round shown before came round
 
 

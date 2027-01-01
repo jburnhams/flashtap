@@ -4,9 +4,9 @@
 
 **The same question again after a miss, two right to leave two tiles, Letters repaired, the clock's quarters held**
 
-Asked for by learning-research `design/flashtap-way-forward.md`, phase 1 steps 2, 5, 7 and 8. 0.141.0 to 0.143.0 are other pull requests'.
+Asked for by learning-research `design/flashtap-way-forward.md`, phase 1 steps 2, 5, 7 and 8. 0.142.0 and 0.143.0 are other pull requests'.
 
-- `src/flashtap/engine/picker.py`: `picker@4`. `follows`: straight after a miss the next round is another of the same kind and step, when the set has one that may be played. One follow-up to a miss, so a second miss lets the day move on; never after a negative round or across two hours away. `Picked.follow`, and `follow` in the decision's log. `engine/policy.py` `Why.FOLLOW` ("same_after_miss") and its sentence; `engine/sessions.py` gives it. A set with no other round of that kind and step plays on as before: the night job does not yet make one for each round.
+- `src/flashtap/engine/picker.py`: `picker@5`. `follows`: straight after a miss the next round is another of the same kind and step, when the set has one that may be played. One follow-up to a miss, so a second miss lets the day move on; never after a negative round or across two hours away. `Picked.follow`, and `follow` in the decision's log. `engine/policy.py` `Why.FOLLOW` ("same_after_miss") and its sentence; `engine/sessions.py` gives it. A set with no other round of that kind and step plays on as before: the night job does not yet make one for each round.
 - `src/flashtap/engine/model.py`, `engine/policy.py`: `utility@65`. `Params.two_tile_up`: two right first answers in a row before a step up from a round with two tiles, where a guess is right half the time; with more tiles one is still enough. 64 and before keep one (`LUCKY_TAP`) and replay.
 - `src/flashtap/engine/template_policy.py`: `HOLDS`. Quarter past and to waits until O'clock and half past has been steady at its top step once (`Stair.topped`, two right in a row there). A later miss does not shut it again, a grown-up's "can do it" on the hours opens it, and nothing waits for a kind that cannot be played. A learner who had already begun the quarters waits too.
 - `src/flashtap/templates/pool_pick.py` `_letters`, `templates/quiet.py` `READ_TILES`, `templates/registry.py`, `native_body.py`, `runtime.py`: at two and three tiles the pictures' names are read out after the question, and no wrong picture starts with a letter that looks like the answer's or a sound close to it; from four tiles they may, as before. A picture with a second name on another sound is never used. That leaves out the nut (peanut) and the pepper (chilli); the nut was the only picture for N, so Letters asks no N until the word list has another. The rule goes by the number of tiles, so the template in the database needs no change. `rounds.py`: Letters is at version 4.
@@ -19,9 +19,29 @@ Asked for by learning-research `design/flashtap-way-forward.md`, phase 1 steps 2
 - `src/flashtap/voice.py`, `engine/made.py`: short cues are made and checked as clips, in the sweep and for the night's rounds.
 - `tests/unit/test_cues.py`, `web/tests/unit/cues.test.ts`, `web/tests/integration/cues.test.tsx` (**new**), `test_made_voice.py`, `web/strata-visual.config.ts` and four new baselines, `docs/template-controls.md`.
 - From the second review: a wrong tap that leaves the round open stops the rest of the question being said, as a last one did, and leaving a round starts no other sentence of it (`web/play/Board.tsx` `Tried`, `Mechanic`); what a learner knows of a kind leaves out struck answers, trial rounds and the decision's own answer, and a version on trial or on watch has its own cue, not the live version's (`engine/sessions.py` `_first_answers`, `_cue`), which the sweep voices (`voice.py` `_add_cues`). Tests in `test_cues.py` and `cues.test.tsx`; `mocks/handlers.ts` `nextWithCue` takes changes to the round.
-- `tests/unit/test_tomorrow.py`: the round copied into a second set takes its `watch` mark too. Without it the test failed when the learner ids, which are random, put a round on watch first (seen once on macOS).
 - Not done: review does not refuse a template with no cue yet; player journeys and rounds played by hand carry none.
 - Not changed: the Flashtap player's own step rule (`player/rule.py` and its twin), which still steps up at two tiles on its journey's `up_after`.
+
+## 2027-01-01: a round waits for its review (0.141.0)
+
+**The picker keeps back a round whose agent review has not come back (branch `claude/project-thread-m78tkp`)**
+
+Asked for in learning-research `design/flashtap-way-forward.md`, phase 2, night job step 8: a made round drawn for the
+agent review is reviewed before a learner sees it. Until now a `due` round stayed in play.
+
+- `src/flashtap/engine/picker.py`: policy `picker@4`. `Scored.waiting`; with `choose(hold=)` a waiting round is no candidate, and `pick`
+  tries the new rounds, then the set going round, and only then the waiting ones, since nothing is built during
+  play. The log gains `waiting` and `hold`, and each candidate kept back is marked `waiting` (after review: the
+  first version showed a waiting round before a reviewed one seen before).
+  A repeat played in place of waiting new rounds logs them as `held`. A quick rebuild's round (`made_rounds.quick`,
+  0.138.0) is never waiting: the plan lets it be played before its review.
+- `src/flashtap/engine/madereview.py`: `at_work`, whether any review came back in the last 36 hours. The picker
+  holds only then: where no reviewer runs, `due` never clears and holding would keep every round on watch out of play.
+  Corrects the module's note that `due` rounds always stay in play.
+- `tests/unit/test_picker.py`: the hold in `choose`, and through play with and without a reviewer at work.
+- `tests/unit/test_tomorrow.py`: a test from 0.139.0 failed for some random ids (seen on Windows). It made one round a
+  copy of another but left out the `watch` mark, so the copy listed could be one not on watch. It copies the mark now.
+- `docs/night-job.md`: the review table's row and "Not built yet".
 
 ## 2027-01-01: a ready light on the choice board (0.140.0)
 
