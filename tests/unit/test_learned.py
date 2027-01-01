@@ -199,11 +199,11 @@ def test_the_play_off_refuses_a_fit_that_teaches_simulated_learners_less():
     # weights that teach less: a heavy pull back to the kind just played (`switch`), then to shun skills being learnt (`learning`). Easy breathers and shunning unknown
     # skills no longer taught less once the pathway held new skills to their band (0.62.0), nor with the rest of Phase 1
     # among the kinds (0.63.0), nor with Find the number (0.67.0); of every weight pushed to either extreme, shunning
-    # what a learner is still learning (`learning`, -100) is the one that still does, over six sessions.
+    # what a learner is still learning (`learning`, -100) is the one that still does, over eight sessions.
     worse = good.model_copy(update={"weights": {**HAND_W, "learning": -100.0}})
     out = simulate.guard(
-        worse, learners=10, sessions=6
-    )  # 3 or more from utility@17; six from Hear a story (0.88.0); ten from utility@62 (recommend draw and hotspot_tap on maps shift the 6-learner sample)
+        worse, learners=10, sessions=8
+    )  # 3 or more from utility@17; six from Hear a story (0.88.0); ten from utility@62 (recommend draw and hotspot_tap on maps shift the 6-learner sample); eight sessions from the repaired skill graph (0.141.0)
     assert out.playoff is not None
     assert out.playoff.learned < out.playoff.hand
     assert not out.passed

@@ -105,6 +105,14 @@ verification to see new skills.
 teaches which skill, with its exercise variants and scale links, moved here when the research stopped holding anything
 about Flashtap; no code reads it yet.
 
+**What is covered, and what cannot be** (0.141.0, `content/coverage.py`). `flashtap content coverage [--subject S] [--band L0]
+[--missing] [--json]` counts each skill of the graph once, by its best practice round: live, on trial, a draft, or none.
+Skills that no round can ask (speech, handwriting, the learner's own writing) are named with their reason in
+`src/flashtap/curriculum/cannot_ask.toml` and counted apart, so the "none" column can reach nothing. Only English for
+Reception and Key Stage 1 has been read for that list. `flashtap content adopted` prints the skills whose live round has
+been played, with at least 12 first answers from one learner and nobody ever stuck on it; learning-research's
+`curriculum/tools/adopt.py` takes that list and moves them out of draft. It prints research ids and nothing about a learner.
+
 Objectives (`Registry.objectives`, the Content screen's Curriculum tab, `flashtap content check`'s count) come from the same bundle and are written nowhere else: the packs lost their `curriculum-uk-eyfs`, `-ks1` and `-lks2` files in 0.54.0, so there is one place to change a statement and the skills it maps to, and the other curricula the research maps (Scotland, Australia, Montessori) show with no pack of ours.
 
 The skills' edges come from the bundle (`registry.edges` is the packs' own edges and the bundle's, `imported_edges`; a pair in

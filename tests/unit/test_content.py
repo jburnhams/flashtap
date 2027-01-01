@@ -40,7 +40,7 @@ def test_the_shipped_packs_pass_every_rule():
 def test_the_curriculum_goals_come_from_the_bundle_and_all_map_to_skills():
     r = content.load()
     eyfs = [o for o in r.objectives.values() if o.framework == "england-eyfs-2026"]
-    assert len(r.objectives) == 122
+    assert len(r.objectives) == 170
     assert len(eyfs) == 19
     assert all(o.skills and all(k in r.skills for k in o.skills) for o in r.objectives.values())
     assert {o.stage for o in eyfs} == {"EYFS"}
@@ -121,7 +121,7 @@ def test_decodability_follows_the_sequence():
 def test_edges_turn_to_one_direction():
     edges = content.load().edges
     e = next(e for e in edges if e.target == "maths.cardinality.give_n")
-    assert (e.source, e.relation) == ("maths.cardinality.last_number", Relation.PREREQUISITE_STRONG)
+    assert (e.source, e.relation) == ("maths.counting.objects", Relation.PREREQUISITE_STRONG)
     to = next(e for e in edges if e.source == "maths.counting.objects" and e.relation is Relation.CONFOUNDED_BY)
     assert to.target == "maths.numerals.recognise"
 
@@ -336,7 +336,7 @@ def test_the_summary_flattens_the_registry():
         "which_group",
     ]  # every kind that plays it, by name (0.53.0 adds ten frame)
     assert "EYFS" in count.stages
-    assert {n.skill for n in count.needs} == {"Say the number names in order", "Touch or tag each thing once"}
+    assert {n.skill for n in count.needs} == {"Say the number names in order"}
     assert any(
         e.relation == "confounded_by" and e.skill == "Find the numeral for a spoken number" for e in count.leads_to
     )

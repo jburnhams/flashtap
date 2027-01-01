@@ -1,5 +1,31 @@
 # Changelog
 
+## 2027-01-01: The repaired skill graph, and a count that can close (0.141.0)
+
+**The curriculum bundle is re-synced after the graph repairs, and the skills no round can ask are listed**
+
+The owner asked for the rest of learning-research `design/flashtap-way-forward.md` to be done; this is phase 7, steps 8
+and 10, with the list step 9 needs. The repairs themselves are in learning-research (its PR 195).
+
+- `src/flashtap/curriculum/bundle.json`: 562 skills to 3,112. No kind changes band and no policy version changes, but
+  the edges that decide what opens do:
+  - Sounds, reading and spelling kinds no longer wait on telling letters apart by look (`literacy.letters.same`) or, for
+    the later letter groups, on finding the letter for a sound. The research found learners could do the one without
+    the other. The scheduler's own waits (first words, capitals) stay.
+  - Number words no longer wait on a word's first letter, nor the alphabet on letter names.
+  - Tally, Which sign, Make a balance, Which is true and the scaled pictogram now wait on counting objects, and the kinds
+    that print numerals on telling numerals apart. Coins in total waits on knowing the coins.
+  - One-to-one counting and the last number said are parts of counting objects and gate nothing. No kind asks them alone.
+- `src/flashtap/curriculum/ids.toml`: titles for two English frameworks, whose objectives now show (122 to 170).
+- **new** `src/flashtap/curriculum/cannot_ask.toml`, **new** `src/flashtap/content/coverage.py`; `src/flashtap/cli.py`:
+  `flashtap content coverage` and `flashtap content adopted` (`docs/content.md`).
+- **new** `tests/unit/test_coverage.py`; `tests/unit/test_content.py`, `test_cli.py`, `test_server.py`,
+  `test_engine.py`, `test_learned.py` (the play-off needs eight sessions to show a worse fit),
+  `tests/fixtures/player-journey.json`: the edges and counts above.
+- `AGENTS.md`, `docs/content.md`, `pyproject.toml`, `uv.lock`.
+- A deployment that has stored a `curriculum_bundle` input snapshot must store the new one for template verification to
+  see the new skills.
+
 ## 2027-01-01: "Not this round" in play, and the page of tomorrow's rounds (0.139.0)
 
 **A grown-up can see tomorrow's rounds, play one with nothing recorded, and withdraw one there or during play**
