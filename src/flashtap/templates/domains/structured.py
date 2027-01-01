@@ -60,18 +60,25 @@ def numeral_tiles(
     anywhere: Sequence[tuple[int, str]] = (),
     wrong: str = "No, count them again.",
     skip: frozenset[int] = frozenset(),
+    spread: bool = False,
 ) -> list[Option]:
     """The answer and `choices - 1` wrong numerals in [low, high] (every `step`th): the named `slips` first, in order,
     then the nearest numbers, so a tile is a slip a learner could make and never a number no one would tap. An `anywhere`
     slip is kept whatever the range and step (the pictures counted in a scaled pictogram are off its scale by
-    design), and goes first. None of `skip` is a tile."""
+    design), and goes first. None of `skip` is a tile. `spread`: the answer is no more often the middle tile than an end
+    one (`distractors.either_side`), for whole steps of one and no `anywhere`."""
     near = [(k, dx.NEAR_NUMBER) for k in dx.near_numbers(answer, low, high, rng) if (k - low) % step == 0]
     pool = [k for k in range(low, high + 1) if (k - low) % step == 0]
     kept = [
         *((k, why) for k, why in anywhere if k >= 0),
         *((k, why) for k, why in [*slips, *near] if low <= k <= high and (k - low) % step == 0),
     ]
-    shown = dx.fill(rng, min(choices, MOST) - 1, kept, pool, {answer, *skip})
+    wanted = min(choices, MOST) - 1
+    shown = (
+        dx.either_side(rng, answer, wanted, slips, low, high, skip)
+        if spread
+        else dx.fill(rng, wanted, kept, pool, {answer, *skip})
+    )
     tiles = [
         _numeral(k, k == answer, f"Yes! {right}" if k == answer else wrong, why, f"It was {answer}.")
         for k, why in [(answer, ""), *shown]
@@ -84,15 +91,16 @@ def _tiles(answer: int, low: int, high: int, choices: int, rng: random.Random, r
     return numeral_tiles(answer, low, high, choices, rng, right)
 
 
-def ten_frame_count(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    """How many counters: a ten frame (a second frame from 11) with some counters on it, numerals to pick from."""
+def ten_frame_count(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
+    """How many counters: a ten frame (a second frame from 11) with some counters on it, numerals to pick from. `fair`:
+    the answer is no more often the middle tile."""
     high = TEN_FRAME_TO_20 if top is None else top
     n = rng.randint(1, high)
     right = f"There are {word(n)} counters."
     return Body(
         prompt="How many counters are on the frame?",
         drawing=TenFrameDrawing(count=n),
-        options=_tiles(n, 0, high, choices, rng, right),
+        options=numeral_tiles(n, 0, high + (MOST if fair else 0), choices, rng, right, spread=fair),
         answer=str(n),
     )
 
@@ -134,6 +142,7 @@ def number_bond(
             right,
             wrong="No, not that one.",
             skip=frozenset({known, whole}) if fair else frozenset(),
+            spread=fair,
         ),
         answer=str(missing),
     )

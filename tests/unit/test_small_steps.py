@@ -81,6 +81,22 @@ def test_a_bigger_whole_can_have_a_small_missing_part(fair: bool) -> None:
     assert answers == ({1, 2, 3} if fair else {0, 1, 2, 3})
 
 
+@pytest.mark.parametrize(
+    ("ref", "params"),
+    [
+        ("structured_maths", {"variant": "number_bond", "top": 10}),
+        ("structured_maths", {"variant": "number_bond", "top": 20}),
+        ("structured_maths", {"variant": "ten_frame", "top": 10}),
+        ("calculation", {"variant": "bonds_10", "only_ten": True}),
+    ],
+)
+def test_tapping_the_middle_number_does_not_win(ref: str, params: dict[str, Any]) -> None:
+    places = [0, 0, 0]
+    for r in _built(f"flashtap.{ref}", {**params, "fair": True}):
+        places[sorted(r.options, key=lambda o: int(o.label)).index(next(o for o in r.options if o.correct))] += 1
+    assert all(n < len(SEEDS) * 0.5 for n in places), places
+
+
 def test_none_at_all_is_an_empty_plate() -> None:
     seen: set[int] = set()
     for r in _built("flashtap.early_quantity", {"variant": "count_none", "top": 3, "plate": True}, choices=2):

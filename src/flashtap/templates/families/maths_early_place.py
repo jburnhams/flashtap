@@ -225,7 +225,9 @@ _BLANK_LABEL_MODES = frozenset({"same_number_group"})
 
 
 # The variants each param below changes. Another variant refuses it, so it is never dropped without a word.
-_FAIR = frozenset({"number_bond", "bonds_5", "bonds_10", "pairs_5", "pairs_10", "count_steps", "add", "take_away"})
+_FAIR = frozenset(
+    {"ten_frame", "number_bond", "bonds_5", "bonds_10", "pairs_5", "pairs_10", "count_steps", "add", "take_away"}
+)
 _ONLY_TEN = frozenset({"bonds_10", "pairs_10"})
 _SMALL = frozenset({"add", "take_away"})
 _COUNT_STEPS = frozenset({"count_steps"})
@@ -235,7 +237,7 @@ def _fair_field() -> Any:
     return Field(
         default=False,
         description=(
-            "No tile can be ruled out without the maths. Bonds: none is the part shown, the whole or more. Pairs: no "
+            "No tile can be ruled out without the maths. Bonds: none is the part shown, the whole or more, and the answer is no more often the middle tile. Ten frame: the same. Pairs: no "
             "two wrong tiles are one pair turned round. Count in steps: every tile is a multiple of the step. Add and "
             "take away: the answer is no more often the biggest or smallest tile than any other. Only for "
             f"{', '.join(sorted(_FAIR))}."
@@ -412,6 +414,8 @@ class StructuredMathsGenerator:
         body = (
             structured.number_bond(rng, choices, p.top, fair=p.fair, most_part=p.most_part)
             if p.variant == "number_bond"
+            else structured.ten_frame_count(rng, choices, p.top, fair=True)
+            if p.fair
             else _STRUCTURED_BUILDERS[p.variant](rng, choices, p.top)
         )
         return _build_option_round(p.variant, Mechanic.SELECT_ONE.value, body)

@@ -218,7 +218,9 @@ def _bond(rng: random.Random, choices: int, top: int | None, wholes: Sequence[in
     preferred = [(part, dx.GIVEN), (whole, dx.WHOLE_AMOUNT)] if choices > 2 else []
     if fair:
         # A whole too small to fill the tiles borrows the numbers just past it: two are kept out, hence + 2.
-        shown = _numerals(rng, n, choices, (), 1, max(whole - 1, min(choices, MOST) + 2), frozenset({part, whole}))
+        high = max(whole - 1, min(choices, MOST) + 2)
+        shown = [(n, ""), *dx.either_side(rng, n, min(choices, MOST) - 1, (), 1, high, {part, whole})]
+        rng.shuffle(shown)
     else:
         shown = _numerals(rng, n, choices, preferred, 0, whole + 2)
     return _pick_number(
