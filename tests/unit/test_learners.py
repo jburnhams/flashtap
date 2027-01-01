@@ -17,6 +17,7 @@ from flashtap.learners.estimators import BAYES, PLACE_GUESS, RULE
 from flashtap.learners.evidence import Event, Observation, SkillUse, Told, Use, observations, uses
 from flashtap.learners.models import Attempt, Learner, Override, Sitting, Tombstone, utc
 from flashtap.learners.report import SkillInfo, State, differences, evidence_rows, skill_reports
+from flashtap.learners.taps import RUSHED_SHUT, RUSHED_WEIGHT, Tap, TapSummary
 from flashtap.learners.transfer import Transfer, is_practice, is_transfer, passed, transfer
 from flashtap.mechanics import Mode
 
@@ -389,7 +390,7 @@ def test_profile_export_and_evidence_rows(db_session: Session, fox: str) -> None
     assert p.learner.attempts == 2
     assert p.sessions == 1
     assert p.struck == 0
-    assert [m.model for m in p.models] == ["bkt@2", "rule@1"]
+    assert [m.model for m in p.models] == ["bkt@3", "rule@1"]
     out = store.export(db_session, fox, SKILLS, at=T0)
     assert out.format == "flashtap-learner@9"
     assert out.decisions == []
@@ -486,7 +487,7 @@ def test_an_override_is_source_labelled_folded_into_bkt_and_withdrawn(db_session
     p = {s.skill: s for s in store.profile(db_session, fox, SKILLS).skills}
     assert p[COUNT].state is State.UNOBSERVED  # a grown-up's word is not an answer
     assert p[COUNT].told == t
-    assert [(e.model, e.p, e.used, e.told) for e in p[COUNT].estimates] == [("bkt@2", 0.95, 0, 1)]
+    assert [(e.model, e.p, e.used, e.told) for e in p[COUNT].estimates] == [("bkt@3", 0.95, 0, 1)]
     for i in range(3):  # then rounds: BKT moves on from the override, the rule counts only answers
         store.record(db_session, attempt(fox, seed=i + 1, at=T0 + timedelta(minutes=i + 1)))
     p = {s.skill: s for s in store.profile(db_session, fox, SKILLS).skills}
@@ -520,7 +521,7 @@ def test_a_later_override_wins_and_one_alone_says_bkt_only() -> None:
     b = Told(id="b" * 32, skill=COUNT, says="not_yet", observer="teacher", at=T0 + timedelta(days=1))
     (r,) = [x for x in skill_reports([], SKILLS, [b, a]) if x.skill == COUNT]
     assert r.told == b
-    assert [(e.model, e.p) for e in r.estimates] == [("bkt@2", 0.05)]
+    assert [(e.model, e.p) for e in r.estimates] == [("bkt@3", 0.05)]
 
 
 def test_transfer_evidence_needs_the_transfer_kind_as_primary_and_a_practice_kind_beside_it() -> None:
@@ -576,6 +577,32 @@ def test_a_right_answer_repeated_on_one_kind_and_step_counts_half():
     first = BAYES.estimate([once]).p
     fresh = BAYES.estimate([once, replace(again, repeat=False)]).p
     assert BAYES.estimate([once, again]).p == pytest.approx((first + fresh) / 2)
+
+
+def test_a_rushed_miss_moves_the_estimate_three_tenths_as_far():
+    at = datetime(2026, 1, 1, tzinfo=UTC)
+    right = Observation("a", at, True, 4, "select_one", "primary")
+    miss = Observation("b", at, False, 4, "select_one", "primary")
+    before = BAYES.estimate([right]).p
+    whole = BAYES.estimate([right, miss]).p
+    assert whole < before
+    assert BAYES.estimate([right, replace(miss, rushed=True)]).p == pytest.approx(
+        before + (whole - before) * RUSHED_WEIGHT
+    )
+    assert BAYES.version == 3
+
+
+def test_only_a_miss_tapped_in_a_rush_is_a_rushed_observation():
+    hurried = TapSummary(shut=RUSHED_SHUT, opened=1000, taps=[Tap(at=4000, tile="a")], pointer="touch").model_dump()
+
+    def use(event_id: str, right: bool, taps: dict[str, object] | None) -> Use:
+        e = event(right=right).model_copy(update={"event_id": event_id, "taps": taps})
+        return Use(e, COUNT, "primary", True, "")
+
+    seen = observations(
+        [use("rushed miss", False, hurried), use("rushed right", True, hurried), use("miss", False, None)]
+    )
+    assert [o.event_id for o in seen if o.rushed] == ["rushed miss"]
 
 
 def test_only_a_right_answer_after_one_on_the_same_kind_step_and_sitting_is_a_repeat():

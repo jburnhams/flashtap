@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: a give-a-number round's count lines are checked with its voice (0.136.0)
+## 2027-01-01: a give-a-number round's count lines are checked with its voice (0.137.0)
 
 **A made give-a-number round needs clips for "That’s too many." and "That’s not enough."**
 
@@ -10,7 +10,31 @@ said after the count, came only from the voice build's sweep, so a missing clip 
 - `voice.py`: `GIVE_N_SAID`, in `APP_LINES` as before and now in `made_lines` for a give-a-number round.
 - `docs/night-job.md`: correction to 0.132.0's text: the words around every round alike ("Not yet.", "Try again.",
   the talk) are the voice build's and drop no round.
-- `tests/unit/test_made_voice.py`; `pyproject.toml`, `uv.lock`: 0.136.0.
+- `tests/unit/test_made_voice.py`; `pyproject.toml`, `uv.lock`: 0.137.0.
+
+## 2027-01-01: a rushed miss counts for less in the skill estimates (0.136.0)
+
+**The picker's rules, second part begun: a rushed miss in the estimates (branch `claude/project-thread-m78tkp`)**
+
+Asked for in learning-research `design/flashtap-way-forward.md` ("a rushed miss counts less in the estimate"). The
+picker's own chance and day already weighed it (0.129.0); the skill estimates did not. Still to come: known kinds
+made only when a review is due.
+
+- `src/flashtap/learners/taps.py`: `RUSHED_WEIGHT` (0.3) lives here, one number for the picker and both estimates.
+- `src/flashtap/learners/evidence.py`: `rushed_miss(event)`, the one reading of the mark, and `Observation.rushed`.
+  Corrects the comment on `Event.taps`, which said no estimate reads it.
+- `src/flashtap/learners/estimators.py`: `bkt@3` moves three tenths as far on a rushed miss. The learner page's
+  numbers are computed on every read, so they change for past rushed misses too.
+- `src/flashtap/engine/model.py`: `Params.rushed`; the engine's estimate moves less on a rushed miss. The stairs and
+  the half-life still take the miss whole.
+- `src/flashtap/engine/policy.py`: `utility@64`; 63 and before fold every miss whole (`WHOLE_MISS`), so they replay.
+- `src/flashtap/engine/picker.py`: reads the mark through `rushed_miss`; no change in what it does.
+- `web/src/screens/LearnerScreen.tsx`, `web/src/api.ts`, `web/src/mocks/learners.ts`: the Known column reads
+  `bkt@3`. The learner page's visual baselines change by that one character and the longer description.
+- Tests: `tests/unit/test_learners.py`, `test_engine.py` (new cases), `test_server.py`, `test_teacher.py`,
+  `test_template_trials.py` (ids), `tests/fixtures/player-journey.json` (policy id), `web/openapi.json`,
+  `web/src/api.generated.ts`.
+- `docs/night-job.md`: the row for a rushed miss and "Not built yet".
 ## 2027-01-01: guessing pays less (0.135.0)
 
 **A break ends on right first answers, no spare try at two tiles, a shorter wait for the board and a settle after a miss**

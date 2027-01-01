@@ -203,6 +203,7 @@ from flashtap.engine.model import (
     SHAPE,
     SHAPES,
     SLOW_STAIR,
+    WHOLE_MISS,
     Graph,
     Knowledge,
     Params,
@@ -661,7 +662,8 @@ class Policy:
     # 61 (0.109.0): a kind is a draft or live (`kindstatus`): only the kinds marked live when the session started are chosen (`Config.live`, `draft`); the story and lesson kinds are offered again but are drafts; 60 and before replay as they were.
     # 62 (0.123.0): DB-backed round templates (`template_policy.py`) drive candidates, skills, `transfer_for`, `area`, `scheduling`, and `steps` with `(template_id, target_skill)` candidate/stair keys via `strata_python.recommend`; 1..61 stay strictly frozen for replay.
     # 63 (0.124.0): WIP-capped, easiest-first `trial` canary scheduling (`T1 calibration -> T2 ramp`, max 1 per sitting, never first round, never frustrated, `Attempt.trial=True` BKT isolation); 1..62 stay strictly frozen for replay.
-    version: int = 63
+    # 64 (0.136.0): a rushed miss (learners/taps.py) moves a skill's estimate three tenths as far as a considered one (`model.Params.rushed`); 63 and before fold every miss whole, so they replay.
+    version: int = 64
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -672,11 +674,13 @@ class Policy:
 
     @property
     def params(self) -> Params:
-        """The learner model's staircase numbers this version folds with: timing from 13, the calm climb from 10, a
+        """The learner model's numbers this version folds with: a rushed miss counting less from 64, timing from 13, the calm climb from 10, a
         step on every answer from 9, three up and two down before. Replay and the simulation both fold with them, so
         an older version is remade and scored as it was."""
-        if self.version >= MIX_FROM:
+        if self.version >= RUSHED_FROM:
             return Params()
+        if self.version >= MIX_FROM:
+            return Params(**WHOLE_MISS)
         if self.version >= CALM_FROM:
             return Params(**CALM_STAIR)
         return Params(**QUICK_STAIR) if self.version >= QUICK_FROM else Params(**SLOW_STAIR)
@@ -1116,6 +1120,7 @@ WORDS_FROM = 8  # the first version that keeps letters until the first words are
 QUICK_FROM = 9  # the first version whose stairs move on every first answer
 CALM_FROM = 10  # the first version whose stairs climb more slowly while the learner is struggling anywhere
 LONGER_FROM = 11  # the first version that plays a run going well past its set length
+RUSHED_FROM = 64  # the first version whose estimates move less on a rushed miss (`model.Params.rushed`)
 MIX_FROM = 13  # the first version that reads answer times on the stairs and mixes breathers into a run
 LEARNED_FROM = 14  # the first version that weighs the learning terms by a fit, when the session has one
 TIME_FROM = 15  # the first version with the days and months kinds
@@ -1577,6 +1582,7 @@ POLICY_VERSION = POLICY.version
 REPLAYS = frozenset(OFFERS) | {
     f"utility@{TEMPLATES_FROM}",
     f"utility@{TRIALS_FROM}",
+    f"utility@{RUSHED_FROM}",
 }  # logged policies the current code remakes exactly
 
 
