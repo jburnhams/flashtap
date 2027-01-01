@@ -146,7 +146,7 @@ and `POST /api/v1/made/reviews`, with `flashtap rounds due` and `rounds reviewed
 | What is asked | The rounds waiting, by template and stored version, each as its step and seed. A built-in kind's round is built from its first stored version and carries the kind's own version in the code, so the stored one is looked up (`made.template_versions`, 0.153.0). The same round made for two learners is asked for once, and nothing of a learner is sent | 8 |
 | The kit | `flashtap kinds kit --template ID@V --rounds 0:123,1:456` writes a review kit holding exactly those rounds in place of a sample, so the reviewer sees what a learner will | 8 |
 | What comes back | For each round the kit held: `clean`, `minor` or `major`, with the findings, the reviewer's run and whether the blind solver disagreed. A blocker, a major or a doubt about the keyed answer withdraws the round for every learner it was made for; such a finding on the whole kind withdraws every waiting round of the template. Nits are kept and the round is clean | 8 |
-| The next night | A template with a withdrawn round is not made the next night, one night only. A round put back (0.162.0, below) no longer counts | 8 |
+| The next night | A template with a withdrawn round is not made the next night, one night only. A round put back (0.168.0, below) no longer counts | 8 |
 | Until it comes back | The rounds stay `due`. From 0.141.0 the picker keeps a `due` round back (not one from a quick rebuild, which may be played before its review) while any other may be played, a round seen before included, once a reviewer has sent something back in the last 36 hours (`madereview.at_work`); with no reviewer at work they stay in play, so a night with none is not a failed night. A round played before it was reviewed keeps `due`, which is how the weekly report counts it | |
 
 ```
@@ -276,7 +276,7 @@ Rounds page.
 | Asked twice | The same rebuild asked for while one like it waits or runs is that one, not a second | |
 | How it goes | The latest `rounds_make` job, the night's own included: waiting, making, made, or not all made with the reason each set was not. It names no learner, and a job that stopped says only that, since its error may hold a path (the job's record has it) | "a failure shown to the grown-up" |
 
-## Built (0.162.0): putting back a round the review withdrew
+## Built (0.168.0): putting back a round the review withdrew
 
 Code: `engine/putback.py`; `GET /api/v1/made/withdrawn` and `POST /api/v1/made/put-back`; `web/src/Withdrawn.tsx`
 under the list on the Rounds page. Asked by the owner, 2027-01-01: some withdrawals are judgement calls, so look at

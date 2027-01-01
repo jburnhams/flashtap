@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: put back a round the review withdrew (0.162.0)
+## 2027-01-01: put back a round the review withdrew (0.168.0)
 
 **The review's withdrawals can be read the next day, and the good ones returned**
 
@@ -18,7 +18,51 @@ if ok then carry over to next day".
   `web/openapi.json`, `web/src/mocks/handlers.ts`.
 - `tests/unit/test_putback.py` (**new**), `web/tests/integration/RoundsScreen.test.tsx`, `web/stories/rounds.stories.tsx` and two
   new screenshots, light and dark.
-- `docs/night-job.md`, `AGENTS.md`: say so. `pyproject.toml`, `uv.lock`: 0.162.0.
+- `docs/night-job.md`, `AGENTS.md`: say so. `pyproject.toml`, `uv.lock`: 0.168.0.
+
+## 2027-01-01: things to count drawn large, and pictures kept in their tiles (0.163.0)
+
+**Quick look and Counting drew each thing 48px wide in a small square**
+
+The owner, of Quick look: "the items are too small. Arguably they should all be same size so as to make consistent but
+size should still be bigger", the space shared out by the most there can be, "maybe 8". Each thing was an eighth of a
+square 384px wide, small enough for the most crowded layout there is. Now the picture is as wide as the round and cut into
+places: eight for a quick look at every step, the step's own most for Counting (half as many again when scattered), and
+each thing fills its place whatever the count, so its size says nothing of how many there are. In the 1440 by 900
+screenshots a quick look's things are over three times as wide as they were.
+
+- `src/flashtap/laidout.py` **new**: the line, array, circle and scatter, with the size things are drawn at; none ever touch,
+  and an array never leaves one by itself. It takes over from `strata_python.arrange`, whose points fit only small things.
+- `src/flashtap/mechanics.py`: `ArrangedDisplay` gains `aspect` and `size`, with what was drawn before as their defaults, so a
+  round already made looks as it did. `web/openapi.json` and `web/src/api.generated.ts` follow.
+- `src/flashtap/templates/domains/choose.py`: counting, quick look and quick dots lay out for the most there can be. A seed gives
+  the same number and answers as before; only where the things are has moved. A quick look played by hand, with no step, is
+  now scattered as its steps to five are.
+- `web/play/Board.tsx`: `Arranged` draws them, dots too. Each is no bigger than itself: the layers it was placed by reached past the
+  picture, and the round was measured as that wide and drawn smaller for it.
+- `web/src/mocks/`, `web/stories/play.stories.tsx`: Quick look's sample rounds had no layout, as live ones do, so its screenshots
+  showed large pictures that Play never drew; they are laid out now. New stories: five in a quick look (and on a phone),
+  counting in a line.
+
+**A picture hung out of its tile when the tile had a speaker**
+
+The owner, with a photo of "Which one is pink?": "The speaker item is pushing pictures out of the box". The browser set the
+picture on a line of text up to 160px tall; with the speaker's strip above it there was less room than that, and it slid
+down, 8 to 35px past the tile's edge at the four window sizes measured. It is now 11px or more inside at each.
+
+- `web/src/styles/theme.css`: a tile's picture is a block, not a letter on a line.
+- `web/play/Board.tsx`: with a mouse a tile has no speaker, as coming over it says its name, so its picture has that room
+  too and does not shrink when the board opens. A touch screen keeps them. A tile come to with the keyboard says its name.
+- `web/stories/play.stories.tsx`: pictures with speakers, wide and on a phone. Speech never ends under the visual suite, so no
+  screenshot had ever shown a speaker; in these it ends at once.
+- `web/tests/integration/read-aloud.test.tsx`: speakers by touch, none by mouse, names by keyboard.
+
+**Tests**
+
+- `tests/unit/test_laidout.py` **new**, `tests/unit/test_rounds.py`, `web/tests/integration/counting.test.tsx`,
+  `tests/fixtures/player-journey.json` (a counting picture's new layout).
+
+
 ## 2027-01-01: the night job no longer plays its clips back to a recogniser (0.159.0)
 
 **A made clip is trusted to say its words; the night still checks it is there and of a sensible length**
