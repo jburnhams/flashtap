@@ -89,6 +89,31 @@ Until the trial machinery is retired (the plan's phase 3 step 7) the engine's ca
 a trial slot at a session start. Such a template stays on watch in the night's set too: its canary rounds are logged
 as trials and kept out of the estimates, its made rounds are not.
 
+## Built (0.131.0): some rounds are reviewed before play
+
+The reviewer is strata-agent's round review (its `docs/round-review.md`), the one that reviews drafts: it sees the
+board as drawn, tries each round before it is shown the key, and puts rounds to a second model blind. Flashtap
+builds no reader of its own (the owner, 2026-12-31); it says which rounds wait and acts on what comes back.
+
+Code: `src/flashtap/engine/madereview.py`; the columns `made_rounds.review`, `review_notes` and `reviewed_at`;
+`reviewkit.make_template(exact=)` and `flashtap kinds kit --template ID@V --rounds`; `GET /api/v1/made/reviews/due`
+and `POST /api/v1/made/reviews`, with `flashtap rounds due` and `rounds reviewed` for the same by hand.
+
+| Part | What happens | Plan step |
+| --- | --- | --- |
+| Which rounds | Every made round on watch or of a template nobody has answered yet, and one in ten of the rest, drawn at random when the set is made. A carried round keeps the review it had. Only a round of a stored template is drawn, and not one made for a single skill of a template that serves several (the story and lesson overlays), which a kit cannot rebuild yet | 8 |
+| What is asked | The rounds waiting, by template and version, each as its step and seed. The same round made for two learners is asked for once, and nothing of a learner is sent | 8 |
+| The kit | `flashtap kinds kit --template ID@V --rounds 0:123,1:456` writes a review kit holding exactly those rounds in place of a sample, so the reviewer sees what a learner will | 8 |
+| What comes back | For each round the kit held: `clean`, `minor` or `major`, with the findings, the reviewer's run and whether the blind solver disagreed. A blocker, a major or a doubt about the keyed answer withdraws the round for every learner it was made for; such a finding on the whole kind withdraws every waiting round of the template. Nits are kept and the round is clean | 8 |
+| The next night | A template with a withdrawn round is not made the next night, one night only | 8 |
+| Until it comes back | The rounds stay `due` and stay in play. A round played before it was reviewed keeps `due`, which is how the weekly report will count it | |
+
+```
+uv run flashtap rounds due [--json]        # the rounds waiting, by template
+uv run flashtap rounds reviewed FILE       # take in a JSON list of reviews
+uv run flashtap rounds made                # also says how each set's reviews stand
+```
+
 ## Not built yet
 
 In the plan's order. Each is a later change.
@@ -109,7 +134,9 @@ In the plan's order. Each is a later change.
 - **Voice in full**: every line of a made round as one whole clip, heard back by the speech model.
 - **Checks**: clips present and of a sensible length; the three layers of instruction; wrong tiles that differ in
   meaning, not only in look.
-- **The agent review** of rounds on watch and one in ten of the rest.
+- **The agent review, in full**: holding an unreviewed round out of play; rounds of the kinds that
+  are no stored template; rounds made for one skill of a story or lesson overlay (the kit takes no target skill).
+  strata-agent runs the review (`strata-agent round-review --made`); its nightly run is set up where it is deployed.
 - **A first set when a learner is added**, the rebuild in three sizes (withdraw, quick, full) with its button, and a
   failure shown to the grown-up beyond the job's result.
 - **Coming off the shared recommender** for the engine's own decisions (the picker's are not copied to it), the

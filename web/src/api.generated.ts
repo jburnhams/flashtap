@@ -611,6 +611,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/made/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Made Reviews */
+        post: operations["made_reviews_api_v1_made_reviews_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/made/reviews/due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Made Reviews Due */
+        get: operations["made_reviews_due_api_v1_made_reviews_due_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/overlays": {
         parameters: {
             query?: never;
@@ -2183,6 +2217,42 @@ export interface components {
             kind: "fill";
             /** Level */
             level: number;
+        };
+        /**
+         * Finding
+         * @description One finding of the round review, as it writes them: `round` is a round id of the kit, or "kind".
+         */
+        Finding: {
+            /**
+             * Body
+             * @default
+             */
+            body: string;
+            /**
+             * Category
+             * @default other
+             */
+            category: string;
+            /**
+             * Evidence
+             * @default
+             */
+            evidence: string;
+            /**
+             * Round
+             * @default kind
+             */
+            round: string;
+            /**
+             * Severity
+             * @default minor
+             */
+            severity: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
         };
         /**
          * FirstAnswer
@@ -3942,6 +4012,21 @@ export interface components {
              */
             value: -1 | 0 | 1;
         };
+        /** RecordedOut */
+        RecordedOut: {
+            /** Clean */
+            clean: number;
+            /** Dropped */
+            dropped: {
+                [key: string]: string[];
+            };
+            /** Major */
+            major: number;
+            /** Minor */
+            minor: number;
+            /** Unknown */
+            unknown: number;
+        };
         /**
          * RefinementBriefOut
          * @description Anonymized quarantine handoff brief ready for `strata-agent` `round_template` refinement.
@@ -4024,6 +4109,30 @@ export interface components {
             next: components["schemas"]["Next"];
             /** Seq */
             seq: number;
+        };
+        /**
+         * Review
+         * @description One finished review of a kit of made rounds. `rounds` are the ones the kit held: a round not named was not
+         *     reviewed and stays due, so a kit cut short credits nothing it did not show.
+         */
+        Review: {
+            /** Findings */
+            findings?: components["schemas"]["Finding"][];
+            /**
+             * Model
+             * @default
+             */
+            model: string;
+            /** Rounds */
+            rounds: components["schemas"]["RoundRef"][];
+            /** Run Id */
+            run_id?: number | string | null;
+            /** Solver Disagreed */
+            solver_disagreed?: string[];
+            /** Template Id */
+            template_id: string;
+            /** Version */
+            version: number;
         };
         /**
          * RingPicture
@@ -4162,6 +4271,16 @@ export interface components {
             until: components["schemas"]["Clock"] | null;
             /** Version */
             version: number;
+        };
+        /**
+         * RoundRef
+         * @description What rebuilds one made round of a template version: its step and seed (a step sets its own tiles).
+         */
+        RoundRef: {
+            /** Level */
+            level: number;
+            /** Seed */
+            seed: number;
         };
         /** RowsDisplay */
         RowsDisplay: {
@@ -5574,6 +5693,21 @@ export interface components {
             sounds: components["schemas"]["SoundRow"][];
         };
         /**
+         * Wanted
+         * @description The rounds of one template version waiting for a review. `rounds_arg` is them as `flashtap kinds kit --rounds`
+         *     takes them, so the reviewer's side builds no string of its own.
+         */
+        Wanted: {
+            /** Rounds */
+            rounds: components["schemas"]["RoundRef"][];
+            /** Rounds Arg */
+            rounds_arg: string;
+            /** Template Id */
+            template_id: string;
+            /** Version */
+            version: number;
+        };
+        /**
          * Why
          * @description Rationale codes (§15 "validated item + rationale codes"): what a decision is for.
          * @enum {string}
@@ -6811,6 +6945,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    made_reviews_api_v1_made_reviews_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Review"][];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    made_reviews_due_api_v1_made_reviews_due_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Wanted"][];
                 };
             };
         };

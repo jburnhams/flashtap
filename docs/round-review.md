@@ -6,6 +6,7 @@ A kind of round is only put live once someone has reviewed it ([draft and live](
 
 ```bash
 uv run flashtap kinds kit counting order --out kits          # or `all`; --seeds 3 (1 to 8) rounds per step
+uv run flashtap kinds kit --template counting@3 --rounds 0:123,1:456 --out kits   # these very rounds (step:seed), as made overnight (docs/night-job.md)
 uv run flashtap serve --port <port> &                         # a throwaway server for the screenshots
 node web/scripts/review-shots.mjs http://127.0.0.1:<port>/ kits/counting kits/order
 ```

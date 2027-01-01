@@ -25,6 +25,8 @@ What a night does for one learner (`make`):
    it builds exactly as it did; otherwise it goes.
 8. **When the night fails**: fewer rounds than the floor is a failed set, kept only as a record. The last good set
    stays as it was.
+9. **Some wait for a review** (`engine/madereview.py`): the rounds are marked `due` here, for strata-agent's round
+   review to ask for and answer. A template with a major finding is not made the next night.
 """
 
 import math
@@ -384,6 +386,10 @@ def make(
     k = fold(as_of(log, now), g, told=told_as_of(store.told(db, learner_id), now), step_counts=steps)
     with native_body.use_engine_if_unscoped(lambda: engine):
         choice = decide(k, past_of(now, [], log, set_id, now, 0), config, f"{set_id}:0", now, templates=templates)
+    # A template a review found a major fault in last night sits this night out (`madereview.held`).
+    from flashtap.engine import madereview  # here: it imports this module
+
+    out_tonight = madereview.held(db, now)
 
     def tid_of(c: Candidate) -> str:
         return c.template_id or split_candidate_key(c.mode)[0]
@@ -399,7 +405,9 @@ def make(
     open_ = [
         c
         for c in choice.candidates
-        if c.set_aside is None and not marks.held(hold, c.mode, c.template_id, generator_of(c))
+        if c.set_aside is None
+        and not marks.held(hold, c.mode, c.template_id, generator_of(c))
+        and (c.template_id or c.mode) not in out_tonight
     ]
     n = wanted(log, now, factor=factor, floor=floor)
     out = Made(learner_id=learner_id, set_id=set_id, status=GOOD, wanted=n)
@@ -547,6 +555,7 @@ def make(
         # withdrawn rounds keep their rows, which the log points to.
         for row in rounds_of(db, last.id, UNPLAYED):
             db.delete(row)
+    madereview.choose(db, set_id)  # which of them strata-agent reviews before play
     db.commit()
     return out
 
