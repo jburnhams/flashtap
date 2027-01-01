@@ -42,6 +42,21 @@ slots and its draw are replaced by the watch of 0.139.0.
   `web/stories/kinds.stories.tsx` loses its Canary trials story. `web/openapi.json`, `web/src/api.generated.ts`.
 - `AGENTS.md`, `docs/night-job.md`, `docs/wanted-assets.md`, `tests/unit/README.md`, `pyproject.toml`, `uv.lock`.
 
+## 2027-01-01: the night job holds no transaction while it voices a round (0.142.0)
+
+**Making a set no longer fails when its new lines take longer to speak than the database's idle limit**
+
+On a real night about 280 rounds took 29 minutes to voice. `made.make` read the learner's log first and kept that
+transaction open through every voice call, so Postgres ended the session (`idle_in_transaction_session_timeout`, two
+minutes) and the set failed on its last insert.
+
+- `src/flashtap/engine/made.py`: **new** `_let_go` ends the transaction before each round's voice check, in `make` and
+  `quick`, and keeps the rows already read. It refuses when anything is waiting to be written, so half a set is never
+  kept; a carried round's watch and negative marks are therefore written with the set at the end, not as it is checked.
+- `tests/unit/test_made_voice.py`: no transaction is open in any voice call, for a first set, a carried one and a quick
+  rebuild; a night that fails after a wait leaves the set before as it was.
+- `docs/night-job.md`; `pyproject.toml`, `uv.lock`: 0.142.0.
+
 ## 2027-01-01: a round waits for its review (0.141.0)
 
 **The picker keeps back a round whose agent review has not come back (branch `claude/project-thread-m78tkp`)**
