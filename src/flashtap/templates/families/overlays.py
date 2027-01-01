@@ -610,7 +610,9 @@ def _problem_fix(story: Story, rng: random.Random, n: int) -> Item:
     # Another problem's fix is a true thing the story did about a problem, so it is no fair wrong tile. The library is
     # asked again without them, and with this fix's relation alone so the same seed keeps the same problem: leaving them
     # out of its two wrong tiles afterwards would lose a story whose later events are fair ones.
-    others = {r.b for r in story.relations if r.kind == "fix"} - _key_ids(item)
+    # An event can mend one problem and be the next one: the problem asked about stays, or the library has no pair left.
+    asked = {x for r in story.relations if r.kind == "fix" and r.b in _key_ids(item) for x in (r.a, r.b)}
+    others = {r.b for r in story.relations if r.kind == "fix"} - asked
     if others:
         kept = tuple(r for r in acted.relations if r.kind != "fix" or r.b in _key_ids(item))
         fair = tuple(e for e in acted.events if e.id not in others)
@@ -1206,7 +1208,7 @@ def _tap_built(
         for i, c in enumerate(shown)
     )
     return BuiltRound(
-        prompt=f"Listen to the story, then {'tap the missing words' if 'Which words were' in item.prompt else _LISTEN[kind]}.",
+        prompt=f"Listen to the story, then {'tap the missing words' if kind == 'gap' and 'Which words were missing?' in item.prompt else _LISTEN[kind]}.",
         say=_said_item(ov, item, told),
         pictures=(SPEAKER_ICON,),
         options=options,
