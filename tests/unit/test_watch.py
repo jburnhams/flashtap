@@ -280,10 +280,11 @@ def test_the_night_job_settles_the_templates_on_watch_before_it_makes_the_sets(
     monkeypatch.setenv("FLASHTAP_MADE_FLOOR", "20")
     q = job_queue(watched.app)  # pyright: ignore[reportArgumentType]
     asked = q.enqueue(jobs.ROUNDS_MAKE, {})
-    for _ in range(10):  # the server's start queued a voice build and others ahead of it: they fail here and wait
-        step = q.step(jobs.HANDLERS)
-        if step is None or step.id == asked:
-            break
+    # Only this kind is run: the other jobs a server start queues (the voice build, the sync) are not this test's,
+    # and run in the test's own process they took its worker down on Windows.
+    only = {jobs.ROUNDS_MAKE: jobs.HANDLERS[jobs.ROUNDS_MAKE]}
+    while (step := q.step(only)) is not None and step.id != asked:
+        pass  # a night job queued beside it runs first
     job = q.get(asked)
     assert job is not None
     assert (job.state, job.error) == ("done", None), job.error
