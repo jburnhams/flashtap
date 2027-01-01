@@ -41,6 +41,11 @@ def test_a_queue_of_animals_is_counted_between_two_of_them(top: int) -> None:
         assert str(right + 2) in {o.id for o in r.options if o.distractor == dx.ENDS_COUNTED}
         seen.add(right)
     assert seen == set(range(1, top - 1))
+    gen = default_registry().get("flashtap.row_position", 1)
+    params = RowPositionParams(kind="how_many_between", top=top)
+    step = Step(label="s", scaffolding="independent", choices=3)
+    # what Verify holds a step's variety to, or no short queue could ever be a first step
+    assert gen.expected_cardinality(params, gen.DataModel(), step) == len(seen)
 
 
 def test_a_queue_has_a_shortest_and_a_longest() -> None:
