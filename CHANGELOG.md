@@ -16,6 +16,10 @@ that was always one**
   `tests/unit/test_params_used.py`: `least` for `give`, the smallest number asked for, so "up to 10" can mean 8 to 10. `plate` refuses a `top` below 1,
   which crashed the round.
 - `src/flashtap/templates/unused_params.py`: compares 60 rounds and not 20, which said `top: 6` changed nothing.
+- `src/flashtap/templates/families/charts_dates_timekeeping.py`, `src/flashtap/rounds.py`, `docs/content.md`,
+  `tests/unit/test_rounds.py`, `web/src/mocks/fixtures.ts`: Missing day and Missing month show no numbers (the owner,
+  2027-01-01), since the gap was found by counting to it; a month keeps its picture. Their numbered step is now a run
+  from anywhere inside the week or year. Missing day is version 5 and Missing month 4.
 - `tests/unit/test_tomorrow.py`: a round copied into a second set takes its payload too. Without it the test failed
   whenever the random ids listed the copy first.
 - `uv.lock`: strata-python 1.18.6, which lets a picture map of two roads be saved.
