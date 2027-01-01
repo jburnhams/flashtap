@@ -1,4 +1,4 @@
-"""`flashtap.globe`: a dot on a turnable globe (strata-react's `Globe`, facing the dot and only to look at), and one
+"""`flashtap.globe`: a dot on a globe strata-etch draws facing it (strata-react's `Globe` where there is no Etch), and one
 tap on what is there: land or sea, then which continent, then which ocean.
 
 The places are well inside what they are called, on the globe's own coarse coastline, so no round asks about a shore
@@ -11,7 +11,7 @@ import random
 from collections.abc import Mapping
 from typing import Any, Literal, cast
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from strata_python.exercises import Verdict
 from strata_python.templates import BuiltOption, BuiltRound, EmptyModel, Step, VerificationContext, Wording
 
@@ -34,7 +34,7 @@ OCEANS: dict[str, tuple[tuple[int, int], ...]] = {
     "Atlantic Ocean": ((0, -25), (30, -45), (-30, -15), (45, -35)),
     "Indian Ocean": ((-20, 80), (-30, 90), (-10, 70)),
     "Arctic Ocean": ((87, 0), (82, -150), (85, 90)),
-    "Southern Ocean": ((-60, 20), (-60, 100), (-62, -130)),
+    "Southern Ocean": ((-65, 20), (-65, 100), (-62, -130)),
 }
 SURFACES: dict[str, tuple[tuple[int, int], ...]] = {
     "land": tuple(p for ps in CONTINENTS.values() for p in ps),
@@ -57,6 +57,16 @@ class GlobeParams(BaseModel):
     names: tuple[str, ...] = Field(
         default=(), description="The only continents or oceans to use; none listed means all of them."
     )
+
+    @model_validator(mode="after")
+    def _choices(self) -> GlobeParams:
+        places = PLACES[self.ask]
+        unknown = sorted(set(self.names) - set(places))
+        if unknown:
+            raise ValueError(f"Not one of {', '.join(places)}: {', '.join(unknown)}.")
+        if self.names and len(set(self.names)) < 2:
+            raise ValueError("A round needs at least two names to choose between.")
+        return self
 
 
 class GlobeGenerator:
@@ -89,14 +99,7 @@ class GlobeGenerator:
 
     @staticmethod
     def _names(params: GlobeParams) -> list[str]:
-        places = PLACES[params.ask]
-        unknown = sorted(set(params.names) - set(places))
-        if unknown:
-            raise ValueError(f"Not one of {', '.join(places)}: {', '.join(unknown)}.")
-        names = [n for n in places if not params.names or n in params.names]
-        if len(names) < 2:
-            raise ValueError("A round needs at least two names to choose between.")
-        return names
+        return [n for n in PLACES[params.ask] if not params.names or n in params.names]
 
     def generate(
         self,

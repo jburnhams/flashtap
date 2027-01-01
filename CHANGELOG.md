@@ -6,7 +6,8 @@
 
 - `src/flashtap/templates/globe.py` (`flashtap.globe@1`): the globe faces a dot, and one tap says land or sea, which
   continent, or which ocean. The places are well inside what they are called.
-- `web/play/Board.tsx`: the globe is only to look at, with no turning buttons.
+- `web/play/Board.tsx`: strata-etch draws the globe (`map:world ... view=globe centre=... dot=true`); without Etch,
+  strata-react's `Globe` does, with no turning buttons.
 
 ## 2027-01-01: the night job no longer plays its clips back to a recogniser (0.159.0)
 
