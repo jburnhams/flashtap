@@ -45,6 +45,7 @@ import { Button, ButtonLink, ChoiceGrid, DataView, Done, EmptyState, Field, form
 import { Board, Demonstrate, FitScreen, NextAfter, Settle, pickMarks, PLAY_AREA, pictureNode, RoundSkeleton, Rounds, Say, TemplateBoard, type Answered, type Played, type RoundSource, type TemplateRoundOut } from '../../play'
 import { answers, hearTake, playStep, activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepPick, keepInk, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Listed, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { canDraw, GameOffer } from '../games'
+import { NotThisHold } from '../NotThis'
 import { useVoice } from '../voice'
 import { refresh, take } from '../reserve'
 import { RunningScore, ScoreRead, Scored, useTally, type Tally } from '../score'
@@ -682,7 +683,10 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
           <div className="grid gap-4">
             <Chosen round={d.round} onChosen={m => setChosen(k => [m, ...k.filter(x => x !== m)])} />
             <Board key={`${d.id}-${d.picked}`} round={d.round} onNext={next} onAnswered={(a, right) => record(d, d.round as Round, a, right)} onRated={d.rate ? rated : undefined} />
-            <p className="type-caption text-muted-foreground">Why this round: {d.why}</p>
+            <div className="flex items-start justify-between gap-4">
+              <p className="type-caption text-muted-foreground">Why this round: {d.why}</p>
+              {d.rationale.includes('made_ahead') && <NotThisHold decision={d.id} name={modeLabel(d.round.mode)} onDone={onward} />}
+            </div>
           </div>
         ) : (d.action === 'round' || d.action === 'choice') && d.template_round ? (
           <div className="grid gap-4">
@@ -696,7 +700,10 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
               onAnswered={(a, right) => recordTemplate(d, d.template_round!, a, right)}
               onRated={d.rate ? rated : undefined}
             />
-            <p className="type-caption text-muted-foreground">Why this round: {d.why}</p>
+            <div className="flex items-start justify-between gap-4">
+              <p className="type-caption text-muted-foreground">Why this round: {d.why}</p>
+              {d.rationale.includes('made_ahead') && <NotThisHold decision={d.id} name={d.template_round.template_id.replaceAll("_", " ")} onDone={onward} />}
+            </div>
           </div>
         ) : d.action === 'choice' && d.offers ? (
           <PickOne decision={d} offers={d.offers} onPick={offer => pick(d, d.offers as OfferOut[], offer)} />

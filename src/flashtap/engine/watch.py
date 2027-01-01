@@ -246,13 +246,11 @@ def overdue(db: Session, engine: Engine, now: datetime) -> dict[str, datetime]:
 # What is done about it.
 
 
-def withdraw(db: Session, template_id: str) -> int:
-    """Take a template's unplayed rounds out of every learner's set. They keep their rows, which the log points to."""
-    done = db.execute(
-        update(MadeRound)
-        .where(MadeRound.template_id == template_id, MadeRound.state == "unplayed")
-        .values(state="withdrawn")
-    )
+def withdraw(db: Session, template_id: str | None, mode: str | None = None) -> int:
+    """Take a template's unplayed rounds (or, with no template, a built-in kind's) out of every learner's set. They
+    keep their rows, which the log points to."""
+    which = MadeRound.template_id == template_id if template_id is not None else MadeRound.mode == mode
+    done = db.execute(update(MadeRound).where(which, MadeRound.state == "unplayed").values(state="withdrawn"))
     return int(cast("CursorResult[Any]", done).rowcount or 0)
 
 
@@ -395,24 +393,32 @@ def settle(
 
 
 def not_this(
-    engine: Engine, db: Session, template_id: str, now: datetime, *, note: str | None = None
+    engine: Engine,
+    db: Session,
+    template_id: str | None,
+    now: datetime,
+    *,
+    note: str | None = None,
+    mode: str | None = None,
 ) -> dict[str, Any]:
     """A grown-up's "Not this": the template's unplayed rounds leave every set at once, and one on watch is pulled.
-    A live template stays live (taking it down is the Templates page's job), and a draft never made is left as it
-    is; the use is logged either way."""
-    store = TemplateStore(engine, models.TEMPLATES)
-    row = store.get_template(template_id)
-    if row is None:
+    A live template stays live (taking it down is the Templates page's job), as does a built-in kind, named by
+    `mode` with no template, and a draft never made is left as it is; the use is logged either way."""
+    row = TemplateStore(engine, models.TEMPLATES).get_template(template_id) if template_id is not None else None
+    if row is None and (template_id is not None or mode is None):
         raise KeyError(f"There is no template {template_id!r}.")
     # Pulled only when it is on watch. A draft that has never been in a set loses nothing to play here, and a pull
     # would keep it from ever going on watch at this version.
     # At the version that is on watch: a repaired version saved in between is not the one refused.
     watching = on_watch(db, engine)
-    was_pulled = template_id in watching and pull(
-        engine, db, template_id, now, reason=BY_A_GROWN_UP, note=note, version=watching[template_id]
+    was_pulled = (
+        row is not None
+        and row.id in watching
+        and pull(engine, db, row.id, now, reason=BY_A_GROWN_UP, note=note, version=watching[row.id])
     )
-    withdrawn = 0 if was_pulled else withdraw(db, template_id)
-    _note(db, template_id, row.latest_version, NOT_THIS, now, note=note, counts={"pulled": was_pulled})
+    withdrawn = 0 if was_pulled else withdraw(db, template_id, mode)
+    name, version = (row.id, row.latest_version) if row is not None else (str(mode), 0)
+    _note(db, name, version, NOT_THIS, now, note=note, counts={"pulled": was_pulled, "withdrawn": withdrawn})
     db.commit()
     return {"template_id": template_id, "pulled": was_pulled, "withdrawn": withdrawn}
 
