@@ -33,6 +33,19 @@ A second review (2027-01-01, 25 of the repaired and new drafts, 0.150.0) found t
 Not taken: storm has four sounds in British English, not five; `beats` shows its picture because the picture says nothing
 of the beats; on `opposite_heard` the printed words never include the answer's match, only the word itself as a slip.
 
+A third review (2027-01-01, the eight drafts the second had passed, by a stronger reviewer) found these, fixed in code:
+
+| Finding | Kinds | What changed |
+|---|---|---|
+| The written words are read out before the tap | every template credited with `english.word_reading` whose tiles are print | `quiet.READING` knows a skill by learning-research's name too, and a picture with a bare name is not print |
+| The word could be found without its cluster (sister beside skin) | `cluster_word_for_picture` | The nearest spellings (`phonics.nearest`); `top` 0 asks only clusters at the start |
+| A lamp is a light; a busy shelf; "stand" is a boy | cluster kinds, `flashtap.cluster_decode` | `pictured.SEEN`, `UNCLEAR_PICTURES` |
+| sh and ch for a learner at single letters | `first_sounds` | `top` 0 keeps to sounds of one letter |
+| A white shape looks grey | `colour_box` | No white shapes |
+
+Not taken: that a picture saying its name on `initial_cluster_read` gives the word away. The word is only printed, so it
+still has to be read to know which of the names it is.
+
 ## The missing rounds
 
 Three skills had no round to practise and one had only a diagnostic, so every skill after them opened on nothing. Two

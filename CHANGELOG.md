@@ -30,6 +30,14 @@ and spot the clash."
 - `src/flashtap/templates/seed.py` `catalogue_assets`: the pictures rounds may use always include boy, man, woman and
   tooth (`helpers.EXTRA_NOTO`). They were there only while the live word list happened to name them, so when it stopped,
   drafts that use them could be neither saved nor reviewed. Test in `test_upstream_snapshots.py`.
+- From a third review, of the eight drafts the second had passed: a template's written words are no longer read out
+  before the tap (`templates/quiet.py` knew a skill by the packs' name alone, so no template of `english.word_reading`
+  kept its words quiet; a picture with a bare name is now told from print). `domains/phase4.py`:
+  `cluster_word_for_picture` lays the nearest spellings beside the word and takes `top`; a shelf and "stand" are not
+  asked there or in `track_b/literacy.py`. `domains/place.py`: `first_sounds` takes `top` 0 for sounds of one letter;
+  `colour_box` has no white shapes, which are drawn grey. `pictured.py`: a lamp is a light. `templates/nudges.py`: a
+  word spelt like the answer is met with "Look at each letter in turn." Tests in `test_hover_names.py`,
+  `test_phase4.py`, `test_rounds.py`.
 
 ## 2027-01-01: first steps that start small (0.148.0)
 

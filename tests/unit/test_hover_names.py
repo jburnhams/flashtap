@@ -60,3 +60,15 @@ def test_a_step_can_turn_it_on_but_spellings_of_one_another_stay_quiet():
 def test_a_tile_with_no_picture_prints_its_words_so_it_is_read_not_heard():
     tiles = tiles_of([SimpleNamespace(id=w, word=w, picture=None) for w in ("snow", "cow")], {})
     assert not on("Which word is this?", *tiles, skill="literacy.phonics.decode")
+
+
+def test_the_rule_knows_a_skill_by_its_name_in_the_research_too():
+    """A template's skill is `english.word_reading...`, a built-in kind's `literacy...` (a review heard every word)."""
+    words = tiles_of([SimpleNamespace(id=w, word=w, picture=None) for w in ("lamp", "stamp")], {})
+    skill = "english.word_reading.decode_clusters"
+    assert not on("Which word goes with the picture?", *words, skill=skill)
+    assert on("How many sounds in rain?", THREE, FOUR, skill="english.word_reading.segment_oral")
+    assert not on("Find 3.", THREE, FOUR, skill="maths.number.numerals.read_write")
+    # A template's picture is a bare name, and a picture is not read: its name helps.
+    drawn = [SimpleNamespace(id=w, word=w, picture=p) for w, p in (("lamp", "concept-7"), ("sleep", "sleeping-face"))]
+    assert on("Read the word, then tap its picture.", *tiles_of(drawn, {}), skill=skill)
