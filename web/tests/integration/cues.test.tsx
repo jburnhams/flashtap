@@ -1,7 +1,8 @@
 // The sign and short cue beside a planned round's question, and when its board opens (play/Board.tsx `Played`).
 import { stopSpeaking } from 'strata-react'
 import { installFakeSpeech } from 'strata-react/testing'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { SAID_AT_MOST } from '../../play/Board'
 import { decisionFor, nextWithCue } from '../../src/mocks/handlers'
 import { openApp, screen, waitFor } from '../utils/render'
 import { mock, server } from '../utils/server'
@@ -84,4 +85,25 @@ it('starts no other sentence once the learner has left the round', async () => {
   speech.finish()
   await new Promise(r => setTimeout(r, 30))
   expect(said()).not.toContain('Tap the number.')
+})
+
+it('opens the board at once where nothing can be said', async () => {
+  speech.uninstall()
+  play({ explain: true })
+  await waitFor(async () => expect(await board()).toBeNull())
+})
+
+it('reads the tiles out in the end where a voice starts and never finishes', async () => {
+  // as PlayScreen's own test of the board's escape: only the one wait is shortened, every other timer runs as it does
+  const real = globalThis.setTimeout
+  const spy = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void, ms?: number, ...args: unknown[]) => real(fn, ms === SAID_AT_MOST ? 50 : ms, ...args)) as typeof setTimeout)
+  try {
+    mock.plan = ['counting', 'counting', 'end']
+    server.use(nextWithCue({ ...cue, known: true }, { read_aloud: true }))
+    openApp(`/?mode=next&learner=${FOX}`)
+    await waitFor(() => expect(said().length).toBeGreaterThan(1)) // the cue has not ended, and the first tile is said
+    expect(said()[1]).toBe(decisionFor(0).round!.options[0]!.word)
+  } finally {
+    spy.mockRestore()
+  }
 })

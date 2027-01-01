@@ -59,7 +59,7 @@ export const PLAY_AREA = 'mx-auto grid w-full max-w-7xl gap-6 sm:px-6 lg:px-12'
  * opens": a child who taps through a long wait learns to tap until something happens). */
 export const PROMPT_AT_MOST = 4_000
 /** The longest the reading out of a round's tiles waits for the sentence before it to end (ms). */
-const SAID_AT_MOST = 20_000
+export const SAID_AT_MOST = 20_000
 
 /** The round's sign and short cue, and how much of its sentence this learner still needs (`cues.py`, learning-research
  * `design/flashtap-way-forward.md`, "Three layers of instruction"): Play gives the decision's. None (a round played by
@@ -136,8 +136,8 @@ export function useFaces(onRated: ((v: Face) => Promise<unknown>) | undefined, o
   return { screen: asking && onRated ? <HowWasIt onRated={onRated} onDone={onNext} /> : null, leave: onRated ? () => setAsking(true) : onNext }
 }
 
-/** Told of every try at a round, the ones that do not end it too: `Played` says no more of its question after one. */
-const Tried = createContext<() => void>(() => undefined)
+/** Set by every try at a round, the ones that do not end it too: `Played` says no more of its question after one. */
+const Tried = createContext({ current: false })
 
 /**
  * Keeps one round's attempt: when it was shown, the first answer and when, and the tries. `ended`
@@ -164,7 +164,7 @@ function useAttempt(report: OnAnswered | undefined, tracked = false) {
   useEffect(() => () => ended('left'), [ended])
   const tried = useContext(Tried)
   const answered = (answer: FirstAnswer, right: boolean) => {
-    tried()
+    tried.current = true
     const x = log
     x.tries += 1
     x.first ??= { answer, at: new Date().toISOString(), right }
@@ -271,8 +271,7 @@ function Played({ round, onNext, onAnswered }: PlayedProps) {
   useEffect(() => dropQueued, [])
   const prompted = open === round
   const quiet = said === round
-  const hush = useCallback(() => { hushed.current = true }, [])
-  return <Tried.Provider value={hush}><Mechanic round={round} prompted={prompted} quiet={quiet} onNext={onNext} onAnswered={onAnswered} /></Tried.Provider>
+  return <Tried.Provider value={hushed}><Mechanic round={round} prompted={prompted} quiet={quiet} onNext={onNext} onAnswered={onAnswered} /></Tried.Provider>
 }
 
 /** The board a round's mechanic is played on. */
