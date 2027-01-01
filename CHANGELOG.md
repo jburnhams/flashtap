@@ -37,6 +37,35 @@ is no route for it yet.
 - Review (strata-agent, PR 425): a kind on the hold list leaves before the stuck rule is read, so a held kind is not named as stuck and nothing is made in its place; `withdraw` fails for an unknown learner as the other sizes do; a quick rebuild takes a round the set already holds only where the round came out as it was, and drops a negative round that comes out with fewer than three tiles, saying so in `dropped`; the job's answer for a size it cannot run has `withdrawn` and `stuck` too (`engine/made.py`, `jobs.py`, `tests/unit/test_made.py`).
 - `tests/unit/test_made.py`: the stuck rule on candidates and on stored answers, each size, the first set through
   the route and the job, the command.
+
+## 2027-01-01: a missed round comes back, and one session a day (0.133.0)
+
+**The picker's rules, first part: a missed round back once, a round seen before counting for less, a gentle opener by time away alone (branch `claude/project-thread-m78tkp`)**
+
+Asked for as the picker's remaining rules in learning-research `design/flashtap-way-forward.md`, phase 2 ("A made
+round is shown once. The exception...", "One session a day"). Still to come: a rushed miss in the skill estimates
+and known kinds made only when a review is due.
+
+- `src/flashtap/engine/picker.py`: policy `picker@3`. `shown` reads a learner's showings from the decisions' logs,
+  `due_back` names the rounds missed today on a first showing with one try, once five other rounds are answered, and
+  `pick` adds them to the candidates; the log and `Picked` say `back`. `answers` counts an answer to a round seen
+  before half (`REPEAT_WEIGHT`). `first_showings` is for whoever counts answers towards making a template live.
+  `choose` no longer takes `opening`: the opener is by two hours away alone.
+- `src/flashtap/engine/sessions.py`: no `opening`; the reason `missed_before` on a round that came back.
+- `src/flashtap/engine/policy.py`: `Why.BACK` and its sentence.
+- `src/flashtap/engine/held.py`: `_opens_cold`: a round the picker made ahead that is first loaded after two hours
+  away, and is not a gentle one, is put back in the set and the session started afresh, so its first round is
+  gentle. Correction: 0.129.0 made the first round of every session gentle, which the plan does not ask for.
+- `tests/unit/test_picker.py`: tests for each; `web/openapi.json`, `web/src/api.generated.ts`: the new reason.
+- After review: a considered miss on a round seen before still leans the next round easier (`Answer.rushed`, not
+  the weight, says a miss was rushed); when the round due back may not be played (its kind is stuck) the set goes
+  round instead of the engine choosing; a round made ahead and put back unseen leaves its decision marked `unseen`,
+  which `shown` leaves out, and the made round's `played_at` as it was (the log's `before`), so a round due back is
+  still due; `shown` reads three values from each log, once per decision; the rate factor aims a half-counting
+  round at the chance that brings the day to the target.
+- `docs/night-job.md`, `pyproject.toml`, `uv.lock`.
+
+
 ## 2027-01-01: whole voice clips for the rounds made overnight (0.132.0)
 
 **Every line of a made round is one whole clip, made and checked by the night job**

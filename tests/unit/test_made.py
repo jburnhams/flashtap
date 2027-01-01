@@ -597,6 +597,7 @@ def _missed(mode: str, n: int = 12) -> Any:
             skills=[SimpleNamespace(skill="maths.b", role="primary")],
             options=3,
             struck=None,
+            decision_id=None,
             trial=False,
         )
         for i in range(n)
