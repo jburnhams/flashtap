@@ -840,7 +840,10 @@ def quick(
             continue
         slot = Slot(c, row.level, row.spread, row.area)
         got = again(slot, row.seed, row.payload)
-        if got is None or (row.negative and _tiles(got[1]) < marks.NEGATIVE_TILES):
+        if got is None:
+            gone.append(row)
+        elif row.negative and _tiles(got[1]) < marks.NEGATIVE_TILES:
+            out.dropped.setdefault(row.mode, []).append("A negative round needs three tiles or more.")
             gone.append(row)
         elif got[1] == row.payload:
             out.carried += 1

@@ -666,11 +666,11 @@ def test_a_set_names_the_kinds_left_out_as_stuck(db: Session) -> None:
     assert out.status == made.GOOD
     assert out.stuck == [kind]
     assert out.counts()["stuck"] == 1
+    assert kind not in {r.mode for r in made.rounds_of(db, out.set_id)}
     # Held as well, it is left out for the hold: it is not named as stuck and nothing is made in its place.
     held = _make(db, learner, now=NOW + timedelta(days=1, hours=1), hold=(kind,))
-    assert held.stuck == []
+    assert (held.status, held.stuck) == (made.GOOD, [])
     assert kind not in {r.mode for r in made.rounds_of(db, held.set_id)}
-    assert kind not in {r.mode for r in made.rounds_of(db, out.set_id)}
     again = _make(db, learner, now=NOW + timedelta(days=9))  # the week over, it is made again
     assert again.stuck == []
 
