@@ -55,7 +55,8 @@ function Rounds({ rounds }: { rounds: MadeRow[] }) {
         </span>
       ),
     },
-    { key: 'review', header: 'Agent review', value: r => r.review, missing: 'Not drawn', cell: r => (r.review ? <Status tone={r.review === 'major' ? 'danger' : r.review === 'clean' ? 'success' : 'warning'}>{REVIEW[r.review] ?? r.review}</Status> : null) },
+    // A round no review was drawn for prints `missing`; DataTable calls `cell` only where there is a value.
+    { key: 'review', header: 'Agent review', value: r => r.review, missing: 'Not drawn', cell: r => <Status tone={r.review === 'major' ? 'danger' : r.review === 'clean' ? 'success' : 'warning'}>{REVIEW[r.review as string]}</Status> },
     { key: 'sets', header: 'In sets', numeric: true, value: r => r.sets, cell: r => format.integer(r.sets) },
     { key: 'not', header: 'Not this', hideHeader: true, sort: false, cell: r => <RowAction label="Not this" subject={roundName(r)} onClick={() => setAsked(r)} /> },
   ]

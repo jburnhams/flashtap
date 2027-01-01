@@ -301,6 +301,19 @@ describe('TemplateBoard', () => {
     expect(await screen.findByText('Out of tries for this one.')).toBeInTheDocument()
   })
 
+  it('offers a grown-up Not this on a template round made ahead, named by its template', async () => {
+    const made = {
+      id: 'm'.repeat(32), session_id: 'e'.repeat(32), seq: 0, at: '2026-12-21T10:00:00Z', action: 'round', policy: 'picker@3', probability: 1,
+      rounds_played: 0, candidates: [], offers: null, picked: null, rate: false, round: null, template_round: { ...samplePyramidRound, candidate_key: '' },
+      skill: 'maths.number.add_sub.add_within_20', skill_title: 'Add within 20', rationale: ['made_ahead'], why: 'Made for today.',
+    }
+    server.use(http.post(`*${paths.sessions}/:id/next`, () => HttpResponse.json(made)))
+    const { unmount } = openApp(`/?mode=next&learner=${'a'.repeat(32)}`)
+    expect(await screen.findByRole('heading', { level: 1, name: samplePyramidRound.prompt })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'For a grown-up: hold to withdraw this round' })).toBeInTheDocument()
+    unmount()
+  })
+
   it('renders a decision carrying template_round in PlayScreen and records snapshots and response', async () => {
     mock.templateRounds.number_pyramid = samplePyramidRound
     const templateNext: Next = {

@@ -88,6 +88,12 @@ describe('Not this round, in Play', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     await user.pointer({ keys: '[MouseLeft>]', target: corner })
     vi.advanceTimersByTime(HOLD_MS + 50)
+    await user.pointer({ keys: '[/MouseLeft]' })
+    // Thinking again closes it with nothing sent; a second hold opens it afresh.
+    await user.click(within(await screen.findByRole('dialog', { name: 'Not this round?' })).getByRole('button', { name: 'Keep it' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await user.pointer({ keys: '[MouseLeft>]', target: corner })
+    vi.advanceTimersByTime(HOLD_MS + 50)
     const dialog = await screen.findByRole('dialog', { name: 'Not this round?' })
     await user.pointer({ keys: '[/MouseLeft]' })
     const sum = within(dialog).getByLabelText(/For a grown-up: what is \d \+ \d\?/)
