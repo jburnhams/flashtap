@@ -18,6 +18,7 @@ import logging
 import uuid
 from collections.abc import Mapping, Sequence
 from datetime import datetime
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
 from pydantic import BaseModel, Field, model_validator
@@ -25,7 +26,7 @@ from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
 from flashtap import rounds, served
-from flashtap.engine import held, shared, simulate
+from flashtap.engine import correction, held, simulate
 from flashtap.engine.evaluate import Score, scores
 from flashtap.engine.model import Graph, fold
 from flashtap.engine.policy import (
@@ -545,7 +546,7 @@ def _picked(
         )
 
     skip: set[str] = {r.id for r in made.rounds_of(db, current.id) if not may(r)}
-    form = shared.form_at(db, learner_id, when)
+    form = correction.form_at(db, learner_id, when, Path(settings.SETTINGS.home()))
     shares = made.parse_shares(settings.made_shares())
     weights = picker.parse_weights(settings.picker_weights())
     # Both read once for a decision that picks more than once: neither changes while it does.
@@ -633,13 +634,7 @@ def next_decision(
     templates = load_runtime_templates(_engine_of(db))
     if seq < len(made):
         db.rollback()
-        done = made[
-            seq
-        ]  # asked again: a shared copy that failed the first time is made now (a copy already there is left)
-        shared.log_decision(
-            db, done, session_id, seq, sitting.learner_id, done.at, config.fit.id if config.fit else None
-        )
-        return _out(db, done, made, config, titles, templates)
+        return _out(db, made[seq], made, config, titles, templates)
     if made and made[-1].action is Action.END:
         db.rollback()
         raise Conflict("This session has ended: start a new one.")
@@ -741,7 +736,6 @@ def next_decision(
             sitting.config = config.model_dump()
             db.commit()
             continue
-        shared.log_decision(db, c, session_id, seq, sitting.learner_id, when, config.fit.id if config.fit else None)
         return out
     raise AssertionError("unreachable")
 
@@ -767,12 +761,10 @@ def pick(
         if later:
             db.rollback()
             raise Conflict(f"The session has moved on past choice {seq}: it can no longer be picked from.")
-        picked_at = at or now()
         x.picked = offer
-        x.picked_at = picked_at
+        x.picked_at = at or now()
         held.picked(db, sitting.learner_id, session_id, seq, offer)
         db.commit()
-        shared.log_pick(db, x, offer, x.offers[offer]["mode"], picked_at)
     made = _logged(db, session_id)
     templates = load_runtime_templates(_engine_of(db))
     return _out(db, made[seq], made, config, titles, templates)

@@ -554,16 +554,9 @@ def test_live_refinement_serving_telemetry_auto_quarantine_and_http_routes(tmp_p
             ).model_dump(mode="json")
             att_res = client.post("/api/attempts", json=attempt_payload)
             assert att_res.status_code == 200
-            copied_calls: list[str] = []
-            monkeypatch.setattr(
-                learner_store,
-                "_copy_answer",
-                lambda _db, _did, eid, *_args: copied_calls.append(eid),
-            )
             dup_res = client.post("/api/attempts", json=attempt_payload)
             assert dup_res.status_code == 200
             assert dup_res.json()["duplicate"] is True
-            assert copied_calls == []
             with Session(eng) as s:
                 saved_att = s.get(Attempt, ev_id)
                 assert saved_att is not None

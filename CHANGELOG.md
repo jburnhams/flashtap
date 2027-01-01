@@ -1,5 +1,24 @@
 # Changelog
 
+## 2027-01-01: off the shared recommender (0.148.0)
+
+**The draw is Flashtap's own again, and decisions are no longer copied to a second log (branch `claude/project-thread-m78tkp`)**
+
+Asked for in learning-research `design/flashtap-way-forward.md`, phase 2: the shared engine gave Flashtap only a draw
+and a log, and both go. What is played does not change: the draw is the same for the same key, so the policy keeps its
+version and every decision replays.
+
+- `src/flashtap/engine/draw.py`: **new**. The softmax and the uniform share by area. 20,000 random draws agreed exactly
+  with `strata_python.recommend.decide` before it was replaced; `tests/unit/test_draw.py` (**new**) pins some.
+- `src/flashtap/engine/policy.py`, `template_policy.py`: call it.
+- `src/flashtap/engine/shared.py`: **removed**, with its calls in `engine/sessions.py` and `learners/store.py`. Flashtap's
+  own `decisions` has everything it copied except each candidate's `p_corrected`, which nothing read.
+- `src/flashtap/engine/correction.py`: `form_at`, which the picker uses, moved here.
+- `src/flashtap/learners/models.py`: the three `recommend_*` tables stay, unwritten, until the owner says to drop them.
+  Deleting a learner still deletes their copies.
+- `tests/unit/test_engine.py`: the copy's tests go; one that nothing is copied and a deleted learner's old copies leave.
+- `docs/night-job.md`, `docs/learned-policy.md`.
+
 ## 2027-01-01: make rounds again from the Rounds page (0.147.0)
 
 **A button for the rebuild by hand, and how the last night went (branch `claude/project-thread-m78tkp`)**

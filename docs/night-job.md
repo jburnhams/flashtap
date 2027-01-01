@@ -293,8 +293,9 @@ In the plan's order. Each is a later change.
   are no stored template; rounds made for one skill of a story or lesson overlay (the kit takes no target skill).
   strata-agent runs the review (`strata-agent round-review --made`); its nightly run is set up where it is deployed.
   Rounds a quick rebuild makes are not drawn for a review until the next night carries them.
-- **Coming off the shared recommender** for the engine's own decisions (the picker's are not copied to it), the
-  learned fit, and the tap measures beyond the summary of 0.128.0.
+- **After the shared recommender** (0.148.0: the draw is `engine/draw.py`, no decision is copied to its log): dropping
+  that log's three tables, which still hold the copies made before, when the owner says so.
+- **The learned fit**, and the tap measures beyond the summary of 0.128.0.
 
 ## Phase 1 beside it: guessing pays less (0.135.0, 0.140.0)
 

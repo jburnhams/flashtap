@@ -372,9 +372,9 @@ JOBS = jobs_table(Base.metadata)
 # them, declared here so this schema's migrations create them. Nothing in them names a learner or an age: `band` is a
 # pathway band. `flashtap.stories` is the one place that opens a store over them.
 STORY_TABLES = story_tables(Base.metadata)
-RECOMMEND = recommend_tables(
-    Base.metadata
-)  # the shared recommender's log, a copy of the engine's decisions (engine/shared.py)
+# The shared recommender's log: a copy of the engine's decisions that 0.148.0 stopped writing (`decisions` has them all).
+# The tables stay, with what they held, until the owner says to drop them; a deleted learner still goes from them.
+RECOMMEND = recommend_tables(Base.metadata)
 TEMPLATES = templates_tables(
     Base.metadata
 )  # DB-backed round templates, immutable versions, and pinned input snapshots (templates/)

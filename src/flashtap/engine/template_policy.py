@@ -1,4 +1,4 @@
-"""DB-backed adaptive scheduling policy (`utility@62+`) via `strata_python.recommend`.
+"""DB-backed adaptive scheduling policy (`utility@62+`) over the round templates.
 
 Reads canonical skills, `transfer_for`, `area`, `scheduling` (`band_override`, `wait_on_skills`, `requires_audio_clips`),
 and `steps` exclusively from DB `RuntimeTemplate` metadata rather than hardcoded `Mode` enum or `policy.py` lists.
@@ -18,7 +18,6 @@ from datetime import datetime
 from functools import cache
 from typing import TYPE_CHECKING
 
-from strata_python import recommend
 from strata_python.templates.trial import (
     DEFAULT_T1_EXPOSURE,
     DEFAULT_T1_MASTERY_THRESHOLD,
@@ -29,6 +28,7 @@ from strata_python.templates.trial import (
 
 from flashtap.content import bundle
 from flashtap.engine import pathway
+from flashtap.engine.draw import Open, draw
 from flashtap.engine.features import Learned
 from flashtap.engine.features import score as learned_score
 from flashtap.engine.model import Graph, Knowledge
@@ -249,7 +249,7 @@ def decide_from_templates(
     likes: Mapping[str, float] | None = None,
     seen: dict[str, dict[str, float]] | None = None,
 ) -> Choice:
-    """Compute a `utility@62+` decision purely from DB `RuntimeTemplate` metadata and `strata_python.recommend`."""
+    """Compute a `utility@62+` decision purely from DB `RuntimeTemplate` metadata."""
     from flashtap.engine.pace import length
     from flashtap.engine.policy import (
         AREA_MOST,
@@ -640,17 +640,13 @@ def decide_from_templates(
     if not open_ids:
         return Choice(policy=policy.id, action=Action.END, rationale=[Why.CAP_ROUNDS], probability=1.0)
 
-    # Delegate final draw and exact propensities to strata_python.recommend using template.area.
-    d = recommend.decide(
-        [recommend.Activity(drafts[i].mode, utility=drafts[i].utility, group=drafts[i].group) for i in open_ids],
-        preset=recommend.Preset(policy.id, temperature=policy.tau, slice_share=policy.epsilon, shortlist=None),
-        id=key,
-        person="",
-        surface="flashtap",
-        at=now.timestamp(),
+    chance, picked_key = draw(
+        [Open(drafts[i].mode, drafts[i].utility, drafts[i].group) for i in open_ids],
+        policy=policy.id,
+        key=key,
+        temperature=policy.tau,
+        share=policy.epsilon,
     )
-    chance = {c.id: c.chance or 0.0 for c in d.candidates}
-    picked_key = d.offered[0].activity
     open_set = set(open_ids)
     logged: list[Candidate] = [
         Candidate.model_construct(
