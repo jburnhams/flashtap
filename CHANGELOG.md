@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: a ready light on the choice board (0.138.0)
+## 2027-01-01: a ready light on the choice board (0.139.0)
 
 **The board says when a tap can count: red "Wait", then green "Go"**
 
@@ -10,7 +10,31 @@ Asked for by learning-research `design/flashtap-way-forward.md`, phase 1 ("Open 
 - `web/package.json`, `web/package-lock.json`: strata-react `^3.26.1` (was `^3.24.6`).
 - `web/tests/integration/PlayScreen.test.tsx`: the shut-board test reads the light before and after the board opens; the quick look's test finds its own status beside the light's.
 - `web/tests/visual/baselines/`: every shot of a choice board changed (the light is on it; 376 of 696, play, break, counting, the pathway's example and the `screens-play` stories), written with the container's Chromium 159, not the pinned 161.
-- `pyproject.toml`, `uv.lock`: 0.138.0 (0.136.0 and 0.137.0 are other open pull requests'). `docs/night-job.md`.
+- `pyproject.toml`, `uv.lock`: 0.139.0 (0.137.0 and 0.138.0 are other open pull requests'). `docs/night-job.md`.
+
+## 2027-01-01: a rushed miss counts for less in the skill estimates (0.136.0)
+
+**The picker's rules, second part begun: a rushed miss in the estimates (branch `claude/project-thread-m78tkp`)**
+
+Asked for in learning-research `design/flashtap-way-forward.md` ("a rushed miss counts less in the estimate"). The
+picker's own chance and day already weighed it (0.129.0); the skill estimates did not. Still to come: known kinds
+made only when a review is due.
+
+- `src/flashtap/learners/taps.py`: `RUSHED_WEIGHT` (0.3) lives here, one number for the picker and both estimates.
+- `src/flashtap/learners/evidence.py`: `rushed_miss(event)`, the one reading of the mark, and `Observation.rushed`.
+  Corrects the comment on `Event.taps`, which said no estimate reads it.
+- `src/flashtap/learners/estimators.py`: `bkt@3` moves three tenths as far on a rushed miss. The learner page's
+  numbers are computed on every read, so they change for past rushed misses too.
+- `src/flashtap/engine/model.py`: `Params.rushed`; the engine's estimate moves less on a rushed miss. The stairs and
+  the half-life still take the miss whole.
+- `src/flashtap/engine/policy.py`: `utility@64`; 63 and before fold every miss whole (`WHOLE_MISS`), so they replay.
+- `src/flashtap/engine/picker.py`: reads the mark through `rushed_miss`; no change in what it does.
+- `web/src/screens/LearnerScreen.tsx`, `web/src/api.ts`, `web/src/mocks/learners.ts`: the Known column reads
+  `bkt@3`. The learner page's visual baselines change by that one character and the longer description.
+- Tests: `tests/unit/test_learners.py`, `test_engine.py` (new cases), `test_server.py`, `test_teacher.py`,
+  `test_template_trials.py` (ids), `tests/fixtures/player-journey.json` (policy id), `web/openapi.json`,
+  `web/src/api.generated.ts`.
+- `docs/night-job.md`: the row for a rushed miss and "Not built yet".
 
 ## 2027-01-01: guessing pays less (0.135.0)
 

@@ -21,6 +21,7 @@ from flashtap.learners import db as learner_db
 from flashtap.learners import store
 from flashtap.learners.evidence import TOLD_P, Event, SkillUse, Told
 from flashtap.learners.models import Attempt, Decision, Override, Rating, Sitting
+from flashtap.learners.taps import RUSHED_SHUT, RUSHED_WEIGHT, Tap, TapSummary
 from flashtap.mechanics import Mode
 
 T0 = datetime(2026, 11, 2, 9, 0, tzinfo=UTC)
@@ -158,6 +159,26 @@ def test_a_right_answer_places_unseen_prerequisites_and_a_wrong_one_unseen_depen
     assert fold(missed, G).state(COUNT).own == 1
     lifted = fold([*missed, event(Mode.GIVE, at=T0 + timedelta(minutes=2))], G)
     assert lifted.p(COUNT) == pytest.approx(fold(missed, G).p(COUNT))
+
+
+def test_a_rushed_miss_moves_the_engines_estimate_less_and_older_versions_take_it_whole():
+    hurried = TapSummary(shut=RUSHED_SHUT, opened=1000, taps=[Tap(at=4000, tile="a")], pointer="touch").model_dump()
+    first = event(Mode.COUNTING, level=0)
+    miss = event(Mode.COUNTING, right=False, at=T0 + timedelta(minutes=1), level=0)
+    rushed = miss.model_copy(update={"taps": hurried})
+    before, whole = fold([first], G).p(COUNT), fold([first, miss], G).p(COUNT)
+    assert fold([first, rushed], G).p(COUNT) == pytest.approx(before + (whole - before) * RUSHED_WEIGHT)
+    # A right answer tapped in a rush still counts whole: the mark is about misses.
+    quick = first.model_copy(update={"taps": hurried})
+    assert fold([quick], G).p(COUNT) == before
+    # utility@63 and every version before it fold the miss as they did when they decided, so their decisions replay.
+    assert policy.POLICY.params.rushed == RUSHED_WEIGHT
+    for old in ("utility@63", "utility@12", "utility@9", "utility@8"):
+        params = policy.kept(old).params
+        assert params.rushed == 1.0
+        assert fold([first, rushed], G, params).p(COUNT) == pytest.approx(fold([first, miss], G, params).p(COUNT))
+    # The stair still steps down on it: a learner hurrying is not kept on a step they are missing.
+    assert fold([first, rushed], G).stairs[Mode.COUNTING].level == fold([first, miss], G).stairs[Mode.COUNTING].level
 
 
 def test_a_round_is_predicted_from_every_skill_it_needs() -> None:
@@ -989,7 +1010,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44, utility@45, utility@46, utility@47, utility@48, utility@49, utility@50, utility@51, utility@52, utility@53, utility@54, utility@55, utility@56, utility@57, utility@58, utility@59, utility@60, utility@61, utility@62, utility@63)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44, utility@45, utility@46, utility@47, utility@48, utility@49, utility@50, utility@51, utility@52, utility@53, utility@54, utility@55, utility@56, utility@57, utility@58, utility@59, utility@60, utility@61, utility@62, utility@63, utility@64)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1459,6 +1480,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@60",  # 0.108.0: no longer the current version, so it replays (the story and lesson kinds, left out at 60, are offered again at 61 and are drafts)
             "utility@61",  # 0.109.0: frozen legacy replay version before utility@62 DB-backed templates
             "utility@62",  # 0.123.0: frozen DB-backed replay version before utility@63 canary trials
+            "utility@63",  # 0.133.0: no longer the current version, so it replays (a rushed miss counts for less from 64)
             "utility@59",  # 0.107.0: no longer the current version, so it replays (the story and lesson kinds stopped being offered at 60)
             "utility@58",  # 0.106.0: no longer the current version, so it replays (a stuck skill, a cap on one kind and a novelty bonus came at 59)
             "utility@55",  # 0.103.0: no longer the current version, so it replays (the five held-back story kinds opened at 56)

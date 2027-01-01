@@ -74,7 +74,7 @@ describe('A learner', () => {
     expect(within(rhyme).getByText('Can do it, says a parent')).toBeInTheDocument()
     expect(within(table).getAllByText('Not seen yet')).toHaveLength(1)
     expect(screen.getByRole('link', { name: 'Export' })).toHaveAttribute('href', `/api/learners/${FOX}/export`)
-    expect(screen.getByText(/bkt@2: Bayesian knowledge tracing/)).toBeInTheDocument()
+    expect(screen.getByText(/bkt@3: Bayesian knowledge tracing/)).toBeInTheDocument()
     expectOneFilledButton()
   })
 
