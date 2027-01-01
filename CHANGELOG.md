@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: day cards show their numbers, and review sees the board Play draws (0.158.0)
+## 2027-01-01: number rounds that grow gently, no winning tile, and review sees the board Play draws (0.158.0)
 
 **Reviews of the gentler number drafts found day cards with no numbers, one box alone on a line, and "how many between"
 that was always one**
@@ -20,8 +20,6 @@ that was always one**
 - `tests/unit/test_first_steps.py`, `tests/unit/test_template_pictures.py`, `web/tests/integration/fit-screen.test.tsx`,
   `web/tests/integration/ReviewRoundScreen.test.tsx`, `web/tests/integration/early.test.tsx` (the plate below had a
   story and no test).
-
-## 2027-01-01: number rounds that grow gently, and no winning tile (0.158.0)
 
 **A stricter review of 29 gentler number drafts failed most of them: numbers grew too fast, a picture was left alone on a
 second line, and the middle of three tiles was usually right**
