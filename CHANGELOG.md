@@ -20,6 +20,13 @@ missing part of a bond to 5 is mostly 1 or 2. No stored template in play uses a 
 - `src/flashtap/templates/domains/calculation.py`, `src/flashtap/templates/families/maths_early_place.py`: `most` for
   `doubles`, so its first step can stop at double 3. A review found an 11 among its tiles in a band that works to 10.
 - `web/play/Board.tsx`: the cross over a picture taken away is two thin lines. The thick one hid what was under it.
+- `src/flashtap/templates/domains/structured.py`: a `fair` number bond says the part it shows ("3 and how many make 5?")
+  and, after the last miss, the whole fact. It said only the whole, and then "It was 2.".
+  A `fair` ten frame of one says "There is one counter.".
+- `web/play/Board.tsx`: the right number goes in a number bond's empty box once the round is over, and things given to a
+  basket sit in it (strata-react's `basket`) and not on the page under a picture of one.
+- `web/tests/integration/TemplateBoard.test.tsx`: where a press is the answer, another press after a miss is the next try.
+- `uv.lock`: strata-python 1.18.8, whose shortest of three roads is not always the middle one.
 - `tests/unit/test_small_steps.py`, `tests/unit/test_first_steps.py`, `docs/template-controls.md`.
 
 ## 2027-01-01: number rounds that grow gently, no winning tile, and review sees the board Play draws (0.165.0)

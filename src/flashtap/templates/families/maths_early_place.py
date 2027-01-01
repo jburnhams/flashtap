@@ -143,14 +143,12 @@ _STRUCTURED_BUILDERS: Mapping[StructuredVariant, Callable[[random.Random, int, i
     "groups_sum": structured.groups_sum,
     "tally_for_number": structured.tally_for_number,
 }
+# `add`, `take_away` and `doubles` take a size of their own (`most`), so `CalculationGenerator` calls them itself.
 _CALCULATION_BUILDERS: Mapping[CalculationVariant, Callable[[random.Random, int, int | None], Body]] = {
     "more_fewer": calculation.more_fewer,
     "bonds_5": calculation.bonds_5,
     "bonds_10": calculation.bonds_10,
-    "doubles": calculation.doubles,
     "odd_even": calculation.odd_even,
-    "add": calculation.add,
-    "take_away": calculation.take_away,
     "more_or_same": _plain_body(calculation.more_or_same),
     "pairs_5": calculation.pairs_5,
     "pairs_10": calculation.pairs_10,
@@ -160,13 +158,10 @@ _CALCULATION_BUILDERS: Mapping[CalculationVariant, Callable[[random.Random, int,
     "take_missing": calculation.take_missing,
 }
 _FAIR_CALCULATION: Mapping[str, Callable[..., Body]] = {
-    "doubles": calculation.doubles,
     "bonds_5": calculation.bonds_5,
     "bonds_10": calculation.bonds_10,
     "pairs_5": calculation.pairs_5,
     "pairs_10": calculation.pairs_10,
-    "add": calculation.add,
-    "take_away": calculation.take_away,
 }
 _EQUATION_BUILDERS: Mapping[EquationVariant, Callable[[random.Random, int, int | None], Body]] = {
     "sign": equations.sign,

@@ -465,7 +465,7 @@ function Choose({ round, prompted = false, quiet = prompted, onNext, onAnswered,
       onPointerDown={() => { if (waiting) pressShut() }}
     >
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} title={staged ? round.lead.join(' ') : round.prompt} />
-      {(round.show || round.display || round.clock || round.fraction || round.drawing) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
+      {(round.show || round.display || round.clock || round.fraction || round.drawing) && <Show round={done ? filled(round) : round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
       {/* Its room is kept once the round is over, so the board does not move when the light goes. */}
       <ReadyLight open={!waiting && seen && !settling} words={{ shut: 'Wait', open: 'Go' }} presses={shut} className={cn('justify-self-center', done && 'invisible')} />
       <div className={cn(staged && 'invisible')} inert={waiting} data-staged={staged || undefined} data-waiting={waiting || undefined} onFocus={sayFocused}>
@@ -1397,6 +1397,13 @@ function StepTheRhythm({ round, prompted = false, onNext, onAnswered, onRated }:
   )
 }
 
+/** A number bond once its round is over: the right number in the empty box, so the learner sees the whole fact. */
+function filled(round: Round): Round {
+  if (round.drawing?.kind !== 'bond') return round
+  const n = Number(round.options.find(o => o.correct)!.word)
+  return { ...round, drawing: { ...round.drawing, parts: round.drawing.parts.map(p => p ?? n) } }
+}
+
 /**
  * The big picture, word or row above the answer, centred and a step larger than the tiles' pictures. A quick look
  * (`exposure_ms`) is a strata-react `Glimpse`: 3, 2, 1, then the pictures for the round's time with a bar emptying under
@@ -1409,7 +1416,9 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
   // A coin, shape, glass, balance, length or arrow to read (0.44.0), named only by what it is, as reading it is the answer.
   // A balance's pans hold pictures, and a row of cubes sits on a frame of ten, so both are drawn wider than a coin, a
   // shape, a glass or an arrow, which fill their square.
-  if (round.drawing) return <DrawingView drawing={round.drawing} label={DRAWN[round.drawing.kind]} className={cn('justify-self-center', SHOWN_WIDTH[round.drawing.kind])} />
+  // A bond filled in once its round is over says its numbers itself.
+  const whole = round.drawing?.kind === 'bond' && !round.drawing.parts.includes(null) && round.drawing.whole !== null
+  if (round.drawing) return <DrawingView drawing={round.drawing} label={whole ? undefined : DRAWN[round.drawing.kind]} className={cn('justify-self-center', SHOWN_WIDTH[round.drawing.kind])} />
   // What part is shaded (0.35.0): the shape to read, named only "A shape", as its fraction in words is the answer.
   if (round.fraction) return <FractionView fraction={round.fraction} label="A shape" className="w-48 justify-self-center" />
   if (round.clock) {
@@ -1541,6 +1550,7 @@ function Arrange({ round, prompted = false, quiet = prompted, onNext, onAnswered
         places={round.places}
         placeKey={p => p.id}
         placeLabel={p => p.word}
+        basket={round.places.length === 1 && round.places[0]!.picture === 'noto:basket'}
         renderPlace={round.places.some(p => p.picture) ? p => pictureNode(p.picture) : undefined}
         placement={shown}
         onMove={move}

@@ -12,7 +12,7 @@ from strata_python.templates import Step, VerificationContext, Wording
 from flashtap import content, reviewkit, rounds
 from flashtap import distractors as dx
 from flashtap.engine import marks
-from flashtap.mechanics import PLATE_HOLDS, Mode
+from flashtap.mechanics import PLATE_HOLDS, BondDrawing, Mode
 from flashtap.templates.domains import calculation, counting, even, place, position, structured
 from flashtap.templates.families.maths_early_place import (
     ArrangementMathsParams,
@@ -248,3 +248,16 @@ def test_the_kit_names_the_easier_kind_a_kind_follows() -> None:
     summary = content.summarise(content.load(), {})
     spec = spec.model_copy(update={"extensions": {"follows": "number_bond"}})
     assert reviewkit.template_dossier(spec, 1, summary)["follows"]["id"] == "number_bond"
+
+
+def test_a_fair_number_bond_says_the_part_it_shows_and_the_whole_fact_at_the_end() -> None:
+    """A reviewer heard only the whole, and after the last miss only "It was 2."."""
+    for seed in range(20):
+        round_ = structured.number_bond(random.Random(seed), 4, 5, fair=True)
+        drawing = round_.drawing
+        assert isinstance(drawing, BondDrawing)
+        known = next(p for p in drawing.parts if p is not None)
+        assert round_.prompt == f"{known} and how many make {drawing.whole}?"
+        right = next(o for o in round_.options if o.correct)
+        assert int(right.word) + known == drawing.whole
+        assert any(f"It was {right.word}. " in o.reveal for o in round_.options)

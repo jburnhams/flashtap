@@ -62,12 +62,14 @@ def numeral_tiles(
     wrong: str = "No, count them again.",
     skip: frozenset[int] = frozenset(),
     spread: bool = False,
+    reveal: str = "",
 ) -> list[Option]:
     """The answer and `choices - 1` wrong numerals in [low, high] (every `step`th): the named `slips` first, in order,
     then the nearest numbers, so a tile is a slip a learner could make and never a number no one would tap. An `anywhere`
     slip is kept whatever the range and step (the pictures counted in a scaled pictogram are off its scale by
     design), and goes first. None of `skip` is a tile. `spread`: the answer is no more often the middle tile than an end
-    one (`distractors.either_side`), for whole steps of one and no `anywhere`."""
+    one (`distractors.either_side`), for whole steps of one and no `anywhere`. `reveal`: what is said of the answer
+    once the tries are gone, when "It was 3." is not enough."""
     near = [(k, dx.NEAR_NUMBER) for k in dx.near_numbers(answer, low, high, rng) if (k - low) % step == 0]
     pool = [k for k in range(low, high + 1) if (k - low) % step == 0]
     kept = [
@@ -81,7 +83,7 @@ def numeral_tiles(
         else dx.fill(rng, wanted, kept, pool, {answer, *skip})
     )
     tiles = [
-        _numeral(k, k == answer, f"Yes! {right}" if k == answer else wrong, why, f"It was {answer}.")
+        _numeral(k, k == answer, f"Yes! {right}" if k == answer else wrong, why, reveal or f"It was {answer}.")
         for k, why in [(answer, ""), *shown]
     ]
     rng.shuffle(tiles)
@@ -98,7 +100,7 @@ def ten_frame_count(rng: random.Random, choices: int, top: int | None = None, *,
     the answer is no more often the middle tile."""
     high = TEN_FRAME_TO_20 if top is None else top
     n = rng.randint(1, high)
-    right = f"There are {word(n)} counters."
+    right = "There is one counter." if fair and n == 1 else f"There are {word(n)} counters."
     return Body(
         prompt="How many counters are on the frame?",
         drawing=TenFrameDrawing(count=n),
@@ -125,7 +127,9 @@ def number_bond(
     rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False, most_part: int | None = None
 ) -> Body:
     """The missing part of a bond: the whole and one part shown, the other left as an empty box for the numeral.
-    `fair`: neither part is none or all of it, and neither number shown is a tile (a whole too small to fill the tiles borrows the numbers just past it).
+    `fair`: the part shown is said with the whole ("3 and how many make 5?": a reviewer heard only the whole), neither
+    part is none or all of it, and neither number shown is a tile (a whole too small to fill the tiles borrows the
+    numbers just past it).
     `most_part`: the largest missing part, so a bigger whole can come in before a bigger answer."""
     whole = rng.choice((5, 10, 20)) if top is None else top
     least = int(fair)
@@ -134,7 +138,7 @@ def number_bond(
     parts: list[int | None] = [None, known] if rng.random() < 0.5 else [known, None]  # the gap either side
     right = f"{word(missing).capitalize()} and {word(known)} make {word(whole)}."
     return Body(
-        prompt=f"What goes in the empty box to make {whole}?",
+        prompt=f"{known} and how many make {whole}?" if fair else f"What goes in the empty box to make {whole}?",
         drawing=BondDrawing(whole=whole, parts=parts),
         options=numeral_tiles(
             missing,
@@ -146,6 +150,7 @@ def number_bond(
             wrong="No, not that one.",
             skip=frozenset({known, whole}) if fair else frozenset(),
             spread=fair,
+            reveal=f"It was {missing}. {right}" if fair else "",
         ),
         answer=str(missing),
     )

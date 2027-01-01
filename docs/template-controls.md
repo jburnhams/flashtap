@@ -33,6 +33,7 @@ did. A variant that has no use for one refuses it.
 | Param | Where | What it does |
 |---|---|---|
 | `fair` | `bonds_5`, `bonds_10`, `number_bond` | No tile is the part shown or the whole, and a bond never has an empty part. Tiles stay under the whole, unless it is too small to fill them (up to one more than the number of tiles): then the numbers just past it are borrowed |
+| `fair` | `number_bond` | The part shown is said with the whole ("3 and how many make 5?"), and after the last miss so is the whole fact |
 | `fair` | `bonds_5`, `bonds_10`, `number_bond`, `ten_frame` | The answer is no more often the middle tile of three than an end one, where there are numbers on both sides |
 | `fair` | `pairs_5`, `pairs_10` | No two wrong tiles are one pair turned round (2 + 6 and 6 + 2), which rules both out |
 | `fair` | every kind in the rows here but `pairs_5` and `pairs_10` | The answer's place among the tiles is drawn first, each as likely as the next of those the step's numbers allow (`templates/domains/even.py`) |
