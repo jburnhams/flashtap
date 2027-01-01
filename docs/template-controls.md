@@ -57,6 +57,10 @@ a dictionary), a picture that is not in the catalogue, two words that share a pi
 word or repeat. A step with more `choices` than there are words fails the check. A new picture may be named
 `picture:name` and made later (`docs/wanted-assets.md`).
 
+No setting is needed to keep a wrong picture from showing the answer too (the picture for "dig" is a dog digging, so
+it is never beside "dog"): every round is drawn again until none does, and a template whose own words always clash fails
+to build and says which two (`src/flashtap/pictured.py`).
+
 The sound-talk, blending, rhyme and Phase 4 rounds need each word's sounds, so they still take no list; `not_words`
 leaves words out of them.
 

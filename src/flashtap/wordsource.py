@@ -36,6 +36,10 @@ UNCLEAR = frozenset({"cooking", "gear", "son", "wedding"})
 MANY = frozenset({"feet", "geese", "men", "mice", "teeth", "women"})  # plurals with no final s
 TIMEOUT = 2.0  # seconds to wait for strata-etch
 log = logging.getLogger(__name__)
+# What strata-etch last said of each drawing, as the cells a row keeps: `things`, what it shows besides its word
+# (`shows.things`, a JSON list), and `drawing`, its hash, since two words may share one drawing (child, children). The
+# answer to `_etch_has` holds both, so they are not asked for twice. Read by `pictured`.
+_shown: dict[tuple[int, str], dict[str, str]] = {}
 
 Rows = dict[str, dict[str, str]]
 Has = Callable[[int, str], bool | None]  # does strata-etch draw this concept with these tags?
@@ -192,7 +196,7 @@ def fetch_sounds(
                 silent = silent or there is None
                 if not (there or (there is None and before.get(word, {}).get("concept") == str(concept))):
                     continue
-                row |= {"concept": str(concept), "tags": tags}
+                row = _with_shown(row | {"concept": str(concept), "tags": tags}, concept, tags, before.get(word, {}))
             rows[word] = row
     return rows
 
@@ -205,6 +209,29 @@ def drawn_by_etch() -> bool:
     return bool(os.environ.get("FLASHTAP_ETCH_BROWSER_URL", "").strip()) and not sync.is_configured()
 
 
+def _cells(body: bytes) -> dict[str, str]:
+    """What a row keeps of a drawing's record. An answer that cannot be read keeps nothing: whether there is a drawing
+    is the question asked, and this must not fail it."""
+    try:
+        meta: object = json.loads(body)
+    except ValueError:
+        return {}
+    if not isinstance(meta, dict):
+        return {}
+    held = cast("dict[str, object]", meta)
+    shows, drawing = held.get("shows"), held.get("svg_sha256")
+    things = _texts(cast("dict[str, object]", shows).get("things")) if isinstance(shows, dict) else []
+    out = {"things": json.dumps(sorted({t.casefold() for t in things}), ensure_ascii=False)} if things else {}
+    return out | ({"drawing": drawing[:16]} if isinstance(drawing, str) and drawing else {})
+
+
+def _with_shown(row: dict[str, str], concept: int, tags: str, before: Mapping[str, str]) -> dict[str, str]:
+    """The row with what its drawing shows; what was known before stands while strata-etch does not answer."""
+    same = before.get("concept") == str(concept) and before.get("tags", "") == tags
+    kept_cells = {k: before[k] for k in ("things", "drawing") if k in before} if same else {}
+    return row | _shown.get((concept, tags), kept_cells)
+
+
 def _etch_has(concept_id: int, tags: str) -> bool | None:
     """Whether strata-etch (`FLASHTAP_ETCH_URL`) has an approved drawing of the concept in the look a round asks for;
     None when it could not say."""
@@ -214,6 +241,7 @@ def _etch_has(concept_id: int, tags: str) -> bool | None:
     url = f"{base}/api/v1/concepts/{concept_id}/meta?{urllib.parse.urlencode([('look', 'noto'), *(('tag', t) for t in tags.split())])}"
     try:
         with urllib.request.urlopen(url, timeout=TIMEOUT) as r:  # noqa: S310 - the scheme is checked above
+            _shown[concept_id, tags] = _cells(r.read())
             return r.status == 200
     except urllib.error.HTTPError as e:
         if e.code == 404:
@@ -252,7 +280,7 @@ def _from_library(client: TaxonomyClient, rows: Rows, has: Has) -> None:
         was = before.get(key, {})
         found = {"concept": str(meant.concept_id), "tags": meant.tags}
         if there or (there is None and was.get("concept") == found["concept"] and was.get("tags", "") == meant.tags):
-            row |= found
+            row |= _with_shown(found, meant.concept_id, meant.tags, was)
 
 
 def fetch(client: TaxonomyClient, has: Has = _etch_has) -> Rows:
@@ -262,8 +290,10 @@ def fetch(client: TaxonomyClient, has: Has = _etch_has) -> Rows:
     rows: Rows = {}
     for item in client.word_list(LIST).items:
         row = {**item.fields, "id": item.id}
-        row.pop("concept", None)  # these two are ours alone, from what strata-taxonomy and Etch say
+        row.pop("concept", None)  # these are ours alone, from what strata-taxonomy and Etch say
         row.pop("tags", None)
+        row.pop("things", None)
+        row.pop("drawing", None)
         british = american.get(row.get("word", ""))
         if british:
             row["word"] = british

@@ -272,7 +272,7 @@ def test_a_silent_etch_keeps_the_words_it_drew():
 @pytest.mark.parametrize(
     ("answer", "expected"),
     [
-        (nullcontext(SimpleNamespace(status=200)), True),
+        (nullcontext(SimpleNamespace(status=200, read=lambda: b"{}")), True),
         (urllib.error.HTTPError("u", 404, "no", Message(), None), False),
         (urllib.error.HTTPError("u", 500, "no", Message(), None), None),
         (TimeoutError(), None),
@@ -340,7 +340,7 @@ def test_a_variant_is_drawn_with_its_tags_and_stray_words_are_not_the_thing():
 def test_etch_is_asked_about_each_tag(monkeypatch: pytest.MonkeyPatch):
     def urlopen(url: str, timeout: float) -> object:
         assert url == "http://etch/api/v1/concepts/7/meta?look=noto&tag=green&tag=sliced"
-        return nullcontext(SimpleNamespace(status=200))
+        return nullcontext(SimpleNamespace(status=200, read=lambda: b"not json"))
 
     monkeypatch.setattr(urllib.request, "urlopen", urlopen)
     monkeypatch.setenv("FLASHTAP_ETCH_URL", "http://etch")

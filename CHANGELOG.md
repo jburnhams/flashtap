@@ -1,5 +1,22 @@
 # Changelog
 
+## 2027-01-01: no wrong picture also shows the answer (0.148.0)
+
+**The picture for "dig" is a dog, so it is never beside the dog**
+
+Asked: "which pic is d o g but the pic for dig also showed a dog. Need to know from metadata what is pictured somehow
+and spot the clash."
+
+- **new** `src/flashtap/pictured.py`: what a word's picture shows besides the word, and whether two words of a round
+  clash. From strata-etch's record (`shows.things`), from two words having the very same drawing, and from ten pictures
+  looked at by hand.
+- `src/flashtap/wordsource.py`: keeps both with the word, from the answer it already asks strata-etch for. Until
+  strata-etch records `things`, the ten by hand and the shared drawings are what is known.
+- `src/flashtap/templates/own_wording.py`: a round from any generator is drawn again while a wrong tile clashes with the
+  right one. A seed whose round had no clash gives the round it always gave. `templates/authored_choice.py` refuses such
+  a question; `lexicon.py` `Thing.confusable` counts it, for the kinds that pick by that.
+- `tests/unit/test_pictured.py` (**new**), `test_wordsource.py`. `AGENTS.md`, `docs/template-controls.md`.
+
 ## 2027-01-01: a draft waits for the skills before its own (0.146.0)
 
 **A draft on watch is made only for a learner who has shown what the curriculum puts first**

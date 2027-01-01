@@ -20,6 +20,7 @@ from strata_python.exercises import Verdict
 from strata_python.templates import BuiltOption, BuiltPiece, BuiltRound, Generator, Step, VerificationContext, Wording
 
 from flashtap import distractors as dx
+from flashtap import pictured
 from flashtap.templates.own_words import check_picture
 from flashtap.templates.registry import picture_or_none
 from flashtap.templates.worded import PLACEHOLDERS, fill, worded
@@ -248,13 +249,15 @@ class OwnWording:
         step: Step,
         rng: random.Random,
     ) -> BuiltRound:
-        """The inner generator's first round with none of `not_words` or `not_mistakes` in it. A kind of mistake that
+        """The inner generator's first round with none of `not_words` or `not_mistakes` in it, and no wrong tile whose
+        picture also shows the answer (`pictured.clash`, which every round is held to). A kind of mistake that
         redrawing cannot lose (a trap every round has) is lost by drawing more tiles and leaving it off."""
         banned = set(controls.not_mistakes)
 
         def kept(built: BuiltRound) -> tuple[BuiltOption, ...]:
             return tuple(o for o in built.options if o.correct or o.distractor not in banned)
 
+        clashed: tuple[str, str] | None = None
         count = step.choices  # None: the generator's own number of tiles, which there is no asking it to widen
         for extra in (0, 1, 2) if banned and count is not None else (0,):
             wider = step.model_copy(update={"choices": count + extra}) if extra and count is not None else step
@@ -268,8 +271,16 @@ class OwnWording:
                     built = replace(built, options=tuple(o for o in options if o.id not in spare))
                 elif len(options) < len(built.options):
                     continue
-                if not (controls.not_words and _shows(built, controls.not_words)):
-                    return built
+                if controls.not_words and _shows(built, controls.not_words):
+                    continue
+                if clashed := pictured.clash(built):
+                    continue
+                return built
+        if clashed:
+            raise ValueError(
+                f"The pictures of {clashed[0]!r} and {clashed[1]!r} show the same thing, so either could be the answer, "
+                f"and {_DRAWS} draws gave no round without such a pair; use other words."
+            )
         raise ValueError(f"No round in {_DRAWS} draws is free of not_words and not_mistakes; ask for less.")
 
     def generate(
