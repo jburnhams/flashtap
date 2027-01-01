@@ -925,6 +925,8 @@ def test_a_round_due_back_that_was_made_ahead_and_never_shown_is_still_due(
     session = _session(client, learner)
     _, made_id = _missed_then_five(client, learner, session)
     _use_up(client, ids)
+    with _db(client) as db:
+        first_shown = db.get_one(MadeRound, made_id).played_at
     ahead = _next(client, session, picker.BACK_AFTER + 1)
     assert "missed_before" in ahead["rationale"]
     with _db(client) as db:
@@ -936,7 +938,9 @@ def test_a_round_due_back_that_was_made_ahead_and_never_shown_is_still_due(
     with _db(client) as db:
         row = db.get_one(MadeRound, made_id)
         assert row.state == made.PLAYED
-        assert row.played_at != before  # as it was after its first showing
+        assert row.played_at != before
+        assert first_shown is not None
+        assert picker.utc(row.played_at) == picker.utc(first_shown)  # as it was after its first showing
         kept = db.get_one(Decision, ahead["id"]).picker
         assert kept is not None
         assert kept["unseen"] is True
@@ -994,3 +998,10 @@ def test_a_round_seen_before_that_was_made_ahead_stays_played_when_made_again(cl
         shown_before = db.get_one(MadeRound, made_id)
         assert shown_before.state == made.PLAYED  # it had been shown before
         assert picker.utc(shown_before.played_at) == before  # and keeps its place as the set goes round
+        # A log written before `before` was kept: the round stays played all the same.
+        row = db.get_one(Decision, ahead["id"])
+        row.picker = {k: v for k, v in (row.picker or {}).items() if k not in ("before", "unseen")}
+        db.commit()
+        held.ahead(db, learner)
+        assert held.resume(db, learner, lambda _d, _c: True, at=late) == (None, [])
+        assert db.get_one(MadeRound, made_id).state == made.PLAYED

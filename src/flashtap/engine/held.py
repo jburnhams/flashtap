@@ -177,10 +177,11 @@ def _opens_cold(db: Session, learner_id: str, out: "Next", when: datetime) -> bo
         # It was never shown: the round is as it was before the choice, still to play or last shown when it was, so
         # a round due back is still due and a set going round keeps its order.
         before = log.get("before")
-        if before is None:
-            row.state, row.played_at = made.UNPLAYED, None
-        else:
+        if before is not None:
             row.played_at = datetime.fromisoformat(str(before))
+        elif not (log.get("again") or log.get("back")):
+            # A log from before 0.131.0 has no `before`: a round it says had been shown stays played.
+            row.state, row.played_at = made.UNPLAYED, None
     decision.picker = {**log, "unseen": True}  # and the decision showed nothing (`picker.shown`)
     return True
 

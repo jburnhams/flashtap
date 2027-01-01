@@ -263,7 +263,7 @@ class Why(StrEnum):
     WARM_UP = "warm_up"  # a step below its stair as the session's first round (utility@13 on)
     TRIAL_CALIBRATION = "trial_calibration"  # T1 canary calibration probe on a verified_clean revision (utility@63 on)
     TRIAL_RAMP = "trial_ramp"  # T2 canary ramp round on a verified_clean revision (utility@63 on)
-    MADE = "made_ahead"  # one of the rounds made overnight, chosen by the picker (`engine/picker.py`, picker@1)
+    MADE = "made_ahead"  # one of the rounds made overnight, chosen by the picker (`engine/picker.py`, since picker@1)
     WATCH = "on_watch"  # a made round of a ready draft that has never been live (`engine/marks.py`)
     GENTLE = "gentle_opener"  # the first question after time away: a likely right answer on a kind they know
     BACK = "missed_before"  # missed earlier today with no second try: back once, after a few other rounds
