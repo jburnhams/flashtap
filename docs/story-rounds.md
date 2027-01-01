@@ -67,7 +67,7 @@ The whole review came to 131 findings over the 17 kinds, and every kind had at l
 | The story's picture says something else: four socks drawn for two, the kite still in the tree | 15 | `change` no longer shows the picture (`UNPICTURED`). The rest are the drawings, which are changed where they are made. |
 | Speaker marks on tiles and a "Go" button nobody explains | 12 | The board, not the generator: tile speakers are gone for a mouse in 0.163.0; "Go" is left. |
 | How a thing changed: the question named the start, so the other tile was the answer unheard | 2 | `_question` asks only "How is the kite at the end of the story?". |
-| "Which was not in the story?" with two tiles | 2 | Three tiles at least (`NOT_IN_LEAST`). That it is a negative question at a first step is left: it is what the kind asks. |
+| "Which was not in the story?" with two tiles | 2 | Both steps of the kind have three tiles (`rounds.py`, and the draft). That it is a negative question at a first step is left: it is what the kind asks. |
 | A statement to judge that is the one sentence told, word for word | 1 | `_statements` leaves out a statement that is a sentence of the story, with its false twin. |
 | A wrong tile that is the fix of another problem in the same story | 1 | `_problem_fix` leaves those out. |
 | "Tap the missing word" over two-word tiles | 2 | The heading and the question say "words" then. |

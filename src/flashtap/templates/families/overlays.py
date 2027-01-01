@@ -124,8 +124,6 @@ COUNTED_KINDS = frozenset({"count", "sum", "difference", "compare"})
 # Kinds that never show the story's picture: it shows the number a counting kind asks for, and one moment of a story
 # whose question is how a thing changed, which is as likely the start as the end (the round review, 1 January).
 UNPICTURED = COUNTED_KINDS | {"change"}
-# The fewest tiles for "which one was not in the story?": with two, either is the odd one out.
-NOT_IN_LEAST = 3
 # The first step of a kind that is arranged, not tapped: how far above it a step is says how long a story it may tell.
 FIRST_STEP: Mapping[str, int] = {"order": 3, "route": 3}
 # The most places a route lays out (every ordinal): its labels are a word or two, so five fit where five events did not.
@@ -1188,8 +1186,6 @@ def _tap_built(
         raise CannotBuild("two cards say the same")
     if kind in EVENT_TILES and any(len(c.text.split()) > TILE_WORDS for c in shown):
         raise CannotBuild("a tile is too long to read for a round that asks for listening")
-    if kind == "notin" and len(shown) < NOT_IN_LEAST:
-        raise CannotBuild("which one was not in the story needs two that were, or either tile is the odd one")
     said = answers[0].text
     if kind == "clue" and _bare(said) in _bare(item.prompt):
         raise CannotBuild("the question says the answer's own words")
@@ -1429,8 +1425,6 @@ def _build_at(
     if kind == "scene":
         return _build_scene(cache_obj, rng, choices, rung, overlay_id=overlay_id)
     eff_choices = min(choices, _MAX_TAP_CHOICES[kind])
-    if kind == "notin":
-        eff_choices = max(eff_choices, NOT_IN_LEAST)
     built = _clean_structure(
         kind,
         cache_obj,

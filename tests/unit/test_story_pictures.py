@@ -48,7 +48,7 @@ def test_record_lists_the_stories_etch_has_a_picture_of(tmp_path: Path, monkeypa
         storypictures.record("file:///x", [], path)
 
 
-@pytest.mark.parametrize("kind", ["story_answer", "story_heard", "story_notin", "story_feelings"])
+@pytest.mark.parametrize("kind", ["story_answer", "story_heard", "story_feelings"])
 def test_only_the_easiest_step_of_a_laddered_kind_shows_the_picture(kind: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(storypictures, "shown", lambda story: f"story:{story}")
     last = len(rounds.TEMPLATES[Mode(kind)].levels) - 1
@@ -100,13 +100,17 @@ def test_how_a_thing_changed_is_asked_of_the_end_alone_and_with_no_picture(monke
         assert r.say.rstrip().endswith("at the end of the story?")
 
 
-def test_not_in_the_story_shows_two_that_were() -> None:
+def test_not_in_the_story_shows_two_that_were(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Three tiles at both steps, so the step says which tells a short story with its picture."""
+    monkeypatch.setattr(storypictures, "shown", lambda story: f"story:{story}")
     with (
         native_body.use_template_specs(syn.synthetic_story_templates_all_kinds()),
         story_overlays.use_overlay_pool(stories=syn.synthetic_story_overlays()),
     ):
-        for seed in range(6):
-            assert len(rounds.generate(Mode("story_notin"), choices=2, seed=seed, level=0).options) >= 3
+        easy, harder = (rounds.generate(Mode("story_notin"), choices=3, seed=3, level=n) for n in (0, 1))
+    assert len(easy.options) == len(harder.options) == 3
+    assert easy.show.startswith(storypictures.PREFIX)
+    assert not harder.show.startswith(storypictures.PREFIX)
 
 
 def test_the_end_is_asked_in_the_verb_the_thing_was_told_in() -> None:
