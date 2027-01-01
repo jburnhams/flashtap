@@ -318,7 +318,11 @@ def rounds_make(job: Job) -> dict[str, Any]:
         with Session(engine) as s:
             # What play has decided about the templates on watch comes first, so tonight's sets are made without
             # a pulled template and a template made live is weighed as a live one. Never for named learners only.
-            settled = watch.settle(engine, s, datetime.now(UTC)) if only is None else {}
+            settled = (
+                watch.settle(engine, s, datetime.now(UTC), voice_store=voice.Store(voice.home()))
+                if only is None
+                else {}
+            )
             live = templates_api.live_ids(engine)
             config = journey.config(live if live is not None else kindstatus.live_modes(s))
             voiced = voice.made_voice()
@@ -338,7 +342,6 @@ def rounds_make(job: Job) -> dict[str, Any]:
                 only=only,
                 voiced=voiced,
             )
-            watch.note_entered(s, datetime.now(UTC))
     finally:
         engine.dispose()
     if only is None:  # a job for named learners is not the night's run, and must not stand in for it

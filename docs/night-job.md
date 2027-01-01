@@ -182,11 +182,16 @@ which keeps each step with the counts it was decided on. It names templates, nev
 | Rule | What is built |
 |---|---|
 | Counted | The first answer to the first showing of a made round on watch, at the template's latest version, from any learner. Left out: a rushed answer, one struck by a grown-up, one to a round shown before, a round left unanswered |
-| Made live | 15 counted answers and a share right clearly above chance: guessing at the rounds' mean one-in-N would do as well less than one time in twenty (9 of 15 at three tiles, 12 of 15 at two). It must pass the checks a grown-up's publish does; one that does not is pulled with that reason |
-| Pulled | 6 counted answers and a share right no better than chance, or "Not this". Back to draft, its unplayed rounds withdrawn from every set, and not made again until a later version has a clean review |
-| Three weeks | From the night it first entered a set. Past that with nothing decided, the limit of three rounds a night is lifted and the weekly report names it |
-| "Not this" | `flashtap rounds not-this TEMPLATE [--note WHY]`: the template's unplayed rounds leave every set; one on watch is pulled, a live one stays live. Each use is logged |
+| Made live | 15 counted answers and a share right clearly above chance: guessing at the rounds' mean one-in-N would do as well less than one time in twenty (9 of 15 at three tiles, 12 of 15 at two). It must pass the checks a grown-up's publish does, its clips included; one that fails them is pulled with that reason, but one short only of clips stays on watch until a voice build has made them (`waits_for_voice` in the job's result). Its rounds still waiting lose the watch mark, so they go on being played |
+| Pulled | 6 counted answers and a share right no better than chance, or "Not this" on a template on watch. Back to draft, its unplayed rounds withdrawn from every set, its played ones not shown again, and not made again until a later version has a clean review |
+| A version moved on | Answers to one version decide nothing about a later one: a version saved, or a publish by hand, while the night job is checking wins |
+| Three weeks | From the night it first entered a set, whoever made the set (`made.make` records it). Past that with nothing decided, and only while it is still on watch, the limit of three rounds a night is lifted and the weekly report names it |
+| "Not this" | `flashtap rounds not-this TEMPLATE [--note WHY]`: the template's unplayed rounds leave every set; one on watch is pulled, a live one stays live, a draft never made is left as it is. Each use is logged |
 | To look | `flashtap rounds watch [--settle]` lists each template on watch with its answers so far; the job's result has `watch` |
+
+The template store commits on its own connection, so a step and its row in `watch_events` are two commits: the row
+is tried twice, and a pull whose row is lost is pulled again the next night. A publish by hand in the instant between
+the night job's last read and its write is not caught (the store compares nothing on publish).
 
 Own choices, not the plan's: "clearly above chance" as the one-in-twenty tail; a board with no tiles to tap held to a
 chance of one in five; settling at night, not at the fifteenth answer. A template the engine's canary has on trial is

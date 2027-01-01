@@ -430,7 +430,9 @@ def make(
     had = answered(db, on_watch)
     from flashtap.engine import watch
 
-    lifted = watch.overdue(db, now)  # three weeks on watch with too few answers: the limit of three a night goes
+    lifted = watch.overdue(
+        db, engine, now
+    )  # three weeks on watch with too few answers: the limit of three a night goes
     of_template: Counter[str] = Counter()  # rounds on watch in this set, by template
     positive_of: dict[str, set[str]] = {}  # skill -> the kinds that ask it as a positive question
     for x in choice.candidates:
@@ -580,6 +582,7 @@ def make(
             db.delete(row)
     madereview.choose(db, set_id)  # which of them strata-agent reviews before play
     db.commit()
+    watch.note_entered(db, now)  # a template in a set on watch for the first time: its three weeks start here
     return out
 
 

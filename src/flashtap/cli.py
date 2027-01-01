@@ -309,6 +309,7 @@ def cmd_rounds_watch(args: argparse.Namespace) -> int:
     first make live or pull those whose answers say so, as the night job does."""
     from sqlalchemy.orm import Session
 
+    from flashtap import voice
     from flashtap.engine import watch
     from flashtap.learners import db, store
 
@@ -316,7 +317,7 @@ def cmd_rounds_watch(args: argparse.Namespace) -> int:
     engine = db.open_engine()
     with Session(engine) as s:
         if args.settle:
-            for what, ids in watch.settle(engine, s, store.now()).items():
+            for what, ids in watch.settle(engine, s, store.now(), voice_store=voice.Store(voice.home())).items():
                 print(f"{what}: {', '.join(ids) or 'none'}")
         rows = watch.rows(s, engine, store.now())
         for st, since, late in rows:

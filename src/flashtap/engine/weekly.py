@@ -33,7 +33,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from flashtap.engine import made, madereview, picker, watch
+from flashtap.engine import made, madereview, picker, sessions, watch
 from flashtap.learners import store
 from flashtap.learners.models import Decision, MadeRound, MadeSet, utc
 from flashtap.learners.store import Event
@@ -213,7 +213,7 @@ def report(db: Session, now: datetime, days: int = 7) -> Weekly:
             out.pulled[e.template_id] = e.reason or ""
         elif e.event == watch.NOT_THIS:
             out.not_this += 1
-    out.watch_overdue = sorted(watch.overdue(db, now))
+    out.watch_overdue = sorted(watch.overdue(db, sessions.engine_of(db), now))
     return out
 
 

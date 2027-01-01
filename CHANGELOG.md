@@ -22,6 +22,12 @@ screen (the command is here), the page of tomorrow's rounds, and retiring the tr
 - `src/flashtap/engine/weekly.py`: `made_live`, `pulled`, `not_this`, `watch_overdue`, printed under the rounds on
   watch. Correction: the report no longer says these are not built.
 - `src/flashtap/cli.py`: `flashtap rounds watch [--settle]` and `flashtap rounds not-this TEMPLATE [--note]`.
+- `src/flashtap/engine/sessions.py`: a round on watch is not played, or shown again, once its template is pulled.
+- After review: the three weeks count only for a template still on watch; a set made by hand starts them too
+  (`made.make`); going live checks the clips as a publish does, and a template short only of clips waits; answers to
+  one version decide nothing about a later one; rounds waiting when their template goes live lose the watch mark;
+  the tail is worked in logarithms (a long tally overflowed); exactly at chance is pulled; "Not this" does not block
+  a draft that was never made.
 - **new** `tests/unit/test_watch.py`; `tests/unit/test_weekly.py`.
 - `docs/night-job.md`, `AGENTS.md`, `pyproject.toml`, `uv.lock`: the rules as built, the commands, 0.138.0.
 

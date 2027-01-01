@@ -2,6 +2,7 @@
 
 import json
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,7 +10,7 @@ from sqlalchemy import select, update
 from strata_python.db.web import database
 from strata_python.templates.store import TemplateStore
 
-from flashtap import cli
+from flashtap import cli, voice
 from flashtap.engine import made, model, watch, weekly
 from flashtap.engine.policy import Config
 from flashtap.engine.watch import Standing
@@ -27,6 +28,11 @@ def test_clearly_above_chance_is_the_binomial_tail() -> None:
     assert watch.clearly_above(12, 15, 0.5)
     assert not watch.clearly_above(11, 15, 0.5)
     assert not watch.clearly_above(0, 0, 0.25)
+    assert not watch.clearly_above(0, 15, 0.25)
+    assert watch.clearly_above(1, 15, 0.0)
+    assert not watch.clearly_above(15, 15, 1.0)
+    assert not watch.clearly_above(184, 1100, 1 / 6)  # a long undecided tally: no overflow
+    assert watch.clearly_above(230, 1100, 1 / 6)
 
 
 def test_the_verdict_on_a_standing() -> None:
@@ -37,6 +43,7 @@ def test_the_verdict_on_a_standing() -> None:
     assert watch.verdict(Standing(NEW, 1, 15, 8, 0.25)) == watch.LIVE
     assert watch.verdict(Standing(NEW, 1, 15, 6, 0.25)) is None  # above chance, not clearly
     assert watch.verdict(Standing(NEW, 1, 15, 3, 0.25)) == watch.PULLED
+    assert watch.verdict(Standing(NEW, 1, 15, 5, sum([1 / 3] * 15) / 15)) == watch.PULLED  # at chance, as floats sum
 
 
 def _engine(client: TestClient):
@@ -53,8 +60,8 @@ def _played_on_watch(client: TestClient) -> str:
     """A learner who has played a whole set, its three rounds on watch answered right."""
     learner = _learner(client)
     _watch_set(client, learner)
-    with _db(client) as db:
-        assert watch.note_entered(db, store.now()) == [NEW]
+    with _db(client) as db:  # making the set started the three weeks
+        assert [(e.event, e.template_id) for e in watch.events(db)] == [(watch.ENTERED, NEW)]
         assert watch.note_entered(db, store.now()) == []
     _play(client, learner, _session(client, learner), range(20))
     return learner
@@ -74,6 +81,7 @@ def test_a_template_on_watch_is_made_live_by_its_first_answers(
         assert watch.settle(engine, db, store.now()) == {
             watch.LIVE: [],
             watch.PULLED: [],
+            watch.WAITS: [],
         }  # three answers decide nothing
     assert cli.main(["rounds", "watch"]) == 0
     assert f"{NEW}@1: 3 of 3 right" in capsys.readouterr().out
@@ -104,7 +112,7 @@ def test_a_template_doing_no_better_than_chance_is_pulled_and_not_made_again(
     with _db(watched) as db:
         db.execute(update(Attempt).where(Attempt.mode.like(f"{NEW}%")).values(first_correct=False))
         db.commit()
-        assert watch.settle(engine, db, store.now()) == {watch.LIVE: [], watch.PULLED: [NEW]}
+        assert watch.settle(engine, db, store.now()) == {watch.LIVE: [], watch.PULLED: [NEW], watch.WAITS: []}
         assert watch.pulled_at(db) == {NEW: 1}
         waiting = db.scalars(select(MadeRound.state).where(MadeRound.template_id == NEW, MadeRound.learner_id == other))
         assert set(waiting) == {made.WITHDRAWN}
@@ -149,11 +157,11 @@ def test_not_this_withdraws_the_rounds_and_pulls_a_template_on_watch(
 def test_three_weeks_on_watch_lifts_the_limit_of_three_a_night(watched: TestClient) -> None:
     learner = _learner(watched)
     _watch_set(watched, learner)
+    engine = _engine(watched)
     with _db(watched) as db:
-        watch.note_entered(db, store.now())
-        assert watch.overdue(db, store.now() + timedelta(days=20)) == {}
+        assert watch.overdue(db, engine, store.now() + timedelta(days=20)) == {}
         later = store.now() + timedelta(days=22)
-        assert list(watch.overdue(db, later)) == [NEW]
+        assert list(watch.overdue(db, engine, later)) == [NEW]
         ((s, since, late),) = watch.rows(db, _engine(watched), later)
         assert (s.template_id, since is not None, late) == (NEW, True, True)
         assert weekly.report(db, later).watch_overdue == [NEW]
@@ -164,12 +172,14 @@ def test_three_weeks_on_watch_lifts_the_limit_of_three_a_night(watched: TestClie
         assert out.watch > made.WATCH_PER
 
 
-def _break_spec(client: TestClient, pool: str | None = None, **changed: object) -> None:
+def _break_spec(client: TestClient, pool: str | None = None, audio: bool = False, **changed: object) -> None:
     with _engine(client).begin() as c:
         (raw,) = c.execute(select(TEMPLATES.versions.c.spec).where(TEMPLATES.versions.c.template_id == NEW)).one()
         spec = json.loads(raw) if isinstance(raw, str) else dict(raw)
         if pool is not None:
             spec["generator"]["params"]["pool"] = pool
+        if audio:
+            spec["scheduling"]["requires_audio_clips"] = True
         c.execute(
             update(TEMPLATES.versions)
             .where(TEMPLATES.versions.c.template_id == NEW)
@@ -185,7 +195,7 @@ def test_a_template_that_no_longer_passes_the_publish_checks_is_pulled_not_made_
     monkeypatch.setattr(watch, "ALPHA", 0.2)
     _break_spec(watched, pool="no_such_pool")
     with _db(watched) as db:
-        assert watch.settle(_engine(watched), db, store.now()) == {watch.LIVE: [], watch.PULLED: [NEW]}
+        assert watch.settle(_engine(watched), db, store.now()) == {watch.LIVE: [], watch.PULLED: [NEW], watch.WAITS: []}
         assert [e.reason for e in watch.events(db) if e.event == watch.PULLED] == [watch.NOT_VERIFIED]
 
 
@@ -195,7 +205,7 @@ def test_a_template_that_cannot_be_settled_stays_on_watch(watched: TestClient, m
     monkeypatch.setattr(watch, "ALPHA", 0.2)
     _break_spec(watched, params={})  # a spec the store cannot read
     with _db(watched) as db:
-        assert watch.settle(_engine(watched), db, store.now()) == {watch.LIVE: [], watch.PULLED: []}
+        assert watch.settle(_engine(watched), db, store.now()) == {watch.LIVE: [], watch.PULLED: [], watch.WAITS: []}
         assert watch.on_watch(db, _engine(watched)) == {NEW: 1}
 
 
@@ -210,3 +220,98 @@ def test_a_struck_answer_is_left_out_and_an_open_board_is_held_to_a_fifth(watche
         db.commit()
         (s,) = watch.standings(db, {NEW: 1}).values()
         assert (s.answers, s.left_out, s.chance, first_options) == (2, 1, watch.OPEN_CHANCE, 2)
+
+
+def test_a_template_whose_clips_are_not_made_yet_waits_on_watch(
+    watched: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _played_on_watch(watched)
+    monkeypatch.setattr(watch, "LIVE_ANSWERS", 3)
+    monkeypatch.setattr(watch, "ALPHA", 0.2)
+    _break_spec(watched, audio=True)
+    engine = _engine(watched)
+    with _db(watched) as db:
+        waits = watch.settle(engine, db, store.now(), voice_store=voice.Store(tmp_path))
+        assert waits == {watch.LIVE: [], watch.PULLED: [], watch.WAITS: [NEW]}
+        assert watch.on_watch(db, engine) == {NEW: 1}
+        # without a voice store the clips are not asked for, as for a publish with none
+        assert watch.settle(engine, db, store.now())[watch.LIVE] == [NEW]
+    assert _status(watched) == "live"
+
+
+def test_answers_to_an_older_version_decide_nothing_about_a_newer_one(watched: TestClient) -> None:
+    _played_on_watch(watched)
+    engine = _engine(watched)
+    with _db(watched) as db:
+        assert not watch.pull(engine, db, NEW, store.now(), reason=watch.AT_CHANCE, version=7)
+        assert watch.pulled_at(db) == {}
+
+
+def test_not_this_leaves_a_draft_that_was_never_made_ready_to_go_on_watch(watched: TestClient) -> None:
+    engine = _engine(watched)
+    with _db(watched) as db:
+        done = watch.not_this(engine, db, NEW, store.now())
+        assert done == {"template_id": NEW, "pulled": False, "withdrawn": 0}
+        assert watch.pulled_at(db) == {}
+    assert _status(watched) == "draft"
+    _watch_set(watched, _learner(watched))  # still made on watch
+
+
+def test_a_pulled_template_s_played_rounds_do_not_come_back(watched: TestClient) -> None:
+    learner = _played_on_watch(watched)
+    with _db(watched) as db:
+        assert watch.not_this(_engine(watched), db, NEW, store.now())["pulled"]
+    again = _play(watched, learner, _session(watched, learner), range(6))  # the set goes round
+    assert not any("on_watch" in d["rationale"] for d in again)
+
+
+def test_the_night_job_settles_the_templates_on_watch_before_it_makes_the_sets(
+    watched: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from flashtap import jobs
+    from flashtap.server.app import job_queue
+
+    learner = _played_on_watch(watched)
+    monkeypatch.setattr(watch, "LIVE_ANSWERS", 3)
+    monkeypatch.setattr(watch, "ALPHA", 0.2)
+    monkeypatch.setenv("FLASHTAP_MADE_FLOOR", "20")
+    q = job_queue(watched.app)  # pyright: ignore[reportArgumentType]
+    asked = q.enqueue(jobs.ROUNDS_MAKE, {})
+    for _ in range(10):  # the server's start queued a voice build and others ahead of it: they fail here and wait
+        step = q.step(jobs.HANDLERS)
+        if step is None or step.id == asked:
+            break
+    job = q.get(asked)
+    assert job is not None
+    assert (job.state, job.error) == ("done", None), job.error
+    assert job.result["watch"] == {watch.LIVE: [NEW], watch.PULLED: [], watch.WAITS: []}
+    assert _status(watched) == "live"
+    with _db(watched) as db:  # tonight's set weighs it as a live template: none of its rounds is on watch
+        current = made.current(db, learner)
+        assert current is not None
+        rows = made.rounds_of(db, current.id)
+        assert not any(r.watch for r in rows)
+
+
+def test_a_template_published_by_hand_meanwhile_is_not_published_over(watched: TestClient) -> None:
+    _played_on_watch(watched)
+    engine = _engine(watched)
+    TemplateStore(engine, TEMPLATES).publish(NEW, 1)
+    with _db(watched) as db:
+        assert watch._go_live(engine, db, Standing(NEW, 1, 15, 15, 0.5), store.now(), None) is None  # pyright: ignore[reportPrivateUsage]
+        assert [e.event for e in watch.events(db)] == [watch.ENTERED]
+        assert watch.overdue(db, engine, store.now() + timedelta(days=30)) == {}  # live: no longer on watch
+
+
+def test_the_record_of_a_step_is_written_again_when_its_commit_fails(watched: TestClient) -> None:
+    tries: list[int] = []
+    with _db(watched) as db:
+
+        def add() -> None:
+            tries.append(1)
+            if len(tries) == 1:
+                raise RuntimeError("the connection dropped")
+            watch._note(db, NEW, 1, watch.LIVE, store.now())  # pyright: ignore[reportPrivateUsage]
+
+        watch._keep(db, add)  # pyright: ignore[reportPrivateUsage]
+        assert [e.event for e in watch.events(db)] == [watch.LIVE]

@@ -20,10 +20,10 @@ template can read why. `settle` is run by the night job before it makes the sets
 
 import logging
 import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from math import comb
+from math import exp, lgamma, log
 from typing import Any, cast
 
 from sqlalchemy import CursorResult, Engine, select, update
@@ -45,6 +45,8 @@ ALPHA = 0.05  # "clearly above chance": guessing alone does this well less often
 # instead, so that one right answer in fifteen does not make it live. A guess: no such template has been on watch.
 OPEN_CHANCE = 0.2
 LIMIT = timedelta(weeks=3)
+WAITS = "waits_for_voice"  # in `settle`'s result only: good answers, and clips a publish needs not yet made
+CLIP_MISSING = "ASSETS_CLIP_MISSING"  # strata-python's verifier, for a template that `requires_audio_clips`
 AT_CHANCE, NOT_VERIFIED, BY_A_GROWN_UP = "no_better_than_chance", "publish_verification_failed", "not_this"
 
 
@@ -70,16 +72,25 @@ class Standing:
 
 def clearly_above(right: int, n: int, chance: float) -> bool:
     """Whether `right` of `n` is more than guessing at `chance` would give but one time in twenty: the upper tail of
-    the binomial. The tile counts of the rounds differ a little, so `chance` is their mean, which is near enough."""
-    if n <= 0:
+    the binomial. The tile counts of the rounds differ a little, so `chance` is their mean, which is near enough.
+    Each term is worked in logarithms: a template can stay undecided for a thousand answers, and the plain
+    coefficient of that many is past what a float holds."""
+    if n <= 0 or right <= 0:
         return False
     p = min(max(chance, 0.0), 1.0)
-    return sum(comb(n, k) * p**k * (1 - p) ** (n - k) for k in range(right, n + 1)) < ALPHA
+    if p in (0.0, 1.0):
+        return p == 0.0
+    lp, lq = log(p), log(1 - p)
+    tail = sum(
+        exp(lgamma(n + 1) - lgamma(k + 1) - lgamma(n - k + 1) + k * lp + (n - k) * lq) for k in range(right, n + 1)
+    )
+    return tail < ALPHA
 
 
 def verdict(s: Standing) -> str | None:
     """`LIVE`, `PULLED` or None (still on watch) for a standing."""
-    if s.answers >= PULL_ANSWERS and s.right <= s.chance * s.answers:
+    # The chances were summed as floats: fifteen thirds come to a hair under five, and five right is at chance.
+    if s.answers >= PULL_ANSWERS and s.right <= s.chance * s.answers + 1e-9:
         return PULLED
     if s.answers >= LIVE_ANSWERS and clearly_above(s.right, s.answers, s.chance):
         return LIVE
@@ -193,15 +204,13 @@ def entered(db: Session) -> dict[tuple[str, int], datetime]:
 
 
 def note_entered(db: Session, now: datetime) -> list[str]:
-    """Record the templates that are in a set on watch for the first time. Run by the night job once the sets are
-    made, so the three weeks run from that night."""
+    """Record the templates that are in a set on watch for the first time. Run whenever a set is made
+    (`made.make`), by the night job or by hand, so the three weeks run from that night."""
     known = entered(db)
     fresh = sorted(
         {
             (tid, version)
-            for tid, version in db.execute(
-                select(MadeRound.template_id, MadeRound.version).where(MadeRound.watch, MadeRound.state == "unplayed")
-            )
+            for tid, version in db.execute(select(MadeRound.template_id, MadeRound.version).where(MadeRound.watch))
             if tid is not None and (tid, version) not in known
         }
     )
@@ -220,10 +229,15 @@ def _settled(db: Session) -> set[tuple[str, int]]:
     }
 
 
-def overdue(db: Session, now: datetime) -> dict[str, datetime]:
-    """The templates on watch for more than three weeks with nothing decided, and when each entered."""
-    done = _settled(db)
-    return {tid: at for (tid, version), at in entered(db).items() if (tid, version) not in done and now - at > LIMIT}
+def overdue(db: Session, engine: Engine, now: datetime) -> dict[str, datetime]:
+    """The templates on watch now for more than three weeks, and when each entered. Only what is still on watch: an
+    entry of a version since replaced, or of a template a grown-up published, lifts no limit and is named nowhere."""
+    since = entered(db)
+    return {
+        tid: since[(tid, version)]
+        for tid, version in on_watch(db, engine).items()
+        if now - since[(tid, version)] > LIMIT
+    }
 
 
 # What is done about it.
@@ -239,6 +253,20 @@ def withdraw(db: Session, template_id: str) -> int:
     return int(cast("CursorResult[Any]", done).rowcount or 0)
 
 
+def _keep(db: Session, add: Callable[[], None]) -> None:
+    """Write the record of a step the template store has already taken. The store commits on a connection of its
+    own, so the two cannot be one transaction: a failed commit here is tried once more, so that a template is not
+    left live with no record. A pull whose record is lost mends itself: the draft is still ready, stays on watch,
+    and is pulled again the next night."""
+    try:
+        add()
+        db.commit()
+    except Exception:
+        db.rollback()
+        add()
+        db.commit()
+
+
 def pull(
     engine: Engine,
     db: Session,
@@ -248,42 +276,76 @@ def pull(
     reason: str,
     note: str | None = None,
     counts: Mapping[str, Any] | None = None,
+    version: int | None = None,
 ) -> bool:
     """Pull a template that has never been live back to draft, with the reason kept, and withdraw its unplayed
-    rounds. False when it is not such a template (live, retired or unknown): nothing is changed."""
+    rounds. False when it is not such a template (live, retired or unknown), or is no longer at `version`, the one
+    the answers were about (a repaired version saved meanwhile is not blocked by them): nothing is changed."""
     store = TemplateStore(engine, models.TEMPLATES)
     row = store.get_template(template_id)
     if row is None or row.status not in marks.NEVER_LIVE or row.live_version is not None:
         return False
+    if version is not None and row.latest_version != version:
+        return False
     if row.status != "draft":
         # Raises ValueError when it changed meanwhile: whoever changed it decides, and tomorrow night looks again.
         store.set_status(template_id, "draft", note=f"pulled from watch ({reason})")
-    _note(db, template_id, row.latest_version, PULLED, now, reason=reason, note=note, counts=counts)
-    withdraw(db, template_id)
-    db.commit()
+
+    def add() -> None:
+        _note(db, template_id, row.latest_version, PULLED, now, reason=reason, note=note, counts=counts)
+        withdraw(db, template_id)
+
+    _keep(db, add)
     log_.warning("pulled from watch: template=%s version=%d reason=%s", template_id, row.latest_version, reason)
     return True
 
 
-def _go_live(engine: Engine, db: Session, s: Standing, now: datetime, voice_store: voice.Store | None) -> str:
-    """Make a template live as a grown-up's publish would, by the same checks. Returns what happened, `LIVE` or
-    `PULLED`."""
+def _go_live(engine: Engine, db: Session, s: Standing, now: datetime, voice_store: voice.Store | None) -> str | None:
+    """Make a template live as a grown-up's publish would, by the same checks (with `voice_store`, that its clips
+    are there). Returns what happened: `LIVE`, `PULLED`, `WAITS` (for its clips), or None when it moved on while it
+    was being checked."""
     from flashtap.templates import api as templates_api
 
     store = TemplateStore(engine, models.TEMPLATES)
     report = templates_api.verify_version(engine, s.template_id, s.version, mode="publish", voice_store=voice_store)
+    if report is not None and not report.ok:
+        failed = {i.code for i in report.issues if i.severity == "error"}
+        if failed == {CLIP_MISSING}:
+            # Its answers are good and only its clips are wanting. That is no fault of the template: it stays on
+            # watch, and goes live the night after a voice build has made them.
+            return WAITS
     if report is None or not report.ok:
-        pull(engine, db, s.template_id, now, reason=NOT_VERIFIED, counts=s.counts())
-        return PULLED
+        done = pull(engine, db, s.template_id, now, reason=NOT_VERIFIED, counts=s.counts(), version=s.version)
+        return PULLED if done else None
     version = store.get_version(s.template_id, s.version)
     summary = {**((version.review_summary if version is not None else None) or {}), **templates_api.summary_of(report)}
+    # Read again, the checks having taken a while: a version saved or a publish by hand meanwhile wins, and the
+    # answers to the older version make nothing live. (The store's own publish compares nothing, so a change in the
+    # moment between this read and its write is not caught.)
+    row = store.get_template(s.template_id)
+    if (
+        row is None
+        or row.status not in marks.NEVER_LIVE
+        or row.live_version is not None
+        or row.latest_version != s.version
+    ):
+        return None
     # No built-in kind is ever on watch (`made.watching`), so there is no kind status to keep in step.
     store.publish(
         s.template_id, s.version, review_summary=summary, note=f"made live by play ({s.right} of {s.answers} right)"
     )
-    # Its rounds already made stay in the sets: they are the live version now, and the mark goes at the next night.
-    _note(db, s.template_id, s.version, LIVE, now, counts=s.counts())
-    db.commit()
+
+    def add() -> None:
+        _note(db, s.template_id, s.version, LIVE, now, counts=s.counts())
+        # Its rounds still waiting are rounds of a live template now: with the mark left on, play would refuse them
+        # (`sessions` plays a round on watch only while its template has never been live).
+        db.execute(
+            update(MadeRound)
+            .where(MadeRound.template_id == s.template_id, MadeRound.version == s.version, MadeRound.watch)
+            .values(watch=False)
+        )
+
+    _keep(db, add)
     log_.info("made live by play: template=%s version=%d %s", s.template_id, s.version, s.counts())
     return LIVE
 
@@ -311,12 +373,13 @@ def settle(
 ) -> dict[str, list[str]]:
     """Make live or pull every template on watch whose answers say so. One template's failure does not stop the
     rest: it stays on watch and tomorrow night looks again."""
-    out: dict[str, list[str]] = {LIVE: [], PULLED: []}
+    out: dict[str, list[str]] = {LIVE: [], PULLED: [], WAITS: []}
     for tid, s in sorted(standings(db, on_watch(db, engine)).items()):
-        what = verdict(s)
         try:
+            what = verdict(s)
             if what == PULLED:
-                what = PULLED if pull(engine, db, tid, now, reason=AT_CHANCE, counts=s.counts()) else None
+                done = pull(engine, db, tid, now, reason=AT_CHANCE, counts=s.counts(), version=s.version)
+                what = PULLED if done else None
             elif what == LIVE:
                 what = _go_live(engine, db, s, now, voice_store)
         except Exception:
@@ -332,12 +395,17 @@ def not_this(
     engine: Engine, db: Session, template_id: str, now: datetime, *, note: str | None = None
 ) -> dict[str, Any]:
     """A grown-up's "Not this": the template's unplayed rounds leave every set at once, and one on watch is pulled.
-    A live template stays live (taking it down is the Templates page's job); the use is logged either way."""
+    A live template stays live (taking it down is the Templates page's job), and a draft never made is left as it
+    is; the use is logged either way."""
     store = TemplateStore(engine, models.TEMPLATES)
     row = store.get_template(template_id)
     if row is None:
         raise KeyError(f"There is no template {template_id!r}.")
-    was_pulled = pull(engine, db, template_id, now, reason=BY_A_GROWN_UP, note=note)
+    # Pulled only when it is on watch. A draft that has never been in a set loses nothing to play here, and a pull
+    # would keep it from ever going on watch at this version.
+    was_pulled = template_id in on_watch(db, engine) and pull(
+        engine, db, template_id, now, reason=BY_A_GROWN_UP, note=note
+    )
     withdrawn = 0 if was_pulled else withdraw(db, template_id)
     _note(db, template_id, row.latest_version, NOT_THIS, now, note=note, counts={"pulled": was_pulled})
     db.commit()
@@ -347,5 +415,5 @@ def not_this(
 def rows(db: Session, engine: Engine, now: datetime) -> Sequence[tuple[Standing, datetime | None, bool]]:
     """Each template on watch with its standing, when it entered and whether it is past the three weeks."""
     versions = on_watch(db, engine)
-    since, late = entered(db), overdue(db, now)
+    since, late = entered(db), overdue(db, engine, now)
     return [(s, since.get((tid, s.version)), tid in late) for tid, s in sorted(standings(db, versions).items())]

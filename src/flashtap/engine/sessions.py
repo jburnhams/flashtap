@@ -501,13 +501,15 @@ def _picked(
     allowed: set[str],
 ) -> "tuple[Picked, Choice] | None":
     from flashtap import settings
-    from flashtap.engine import made, marks, picker
+    from flashtap.engine import made, marks, picker, watch
     from flashtap.learners.models import MadeRound
 
     current = made.current(db, learner_id)
     if current is None:
         return None
     hold = marks.parse_hold(settings.made_hold())
+
+    pulled = watch.pulled_at(db)
 
     def may(r: MadeRound) -> bool:
         """Whether the kind may be played now. A round on watch is of a draft, which the engine never weighs: it may
@@ -519,6 +521,7 @@ def _picked(
         tpl = templates.get(tid)
         return (
             tpl is not None
+            and pulled.get(tid, 0) < r.version  # pulled: its played rounds do not come back or go round either
             and tpl.status in marks.NEVER_LIVE
             and tpl.version == r.version
             and tid not in config.broken
