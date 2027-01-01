@@ -58,6 +58,66 @@ describe('a round on the play screen', () => {
     expect(scale(drawn)).toBe(before)
   })
 
+  const widest = (at: (width: number) => number) =>
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) { return at(parseFloat(this.style.width)) })
+  const withFonts = (run: (arrives: () => void) => void) => {
+    const fonts = new EventTarget()
+    Object.defineProperty(document, 'fonts', { value: fonts, configurable: true })
+    run(() => act(() => { fonts.dispatchEvent(new Event('loadingdone')) }))
+    Reflect.deleteProperty(document, 'fonts')
+  }
+
+  it('is laid out at another width when a face or a picture arrives that changes only widths', () => withFonts(arrives => {
+    heightAt = () => 400
+    const view = shown(<img alt="a duck" />)
+    const drawn = document.querySelector<HTMLElement>('[data-fit]')!
+    const before = drawn.style.width
+    expect(parseFloat(before)).toBeLessThan(700)
+    widest(width => (width < 700 ? 1900 : 0)) // the words of the face that arrived need 700px
+    act(() => refit())
+    expect(drawn.style.width).toBe(before) // nothing an observer sees has changed
+    arrives()
+    expect(parseFloat(drawn.style.width)).toBeGreaterThanOrEqual(700)
+    widest(() => 0)
+    fireEvent.load(screen.getByAltText('a duck'))
+    expect(drawn.style.width).toBe(before)
+    view.unmount()
+  }))
+
+  it('does not slide under a finger when a late face makes it narrower, and moves only to stay in view', () => withFonts(arrives => {
+    heightAt = () => 760
+    widest(() => 800)
+    const view = shown()
+    const drawn = screen.getByText('round')
+    const [at, before] = [drawn.style.transform, scale(drawn)]
+    fireEvent.pointerDown(drawn)
+    widest(() => 600)
+    arrives()
+    expect(drawn.style.transform).toBe(at)
+    widest(() => 940)
+    arrives()
+    expect(scale(drawn)).toBe(before)
+    expect(parseFloat(/translateX\((.*)px\)/.exec(drawn.style.transform)![1]!)).toBeCloseTo(1000 - 940 * before)
+    view.unmount()
+  }))
+
+  it('is measured as it is laid out, not as it was drawn before', () => {
+    heightAt = () => 740
+    // Four on one line, the last 0.48px lower: drawn larger that rounds to a pixel, which would pass for a second line.
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const fitted = this.closest<HTMLElement>('[data-fit]')
+      const drawnAt = Number(/ scale\((.*)\)/.exec(fitted?.style.transform ?? '')?.[1] ?? 1)
+      const low = this.getAttribute('data-i') === '3' && parseFloat(fitted!.style.width) < 900
+      return this.hasAttribute('data-i') ? new DOMRect(0, low ? 0.48 * drawnAt : 0, 100, 100) : new DOMRect(0, 0, 0, 0)
+    })
+    shown(<ul><li data-i="0" /><li data-i="1" /><li data-i="2" /><li data-i="3"><img alt="a duck" /></li></ul>)
+    const drawn = document.querySelector<HTMLElement>('[data-fit]')!
+    const before = drawn.style.width
+    expect(scale(drawn)).toBeGreaterThan(1.05)
+    fireEvent.load(screen.getByAltText('a duck'))
+    expect(drawn.style.width).toBe(before)
+  })
+
   // Rows of 100px things: three to a line in less than 450px, else all four.
   const tops = (wraps: (i: number, width: number) => number) =>
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
