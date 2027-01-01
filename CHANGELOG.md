@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: the stuck rule at night, a first set, and the rebuild by hand (0.137.0)
+## 2027-01-01: the stuck rule at night, a first set, and the rebuild by hand (0.138.0)
 
 **The night job leaves a stuck kind out and makes what it rests on; adding a learner queues their first set; a rebuild runs in three sizes**
 
@@ -20,10 +20,10 @@ is no route for it yet.
 - `server/app.py`: adding a learner queues their first set.
 - `cli.py`: **new** `flashtap rounds rebuild withdraw|quick|full [--template T] [--learner NAME]`; `rounds make`
   names stuck kinds.
-- `docs/night-job.md`: a "Built (0.137.0)" section for the three parts with the commands, and the three items taken
+- `docs/night-job.md`: a "Built (0.138.0)" section for the three parts with the commands, and the three items taken
   out of "Not built yet"; `docs/implementation-plan.md`: the way-forward paragraph names them; `AGENTS.md`: the
   engine's description and the `rounds rebuild` command.
-- `pyproject.toml`, `uv.lock`: 0.137.0.
+- `pyproject.toml`, `uv.lock`: 0.138.0.
 - `tests/integration/test_cli_end_to_end.py`: the first set queued over HTTP and run, and `rounds rebuild` as a
   process.
 - Review (CodeRabbit, PR 425): `withdraw` removes a round only while it is still unplayed and marks it withdrawn
@@ -33,11 +33,35 @@ is no route for it yet.
 - `tests/unit/test_made.py`: the night job's once-a-night test asked again an hour after the real clock's stamp, which is the next night when the tests run between 02:00 and 03:00 (it failed so on the macOS runner); it asks at the stamp's own instant.
 - The first-set tests (`tests/unit/test_made.py`, `tests/integration/test_cli_end_to_end.py`) run only the `rounds_make` jobs: stepping every job a server start queues took the test worker down on the Windows runner.
 - Merged with the made-round review (0.131.0): a template a review holds back for a night is held in the rebuild too (`_Night.review_out`); rounds a quick rebuild makes are not drawn for a review; this is 0.132.0 and its migration follows `7e0655679608`.
-- Merged with whole voice clips (0.132.0): a quick rebuild and a first set check the clips of each round they make (`voiced` through `rebuild` and `quick`; a round that comes out as it was keeps its clips unchecked); the withdraw size asks strata-models nothing. Main took 0.133.0 to 0.135.0 while this waited, and 0.136.0 is left for the next change, so this is 0.137.0. In a quick rebuild the clip check comes last, after the tiles and the repeat checks, as in the night's (strata-agent's review).
+- Merged with whole voice clips (0.132.0): a quick rebuild and a first set check the clips of each round they make (`voiced` through `rebuild` and `quick`; a round that comes out as it was keeps its clips unchecked); the withdraw size asks strata-models nothing. Main took 0.133.0 to 0.136.0 while this waited, and 0.137.0 is left for the next change, so this is 0.138.0. In a quick rebuild the clip check comes last, after the tiles and the repeat checks, as in the night's (strata-agent's review).
 - Review (strata-agent, PR 425): a kind on the hold list leaves before the stuck rule is read, so a held kind is not named as stuck and nothing is made in its place; `withdraw` fails for an unknown learner as the other sizes do; a quick rebuild takes a round the set already holds only where the round came out as it was, and drops a negative round that comes out with fewer than three tiles, saying so in `dropped`; the job's answer for a size it cannot run has `withdrawn` and `stuck` too (`engine/made.py`, `jobs.py`, `tests/unit/test_made.py`).
 - `tests/unit/test_made.py`: the stuck rule on candidates and on stored answers, each size, the first set through
   the route and the job, the command.
 
+
+## 2027-01-01: a rushed miss counts for less in the skill estimates (0.136.0)
+
+**The picker's rules, second part begun: a rushed miss in the estimates (branch `claude/project-thread-m78tkp`)**
+
+Asked for in learning-research `design/flashtap-way-forward.md` ("a rushed miss counts less in the estimate"). The
+picker's own chance and day already weighed it (0.129.0); the skill estimates did not. Still to come: known kinds
+made only when a review is due.
+
+- `src/flashtap/learners/taps.py`: `RUSHED_WEIGHT` (0.3) lives here, one number for the picker and both estimates.
+- `src/flashtap/learners/evidence.py`: `rushed_miss(event)`, the one reading of the mark, and `Observation.rushed`.
+  Corrects the comment on `Event.taps`, which said no estimate reads it.
+- `src/flashtap/learners/estimators.py`: `bkt@3` moves three tenths as far on a rushed miss. The learner page's
+  numbers are computed on every read, so they change for past rushed misses too.
+- `src/flashtap/engine/model.py`: `Params.rushed`; the engine's estimate moves less on a rushed miss. The stairs and
+  the half-life still take the miss whole.
+- `src/flashtap/engine/policy.py`: `utility@64`; 63 and before fold every miss whole (`WHOLE_MISS`), so they replay.
+- `src/flashtap/engine/picker.py`: reads the mark through `rushed_miss`; no change in what it does.
+- `web/src/screens/LearnerScreen.tsx`, `web/src/api.ts`, `web/src/mocks/learners.ts`: the Known column reads
+  `bkt@3`. The learner page's visual baselines change by that one character and the longer description.
+- Tests: `tests/unit/test_learners.py`, `test_engine.py` (new cases), `test_server.py`, `test_teacher.py`,
+  `test_template_trials.py` (ids), `tests/fixtures/player-journey.json` (policy id), `web/openapi.json`,
+  `web/src/api.generated.ts`.
+- `docs/night-job.md`: the row for a rushed miss and "Not built yet".
 ## 2027-01-01: guessing pays less (0.135.0)
 
 **A break ends on right first answers, no spare try at two tiles, a shorter wait for the board and a settle after a miss**

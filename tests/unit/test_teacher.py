@@ -181,7 +181,7 @@ def report(
         domain="Maths",
         strand="Counting",
         state=state,
-        estimates=[Estimate(model="bkt@2", p=p, used=counted)],
+        estimates=[Estimate(model="bkt@3", p=p, used=counted)],
         counted=counted,
         right=right,
         held=0,
