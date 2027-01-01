@@ -256,9 +256,7 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
         print("strata-models does not answer: no clip was made or checked")
     else:
         v = voiced.result()
-        print(f"voice: {v['lines']} lines, {v['made']} clips made, {v['misheard']} heard back as other words")
-        for line, heard in v["misheard_first"].items():
-            print(f"  “{line}” was heard as “{heard}”")
+        print(f"voice: {v['lines']} lines, {v['made']} clips made")
     for d in done:
         c = d.counts()
         if d.size == made.WITHDRAW:

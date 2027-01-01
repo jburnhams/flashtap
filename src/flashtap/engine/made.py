@@ -864,7 +864,7 @@ def make(
             return
         if voiced is not None:
             # last, since it costs the most (after the rounds left out for their tiles or as a repeat, which need no
-            # clip): every line as one whole clip, there, of a sensible length and heard back
+            # clip): every line as one whole clip, there and of a sensible length
             _let_go(db)
             try:
                 wrong = voiced(night.spoken(c, payload))
