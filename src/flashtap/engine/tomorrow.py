@@ -80,7 +80,13 @@ def rows(db: Session) -> list[MadeRow]:
         )
     return sorted(
         out.values(),
-        key=lambda x: (x.new_since is None, -x.new_since.timestamp() if x.new_since else 0.0, x.mode, x.level or 0, x.seed),
+        key=lambda x: (
+            x.new_since is None,
+            -x.new_since.timestamp() if x.new_since else 0.0,
+            x.mode,
+            x.level or 0,
+            x.seed,
+        ),
     )
 
 

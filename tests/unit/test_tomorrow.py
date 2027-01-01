@@ -17,7 +17,7 @@ def test_the_rounds_made_are_listed_once_each_with_the_newest_templates_first(wa
         _watch_set(watched, _learner(watched, name))
     with _db(watched) as db:
         watch.note_entered(db, store.now())
-        one, other = db.scalars(select(MadeRound).order_by(MadeRound.learner_id, MadeRound.id)).all()[:: 20][:2]
+        one, other = db.scalars(select(MadeRound).order_by(MadeRound.learner_id, MadeRound.id)).all()[::20][:2]
         assert one.learner_id != other.learner_id
         # The same round in both sets: one row, counted twice.
         other.mode, other.template_id, other.version = one.mode, one.template_id, one.version
