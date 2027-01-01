@@ -260,4 +260,12 @@ def test_a_fair_number_bond_says_the_part_it_shows_and_the_whole_fact_at_the_end
         assert round_.prompt == f"{known} and how many make {drawing.whole}?"
         right = next(o for o in round_.options if o.correct)
         assert int(right.word) + known == drawing.whole
-        assert any(f"It was {right.word}. " in o.reveal for o in round_.options)
+        fact = f"{counting.word(int(right.word)).capitalize()} and {counting.word(known)} make {counting.word(5)}."
+        assert (right.feedback, right.reveal) == (fact, f"It was {right.word}. {fact}")
+
+
+def test_a_fair_ten_frame_of_one_says_there_is_one_counter() -> None:
+    made = [structured.ten_frame_count(random.Random(s), 3, 3, fair=True) for s in range(60)]
+    assert {next(o.feedback for o in r.options if o.correct) for r in made if r.answer == "1"} == {
+        "There is one counter."
+    }
