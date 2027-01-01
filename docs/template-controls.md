@@ -77,6 +77,16 @@ word or repeat. A step with more `choices` than there are words fails the check.
 The sound-talk, blending, rhyme and Phase 4 rounds need each word's sounds, so they still take no list; `not_words`
 leaves words out of them.
 
+## The sign and the short cue
+
+`extensions.cue` is `{"sign": "count", "say": "How many?"}` (`src/flashtap/cues.py`, 0.145.0). The sign, one of
+strata-react's twelve (`same`, `different`, `listen`, `say`, `most`, `fewest`, `next`, `count`, `find`, `order`,
+`match`, `sort`), stands beside the question on every round. `say`, five words at most, is said in place of the whole
+sentence, which follows only on a kind's first three rounds and after a miss. Leave `say` out where the sentence names
+what to find ("Find the cow") or the answer is in something heard: such a round is said whole and opens after it. Saving
+refuses a cue that cannot be read (`CUE_INVALID`). A template without one plays as before, with no sign. The
+built-in kinds' cues are in `cues.NATIVE`, and a template's own stands in for its kind's.
+
 ## When the generator cannot ask it at all
 
 Write the question instead: `flashtap.authored_choice` (a question and its answers, pictures allowed),

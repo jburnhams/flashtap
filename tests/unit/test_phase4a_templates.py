@@ -1636,3 +1636,43 @@ def test_store_record_template_attempts_and_error_paths(tmp_path: Path) -> None:
                 )
     finally:
         eng.dispose()
+
+
+def test_the_clocks_quarters_wait_until_the_hours_are_steady_at_their_top_step() -> None:
+    """utility@65: the quarters opened while half past was still missed, since the hours' first steps alone could rate
+    their skill known."""
+    from flashtap.learners.evidence import Told
+
+    specs = [
+        spec.model_copy(update={"id": name})
+        for name, spec in (
+            ("clock_hours", _legacy_specs()["counting"]),
+            ("clock_quarters", _legacy_specs()["counting"]),
+        )
+    ]
+    tpls = templates_from_specs(specs, status="live")
+    cfg = Config(choices=4, tries=0, max_rounds=50, break_every=0)
+    g = model.graph()
+    told = [
+        Told(id=f"{i:032x}", skill=s, says="can", observer="parent", at=T0 - timedelta(days=1))
+        for i, s in enumerate(sorted(policy.FIRST_WORDS | {"maths.numerals.same"}))
+    ]
+
+    def aside(k: model.Knowledge, version: int = 65, templates: Any = tpls) -> SetAside | None:
+        p = policy.Policy(version=version)
+        c = decide(k, Past(started=T0), cfg, "h:0", T0, policy=p, templates=templates)
+        return next(x for x in c.candidates if x.mode == "clock_quarters").set_aside
+
+    k = model.fold([], g, told=told)
+    assert aside(k) is SetAside.NOT_YET
+    assert aside(k, version=64) is not SetAside.NOT_YET  # as it was when those decisions were made
+    assert aside(k, templates={"clock_quarters": tpls["clock_quarters"]}) is not SetAside.NOT_YET  # nothing to wait for
+    top = 3
+    stair = k.stairs["clock_hours"] = model.Stair(level=top, last=top)
+    stair.climb(top, True, top + 1)
+    assert aside(k) is SetAside.NOT_YET  # once right there is not steady
+    stair.climb(top, True, top + 1)
+    assert aside(k) is not SetAside.NOT_YET
+    stair.climb(top, False, top + 1)
+    assert stair.level == top - 1
+    assert aside(k) is not SetAside.NOT_YET  # steady once is enough: a later miss does not shut what has opened

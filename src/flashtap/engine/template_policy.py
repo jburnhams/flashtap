@@ -39,6 +39,11 @@ if TYPE_CHECKING:
 
 TEMPLATES_FROM = 62
 TRIALS_FROM = 63
+HOLDS_FROM = 65
+# A kind held until another has been steady at its top step once (utility@65): the quarters opened as soon as the hours'
+# skill was rated known, which its easiest steps alone could do, so they came before half past was steady. The
+# scheduler's own order, not an edge of the skill graph.
+HOLDS = {"clock_quarters": "clock_hours"}
 
 
 @dataclass(slots=True)
@@ -124,6 +129,18 @@ def _needs(
     if tpl.status == marks.WEIGHED:
         need |= g.before.get(tpl.pack_primary_skill, frozenset()) & watched
     return frozenset(need) - {tpl.pack_primary_skill}
+
+
+def _on_hold(tpl: RuntimeTemplate, k: Knowledge, playable: frozenset[str], version: int, mastered: float) -> bool:
+    """Whether `tpl` waits for the kind it follows to be steady (`HOLDS`). Nothing is held behind a kind that cannot be
+    played, nor once a grown-up has said its skill is known."""
+    first = HOLDS.get(tpl.id) if version >= HOLDS_FROM else None
+    if first is None or first not in playable:
+        return False
+    stair = k.stairs.get(first)
+    if stair is not None and stair.topped:
+        return False
+    return not any(k.state(s).told and k.p(s) >= mastered for s in tpl.pack_skills if s != tpl.pack_primary_skill)
 
 
 def _transfer_due(tpl: RuntimeTemplate, k: Knowledge, mastered: float, check_after: int) -> bool:
@@ -376,6 +393,9 @@ def decide_from_templates(
 
     # Store raw candidate fields in lightweight slotted dataclasses until final Candidate construction to avoid
     # repeated Pydantic validations/copies during pacing passes.
+    playable = frozenset(
+        t.id for t in active if t.status == "live" and (live_cfg is None or t.id in live_cfg or t.key in live_cfg)
+    ) - frozenset(broken_cfg)
     drafts: list[_Draft] = []
     for tpl in active:
         tkey = tpl.key
@@ -436,7 +456,9 @@ def decide_from_templates(
             set_aside = SetAside.HELD_OUT
         elif any((k.state(q).own >= 2 or k.state(q).told) and k.p(q) < 0.3 for q in before):
             set_aside = SetAside.PREREQUISITE
-        elif not all(_shown(k, q, MASTERED) for q in _needs(tpl, g, taught, skill_band, tpl_band, watched)):
+        elif not all(_shown(k, q, MASTERED) for q in _needs(tpl, g, taught, skill_band, tpl_band, watched)) or _on_hold(
+            tpl, k, playable, policy.version, MASTERED
+        ):
             set_aside = SetAside.NOT_YET
         elif tpl_band > band:
             set_aside = SetAside.LATER
