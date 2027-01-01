@@ -60,7 +60,7 @@ def test_only_the_easiest_step_of_a_laddered_kind_shows_the_picture(kind: str, m
     assert harder.skills[0].skill == storypictures.PLAIN
 
 
-@pytest.mark.parametrize("kind", ["story_who", "story_first", "story_truefalse", "story_change"])
+@pytest.mark.parametrize("kind", ["story_who", "story_first", "story_truefalse"])
 def test_a_two_tile_kind_takes_the_picture_away_on_its_second_step(kind: str, monkeypatch: pytest.MonkeyPatch) -> None:
     """Its tiles cannot say which step it is, so the step does (`Level.top`): with no harder step a picture on every
     round would leave nothing that is evidence of listening alone."""
@@ -83,3 +83,27 @@ def test_a_round_that_asks_how_many_never_shows_the_picture(monkeypatch: pytest.
         for kind in ("count", "compare"):
             built = story_overlays._build_story_built(kind, random.Random(3), 2, top=0)
             assert built.stimulus["show"] == story_overlays.SPEAKER_ICON
+
+
+def test_how_a_thing_changed_is_asked_of_the_end_alone_and_with_no_picture(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The review of 1 January: the question named how the thing was, so the other tile was the answer unheard, and
+    the picture showed the start."""
+    monkeypatch.setattr(storypictures, "shown", lambda story: f"story:{story}")
+    with (
+        native_body.use_template_specs(syn.synthetic_story_templates_all_kinds()),
+        story_overlays.use_overlay_pool(stories=syn.synthetic_story_overlays()),
+    ):
+        made = [rounds.generate(Mode("story_change"), choices=2, seed=seed, level=0) for seed in range(6)]
+    for r in made:
+        assert not r.show.startswith(storypictures.PREFIX)
+        assert "At the start" not in r.say
+        assert r.say.rstrip().endswith("at the end of the story?")
+
+
+def test_not_in_the_story_shows_two_that_were() -> None:
+    with (
+        native_body.use_template_specs(syn.synthetic_story_templates_all_kinds()),
+        story_overlays.use_overlay_pool(stories=syn.synthetic_story_overlays()),
+    ):
+        for seed in range(6):
+            assert len(rounds.generate(Mode("story_notin"), choices=2, seed=seed, level=0).options) >= 3

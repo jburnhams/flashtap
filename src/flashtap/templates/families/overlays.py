@@ -121,6 +121,11 @@ MOST_IN_ORDER = 4
 FEWEST_SHORT = 6
 # Kinds whose answer is a number the story's picture shows, so the picture is never drawn for them.
 COUNTED_KINDS = frozenset({"count", "sum", "difference", "compare"})
+# Kinds that never show the story's picture: it shows the number a counting kind asks for, and one moment of a story
+# whose question is how a thing changed, which is as likely the start as the end (the round review, 1 January).
+UNPICTURED = COUNTED_KINDS | {"change"}
+# The fewest tiles for "which one was not in the story?": with two, either is the odd one out.
+NOT_IN_LEAST = 3
 # The first step of a kind that is arranged, not tapped: how far above it a step is says how long a story it may tell.
 FIRST_STEP: Mapping[str, int] = {"order": 3, "route": 3}
 # The most places a route lays out (every ordinal): its labels are a word or two, so five fit where five events did not.
@@ -597,7 +602,9 @@ def _problem_fix(story: Story, rng: random.Random, n: int) -> Item:
     item = problem_fix_item(acted, seed=rng.randrange(1 << 30))
     if not _key_ids(item) <= doing:
         raise CannotBuild("the fix is not something a character does")
-    cards = tuple(c for c in item.cards if c.id in doing)
+    # Another problem's fix is a true thing the story did about a problem, so it is no fair wrong tile.
+    others = {r.b for r in story.relations if r.kind == "fix"} - _key_ids(item)
+    cards = tuple(c for c in item.cards if c.id in doing and c.id not in others)
     if len(cards) < 2:
         raise CannotBuild("needs another thing a character did to be the wrong answer")
     return dataclasses.replace(item, cards=cards)
@@ -882,7 +889,12 @@ def _question(item: Item) -> str:
     if item.round == "truefalse":
         return f"Is this true? {item.prompt}"
     if item.round == "change":
-        return item.prompt.replace("Then ", "At the start of the story, ", 1)
+        # `change_item` says how the thing was and asks how it is now. With two tiles, how it was and how it is, that
+        # gives the answer to a learner who heard none of the story: the tile not just named. So only the end is asked.
+        was = re.match(r"Then (?P<who>.+?) (?:was|were) .+?\. \S+ (?P<verb>is|are) \S+ now\?$", item.prompt)
+        if not was:
+            raise CannotBuild("how a thing changed is not asked in words this round can turn into a question")
+        return f"How {was['verb']} {was['who']} at the end of the story?"
     return item.prompt
 
 
@@ -1160,6 +1172,10 @@ def _tap_built(
         raise CannotBuild("two cards say the same")
     if kind in EVENT_TILES and any(len(c.text.split()) > TILE_WORDS for c in shown):
         raise CannotBuild("a tile is too long to read for a round that asks for listening")
+    if kind == "notin" and len(shown) < NOT_IN_LEAST:
+        raise CannotBuild("which one was not in the story needs two that were, or either tile is the odd one")
+    if kind == "truefalse" and _bare(_part(ov, item.evidence, told)) == _bare(item.prompt):
+        raise CannotBuild("the statement to judge is the whole of what was told, word for word")
     said = answers[0].text
     if kind == "clue" and _bare(said) in _bare(item.prompt):
         raise CannotBuild("the question says the answer's own words")
@@ -1180,7 +1196,8 @@ def _tap_built(
         for i, c in enumerate(shown)
     )
     return BuiltRound(
-        prompt=f"Listen to the story, then {_LISTEN[kind]}.",
+        # A gap may be two words ("her room"), and then the heading does not call it a word.
+        prompt=f"Listen to the story, then {_LISTEN[kind] if kind != 'gap' or all(len(c.text.split()) == 1 for c in shown) else 'tap the missing words'}.",
         say=_said_item(ov, item, told),
         pictures=(SPEAKER_ICON,),
         options=options,
@@ -1348,9 +1365,9 @@ def _build_scene(
 
 def _pictured(kind: str, built: BuiltRound, pictured: bool) -> BuiltRound:
     """A kind's first steps show the story's picture, where there is one, in place of the speaker: a first listener
-    holds a story by its picture, and the steps above take it away (`PLACES`). Every tapped kind has it but those that
-    ask how many (`COUNTED_KINDS`), since the picture shows the number."""
-    show = storypictures.shown(str(built.stimulus["overlay_id"])) if pictured and kind not in COUNTED_KINDS else ""
+    holds a story by its picture, and the steps above take it away (`PLACES`). Every tapped kind has it but those in
+    `UNPICTURED`: the picture gives a count away, or shows one moment of a change."""
+    show = storypictures.shown(str(built.stimulus["overlay_id"])) if pictured and kind not in UNPICTURED else ""
     return dataclasses.replace(built, stimulus={**built.stimulus, "show": show}) if show else built
 
 
@@ -1399,6 +1416,8 @@ def _build_at(
     if kind == "scene":
         return _build_scene(cache_obj, rng, choices, rung, overlay_id=overlay_id)
     eff_choices = min(choices, _MAX_TAP_CHOICES[kind])
+    if kind == "notin":
+        eff_choices = max(eff_choices, NOT_IN_LEAST)
     built = _clean_structure(
         kind,
         cache_obj,
