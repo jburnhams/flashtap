@@ -1753,6 +1753,8 @@ class RowPositionGenerator:
         p = cast("RowPositionParams", params)
         if p.kind == "name_place":
             return 3 if (step.choices or rounds.MIN_CHOICES) >= 3 else 2
+        if p.kind == "how_many_between":  # a queue of four only ever has one or two between: short on purpose
+            return (position.QUEUE_SHORTEST if p.top is None else p.top) - 2
         return None
 
     def generate(

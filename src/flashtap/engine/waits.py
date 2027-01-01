@@ -10,6 +10,12 @@ A prerequisite with no practice template at all, live or draft, is still passed 
 the skills before *it* are not: the chain is followed to its end. One that only a draft teaches is waited for. That
 draft goes on watch first, which is the order wanted. Live kinds are left to the engine: this is the night's, where no
 logged decision has to replay.
+
+"Before" is the order the skills are taught in, not only what a skill cannot be done without. The curriculum keeps the
+two apart: a strong prerequisite is needed, and one that `facilitates` usually comes first, though a learner could
+arrive another way (reading "sh" from shop signs before every Phase 2 letter). A live kind is held only by the first
+kind. A draft nobody has played is held by both, since letting one reach a learner too early is the fault this exists
+for; a `facilitates` from a later band is a help, not an order, and holds nothing.
 """
 
 from __future__ import annotations
@@ -29,16 +35,25 @@ if TYPE_CHECKING:
 
 @cache
 def _direct() -> Mapping[str, frozenset[str]]:
-    """Each skill's own strong prerequisites, from the whole curriculum and the packs, in the packs' names."""
+    """What comes just before each skill, from the whole curriculum and the packs, in the packs' names."""
     out: dict[str, set[str]] = {s: set(p) for s, p in model.graph().direct.items()}
-    for e in bundle.load().edges:
-        if e.relation == "prerequisite-strong":
+    curriculum = bundle.load()
+    band = {s.id: s.band for s in curriculum.skills}  # "L0.3": they sort in teaching order
+    for e in curriculum.edges:
+        in_order = e.relation == "facilitates" and band[e.from_] <= band[e.to]
+        if e.relation == "prerequisite-strong" or in_order:
             out.setdefault(pack_skill(e.to), set()).add(pack_skill(e.from_))
     return {s: frozenset(p) for s, p in out.items()}
 
 
 def before(skill: str) -> frozenset[str]:
-    """Every skill the curriculum puts before `skill`, near or far."""
+    """Every skill the curriculum puts before `skill`, near or far. Two that lead to each other are left out of each
+    other's, or neither could ever open."""
+    return frozenset(p for p in _reach(skill) if skill not in _reach(p))
+
+
+@cache
+def _reach(skill: str) -> frozenset[str]:
     direct = _direct()
     seen: set[str] = set()
     frontier = set(direct.get(skill, frozenset()))

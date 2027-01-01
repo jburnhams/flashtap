@@ -1,4 +1,4 @@
-"""DB-backed adaptive scheduling policy (`utility@62+`) via `strata_python.recommend`.
+"""DB-backed adaptive scheduling policy (`utility@62+`) over the round templates.
 
 Reads canonical skills, `transfer_for`, `area`, `scheduling` (`band_override`, `wait_on_skills`, `requires_audio_clips`),
 and `steps` exclusively from DB `RuntimeTemplate` metadata rather than hardcoded `Mode` enum or `policy.py` lists.
@@ -18,7 +18,6 @@ from datetime import datetime
 from functools import cache
 from typing import TYPE_CHECKING
 
-from strata_python import recommend
 from strata_python.templates.trial import (
     DEFAULT_T1_EXPOSURE,
     DEFAULT_T1_MASTERY_THRESHOLD,
@@ -27,6 +26,7 @@ from strata_python.templates.trial import (
 
 from flashtap.content import bundle
 from flashtap.engine import marks, pathway
+from flashtap.engine.draw import Open, draw
 from flashtap.engine.features import Learned
 from flashtap.engine.features import score as learned_score
 from flashtap.engine.model import Graph, Knowledge
@@ -94,6 +94,22 @@ def band_of_template(tpl: RuntimeTemplate) -> int:
     if tpl.band_override is not None and tpl.band_override in band_idx:
         return band_idx[tpl.band_override]
     return skill_idx.get(tpl.primary_skill, 0)
+
+
+def bands() -> int:
+    """How many bands the pathway has."""
+    return _bundle_band_index()[2]
+
+
+def unvoiced(tpl: RuntimeTemplate, lines: Sequence[str]) -> bool:
+    """Whether a template waits for sounds nobody has recorded (`lines`, those still missing): a blend by any of them,
+    another kind by a sound on its own."""
+    if not tpl.requires_audio_clips or not lines:
+        return False
+    from flashtap.engine.policy import BLENDS
+
+    blends = bool(tpl.spec.generator.params.get("requires_blends")) or tpl.id in {m.value for m in BLENDS}
+    return blends or any("@" not in line for line in lines)
 
 
 def step_counts_of(templates: Sequence[RuntimeTemplate]) -> dict[str, int]:
@@ -261,7 +277,7 @@ def decide_from_templates(
     seen: dict[str, dict[str, float]] | None = None,
     taste: bool = True,
 ) -> Choice:
-    """Compute a `utility@62+` decision purely from DB `RuntimeTemplate` metadata and `strata_python.recommend`.
+    """Compute a `utility@62+` decision purely from DB `RuntimeTemplate` metadata.
     `taste` False leaves out the turn given to a harder band, which is meant for one round and not for a night's set."""
     from flashtap.engine.pace import length
     from flashtap.engine.policy import (
@@ -378,17 +394,9 @@ def decide_from_templates(
     recent_keys = played[-4:]
     recent_pair = played[-2:]
     unvoiced_lines = config.unvoiced
-    from flashtap.engine.policy import BLENDS
-
-    blend_ids = frozenset(m.value for m in BLENDS)
-    has_unvoiced_sound = any("@" not in line for line in unvoiced_lines)
-    has_unvoiced_any = bool(unvoiced_lines)
 
     def _template_unvoiced(t: RuntimeTemplate) -> bool:
-        if not t.requires_audio_clips or not has_unvoiced_any:
-            return False
-        needs_blends = bool(t.spec.generator.params.get("requires_blends")) or t.id in blend_ids
-        return has_unvoiced_any if needs_blends else has_unvoiced_sound
+        return unvoiced(t, unvoiced_lines)
 
     live_cfg = config.live
     broken_cfg = frozenset((*config.broken, *config.held))
@@ -673,17 +681,13 @@ def decide_from_templates(
     if not open_ids:
         return Choice(policy=policy.id, action=Action.END, rationale=[Why.CAP_ROUNDS], probability=1.0)
 
-    # Delegate final draw and exact propensities to strata_python.recommend using template.area.
-    d = recommend.decide(
-        [recommend.Activity(drafts[i].mode, utility=drafts[i].utility, group=drafts[i].group) for i in open_ids],
-        preset=recommend.Preset(policy.id, temperature=policy.tau, slice_share=policy.epsilon, shortlist=None),
-        id=key,
-        person="",
-        surface="flashtap",
-        at=now.timestamp(),
+    chance, picked_key = draw(
+        [Open(drafts[i].mode, drafts[i].utility, drafts[i].group) for i in open_ids],
+        policy=policy.id,
+        key=key,
+        temperature=policy.tau,
+        share=policy.epsilon,
     )
-    chance = {c.id: c.chance or 0.0 for c in d.candidates}
-    picked_key = d.offered[0].activity
     open_set = set(open_ids)
     logged: list[Candidate] = [
         Candidate.model_construct(
@@ -867,6 +871,8 @@ __all__ = [
     "TEMPLATES_FROM",
     "TRIALS_FROM",
     "band_of_template",
+    "bands",
     "decide_from_templates",
     "step_counts_of",
+    "unvoiced",
 ]

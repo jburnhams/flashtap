@@ -80,6 +80,7 @@ export type Next = Omit<Schema<'Next'>, 'round' | 'offers' | 'template_round'> &
 /** A game offered before a decision's round, and where it is up to (src/flashtap/games.py). */
 /** One round made ahead and still unplayed (src/flashtap/engine/tomorrow.py). */
 export type MadeRow = Schema<'MadeRow'>
+export type Rebuild = Schema<'RebuildOut'>
 export type GameOut = Schema<'GameOut'>
 /** `GET /api/v1/learners/{id}/games`: where a learner is in one game. */
 export type GameStanding = Schema<'GameStanding'>
@@ -189,6 +190,7 @@ export const keys = {
   games: (id: string) => ['learners', id, 'games'],
   talk: (id: string) => ['learners', id, 'talk'],
   madeRounds: ['made', 'rounds'],
+  rebuild: ['made', 'rebuild'],
   stories: ['stories'],
   story: (id: string) => ['stories', id],
 } as const
@@ -246,6 +248,10 @@ export const api = {
       },
     }),
   madeRounds: () => http.get('/api/v1/made/rounds'),
+  /** The latest making of rounds, by the night or by hand; null before the first. */
+  lastRebuild: () => http.get('/api/v1/made/rebuild'),
+  /** The night job by hand: `quick` for what changed (or one kind), `full` for all of it. */
+  rebuild: (size: 'quick' | 'full', template?: string) => http.post('/api/v1/made/rebuild', { json: { size, template } }),
   // A grown-up's "Not this": by the made round's id (the Rounds page) or the decision that showed it (Play).
   notThis: (which: { made: string } | { decision: string }, note = '') => http.post('/api/v1/made/not-this', { json: { ...which, note } }),
   voice: () => http.get('/api/v1/voice'),

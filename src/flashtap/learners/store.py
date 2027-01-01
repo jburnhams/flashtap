@@ -29,6 +29,7 @@ from flashtap.learners.misconceptions import MisconceptionReport
 from flashtap.learners.models import (
     ID_LENGTH,
     NICKNAME_LENGTH,
+    RECOMMEND,
     Attempt,
     Decision,
     GamePlay,
@@ -151,9 +152,10 @@ def delete_learner(db: Session, learner_id: str) -> None:
     Deleted explicitly, child rows first, rather than trusting ON DELETE CASCADE alone: the cascade is there too, but a
     SQLite connection without foreign keys on would silently leave the attempts behind."""
     get_learner(db, learner_id)
-    from flashtap.engine import shared  # here: the engine imports this module
-
-    shared.forget(db, learner_id)  # the shared log's copy first: if it cannot be cleared, nothing is deleted
+    # The shared recommender's copy of their decisions, kept until 0.153.0 (`models.RECOMMEND`), goes with them.
+    copied = select(RECOMMEND.decisions.c.id).where(RECOMMEND.decisions.c.person == learner_id)
+    db.execute(delete(RECOMMEND.events).where(RECOMMEND.events.c.decision.in_(copied)))
+    db.execute(delete(RECOMMEND.decisions).where(RECOMMEND.decisions.c.person == learner_id))
     attempts = select(Attempt.event_id).where(Attempt.learner_id == learner_id)
     db.execute(delete(Tombstone).where(Tombstone.event_id.in_(attempts)))
     db.execute(delete(Rating).where(Rating.learner_id == learner_id))
@@ -524,10 +526,6 @@ def record(db: Session, a: AttemptIn, at: datetime | None = None) -> Ack:
                 f"Event {a.event_id} is already logged with different contents; an event is never rewritten."
             )
         db.rollback()  # nothing to write: let the lock go
-        if not old.trial:
-            _copy_answer(
-                db, old.decision_id, old.event_id, old.mode, old.first_correct, old.answered_at
-            )  # a failed copy is made again
         return Ack(event_id=a.event_id, first_correct=old.first_correct, duplicate=True)
     dec = db.get(Decision, a.decision_id) if a.decision_id is not None else None
     is_trial = dec is not None and is_trial_rationale(dec.rationale)
@@ -541,13 +539,11 @@ def record(db: Session, a: AttemptIn, at: datetime | None = None) -> Ack:
         row = _row(a, r, right, at or now(), trial=False)
         if a.decision_id is not None:
             _check_decision(db, a, r)
-        logged_mode = r.mode.value
     else:
         built, right = _judge_template(db, a)
         row = _row_template(a, built, right, at or now(), trial=is_trial)
         if a.decision_id is not None:
             _check_decision_template(db, a, built)
-        logged_mode = a.mode
     sitting = db.get(Sitting, a.session_id)
     if sitting is None:
         db.add(Sitting(id=a.session_id, learner_id=a.learner_id, started_at=row.presented_at, last_at=row.answered_at))
@@ -560,18 +556,7 @@ def record(db: Session, a: AttemptIn, at: datetime | None = None) -> Ack:
         sitting.last_at = max(utc(sitting.last_at), row.answered_at)
     db.add(row)
     db.commit()
-    if not is_trial:
-        _copy_answer(db, a.decision_id, a.event_id, logged_mode, right, row.answered_at)
     return Ack(event_id=a.event_id, first_correct=right, duplicate=False)
-
-
-def _copy_answer(db: Session, decision_id: str | None, event_id: str, mode: str, right: bool, at: datetime) -> None:
-    """The shared recommender's copy of the decision gets its answer (engine/shared.py); a copy, never a failure."""
-    d = db.get(Decision, decision_id) if decision_id is not None else None
-    if d is not None:
-        from flashtap.engine import shared  # here: the engine imports this module
-
-        shared.log_answer(db, d, event_id, mode, right, at)
 
 
 def _check_decision(db: Session, a: AttemptIn, r: rounds.Round) -> None:
@@ -600,15 +585,9 @@ def strike(db: Session, event_id: str, reason: str, at: datetime | None = None) 
         raise KeyError(f"No attempt {event_id}.")
     reason = " ".join(reason.split())[:200] or "struck out by a grown-up"
     hold(db, x.learner_id)
-    first = db.get(Tombstone, event_id) is None
-    if first:
+    if db.get(Tombstone, event_id) is None:
         db.add(Tombstone(event_id=event_id, reason=reason, at=at or now()))
     db.commit()
-    d = db.get(Decision, x.decision_id) if x.decision_id is not None else None
-    if first and d is not None:
-        from flashtap.engine import shared  # here: the engine imports this module
-
-        shared.log_strike(db, d, event_id, x.mode, at or now())
 
 
 # Ratings

@@ -1,0 +1,135 @@
+# Skills of the research graph that no Flashtap round can ask, so that coverage counts can close
+# (learning-research `design/flashtap-way-forward.md`, phase 7 step 10). They stay in the graph, which is shared by other
+# apps; only Flashtap leaves them out. A round is tapping, picking and simple placing (AGENTS.md, "What a round may ask").
+#
+# Read: English, Reception and Key Stage 1 (bands L0.1 to L1.3), by title, on 2027-01-01. Nothing else has been read, so a
+# skill of another subject or a later band that is not here has not been judged. A skill with a fair form to tap is left
+# off even when its usual form is spoken or written: putting a plan in order, spotting a mistake, spelling with tiles.
+# If someone finds such a form for a skill here, delete its line: `flashtap content coverage` fails nothing, it counts.
+
+[speech]
+why = "The answer is something the learner says, or how they listen and talk with others."
+skills = [
+    "english.oral.ask_for_help",
+    "english.oral.speak_clearly",
+    "english.oral.ask_to_clarify",
+    "english.oral.ask_to_find_out",
+    "english.oral.ask_word_meaning",
+    "english.oral.describe_in_detail",
+    "english.oral.express_feelings",
+    "english.oral.listen_to_speaker",
+    "english.oral.read_aloud_audibly",
+    "english.oral.speak_audibly",
+    "english.oral.speak_in_sentences",
+    "english.oral.start_conversation",
+    "english.oral.use_new_vocabulary",
+    "english.oral.adapt_to_listener",
+    "english.oral.discuss_taking_turns",
+    "english.oral.explain_how_or_why",
+    "english.oral.give_instructions",
+    "english.oral.give_reason_for_view",
+    "english.oral.hold_conversation",
+    "english.oral.invent_recount_narratives",
+    "english.oral.perform_to_audience",
+    "english.oral.recall_partner_talk",
+    "english.oral.recount_personal_experience",
+    "english.oral.reply_to_idea",
+    "english.oral.speak_in_role",
+    "english.oral.suggest_possibilities",
+    "english.oral.compare_two_things",
+    "english.oral.explain_understanding",
+    "english.oral.respond_to_others_view",
+    "english.oral.ask_follow_up_question",
+    "english.oral.develop_idea_when_asked",
+    "english.oral.face_listeners",
+    "english.oral.short_talk",
+    "english.oral.hold_listeners",
+    "english.oral.standard_english_speech",
+    "english.word_reading.reread_to_fluency",
+    "english.word_reading.read_with_punctuation_phrasing",
+    "english.word_reading.read_without_overt_sounding",
+    "english.comprehension.join_in_refrain",
+    "english.comprehension.recite_poems",
+    "english.comprehension.act_out_story",
+    "english.comprehension.ask_questions_about_text",
+    "english.comprehension.retell_stories",
+    "english.comprehension.read_aloud_with_expression",
+    "english.comprehension.recite_with_intonation",
+    "english.composition.give_marks_meaning",
+    "english.composition.shared_writing",
+    "english.composition.discuss_writing",
+    "english.composition.read_own_writing_aloud",
+]
+
+[handwriting]
+why = "The answer is a mark made by hand, or how the learner sits and holds a pencil."
+skills = [
+    "english.transcription.marks_and_own_name",
+    "english.transcription.write_letter_for_sound",
+    "english.transcription.write_own_name",
+    "english.transcription.form_capital_letters",
+    "english.transcription.form_capitals_bowls",
+    "english.transcription.form_capitals_curved",
+    "english.transcription.form_capitals_straight",
+    "english.transcription.form_digits",
+    "english.transcription.form_letters_anticlockwise",
+    "english.transcription.form_letters_arches",
+    "english.transcription.form_letters_diagonals",
+    "english.transcription.form_letters_down_strokes",
+    "english.transcription.letter_formation",
+    "english.transcription.pencil_posture",
+    "english.transcription.sit_and_place_paper",
+    "english.transcription.copy_from_model",
+    "english.transcription.letters_on_line",
+    "english.transcription.capital_digit_size",
+    "english.transcription.check_handwriting",
+    "english.transcription.letter_size_and_spacing",
+    "english.transcription.spacing_by_letter_size",
+    "english.transcription.join_diagonal",
+    "english.transcription.join_horizontal",
+    "english.transcription.join_letters",
+]
+
+[own_writing]
+why = "The answer is the learner's own text, which no list of answers holds."
+skills = [
+    "english.composition.add_detail",
+    "english.composition.compose_and_hold_sentence",
+    "english.composition.generate_ideas",
+    "english.composition.labels_captions_lists",
+    "english.composition.retell_in_writing",
+    "english.composition.write_message",
+    "english.composition.write_opinion",
+    "english.composition.write_phrases_sentences",
+    "english.composition.write_real_events",
+    "english.composition.information_text",
+    "english.composition.narrative_events_in_order",
+    "english.composition.write_opinion_reasons",
+    "english.composition.character_thoughts_feelings",
+    "english.composition.check_success_criteria",
+    "english.composition.describe_setting_character",
+    "english.composition.plan_draft_ks1",
+    "english.composition.present_writing",
+    "english.composition.sentences_and_narratives",
+    "english.composition.write_diary",
+    "english.composition.write_instructions",
+    "english.composition.write_letter",
+    "english.composition.explain_process",
+    "english.composition.narrative_dialogue",
+    "english.composition.plan_key_words",
+    "english.composition.write_comparison",
+    "english.composition.write_for_purpose",
+    "english.composition.write_introduction",
+    "english.composition.write_poem",
+]
+
+[personal]
+why = "Every honest answer is right: a feeling, a choice or a link to the learner's own life."
+skills = [
+    "english.comprehension.choose_book_for_purpose",
+    "english.comprehension.enjoy_nonsense_and_jokes",
+    "english.comprehension.favourite_words",
+    "english.comprehension.link_to_own_experience",
+    "english.comprehension.personal_response",
+    "english.comprehension.self_monitor_reading",
+]

@@ -29,6 +29,13 @@ What a night does for one learner (`make`):
    review to ask for and answer. A template with a major finding is not made the next night.
 10. **Stuck** (`without_stuck`): a kind the picker's rule calls stuck is not made, and the kinds on the skills it
     rests on are made in its place.
+11. **Known** (`without_known`): a kind at its top step with 95% of its last 20 first answers right is made only
+    when the engine says its review is due, or when the set would otherwise fall short, so a set is not filled with
+    what the learner can already do.
+12. **Aim** (`engine/aim.py`): each area has its own band with a soft edge, and inside an area the waves come first,
+    then new before unsteady before known.
+13. **Openers** (`openers`): ten of the set are rounds to open a sitting with, on kinds the learner knows, made whether
+    or not a review is due and marked so the picker keeps them for it.
 
 The same work by hand, in three sizes (`rebuild`): **withdraw** takes named kinds out of the set in play, **quick**
 makes again only the rounds that no longer build as they were stored (or the named kinds'), and **full** is the night
@@ -38,6 +45,7 @@ job. A new learner's first set is the quick size, which for a learner with no se
 import json
 import math
 import random
+import re
 import uuid
 from collections import Counter, defaultdict
 from collections.abc import Callable, Container, Mapping, Sequence
@@ -50,9 +58,9 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from flashtap import cues
-from flashtap.engine import marks, sessions
+from flashtap.engine import aim, marks, sessions
 from flashtap.engine.model import Graph, fold
-from flashtap.engine.policy import CLOSED, Candidate, Config, decide
+from flashtap.engine.policy import CLOSED, Candidate, Config, SetAside, Why, decide
 from flashtap.engine.replay import as_of, past_of
 from flashtap.engine.template_policy import step_counts_of
 from flashtap.learners import models, store
@@ -79,6 +87,10 @@ PER_STEP = 2  # rounds of one kind at one step, at most: more of a kind is the s
 SEED_LIMIT = 2**31
 WITHDRAW, QUICK, FULL = "withdraw", "quick", "full"
 SIZES = (WITHDRAW, QUICK, FULL)
+KNOWN_LAST = 20  # the plan, "Known rounds go to spaced review only": the last 20 first answers of the kind,
+KNOWN_SHARE = 0.95  # 95% of them right, at its top step
+OPENERS = 10  # the plan: "every set holds at least ten rounds fit to open with"
+OPENERS_MOST = 4  # but no more than one in this many, so a set made small by hand still has rounds to learn from
 AGAIN_TRIES = 3  # fresh seeds a quick rebuild gives a round that no longer builds as it was stored
 WATCH_SHARE = 5  # rounds on watch are at most one in this many of a set
 _BUILT_IN = frozenset(m.value for m in Mode)
@@ -164,14 +176,16 @@ def plan(
     shares: Mapping[str, float],
     n: int,
     per: int | None = None,
+    order: Callable[[Candidate], tuple[int, ...]] | None = None,
     unmet: Container[str] = (),
 ) -> list[Slot]:
-    """The `n` rounds to make from the open candidates: each area's share, the best candidates of an area first, a
-    kind's own step before the steps beside it. `per` is the most rounds of one kind at one step: `PER_STEP`, or as
-    many as it takes for a learner with few kinds open to have a full set. Fewer than `n` when they cannot fill it. A
-    kind in `unmet` is never made a step harder than the learner's own: nothing yet says they can do that one."""
+    """The `n` rounds to make from the open candidates: each area's share, the best candidates of an area first
+    (by `order`, lowest first, then by the engine's weight), a kind's own step before the steps beside it. `per` is the
+    most rounds of one kind at one step: `PER_STEP`, or as many as it takes for a learner with few kinds open to have a
+    full set. Fewer than `n` when they cannot fill it. A kind in `unmet` is never made a step harder than the learner's
+    own: nothing yet says they can do that one."""
     laid: list[tuple[Candidate, list[tuple[int | None, int]]]] = []
-    for c in sorted(cands, key=lambda c: (-c.utility, c.mode)):
+    for c in sorted(cands, key=lambda c: (order(c) if order is not None else (), -c.utility, c.mode)):
         levels: list[tuple[int | None, int]] = [(c.level, 0)]
         if c.level is not None:
             top = steps.get(c.mode)
@@ -277,6 +291,8 @@ class Made:
     watch: int = 0  # rounds on watch in the set
     negative: int = 0
     stuck: list[str] = field(default_factory=list[str])  # kinds left out as stuck (`picker.stuck`)
+    known: list[str] = field(default_factory=list[str])  # kinds left out as known with no review due (but to open with)
+    openers: int = 0  # rounds to open a sitting with
     withdrawn: int = 0  # rounds a rebuild by hand took out of the set
     size: str = FULL
 
@@ -289,6 +305,8 @@ class Made:
             "watch": self.watch,
             "negative": self.negative,
             "stuck": len(self.stuck),
+            "known": len(self.known),
+            "openers": self.openers,
         }
 
 
@@ -307,6 +325,23 @@ def rounds_of(db: Session, set_id: str, state: str | None = None) -> list[MadeRo
     if state is not None:
         q = q.where(MadeRound.state == state)
     return list(db.scalars(q.order_by(MadeRound.id)))
+
+
+def template_versions(db: Session) -> Callable[[MadeRound], int | None]:
+    """What says which stored version of its template a made round was built from, or None when it has none.
+    `MadeRound.version` is that only for a round built from a template. A built-in kind's round carries the kind's own
+    version in the code, which is counted apart, so anything that looks the template up must ask here."""
+    of_kind: dict[str, int | None] = {}  # each kind looked up once
+
+    def version(r: MadeRound) -> int | None:
+        if r.template_id is None or "template_round" in r.payload:
+            return None if r.template_id is None else r.version
+        if r.template_id not in of_kind:
+            stored = native_body.stored_version(sessions.engine_of(db), r.template_id)
+            of_kind[r.template_id] = None if stored is None else stored.version
+        return of_kind[r.template_id]
+
+    return version
 
 
 def due(db: Session, now: datetime) -> list[str]:
@@ -421,13 +456,28 @@ def _facts(payload: Mapping[str, Any]) -> tuple[int, int, int | None]:
     return tr["template_version"], tr["choices"], tr["level"]
 
 
+_RAISED = ". Raised: "
+
+
+def because(what: str, e: Exception) -> str:
+    """Why a set failed, with the error in full: for the log, the set's record and the command line."""
+    return f"{what}{_RAISED}{type(e).__name__}: {e}"
+
+
+def told(reason: str) -> str:
+    """The same for a page: an error's own words may hold a path or a learner's data, so only its kind is kept."""
+    # Whichever join comes first: a run kept from before 0.152.0 used a colon, which no other reason has.
+    what, *error = re.split(f"{re.escape(_RAISED)}|: ", reason, maxsplit=1)
+    return f"{what} ({error[0].partition(':')[0]})." if error else reason
+
+
 def without_stuck(
     cands: Sequence[Candidate], log: Sequence[Event], g: Graph, now: datetime
 ) -> tuple[list[Candidate], list[str]]:
     """The candidates a set is made from, and the kinds left out as stuck. A stuck kind (the picker's rule: 12 first
     answers at its lowest step in a fortnight, no better than a lucky tap) is not made, since the picker would not
     play it for a week. The kinds on the skills it rests on are made in its place: those the engine had only spaced
-    out join the plan, and each is weighed at least as the stuck kind was, so its rounds take the places left."""
+    out, or left for their band (`aim.placed` has looked at their sounds), join the plan, and each is weighed at least as the stuck kind was, so its rounds take the places left."""
     from flashtap.engine import picker  # here, not at the top: the picker reads this module
 
     by_mode: defaultdict[str, list[picker.Answer]] = defaultdict(list)
@@ -449,11 +499,35 @@ def without_stuck(
     for c in cands:
         if c.mode in names:
             continue
-        if c.skill in lift and c.set_aside not in CLOSED:
+        if c.skill in lift and c.set_aside not in CLOSED - {SetAside.LATER}:
             out.append(c.model_copy(update={"utility": max(c.utility, lift[c.skill]), "set_aside": None}))
         elif c.set_aside is None:
             out.append(c)
     return out, sorted(names)
+
+
+def fully_known(c: Candidate, same: "Sequence[Answer]", steps: Mapping[str, int]) -> bool:
+    """Whether a kind is known through and through: the engine would play it at its top step (a kind with no steps
+    has only the one), and `KNOWN_SHARE` of its last `KNOWN_LAST` first answers were right. Fewer answers than that
+    is not known yet, however good they were."""
+    top = steps.get(c.mode)
+    if c.level is not None and (top is None or c.level < top - 1):
+        return False
+    last = same[-KNOWN_LAST:]
+    return len(last) == KNOWN_LAST and sum(a.right for a in last) >= KNOWN_SHARE * KNOWN_LAST
+
+
+def without_known(
+    cands: Sequence[Candidate], history: "Sequence[Answer]", steps: Mapping[str, int]
+) -> tuple[list[Candidate], list[Candidate]]:
+    """The candidates less the known kinds whose review is not due, and those kinds. The engine says when a review is
+    due (`Why.REVIEW`: the skill is mastered and its recall has faded), so a known kind comes back on the engine's
+    spacing and not every night."""
+    by_mode: defaultdict[str, list[Answer]] = defaultdict(list)
+    for a in history:
+        by_mode[a.mode].append(a)
+    gone = {c.mode for c in cands if c.action is not Why.REVIEW and fully_known(c, by_mode[c.mode], steps)}
+    return [c for c in cands if c.mode not in gone], [c for c in cands if c.mode in gone]
 
 
 def _let_go(db: Session) -> None:
@@ -482,8 +556,12 @@ class _Night:
     weighed: Sequence[Candidate]  # every candidate of the engine's, set aside or not
     open: list[Candidate]
     stuck: list[str]
+    known: list[Candidate]  # open kinds left out as known: made only when the rest cannot fill the set
+    away: Mapping[str, int]  # kind -> how many bands it sits from its own area's (`aim.placed`)
+    beneath: set[str]  # kinds on the skills a stuck kind rests on: first in the plan, whatever their band
     log: Sequence[Event]
     pictures: Callable[[Mapping[str, Any]], bool | None]
+    now: datetime
     hold: Sequence[str]
     on_watch: set[str]
     history: "Sequence[Answer]"
@@ -565,6 +643,7 @@ class _Night:
         quick: bool,
         watch: bool,
         negative: bool,
+        opener: bool = False,
     ) -> MadeRound:
         c = slot.cand
         version, choices, level = _facts(payload)
@@ -587,7 +666,31 @@ class _Night:
             watch=watch,
             negative=negative,
             quick=quick,
+            opener=opener,
         )
+
+    def openers(self) -> list[tuple[Candidate, int]]:
+        """The kinds fit to open a sitting with, the likeliest right first: known to the learner, open, neither on
+        watch nor a negative question, at the step last played or below it. A kind left out as known is among them. With
+        each, whether that is a step below the learner's own (-1) or at it (0)."""
+        from flashtap.engine import picker
+
+        by_mode: defaultdict[str, list[Answer]] = defaultdict(list)
+        for a in self.history:
+            by_mode[a.mode].append(a)
+        fit: list[tuple[float, Candidate, int]] = []
+        for c in self.weighed:
+            same = by_mode[c.mode]
+            if c.set_aside in CLOSED or c.mode in self.stuck or self.held(c) or not picker.known(same):
+                continue
+            last = same[-1].level
+            level = c.level if c.level is None or last is None else min(c.level, last)
+            if self.tid_of(c) in self.on_watch or self.negative_at(c, level):
+                continue
+            p = picker.predicted(c.p_right, level, same, self.now)
+            below = 0 if level is None or c.level is None or level == c.level else -1
+            fit.append((p, c.model_copy(update={"level": level}), below))
+        return [(c, below) for _, c, below in sorted(fit, key=lambda x: (-x[0], x[1].mode))]
 
 
 def _night(
@@ -618,10 +721,13 @@ def _night(
     config = config.model_copy(update={"choice_every": 0, "rate_every": 0})  # a set is plain rounds
     k = fold(as_of(log, now), g, told=told_as_of(store.told(db, learner_id), now), step_counts=steps)
     with native_body.use_engine_if_unscoped(lambda: engine):
-        choice = decide(
-            k, past_of(now, [], log, key, now, 0), config, f"{key}:0", now, templates=templates, taste=False
-        )
-    weighed = waits.hold_back(choice.candidates, expanded, on_watch, k)
+        # A day's set is no session's first round. `decide` lays that one out a step below the learner's own to warm
+        # up (`Past.breather`), which would put the whole set a step low and hide that a top step is known.
+        past = replace(past_of(now, [], log, key, now, 0), eased=[True])
+        choice = decide(k, past, config, f"{key}:0", now, templates=templates, taste=False)
+    # The drafts that wait for a skill first: `aim` may open a kind left for its band, never one not ready yet.
+    ready = waits.hold_back(choice.candidates, expanded, on_watch, k)
+    weighed, away = aim.placed(ready, expanded, aim.area_bands(expanded, k, area_of), config, area_of)
     night = _Night(
         db=db,
         engine=engine,
@@ -631,8 +737,12 @@ def _night(
         weighed=weighed,
         open=[],
         stuck=[],
+        known=[],
+        away=away,
+        beneath=set(),
         log=log,
         pictures=pictures or _pictures,
+        now=now,
         hold=hold,
         on_watch=on_watch,
         history=picker.answers(as_of(log, now)),
@@ -657,6 +767,14 @@ def _night(
             started.append(met)
     free = started
     night.open, night.stuck = without_stuck(free, as_of(log, now), g, now)
+    # After the stuck rule: a known kind a stuck one rests on is still made, whether the engine had it open already or
+    # the rule brought it in, since it is there to be practised.
+    rests = {q for c in free if c.mode in night.stuck for q in g.before.get(c.skill, frozenset[str]())}
+    _, night.known = without_known([c for c in night.open if c.skill not in rests], night.history, steps)
+    gone = {c.mode for c in night.known}
+    night.open = [c for c in night.open if c.mode not in gone]
+    night.beneath = {c.mode for c in night.open if c.skill in rests}
+    night.away = {m: d for m, d in away.items() if m not in night.beneath}
     return night
 
 
@@ -692,7 +810,9 @@ def make(
             old[(row.mode, row.level)].append(row)
     rng = random.Random(set_id)  # noqa: S311 - a seed for a round, nothing secret
     kept: list[MadeRound] = []
-    marked: list[tuple[bool, bool]] = []  # each kept round's watch and negative marks tonight, written at the end
+    # Each kept round's marks tonight (on watch, negative, to open with, its place beside the learner's step, which may
+    # have moved since it was made), written at the end.
+    marked: list[tuple[bool, bool, bool, int]] = []
     fresh: list[MadeRound] = []
     seen: set[str] = set()  # the same round twice in a set is one round
     failed: Counter[tuple[str, int | None]] = Counter()
@@ -703,7 +823,7 @@ def make(
     lifted = watch.overdue(db, night.engine, now)
     of_template: Counter[str] = Counter()  # rounds on watch in this set, by template
 
-    def attempt(slot: Slot) -> None:
+    def attempt(slot: Slot, opener: bool = False) -> None:
         c = slot.cand
         if failed[(c.mode, slot.level)] >= PER_STEP:
             return  # a kind that keeps failing at a step is not built there again tonight
@@ -716,7 +836,11 @@ def make(
             return
         if negative and (out.negative >= n // NEGATIVE_SHARE or not night.steady(c)):
             return
-        before = old[(c.mode, slot.level)].pop() if old[(c.mode, slot.level)] else None
+        had_ = old[(c.mode, slot.level)]
+        # One that was made for the same use first, so a round kept to open with stays one from night to night.
+        before = next((r for r in had_ if r.opener == opener), had_[-1] if had_ else None)
+        if before is not None:
+            had_.remove(before)
         seed = before.seed if before is not None else rng.randrange(SEED_LIMIT)
         try:
             payload, wrong = night.build(slot, seed)
@@ -749,36 +873,77 @@ def make(
         out.watch += watch
         out.negative += negative
         of_template[tid] += watch
+        out.openers += opener
         if before is not None and before.payload == payload:
             kept.append(before)
-            marked.append((watch, negative))
+            marked.append((watch, negative, opener, slot.spread))
             return
-        fresh.append(night.row(slot, seed, payload, set_id, learner_id, quick=quick, watch=watch, negative=negative))
+        fresh.append(
+            night.row(
+                slot,
+                seed,
+                payload,
+                set_id,
+                learner_id,
+                quick=quick,
+                watch=watch,
+                negative=negative,
+                opener=opener,
+            )
+        )
+
+    # The rounds to open with are made first, so nothing else in the set can take their place: one of each known kind,
+    # the likeliest right first, then round again until there are enough.
+    wanted_openers = min(OPENERS, n // OPENERS_MOST)
+    known = night.openers()
+    for c, below in [o for _ in range(wanted_openers) for o in known]:
+        if out.openers >= wanted_openers:
+            break
+        attempt(Slot(c, c.level, below, area_of(c.skill)), opener=True)
+
+    def order(c: Candidate) -> tuple[int, ...]:
+        return (-1,) if c.mode in night.beneath else aim.rank(c)  # what a stuck kind rests on comes before all
 
     tried: Counter[tuple[str, int | None]] = Counter()
+    need = n - out.openers
     # Never answered right yet: not made a step harder, unless the set would otherwise be too short to play from.
     # A negative kind's own step may have too few tiles to be made at all, so its harder one is how it is first met.
     unmet = {c.mode for c in open_ if not night.negative_at(c, c.level)} - {a.mode for a in night.history if a.right}
-    first = plan(open_, steps, shares, n, unmet=unmet)
+    # Tonight's kinds by the soft edge. Enough is two rounds of each at its own step filling the set, so a few near
+    # kinds are not asked over and over while easier ones are open.
+    tonight = aim.near(open_, night.away, rng, lambda kinds: kinds * PER_STEP >= need)
+    first = plan(tonight, steps, shares, need, order=order, unmet=unmet)
     for slot in first:
         tried[(slot.cand.mode, slot.level)] += 1
         attempt(slot)
-    # Rounds were dropped: fill their places from what the plan left out, in the same order of areas and kinds.
+    # Rounds were dropped: fill their places from what the plan left out, in the same order of areas and kinds. Then
+    # from the kinds left out as known: a set of rounds the learner can do is better than yesterday's again. Last, and
+    # only as far as the set needs to be played from, a step harder on kinds never answered right.
     per = 2 * max((n for n in tried.values()), default=PER_STEP)  # twice as many of each as the first pass asked
-    for need, waiting in ((n, unmet), (min(floor, n), frozenset[str]())):
-        if len(fresh) + len(kept) >= need:
-            break
+    # The known kinds may be all there is, and a kind alone has to be able to fill the set.
+    passes: list[tuple[int, Sequence[Candidate], int, Container[str]]] = [
+        (n, open_, per, unmet),
+        (n, night.known, max(per, n), unmet),
+        (min(floor, n), open_, per, ()),
+    ]
+    for enough, more, each, waiting in passes:
+        if len(fresh) + len(kept) >= enough:
+            continue
         skip = Counter(tried)
-        for slot in plan(open_, steps, shares, len(open_) * len(SPREAD) * per, per, waiting):
+        for slot in plan(more, steps, shares, len(more) * len(SPREAD) * each, each, order=order, unmet=waiting):
             key = (slot.cand.mode, slot.level)
             if skip[key] > 0:
                 skip[key] -= 1
                 continue
-            if len(fresh) + len(kept) >= need:
+            if len(fresh) + len(kept) >= enough:
                 break
             tried[key] += 1
             attempt(slot)
     out.made, out.carried = len(fresh), len(kept)
+    in_set = {r.mode for r in fresh if not r.opener}
+    in_set |= {r.mode for r, (_, _, opener, _) in zip(kept, marked, strict=True) if not opener}
+    # One that was tried to fill the set and failed its checks is named as dropped, with why, and not as left out.
+    out.known = sorted(c.mode for c in night.known if c.mode not in in_set and c.mode not in out.dropped)
     playable = out.made + out.carried
     if playable < min(floor, n):
         out.status = FAILED
@@ -805,7 +970,7 @@ def make(
         if cast("CursorResult[Any]", moved).rowcount != len(kept):
             raise RuntimeError("another build carried this learner's rounds while this one ran")
         for row, marks_ in zip(kept, marked, strict=True):
-            row.watch, row.negative = marks_
+            row.watch, row.negative, row.opener, row.spread = marks_
     db.add_all(fresh)
     db.flush()
     if last is not None:
@@ -855,9 +1020,7 @@ def make_all(
             )
         except Exception as e:
             db.rollback()
-            failed = Made(
-                lid, uuid.uuid4().hex, FAILED, 0, reason=f"The set could not be made: {type(e).__name__}: {e}"
-            )
+            failed = Made(lid, uuid.uuid4().hex, FAILED, 0, reason=because("The set could not be made", e))
             try:
                 db.add(
                     MadeSet(
@@ -1017,12 +1180,21 @@ def quick(
             out.carried += 1
         else:
             new = night.row(
-                slot, got[0], got[1], cur.id, learner_id, quick=True, watch=row.watch, negative=row.negative
+                slot,
+                got[0],
+                got[1],
+                cur.id,
+                learner_id,
+                quick=True,
+                watch=row.watch,
+                negative=row.negative,
+                opener=row.opener,
             )
             fresh.append((row, new))
     if names:
-        held = {r.mode for r in rows}
-        wanted_ = [c for c in night.open if named(c, names) and c.mode not in held]
+        held = {r.mode for r in rows if not r.opener}  # one kept to open with is not one to play today
+        # A kind left out as known is made when it is asked for by name.
+        wanted_ = [c for c in [*night.open, *night.known] if named(c, names) and c.mode not in held]
         # Every named kind gets its rounds at the learner's step: the shares by area are for a whole set, and would
         # leave out a named kind of an area with no share.
         for slot in [Slot(c, c.level, 0, area_of(c.skill)) for c in wanted_ for _ in range(PER_STEP)]:
@@ -1103,6 +1275,6 @@ def rebuild(
                 )
         except Exception as e:
             db.rollback()
-            why = f"The {size} rebuild failed and the set stays as it was: {type(e).__name__}: {e}"
+            why = because(f"The {size} rebuild failed and the set stays as it was", e)
             out.append(Made(lid, "", FAILED, 0, reason=why, size=size))
     return out

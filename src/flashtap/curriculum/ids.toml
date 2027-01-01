@@ -148,6 +148,8 @@
 
 [frameworks]
 "england-eyfs-2026" = "EYFS statutory framework (England)"
+"england-eyfs-english" = "EYFS statutory framework, English (England)"
+"england-nc-english" = "National curriculum, English (England)"
 "england-nc-2013-ks1" = "National curriculum, key stage 1 (England)"
 "england-nc-2013-lks2" = "National curriculum, lower key stage 2 (England)"
 "scotland-cfe-literacy" = "Curriculum for Excellence, literacy (Scotland)"

@@ -7,10 +7,10 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
-from flashtap import cli, reviewkit
+from flashtap import cli, reviewkit, rounds
 from flashtap.engine import made, madereview, model
 from flashtap.engine.policy import Config
 from flashtap.learners import store
@@ -128,6 +128,45 @@ def test_a_kit_holds_exactly_the_rounds_asked_for(db: Session, tmp_path: Any) ->
     assert cli._exact_rounds("0:12, 1:7") == [(0, 12), (1, 7)]  # pyright: ignore[reportPrivateUsage]
     with pytest.raises(Exception, match="not step:seed"):
         cli._exact_rounds("0-12")  # pyright: ignore[reportPrivateUsage]
+
+
+def test_a_built_in_kind_is_asked_for_at_its_stored_version_not_its_version_in_the_code(
+    db: Session, tmp_path: Any
+) -> None:
+    import json
+
+    from strata_python.templates.store import TemplateStore
+
+    learner = store.add_learner(db, "Fox").id
+    _make(db, learner)
+    engine = db.get_bind()
+    templates = TemplateStore(engine, TEMPLATES)  # type: ignore[arg-type]
+    rows = [r for r in _rounds(db, learner) if r.mode == Mode.MATCHING.value]
+    assert {r.version for r in rows} == {rounds.TEMPLATES[Mode.MATCHING].version} != {1}
+    # A later stored version, of the number the kind has in the code: its rounds are still built from the first.
+    first = templates.get_version("matching", 1)
+    assert first is not None
+    while templates.save_version(first.spec, author="test").version < rows[0].version:
+        pass
+    (w,) = [w for w in madereview.due(db) if w.template_id == "matching"]
+    assert w.version == 1
+    # The kit made at that version holds the round the learner will meet.
+    exact = [(r.level, r.seed) for r in w.rounds]
+    folder = reviewkit.make_template(first.spec, tmp_path, version=1, engine=engine, exact=exact)  # type: ignore[arg-type]
+    kit = {r["id"]: r for r in json.loads((folder / "kit.json").read_text(encoding="utf-8"))["rounds"]}
+    for r in rows:
+        assert r.payload["round"]["prompt"] in json.dumps(kit[f"matching-L{r.level}-s{r.seed}"], ensure_ascii=False)
+    assert madereview.record(db, NOW, [_review(w)]).clean == len(rows)
+    assert not [w for w in madereview.due(db) if w.template_id == "matching"]
+
+
+def test_a_built_in_kind_no_longer_stored_is_not_asked_for(db: Session) -> None:
+    _make(db, store.add_learner(db, "Fox").id)
+    row = db.scalars(select(MadeRound).where(MadeRound.mode == Mode.MATCHING.value)).first()
+    assert row is not None
+    row.template_id = "gone"
+    db.flush()
+    assert "gone" not in {w.template_id for w in madereview.due(db)}
 
 
 def test_a_clean_and_a_minor_round_stay_and_a_major_one_is_withdrawn_for_every_learner(db: Session) -> None:

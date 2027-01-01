@@ -31,7 +31,8 @@ export const Letters: Story = { render: () => <AppAt route="/?mode=letters" /> }
 export const Break: Story = { render: () => <AppAt route={`/break?learner=${FOX}`} /> }
 export const Counting: Story = { render: () => <AppAt route="/?mode=counting" /> }
 /** The worked example before a learner's first round of a placing kind, as it opens. */
-export const WatchFirstExample: Story = { render: () => <div className="p-4"><WatchFirst who="" mechanic="sort" onDone={() => {}} /></div> }
+/** Held before its first move, so the shot does not depend on when it is taken. */
+export const WatchFirstExample: Story = { render: () => <div className="p-4"><WatchFirst who="" mechanic="sort" stepMs={1e9} onDone={() => {}} /></div> }
 export const Missing: Story = { render: () => <AppAt route="/?mode=missing" /> }
 export const CountingScattered: Story = { render: () => <AppAt route="/?mode=counting" />, beforeEach: ({ msw }) => msw.use(scatteredCount) }
 export const CountingScatteredPhone: Story = { render: () => <AppAt route="/?mode=counting" />, beforeEach: ({ msw }) => msw.use(scatteredCount), tags: ['visual-phone'] }

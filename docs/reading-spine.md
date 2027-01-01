@@ -14,9 +14,37 @@ on watch.
 | The change is always in one place | `robot_bits`, `change_sound`, `cluster_word_for_picture`, `first_sounds` | It is at the start as often as later; a spare picture is left over |
 | The heading prints what is to be heard or read | `opposite_heard`, `colour_box`, `robot_bits`, `robot_blend` | The word or colour is only said |
 | A picture with a second name, or beats a learner could fairly count otherwise | `beats`, cluster words | Left out (`UNCLEAR_BEATS`, `UNCLEAR_PICTURES`) |
-| Two right answers | `r_vowel_sounds`, `centring_sounds` (or and ure), letters that also make the wrong sound (ow in snow) | Never offered together (`first_letters.ALSO_SAYS`) |
+| Two right answers | `r_vowel_sounds`, `centring_sounds` (or and ure), letters that also make the wrong sound (ow in snow) | Never offered together (`distractors.ALSO_SAYS`) |
 | A step that is not harder, or not what it says | `spelled_right`, `cluster_decode`, `grapheme_sound` | `top` sets the word's sounds; `wrong` sets how near the wrong sounds are |
 | Numbered sound tiles could not be used | `grapheme_sound` with `graphemes` | The verifier knows a tile's number is the board's text, not a missing picture |
+
+A second review (2027-01-01, 25 of the repaired and new drafts, 0.153.0) found these, also fixed in code:
+
+| Finding | Kinds | What changed |
+|---|---|---|
+| The learner is asked to say the sound | `grapheme_sound` with `graphemes` | It asks which sound the letters make |
+| "Sounds close together" was as random as "apart" for sounds of two and three letters | `letters_for_sound`, `grapheme_sound` | `distractors.close_sounds` says which of them are heard as each other |
+| or and ear were wrong for the sound of ur (word, learn) | Phase 3 group kinds | `ALSO_SAYS` keeps them out there too |
+| A picture's other name has another number of beats (a cap, a plane) | `beats_picture` | The pictures are named |
+| The step for clusters at the end hardly asked one | `count_cluster_sounds` | Half its words end in one |
+| A first step with long words (picnic) | `word_for_picture` | `top` 0 keeps to three-letter words |
+| "Listen for" when nothing is said | `cluster_decode` | "Look for" |
+
+Not taken: storm has four sounds in British English, not five; `beats` shows its picture because the picture says nothing
+of the beats; on `opposite_heard` the printed words never include the answer's match, only the word itself as a slip.
+
+A third review (2027-01-01, the eight drafts the second had passed, by a stronger reviewer) found these, fixed in code:
+
+| Finding | Kinds | What changed |
+|---|---|---|
+| The written words are read out before the tap | every template credited with `english.word_reading` whose tiles are print | `quiet.READING` knows a skill by learning-research's name too, and a picture with a bare name is not print |
+| The word could be found without its cluster (sister beside skin) | `cluster_word_for_picture` | The nearest spellings (`phonics.nearest`); `top` 0 asks only clusters at the start |
+| A lamp is a light; a busy shelf; "stand" is a boy | cluster kinds, `flashtap.cluster_decode` | `pictured.SEEN`, `UNCLEAR_PICTURES` |
+| sh and ch for a learner at single letters | `first_sounds` | `top` 0 keeps to sounds of one letter |
+| A white shape looks grey | `colour_box` | No white shapes |
+
+Not taken: that a picture saying its name on `initial_cluster_read` gives the word away. The word is only printed, so it
+still has to be read to know which of the names it is.
 
 ## The missing rounds
 

@@ -67,8 +67,9 @@ def _run(t: Thing, end: bool) -> bool:
     )
 
 
-# Never asked: the picture is of something else to anyone who does not know the word ("stand" is a boy).
-UNCLEAR_PICTURES = frozenset({"stand"})
+# Never asked: the picture is of something else to anyone who does not know the word ("stand" is a boy, and a shelf is
+# lost among its books, ball and plant).
+UNCLEAR_PICTURES = frozenset({"shelf", "stand"})
 
 
 @cache
@@ -177,10 +178,15 @@ def read_cluster(rng: random.Random, choices: int, top: int | None = None) -> Bo
     )
 
 
-def cluster_word_for_picture(rng: random.Random, choices: int) -> Body:
-    """Read a cluster word the other way round: the picture is given and its word found among written ones."""
-    answer = _cluster_word(rng, AT_START_OR_END)
-    return _word_for_picture(answer, _look_alikes(rng, answer, choices, _segmented()))
+def cluster_word_for_picture(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """Read a cluster word the other way round: the picture is given and its word found among written ones, those spelt
+    most like it: beside a word that only starts the same (sister for skin) the cluster need not be read."""
+    answer = _cluster_word(rng, AT_START_OR_END if top is None else top)
+    short = [t for t in _segmented() if _vowels(t) == 1]
+    wrong = dx.fill(rng, min(choices, MOST) - 1, nearest(rng, answer, short), short, {answer})
+    shown = [(answer, ""), *wrong]
+    rng.shuffle(shown)
+    return _word_for_picture(answer, shown)
 
 
 def _word_for_picture(answer: Thing, shown: list[tuple[Thing, str]]) -> Body:
@@ -207,7 +213,7 @@ def count_cluster_sounds(rng: random.Random, choices: int, top: int | None = Non
     """ "How many sounds in frog?": each consonant of a cluster is its own sound (f-r-o-g is four). The slip is the
     cluster counted as one (three), and from words with two letters for a sound, the letters counted."""
     top = AT_START_OR_END if top is None else top
-    answer = rng.choice(clusters(top))
+    answer = _cluster_word(rng, top)  # the step with end clusters asks for them half the time
     n = len(answer.sounds)
     preferred: list[tuple[int, str]] = [(n - 1, dx.CLUSTER_AS_ONE)]
     if letters(answer) != n:

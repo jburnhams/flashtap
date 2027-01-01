@@ -26,6 +26,7 @@ from strata_python.templates import (
     drawn,
 )
 
+from flashtap import pictured
 from flashtap.templates.quiet import QUIET_TILES, look_alike
 from flashtap.templates.registry import picture_or_none, response_option
 from flashtap.templates.worded import PLACEHOLDERS, worded
@@ -231,6 +232,10 @@ class AuthoredChoiceGenerator:
                 else {}
             ),
         )
+        if clashed := pictured.clash(built, p.pictures):
+            raise ValueError(
+                f"The pictures of {clashed[0]!r} and {clashed[1]!r} show the same thing, so either could be the answer."
+            )
         # A template has one `wording` for every question in the pool: its heading would hide what is asked, so it
         # replaces the question only by carrying it in `{prompt}`.
         if "{prompt}" not in str(wording.prompt):

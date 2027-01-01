@@ -9,6 +9,7 @@ a start with the service down, and the job processes, use the same words as the 
 A change of words changes what a seed gives, so each round is kept as it was served (served.py) and judged against
 that, rather than rebuilt from today's words."""
 
+import http.client
 import json
 import logging
 import os
@@ -36,6 +37,10 @@ UNCLEAR = frozenset({"cooking", "gear", "son", "wedding"})
 MANY = frozenset({"feet", "geese", "men", "mice", "teeth", "women"})  # plurals with no final s
 TIMEOUT = 2.0  # seconds to wait for strata-etch
 log = logging.getLogger(__name__)
+# What strata-etch last said of each drawing, as the cells a row keeps: `things`, what it shows besides its word
+# (`shows.things`, a JSON list), and `drawing`, its hash, since two words may share one drawing (child, children). The
+# answer to `_etch_has` holds both, so they are not asked for twice. Read by `pictured`.
+_shown: dict[tuple[int, str], dict[str, str]] = {}
 
 Rows = dict[str, dict[str, str]]
 Has = Callable[[int, str], bool | None]  # does strata-etch draw this concept with these tags?
@@ -192,8 +197,11 @@ def fetch_sounds(
                 silent = silent or there is None
                 if not (there or (there is None and before.get(word, {}).get("concept") == str(concept))):
                     continue
-                row |= {"concept": str(concept), "tags": tags}
+                row = _with_shown(row | {"concept": str(concept), "tags": tags}, concept, tags, before.get(word, {}))
             rows[word] = row
+    _with_bundled(
+        rows, {w: w for w, r in rows.items() if "concept" not in r}, before, lambda c, t: None if silent else has(c, t)
+    )
     return rows
 
 
@@ -205,21 +213,47 @@ def drawn_by_etch() -> bool:
     return bool(os.environ.get("FLASHTAP_ETCH_BROWSER_URL", "").strip()) and not sync.is_configured()
 
 
+def _cells(body: bytes) -> dict[str, str]:
+    """What a row keeps of a drawing's record. An answer that cannot be read keeps nothing: whether there is a drawing
+    is the question asked, and this must not fail it."""
+    try:
+        meta: object = json.loads(body)
+    except ValueError:
+        return {}
+    if not isinstance(meta, dict):
+        return {}
+    held = cast("dict[str, object]", meta)
+    shows, drawing = held.get("shows"), held.get("svg_sha256")
+    things = _texts(cast("dict[str, object]", shows).get("things")) if isinstance(shows, dict) else []
+    out = {"things": json.dumps(sorted({t.casefold() for t in things}), ensure_ascii=False)} if things else {}
+    return out | ({"drawing": drawing[:16]} if isinstance(drawing, str) and drawing else {})
+
+
+def _with_shown(row: dict[str, str], concept: int, tags: str, before: Mapping[str, str]) -> dict[str, str]:
+    """The row with what its drawing shows; what was known before stands while strata-etch does not answer."""
+    same = before.get("concept") == str(concept) and before.get("tags", "") == tags
+    kept_cells = {k: before[k] for k in ("things", "drawing") if k in before} if same else {}
+    return row | _shown.get((concept, tags), kept_cells)
+
+
 def _etch_has(concept_id: int, tags: str) -> bool | None:
-    """Whether strata-etch (`FLASHTAP_ETCH_URL`) has an approved drawing of the concept in the look a round asks for;
-    None when it could not say."""
+    """Whether strata-etch (`FLASHTAP_ETCH_URL`) has an approved drawing of the concept to send a browser, asked for as
+    `web/src/pictures.tsx` asks, so that what is kept of it (`_shown`) is of the drawing seen; None when it could not
+    say."""
     base = os.environ.get("FLASHTAP_ETCH_URL", "").strip().rstrip("/")
     if not base.startswith(("http://", "https://")):
         return False
-    url = f"{base}/api/v1/concepts/{concept_id}/meta?{urllib.parse.urlencode([('look', 'noto'), *(('tag', t) for t in tags.split())])}"
+    url = f"{base}/api/v1/concepts/{concept_id}/meta?{urllib.parse.urlencode([('look', 'child-vivid'), ('fallback', 'noto'), *(('tag', t) for t in tags.split())])}"
     try:
         with urllib.request.urlopen(url, timeout=TIMEOUT) as r:  # noqa: S310 - the scheme is checked above
+            _shown[concept_id, tags] = _cells(r.read())
             return r.status == 200
     except urllib.error.HTTPError as e:
         if e.code == 404:
+            _shown[concept_id, tags] = {}  # withdrawn: what it showed is no longer what a learner sees
             return False
         log.warning("strata-etch could not say whether it draws concept %s: %s", concept_id, e)
-    except OSError as e:
+    except (OSError, http.client.HTTPException) as e:  # the second: an answer cut short
         log.warning("strata-etch could not say whether it draws concept %s: %s", concept_id, e)
     return None
 
@@ -232,6 +266,24 @@ def _bundled(picture_ref: str) -> bool:
     except ValueError:
         return False
     return True
+
+
+def _with_bundled(rows: Rows, refs: Mapping[str, str], before: Rows, has: Has) -> None:
+    """Give a word whose picture is bundled what its drawing shows too: a browser is sent strata-etch's drawing of it
+    where there is one. Its row names no `concept`, which would make it a picture only strata-etch has."""
+    from flashtap.pictures import library
+    from flashtap.snapshots import resolve_picture_id
+
+    if not drawn_by_etch():
+        return
+    silent = False
+    for key, ref in refs.items():
+        if (held := library.pictures().get(resolve_picture_id(ref))) is None:
+            continue
+        tags = " ".join(held.tags)
+        silent = silent or has(held.concept_id, tags) is None  # not answering: the rest keep what they had, unasked
+        was = before.get(key, {})
+        rows[key] |= _shown.get((held.concept_id, tags), {k: was[k] for k in ("things", "drawing") if k in was})
 
 
 def _from_library(client: TaxonomyClient, rows: Rows, has: Has) -> None:
@@ -252,7 +304,9 @@ def _from_library(client: TaxonomyClient, rows: Rows, has: Has) -> None:
         was = before.get(key, {})
         found = {"concept": str(meant.concept_id), "tags": meant.tags}
         if there or (there is None and was.get("concept") == found["concept"] and was.get("tags", "") == meant.tags):
-            row |= found
+            row |= _with_shown(found, meant.concept_id, meant.tags, was)
+    bundled = {k: r["picture_ref"] for k, r in rows.items() if r.get("picture_ref") and k not in wanted}
+    _with_bundled(rows, bundled, before, lambda c, t: None if silent else has(c, t))
 
 
 def fetch(client: TaxonomyClient, has: Has = _etch_has) -> Rows:
@@ -262,8 +316,10 @@ def fetch(client: TaxonomyClient, has: Has = _etch_has) -> Rows:
     rows: Rows = {}
     for item in client.word_list(LIST).items:
         row = {**item.fields, "id": item.id}
-        row.pop("concept", None)  # these two are ours alone, from what strata-taxonomy and Etch say
+        row.pop("concept", None)  # these are ours alone, from what strata-taxonomy and Etch say
         row.pop("tags", None)
+        row.pop("things", None)
+        row.pop("drawing", None)
         british = american.get(row.get("word", ""))
         if british:
             row["word"] = british

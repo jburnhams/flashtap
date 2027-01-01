@@ -1,6 +1,7 @@
+import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HOLD_MS } from '../../src/NotThis'
-import { madeRoundsEmpty, madeRoundsError, madeRoundsLoading, nextMade, nextMadeHeld, notThisError, notThisSlow } from '../../src/mocks/handlers'
+import { madeRoundsEmpty, madeRoundsError, madeRoundsLoading, nightFailed, nextMade, nextMadeHeld, notThisError, notThisSlow, rebuildError } from '../../src/mocks/handlers'
 import { roundLink } from '../../src/screens/RoundsScreen'
 import { openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
@@ -171,5 +172,100 @@ describe('Not this round, in Play', () => {
     arrive() // the second Counting round lands only now, after the withdrawal
     expect(await screen.findByRole('heading', { level: 1, name: 'Put 3 ducks in the basket.' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { level: 1, name: 'How many apples are there?' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Making rounds again', () => {
+  it('keeps the run just asked for when an older read of the status answers after it', async () => {
+    let answer = () => {}
+    const held = new Promise<void>(done => (answer = done))
+    let reads = 0
+    server.use(
+      http.get('*/api/v1/made/rebuild', async () => {
+        reads += 1
+        if (reads > 1) return undefined // the mock's own answer from the second read on
+        await held
+        return HttpResponse.json(null)
+      }),
+    )
+    const { user } = openApp('/rounds')
+    await user.click(await screen.findByRole('button', { name: 'Make again' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Make again' }))
+    const job = await screen.findByRole('region', { name: 'Making rounds' })
+    answer()
+    await new Promise(done => setTimeout(done, 100))
+    expect(job).toBeInTheDocument()
+    expect(within(job).getByText('Waiting')).toBeInTheDocument()
+  })
+
+  it('starts a quick rebuild, shows how it goes, and reads the list again when it ends', async () => {
+    const { user } = openApp('/rounds')
+    await user.click(await screen.findByRole('button', { name: 'Make again' }))
+    const dialog = screen.getByRole('dialog', { name: 'Make rounds again?' })
+    expect(within(dialog).getByRole('radio', { name: /^Quick/ })).toBeChecked()
+    const read = mock.madeRequests
+    await user.click(within(dialog).getByRole('button', { name: 'Make again' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(mock.rebuilds).toEqual([{ size: 'quick' }])
+    expect(await within(await screen.findByRole('region', { name: 'Making rounds' })).findByText('Waiting')).toBeInTheDocument()
+    expect(await screen.findByText(/^31\srounds made, 49 as they were and 3 dropped by a check, for 2\slearners/, {}, { timeout: 8000 })).toBeInTheDocument()
+    await waitFor(() => expect(mock.madeRequests).toBeGreaterThan(read))
+  }, 12000)
+
+  it('runs the whole night job when asked, and one kind from its row', async () => {
+    const { user } = openApp('/rounds')
+    await user.click(await screen.findByRole('button', { name: 'Make again' }))
+    await user.click(screen.getByRole('radio', { name: /^The whole night job/ }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Make again' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: 'Make again counting, step 2' }))
+    const one = screen.getByRole('dialog', { name: 'Make counting again?' })
+    expect(within(one).queryByRole('radio')).not.toBeInTheDocument()
+    await user.click(within(one).getByRole('button', { name: 'Make again' }))
+    await waitFor(() => expect(mock.rebuilds).toEqual([{ size: 'full' }, { size: 'quick', template: 'counting' }]))
+  })
+
+  it('says why a set was not made, and looks again when asking for a rebuild fails', async () => {
+    server.use(nightFailed, rebuildError)
+    const { user } = openApp('/rounds')
+    expect(await screen.findByText('Not all made')).toBeInTheDocument()
+    expect(screen.getByText(/Only 12 of 40 rounds could be made; the set before stays in play\./)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Make again' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Make again' }))
+    expect(await screen.findByText(/It may not have started: the page says so if it has\./)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('says when a run that was stopped ended, with no counts to give', async () => {
+    server.use(http.get('*/api/v1/made/rebuild', () => HttpResponse.json({ id: 1, state: 'cancelled', size: null, at: '2027-01-02T03:10:00Z', learners: 0, made: 0, carried: 0, dropped: 0, failed: [] })))
+    openApp('/rounds')
+    expect(await screen.findByText(/^It ended on /)).toBeInTheDocument()
+  })
+
+  it('cannot be closed while the rebuild is being asked for', async () => {
+    let answer = () => {}
+    const held = new Promise<void>(done => (answer = done))
+    server.use(
+      http.post('*/api/v1/made/rebuild', async () => {
+        await held
+        return HttpResponse.json({ detail: 'The queue is down.' }, { status: 503 })
+      }),
+    )
+    const { user } = openApp('/rounds')
+    await user.click(await screen.findByRole('button', { name: 'Make again' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Make again' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /close|dismiss/i }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    answer()
+    expect(await screen.findByText(/It may not have started/)).toBeInTheDocument()
+  })
+
+  it('can make rounds when there are none', async () => {
+    server.use(madeRoundsEmpty)
+    const { user } = openApp('/rounds')
+    await user.click(await screen.findByRole('button', { name: 'Make rounds now' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Make again' }))
+    await waitFor(() => expect(mock.rebuilds).toEqual([{ size: 'quick' }]))
   })
 })

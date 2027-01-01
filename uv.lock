@@ -218,7 +218,7 @@ wheels = [
 
 [[package]]
 name = "flashtap"
-version = "0.149.0"
+version = "0.153.0"
 source = { editable = "." }
 dependencies = [
     { name = "strata-python", extra = ["db", "dev", "svg"] },
@@ -232,7 +232,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "strata-python", extras = ["db"], specifier = ">=1.18.3,<2" }]
+requires-dist = [{ name = "strata-python", extras = ["db"], specifier = ">=1.18.4,<2" }]
 
 [package.metadata.requires-dev]
 dev = [
@@ -992,7 +992,7 @@ wheels = [
 
 [[package]]
 name = "strata-python"
-version = "1.18.3"
+version = "1.18.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastapi" },
@@ -1001,9 +1001,9 @@ dependencies = [
     { name = "tzdata", marker = "sys_platform == 'win32'" },
     { name = "uvicorn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/1a/f9/8ff2ab6370dad7a57f85ea42255b50ff7a5a8b81032c3e3e90bdc9e131ee/strata_python-1.18.3.tar.gz", hash = "sha256:4d58ccc435e46779359b74c071c44c840c74ed1af47194e4fedf428f74fba928", size = 2258272, upload-time = "2027-01-01T13:24:01.045Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5a/c9/6916e3069b60ee3a992bb8949a364d296e108ece34739fc9f6481410196c/strata_python-1.18.4.tar.gz", hash = "sha256:f3c6eed93ae98d8081a4364e5fb279110c1b4d16ce393705e31044f3cfe94936", size = 2258927, upload-time = "2027-01-01T14:27:47.283Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/70/c0/f5feaaf83d73a2a0b375311d0b0fa5e83f99025f082eafb00b8d208559b2/strata_python-1.18.3-py3-none-any.whl", hash = "sha256:cb2d9492c428d5afd99017b7321aacaa682a7a0e0390eef078cf5d17353dc44a", size = 1730297, upload-time = "2027-01-01T13:23:59.428Z" },
+    { url = "https://files.pythonhosted.org/packages/ad/9d/1bf014d71037061db03bd5a8279013cf94d31b476cb944ca3abf0d8f1bfa/strata_python-1.18.4-py3-none-any.whl", hash = "sha256:93d976ca240e2669fc822ada49034d44c26f7eb605a5ea0a22b3063a79e47522", size = 1730589, upload-time = "2027-01-01T14:27:45.335Z" },
 ]
 
 [package.optional-dependencies]
