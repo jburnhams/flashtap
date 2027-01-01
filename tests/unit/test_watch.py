@@ -10,13 +10,14 @@ from sqlalchemy import select, update
 from strata_python.db.web import database
 from strata_python.templates.store import TemplateStore
 
-from flashtap import cli, voice
+from flashtap import cli, kindstatus, voice
 from flashtap.engine import made, model, watch, weekly
 from flashtap.engine.policy import Config
 from flashtap.engine.watch import Standing
 from flashtap.learners import store
 from flashtap.learners.models import TEMPLATES, Attempt, MadeRound, Tombstone
-from tests.unit.test_picker import MODES, SHARES, _db, _learner, _play, _session, _watch_set
+from flashtap.mechanics import Mode
+from tests.unit.test_picker import CLEAN, MODES, SHARES, _db, _learner, _play, _session, _watch_set
 from tests.unit.test_picker import watched as watched  # the four live kinds and a ready draft, `colours_new`
 
 NEW = "colours_new"
@@ -390,3 +391,58 @@ def test_settling_clears_the_watch_mark_of_a_template_published_by_hand(
         assert db.scalars(marked).all()
         watch.settle(engine, db, store.now())
         assert not db.scalars(marked).all()  # or play would refuse the rounds of a live template
+
+
+# A built-in kind on watch.
+
+KIND = "colours"
+
+
+def _revised(client: TestClient) -> None:
+    """`colours`, a built-in kind, as a never-live draft whose second version has a clean review."""
+    saved = TemplateStore(_engine(client), TEMPLATES)
+    first = saved.get_version(KIND, 1)
+    assert first is not None
+    changed = first.spec.model_copy(update={"title": "Colours, mended"})
+    saved.save_version(changed)
+    with _engine(client).begin() as c:
+        t, v = TEMPLATES.templates, TEMPLATES.versions
+        c.execute(update(t).where(t.c.id == KIND).values(status="draft", live_version=None))
+        c.execute(update(t).where(t.c.id == NEW).values(status="retired"))
+        c.execute(update(v).where(v.c.template_id == KIND, v.c.version == 2).values(review_summary=json.dumps(CLEAN)))
+
+
+def test_a_built_in_kind_goes_on_watch_at_its_stored_version_and_live_by_play(
+    watched: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _revised(watched)
+    engine = _engine(watched)
+    with _db(watched) as db:
+        kindstatus.set_status(db, [Mode(KIND)], "draft")
+    learner = _learner(watched)
+    _watch_set(watched, learner)
+    with _db(watched) as db:
+        rows = [r for r in made.rounds_of(db, made.current(db, learner).id) if r.mode == KIND]  # pyright: ignore[reportOptionalMemberAccess]
+        assert rows
+        # its second version, which the built-in road could not build: it only ever plays the first
+        assert all(r.watch and r.version == 2 and "template_round" in r.payload for r in rows)
+    played = _play(watched, learner, _session(watched, learner), range(20))
+    mine = [d for d in played if d["template_round"] and d["template_round"]["template_id"] == KIND]
+    assert len(mine) == made.WATCH_PER
+    assert all({"on_watch", "as_stored"} <= set(d["rationale"]) for d in mine)
+    again = watched.post(f"/api/v1/sessions/{mine[0]['session_id']}/next", json={"seq": mine[0]["seq"]}).json()
+    assert again["template_round"] == mine[0]["template_round"]  # a reload builds the same round
+    monkeypatch.setattr(watch, "LIVE_ANSWERS", 3)
+    monkeypatch.setattr(watch, "ALPHA", 0.2)
+    with _db(watched) as db:
+        assert watch.standings(db, {KIND: 2})[KIND].right == 3
+        assert watch.settle(engine, db, store.now())[watch.LIVE] == [KIND]
+        assert KIND in (kindstatus.live_modes(db) or [])  # its own status is kept in step
+        config = Config(choices=4, tries=0, live=[m.value for m in MODES])
+        out = made.make(
+            db, learner, model.graph(), config, store.now() + timedelta(days=1), factor=2, floor=20, shares=SHARES,
+            pictures=lambda _: True,
+        )  # fmt: skip
+        rows = [r for r in made.rounds_of(db, out.set_id) if r.mode == KIND]
+        assert rows
+        assert all(not r.watch and r.version == 2 for r in rows)  # live, and still the version that was watched

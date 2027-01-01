@@ -1,5 +1,26 @@
 # Changelog
 
+## 2027-01-01: built-in kinds on watch, at the version that was reviewed (0.141.0)
+
+**A reviewed draft of a built-in kind can reach play, and a draft nobody has played no longer closes other rounds**
+
+Phase 5 of learning-research `design/flashtap-way-forward.md` (number and maths drafts into the nightly set). Many
+drafts with clean reviews could never be made: they are built-in kinds, which the night job left out, and the built-in
+road builds only a kind's first version, so a repaired one was not played even when live.
+
+- `src/flashtap/engine/made.py`: `watching` takes built-in kinds (not those in `rounds.DISABLED`); `_Night.stored`
+  says which stored version a built-in kind's round is made from; the night's decision asks for no taste of a harder
+  band, which had cut some sets to a few kinds.
+- `src/flashtap/engine/marks.py`: **new** `WEIGHED`, the status of a ready draft while it is weighed.
+- `src/flashtap/engine/template_policy.py`: a weighed draft teaches nothing yet, so it closes no live kind, lowers
+  nobody's band, and two drafts cannot close each other; `taste`.
+- `src/flashtap/engine/policy.py`, `sessions.py`, `src/flashtap/learners/store.py`: the reason `as_stored` and
+  `from_template`, so play, a reload and the judge build such a round from the store.
+- `src/flashtap/engine/watch.py`: a built-in kind made live by play has its kind's status set too.
+- `src/flashtap/templates/runtime.py`: the guessing chance of a stored step beyond the built-in ones.
+- `tests/unit/test_made.py`, `test_engine.py`, `test_watch.py`; `web/openapi.json`, `web/src/api.generated.ts`;
+  `docs/night-job.md`.
+
 ## 2027-01-01: a ready light on the choice board (0.140.0)
 
 **The board says when a tap can count: red "Wait", then green "Go"**

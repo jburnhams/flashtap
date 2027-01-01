@@ -12463,6 +12463,7 @@
      "trial_calibration",
      "trial_ramp",
      "made_ahead",
+     "as_stored",
      "on_watch",
      "gentle_opener",
      "missed_before",

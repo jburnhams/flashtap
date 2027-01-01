@@ -57,6 +57,7 @@ from flashtap.learners import models, store
 from flashtap.learners.evidence import told_as_of
 from flashtap.learners.models import Attempt, MadeRound, MadeSet, utc
 from flashtap.learners.store import Event
+from flashtap.mechanics import Mode
 from flashtap.pictures import ready
 from flashtap.templates import native_body
 from flashtap.templates.runtime import RuntimeTemplate, expand_candidates, load_runtime_templates, split_candidate_key
@@ -77,6 +78,7 @@ WITHDRAW, QUICK, FULL = "withdraw", "quick", "full"
 SIZES = (WITHDRAW, QUICK, FULL)
 AGAIN_TRIES = 3  # fresh seeds a quick rebuild gives a round that no longer builds as it was stored
 WATCH_SHARE = 5  # rounds on watch are at most one in this many of a set
+_BUILT_IN = frozenset(m.value for m in Mode)
 WATCH_PER = 3  # rounds of one template on watch in a set
 WATCH_ANSWERS = 6  # until it has this many answers, from anyone
 NEGATIVE_SHARE = 10  # negative rounds are at most one in this many of a set
@@ -296,10 +298,22 @@ def due(db: Session, now: datetime) -> list[str]:
     ]
 
 
-def _payload(db: Session, slot: Slot, choices: int, seed: int, config: Config) -> dict[str, Any]:
+def _payload(
+    db: Session, slot: Slot, choices: int, seed: int, config: Config, stored: int | None = None
+) -> dict[str, Any]:
     c = slot.cand
     r, tr = sessions.build_round(
-        db, c.mode, choices, seed, None, None, slot.level, config, c.template_id, c.target_skill
+        db,
+        c.mode,
+        choices,
+        seed,
+        stored,
+        None,
+        slot.level,
+        config,
+        c.template_id,
+        c.target_skill,
+        force_template=stored is not None,
     )
     if r is not None:
         return {"round": r.model_dump(mode="json")}
@@ -309,12 +323,12 @@ def _payload(db: Session, slot: Slot, choices: int, seed: int, config: Config) -
 
 
 def watching(engine: Engine, templates: Mapping[str, RuntimeTemplate], hold: Sequence[str]) -> set[str]:
-    """The templates that may be made on watch: never live, no built-in kind, their latest review clean
-    (`marks.ready`), and not on the hold list."""
+    """The templates that may be made on watch: never live, their latest review clean (`marks.ready`), not
+    on the hold list, and no built-in kind that was taken out of play."""
     from strata_python.templates.store import TemplateStore
 
     from flashtap.engine import watch  # here: it reads the picker, which imports this module
-    from flashtap.rounds import Mode
+    from flashtap.rounds import DISABLED
 
     store_ = TemplateStore(engine, models.TEMPLATES)
     rows = {r.id: r for r in store_.list_templates()}
@@ -325,7 +339,7 @@ def watching(engine: Engine, templates: Mapping[str, RuntimeTemplate], hold: Seq
         row = rows.get(tid)
         if row is None or row.status not in marks.NEVER_LIVE or row.live_version is not None:
             continue
-        if tid in Mode._value2member_map_ or marks.held(hold, tid, tid, tpl.spec.generator.ref):
+        if tid in DISABLED or marks.held(hold, tid, tid, tpl.spec.generator.ref):
             continue
         if pulled.get(tid, 0) >= row.latest_version:
             continue  # pulled by play or by a grown-up: not again until a repaired version is reviewed
@@ -443,6 +457,16 @@ class _Night:
     def steady(self, c: Candidate) -> bool:
         return steady_from(set(self.positive_of.get(c.skill, set())), self.history)
 
+    def stored(self, c: Candidate) -> int | None:
+        """The stored version a built-in kind's round is made from, or None for one played as it was built in (and
+        for a template that is no built-in kind, which is always made from the store). One on watch is what its review
+        read, and one made live at a later version than its first is what was published: left to the built-in road it
+        would be its first version, whatever had been repaired since."""
+        tid, tpl = self.tid_of(c), self.expanded.get(c.mode)
+        if tpl is None or c.mode not in _BUILT_IN:
+            return None
+        return tpl.version if tid in self.on_watch or tpl.version > 1 else None
+
     def build(self, slot: Slot, seed: int) -> tuple[dict[str, Any], list[str]]:
         """The round of `slot` with `seed`, and what is wrong with it (empty when it may be played). Raises when it
         does not build at all."""
@@ -451,7 +475,7 @@ class _Night:
             tpl = self.expanded.get(c.mode)
             # a step lays out its own number of tiles, as a decision of the engine's does
             laid = tpl.step_choices(slot.level, self.config.choices) if tpl is not None else self.config.choices
-            payload = _payload(self.db, slot, laid, seed, self.config)
+            payload = _payload(self.db, slot, laid, seed, self.config, self.stored(c))
         level = _facts(payload)[2]
         wrong = problems(payload)
         if level != slot.level:
@@ -518,9 +542,10 @@ def _night(
     engine = sessions.engine_of(db)
     templates = load_runtime_templates(engine)
     # A ready draft is weighed as a live kind would be, so the pathway, its prerequisites and its voice decide whether
-    # this learner may meet it, as they do for any round. What comes of it is marked on watch.
+    # this learner may meet it, as they do for any round, but as one that teaches nothing yet (`marks.WEIGHED`). What
+    # comes of it is marked on watch.
     on_watch = watching(engine, templates, hold)
-    templates = {k: replace(t, status="live") if k in on_watch else t for k, t in templates.items()}
+    templates = {k: replace(t, status=marks.WEIGHED) if k in on_watch else t for k, t in templates.items()}
     if on_watch and config.live is not None:
         config = config.model_copy(update={"live": [*config.live, *sorted(on_watch - set(config.live))]})
     expanded = {t.key: t for t in expand_candidates(templates)}
@@ -528,7 +553,9 @@ def _night(
     config = config.model_copy(update={"choice_every": 0, "rate_every": 0})  # a set is plain rounds
     k = fold(as_of(log, now), g, told=told_as_of(store.told(db, learner_id), now), step_counts=steps)
     with native_body.use_engine_if_unscoped(lambda: engine):
-        choice = decide(k, past_of(now, [], log, key, now, 0), config, f"{key}:0", now, templates=templates)
+        choice = decide(
+            k, past_of(now, [], log, key, now, 0), config, f"{key}:0", now, templates=templates, taste=False
+        )
     night = _Night(
         db=db,
         engine=engine,

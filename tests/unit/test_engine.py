@@ -5,6 +5,7 @@ import functools
 import random
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -14,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from flashtap import content, kindstatus, rounds
 from flashtap.content.model import Relation
-from flashtap.engine import compare, evaluate, model, pathway, policy, replay, sessions, simulate
+from flashtap.engine import compare, evaluate, marks, model, pathway, policy, replay, sessions, simulate
 from flashtap.engine.model import Graph, Knowledge, Params, fold
 from flashtap.engine.policy import POLICY, Action, Config, Past, SetAside, Why, decide, explain
 from flashtap.learners import db as learner_db
@@ -23,6 +24,7 @@ from flashtap.learners.evidence import TOLD_P, Event, SkillUse, Told
 from flashtap.learners.models import Attempt, Decision, Override, Rating, Sitting
 from flashtap.learners.taps import RUSHED_SHUT, RUSHED_WEIGHT, Tap, TapSummary
 from flashtap.mechanics import Mode
+from flashtap.templates import native_body
 
 T0 = datetime(2026, 11, 2, 9, 0, tzinfo=UTC)
 G = model.graph()
@@ -2524,6 +2526,28 @@ def test_a_taste_lifts_the_lowest_closed_band_and_not_while_placing_or_missing()
         Why.TASTE in decide(k, past(), CONFIG, f"s:{n}", T0, policy=policy.kept("utility@57")).rationale
         for n in range(200)
     )
+
+
+def test_a_draft_on_watch_does_not_lower_the_band_a_learner_has_reached() -> None:
+    k = _utility59_scene()
+    catalog = native_body.load_active_runtime_templates()
+    fresh = [t for t in catalog.values() if t.role != "transfer" and not k.state(t.pack_primary_skill).seen][:40]
+    first = {t.id for t in fresh}
+
+    def later(status: str) -> set[str]:
+        """The kinds too far up the path when forty never met are of the first band and at `status`."""
+        moved = {
+            i: replace(t, status=status, spec=_in_first_band(t.spec)) if i in first else t for i, t in catalog.items()
+        }
+        c = decide(k, past(), CONFIG, "s:0", T0, templates=moved, taste=False)
+        return {x.mode for x in c.candidates if x.set_aside is SetAside.LATER}
+
+    assert later(marks.WEIGHED) == later("draft")
+    assert later("live") - later("draft")  # once they are live they are part of the path, and hold the learner back
+
+
+def _in_first_band(spec: Any) -> Any:
+    return spec.model_copy(update={"scheduling": spec.scheduling.model_copy(update={"band_override": "L0.1"})})
 
 
 def test_nothing_decided_means_every_kind_is_live(db_session: Session) -> None:

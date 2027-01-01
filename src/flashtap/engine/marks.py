@@ -28,6 +28,10 @@ NEGATIVE_TILES = 3  # a negative question needs at least three things to choose 
 # claimed for a trial slot at the next session start, so leaving trials out would leave almost nothing to watch.
 NEVER_LIVE = ("draft", "reviewed", "trial")
 
+# What the night job calls a ready draft's status while it weighs it (never stored): playable as a live kind is, but it
+# teaches nothing yet, so it closes no live kind and does not count towards how far up the pathway a learner is.
+WEIGHED: Any = "watch"  # Any: no stored status, so no member of the store's own type
+
 # The hold list's groups, by what a template or kind is made by or named. Anything else on the list is a name, with
 # `*` for any run of letters.
 GROUPS: Mapping[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
