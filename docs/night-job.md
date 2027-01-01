@@ -145,7 +145,7 @@ and `POST /api/v1/made/reviews`, with `flashtap rounds due` and `rounds reviewed
 | The kit | `flashtap kinds kit --template ID@V --rounds 0:123,1:456` writes a review kit holding exactly those rounds in place of a sample, so the reviewer sees what a learner will | 8 |
 | What comes back | For each round the kit held: `clean`, `minor` or `major`, with the findings, the reviewer's run and whether the blind solver disagreed. A blocker, a major or a doubt about the keyed answer withdraws the round for every learner it was made for; such a finding on the whole kind withdraws every waiting round of the template. Nits are kept and the round is clean | 8 |
 | The next night | A template with a withdrawn round is not made the next night, one night only | 8 |
-| Until it comes back | The rounds stay `due`. From 0.137.0 the picker keeps a `due` round back while any other may be played, once a reviewer has sent something back in the last 36 hours (`madereview.at_work`); with no reviewer at work they stay in play, so a night with none is not a failed night. A round played before it was reviewed keeps `due`, which is how the weekly report counts it | |
+| Until it comes back | The rounds stay `due`. From 0.137.0 the picker keeps a `due` round back while any other may be played, a round seen before included, once a reviewer has sent something back in the last 36 hours (`madereview.at_work`); with no reviewer at work they stay in play, so a night with none is not a failed night. A round played before it was reviewed keeps `due`, which is how the weekly report counts it | |
 
 ```
 uv run flashtap rounds due [--json]        # the rounds waiting, by template

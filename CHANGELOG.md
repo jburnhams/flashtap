@@ -7,9 +7,10 @@
 Asked for in learning-research `design/flashtap-way-forward.md`, phase 2, night job step 8: a made round drawn for the
 agent review is reviewed before a learner sees it. Until now a `due` round stayed in play.
 
-- `src/flashtap/engine/picker.py`: policy `picker@4`. `Scored.waiting`; `choose(hold=)` keeps a waiting round back
-  while any other may be played, and gives way when none may, since nothing is built during play. The log gains
-  `waiting` and `hold`.
+- `src/flashtap/engine/picker.py`: policy `picker@4`. `Scored.waiting`; with `choose(hold=)` a waiting round is no candidate, and `pick`
+  tries the new rounds, then the set going round, and only then the waiting ones, since nothing is built during
+  play. The log gains `waiting` and `hold`, and each candidate kept back is marked `waiting` (after review: the
+  first version showed a waiting round before a reviewed one seen before).
 - `src/flashtap/engine/madereview.py`: `at_work`, whether any review came back in the last 36 hours. The picker
   holds only then: where no reviewer runs, `due` never clears and holding would keep every round on watch out of play.
   Corrects the module's note that `due` rounds always stay in play.

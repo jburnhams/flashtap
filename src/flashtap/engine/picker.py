@@ -395,8 +395,8 @@ def choose(
     candidate scored, best first); None when no round may be played. `key` seeds the draw, so a choice can be made
     again from its log. With `again` the set has been played through and `rows` are in the order to go round in: the
     first that may be played is the pick, by its place and not as a gentle opener. `back` names the rows that have
-    come back after a miss. With `hold` a round still waiting for its review is kept back while any other may be
-    played.
+    come back after a miss. With `hold` a round still waiting for its review is no candidate at all: `pick` asks
+    without it only once neither a new round nor one seen before may be played.
     The gentle opener is by time away alone, not by where a sitting starts: a sitting within two hours of the last
     answer carries on the day's session, so the gentle question comes once or twice a day and not at every break. A
     round made ahead for the next sitting cannot know how long the learner will be away; `held.resume` makes it again
@@ -426,9 +426,10 @@ def choose(
     # nothing to play, since nothing is built during play.
     crowded = any(a.negative for a in history[-APART:]) or (bool(history) and not history[-1].right)
     # A round drawn for the agent review waits for it (the plan, night job step 8), while a reviewer is at work
-    # (`hold`): with none, a night's reviews never come and the rounds would wait for ever. It gives way like the
-    # rules above, and the weekly report counts a round shown that way (`weekly.shown_unreviewed`).
-    ready = [s for s in scored if not (hold and s.waiting)] or scored
+    # (`hold`): with none, a night's reviews never come and the rounds would wait for ever.
+    ready = [s for s in scored if not (hold and s.waiting)]
+    if not ready:
+        return None
     may = [s for s in ready if not (s.negative and (crowded or first)) and not (s.watch and first)]
     may = may or [s for s in ready if not (s.negative and crowded)] or ready
     if again:
@@ -479,7 +480,7 @@ def pick(
     record = records(db, {(r.mode, r.level) for r in made.rounds_of(db, current.id)}) if record is None else record
     hold = madereview.at_work(db, now)
 
-    def among(rows: Sequence[MadeRound], again: bool) -> tuple[Scored, float, bool, list[Scored]] | None:
+    def among(rows: Sequence[MadeRound], again: bool, hold: bool) -> tuple[Scored, float, bool, list[Scored]] | None:
         return choose(
             rows,
             history,
@@ -494,18 +495,26 @@ def pick(
             hold=hold,
         )
 
-    again = False
-    found = among(rows, again) if rows else None
-    if found is None:
-        # Nothing may be played for the first time or as a round due back (none left, or their kinds are stuck): the
-        # set goes round, least recently played first, leaving out the last few shown.
-        again = True
-        seen = sorted(
-            (r for r in made.rounds_of(db, current.id, made.PLAYED) if r.id not in skip and r.played_at is not None),
-            key=lambda r: (utc(r.played_at) if r.played_at is not None else now, r.id),
-        )
-        rows = seen[: max(0, len(seen) - AGAIN_AFTER)]
-        found = among(rows, again)
+    fresh = rows
+    seen = sorted(
+        (r for r in made.rounds_of(db, current.id, made.PLAYED) if r.id not in skip and r.played_at is not None),
+        key=lambda r: (utc(r.played_at) if r.played_at is not None else now, r.id),
+    )
+    seen = seen[: max(0, len(seen) - AGAIN_AFTER)]
+    again, found = False, None
+    # With a reviewer at work a round waiting for its review is tried last: after the new rounds and after the set
+    # going round, since a round seen before has at least been reviewed or played. It is still shown before nothing,
+    # because nothing is built during play; the weekly report counts it (`weekly.shown_unreviewed`).
+    for keep_back in (True, False) if hold else (False,):
+        again, rows = False, fresh
+        found = among(rows, again, keep_back) if rows else None
+        if found is None:
+            # Nothing may be played for the first time or as a round due back (none left, or their kinds are stuck):
+            # the set goes round, least recently played first, leaving out the last few shown.
+            again, rows = True, seen
+            found = among(rows, again, keep_back)
+        if found is not None:
+            break
     if found is None:
         return None
     chosen, probability, opener, scored = found
@@ -549,6 +558,7 @@ def pick(
                     "score": round(s.score, 4),
                     **({"watch": True} if s.watch else {}),
                     **({"negative": True} if s.negative else {}),
+                    **({"waiting": True} if s.waiting else {}),
                     **({"factors": {k: round(v, 4) for k, v in s.factors.items()}} if i < LOGGED_IN_FULL else {}),
                 }
                 for i, s in enumerate(scored)
