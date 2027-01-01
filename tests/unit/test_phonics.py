@@ -697,6 +697,10 @@ def test_letters_that_also_make_the_sound_are_no_wrong_tile():
 
 def test_the_pictures_are_named_when_their_beats_are_counted():
     assert ph.beats_picture(random.Random(1), 3).read_aloud
+    r = rounds.generate(Mode.BEATS_PICTURE, 3, 1)
+    assert r.read_aloud
+    assert r.say_on_hover
+    assert rounds.generate(Mode.BEATS_PICTURE, 2, 1, level=0).say_on_hover  # at a step, as the template's `aids` say
 
 
 def test_the_first_step_of_which_word_is_it_keeps_to_three_letter_words():

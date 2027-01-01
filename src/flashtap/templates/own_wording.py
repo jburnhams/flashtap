@@ -273,7 +273,9 @@ class OwnWording:
                     continue
                 if controls.not_words and _shows(built, controls.not_words):
                     continue
-                if clashed := pictured.clash(built):
+                if controls.pictures:  # before the check: a picture given for a tile may be the answer's
+                    built = _repictured(built, controls.pictures)
+                if clashed := pictured.clash(built, controls.pictures):
                     continue
                 return built
         if clashed:
@@ -295,8 +297,6 @@ class OwnWording:
         # A caller may hand the inner generator's own params, which have none of them.
         controls = params if isinstance(params, _Controls) else _Controls()
         built = self._allowed(controls, ctx, params, data, wording, step, rng)
-        if controls.pictures:
-            built = _repictured(built, controls.pictures)
         if self._rewords(params):
             built = worded(built, wording)
         # After the wording, so that {explain} is the line the tile would otherwise have had.

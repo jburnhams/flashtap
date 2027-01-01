@@ -232,7 +232,7 @@ class AuthoredChoiceGenerator:
                 else {}
             ),
         )
-        if clashed := pictured.clash(built):
+        if clashed := pictured.clash(built, p.pictures):
             raise ValueError(
                 f"The pictures of {clashed[0]!r} and {clashed[1]!r} show the same thing, so either could be the answer."
             )

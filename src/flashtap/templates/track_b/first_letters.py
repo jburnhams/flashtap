@@ -339,8 +339,10 @@ def _pick(rng: random.Random, answer: GPC, known: list[GPC], n: int, p: LettersF
             len(g.grapheme) != len(answer.grapheme),
         ),
     )
-    others = {g.grapheme: dx.PHONOLOGICAL_NEIGHBOUR if g.phoneme in close else dx.RANDOM for g in reversed(ranked)}
-    others = dict(list(reversed(others.items()))[: n - 1])
+    others: dict[str, str] = {}  # letters with two sounds (oo) stand where the nearer of them puts them
+    for g in ranked:
+        others.setdefault(g.grapheme, dx.PHONOLOGICAL_NEIGHBOUR if g.phoneme in close else dx.RANDOM)
+    others = dict(list(others.items())[: n - 1])
     shown = [answer.grapheme, *others]
     rng.shuffle(shown)
     token = sound_token(answer.phoneme)

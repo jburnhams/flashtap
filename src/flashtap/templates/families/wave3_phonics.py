@@ -185,7 +185,7 @@ _DIGRAPH_PLAIN_BUILDERS: Mapping[DigraphPair, _PlainBuilder] = {
 # Modes whose `kinds.*` `Body` sets `read_aloud=True, say_on_hover=True` directly while `rounds.TEMPLATES[mode]` leaves
 # both flags False; `StepAids` mirrors the effective runtime flags from `rounds.generate`.
 _BODY_READ_ALOUD_MODES = frozenset(
-    {"rhyme", "odd_rhyme", "sounds_picture", "cluster_sounds_picture", "same_oo", "same_th"}
+    {"rhyme", "odd_rhyme", "sounds_picture", "beats_picture", "cluster_sounds_picture", "same_oo", "same_th"}
 )
 
 _PICTURE_TILE_MODES = frozenset(

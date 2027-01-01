@@ -9,6 +9,7 @@ a start with the service down, and the job processes, use the same words as the 
 A change of words changes what a seed gives, so each round is kept as it was served (served.py) and judged against
 that, rather than rebuilt from today's words."""
 
+import http.client
 import json
 import logging
 import os
@@ -247,7 +248,7 @@ def _etch_has(concept_id: int, tags: str) -> bool | None:
         if e.code == 404:
             return False
         log.warning("strata-etch could not say whether it draws concept %s: %s", concept_id, e)
-    except OSError as e:
+    except (OSError, http.client.HTTPException) as e:  # the second: an answer cut short
         log.warning("strata-etch could not say whether it draws concept %s: %s", concept_id, e)
     return None
 

@@ -74,6 +74,7 @@ _DRAWING_ADAPTER = TypeAdapter(Drawing)
 _DISPLAY_ADAPTER = TypeAdapter(RoundDisplay)
 _READ_ALOUD_DEFAULT_MODES = frozenset(
     {
+        Mode.BEATS_PICTURE,
         Mode.BOOK_PARTS,
         Mode.CLUSTER_SOUNDS_PICTURE,
         Mode.LONG_OR_SHORT,

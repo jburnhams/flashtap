@@ -13,16 +13,19 @@ and spot the clash."
 - `src/flashtap/wordsource.py`: keeps both with the word, from the answer it already asks strata-etch for. Until
   strata-etch records `things`, the ten by hand and the shared drawings are what is known.
 - `src/flashtap/templates/own_wording.py`: a round from any generator is drawn again while a wrong tile clashes with the
-  right one. A seed whose round had no clash gives the round it always gave. `templates/authored_choice.py` refuses such
-  a question; `lexicon.py` `Thing.confusable` counts it, for the kinds that pick by that.
+  right one, a template's own `pictures` laid first. Only pictures on the board count: a tile that reads "dig" may stand
+  beside the picture of the dog. A seed whose round had no clash gives the round it always gave.
+  `templates/authored_choice.py` refuses such a question; `lexicon.py` `Thing.confusable` counts it, for the kinds that
+  pick by that.
 - `tests/unit/test_pictured.py` (**new**), `test_wordsource.py`. `AGENTS.md`, `docs/template-controls.md`.
 - From the second review of the English drafts (`docs/reading-spine.md` has the table): a sound card no longer asks the
   learner to say anything (`track_b/literacy.py`); wrong sounds "close together" now exist for sounds of two and three
   letters (`distractors.close_sounds`, used by `track_b/first_letters.py`); or and ear are never wrong for the sound of
-  ur (`phonics.group_sound`; `ALSO_SAYS` moved to `distractors.py`); `beats_picture` names its pictures; `word_for_picture` takes `top` 0 for
-  three-letter words only; the later steps
-  of `count_cluster_sounds` ask words that end in a cluster (`phase4.py`). Tests in `test_first_letters.py` and
-  `test_phonics.py`.
+  ur (`phonics.group_sound`; `ALSO_SAYS` moved to `distractors.py`); `beats_picture` names its pictures (`phonics.py`,
+  `native_body.py`); `word_for_picture` takes `top` 0 for three-letter words only (`families/wave3_phonics.py` passes
+  it); the later steps of `count_cluster_sounds` ask words that end in a cluster (`phase4.py`). Tests in
+  `test_first_letters.py` and `test_phonics.py`; `test_params_used.py` lists `top`. `pyproject.toml`, `uv.lock`: the
+  version.
 
 ## 2027-01-01: a draft waits for the skills before its own (0.146.0)
 

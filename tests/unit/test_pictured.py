@@ -1,5 +1,6 @@
 """No wrong tile's picture also shows the answer: "dig" is drawn as a dog digging."""
 
+import http.client
 import json
 import random
 import urllib.request
@@ -67,14 +68,44 @@ def _round(*options: BuiltOption, **more: object) -> BuiltRound:
 
 
 def test_a_clash_needs_a_picture_and_the_right_answer() -> None:
-    dog, dig = BuiltOption("a", word="dog", correct=True, picture="noto:dog"), BuiltOption("b", word="dig")
+    dog = BuiltOption("a", word="dog", correct=True, picture="noto:dog")
+    dig, read = BuiltOption("b", word="dig", picture="picture:dig"), BuiltOption("b", word="dig")
     hat = BuiltOption("c", word="hat", correct=True, picture="noto:hat")
     assert pictured.clash(_round(dog, dig)) == ("dog", "dig")
     assert pictured.clash(_round(hat, dig, BuiltOption("d", word="dog"))) is None  # two wrong tiles may look alike
-    assert pictured.clash(_round(BuiltOption("a", word="dog", correct=True), dig)) is None  # read, not seen
+    assert pictured.clash(_round(dog, read)) is None  # a tile that reads "dig" is not what the dog's picture shows
+    said = (BuiltOption("a", word="dog", correct=True), read)
+    assert pictured.clash(_round(*said, pictures=("noto:dog",))) is None
+    assert pictured.clash(_round(*said)) is None
+    wanted = (BuiltOption("a", word="dig", correct=True), BuiltOption("b", word="dog"))  # the other way round it is
+    assert pictured.clash(_round(*wanted, pictures=("picture:dig",))) == ("dig", "dog")
+    assert pictured.clash(_round(*wanted, pictures=("noto:cat",))) is None  # a picture of neither
     pieces = (BuiltPiece("p", word="dog"), BuiltPiece("q", word="hat"))
     places = (BuiltPlace("x", word="dig", picture="noto:dig", takes=("q",)),)
     assert pictured.clash(_round(pieces=pieces, places=places)) == ("dig", "dog")
+
+
+def test_a_picture_a_template_gives_is_what_is_checked() -> None:
+    cat = BuiltOption("a", word="cat", picture="noto:dog")
+    dog = BuiltOption("b", word="dog", correct=True, picture="noto:dog")
+    assert pictured.clash(_round(cat, dog)) == ("dog", "cat")
+    sun = (
+        BuiltOption("a", word="day", picture="noto:sun"),
+        BuiltOption("b", word="hot", correct=True, picture="noto:sun"),
+    )
+    assert pictured.clash(_round(*sun), ["day"]) == ("hot", "day")  # the same picture twice, the word of neither
+
+    gen = default_registry().get("flashtap.phonics_blend", 1)
+    params = gen.ParamsModel.model_validate({"variant": "sound_talk", "pictures": {"cat": "noto:dog"}})
+    step = Step(choices=4, label="x", scaffolding="stretch")
+    given = 0
+    for seed in range(300):
+        r = gen.generate(VerificationContext(), params, gen.DataModel(), Wording(), step, random.Random(seed))
+        drawn = {o.word: o.picture for o in r.options}
+        given += drawn.get("cat") == "dog"
+        answer = next(o for o in r.options if o.correct)
+        assert not {"cat", "dog"} <= set(drawn) or answer.word not in {"cat", "dog"}, seed
+    assert given
 
 
 def test_a_question_whose_own_tiles_clash_is_refused() -> None:
@@ -114,3 +145,12 @@ def test_what_etch_records_is_kept_with_the_word(monkeypatch: pytest.MonkeyPatch
     before = {"concept": "99", "things": '["pig"]'}  # strata-etch did not answer: what was known stands
     assert wordsource._with_shown({}, 99, "", before) == {"things": '["pig"]'}  # pyright: ignore[reportPrivateUsage]
     assert wordsource._with_shown({}, 98, "", before) == {}  # pyright: ignore[reportPrivateUsage]
+
+
+def test_an_answer_cut_short_is_one_strata_etch_did_not_give(monkeypatch: pytest.MonkeyPatch) -> None:
+    def cut() -> bytes:
+        raise http.client.IncompleteRead(b"{")
+
+    monkeypatch.setenv("FLASHTAP_ETCH_URL", "http://etch")
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *_a, **_k: nullcontext(SimpleNamespace(status=200, read=cut)))
+    assert wordsource._etch_has(97, "") is None  # pyright: ignore[reportPrivateUsage]

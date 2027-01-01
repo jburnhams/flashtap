@@ -12,7 +12,8 @@ ones looked at by hand, so that the packaged words and a service that has not re
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
+from dataclasses import dataclass
 from functools import cache
 from typing import cast
 
@@ -63,20 +64,79 @@ def between(a: str, b: str) -> bool:
     return a.casefold() in seen(b) or b.casefold() in seen(a)
 
 
-def _first(words: Iterable[str], others: Iterable[str]) -> tuple[str, str] | None:
+@cache
+def _drawn(words: int) -> dict[str, frozenset[str]]:
+    """Each picture's own words, so that a picture a template lays for another word still counts as what it is. `words`
+    is the word list's identity: a refresh makes another."""
+    from flashtap import lexicon  # lexicon asks `between`
+    from flashtap.templates.registry import strip_icon_prefix  # as does a generator it registers
+
+    del words
+    out: dict[str, set[str]] = {}
+    for t in lexicon.words().everything:
+        out.setdefault(strip_icon_prefix(t.picture), set()).add(t.word.casefold())
+    return {ref: frozenset(w) for ref, w in out.items()}
+
+
+def _own(ref: str) -> frozenset[str]:
+    from flashtap import lexicon
+    from flashtap.templates.registry import strip_icon_prefix
+
+    return _drawn(id(lexicon.words())).get(strip_icon_prefix(ref), frozenset())
+
+
+@dataclass(frozen=True)
+class _Laid:
+    """A word of the round, and the picture the learner sees for it, if any."""
+
+    word: str
+    picture: str | None
+    given: bool = False  # by a template, in place of the word's own
+
+    def shows(self, word: str) -> bool:
+        """Whether the picture on the board could also be called `word`."""
+        if not self.picture:
+            return False
+        own = _own(self.picture)
+        called = seen(self.word) | own | {name for w in own for name in seen(w)}
+        return word.casefold() in called - {self.word.casefold()}
+
+
+def _first(some: Iterable[_Laid], others: Iterable[_Laid]) -> tuple[str, str] | None:
     others = tuple(others)
-    return next(((a, b) for a in words for b in others if between(a, b)), None)
+    return next(
+        (
+            (a.word, b.word)
+            for a in some
+            for b in others
+            if a.word.casefold() != b.word.casefold()
+            and (
+                a.shows(b.word)
+                or b.shows(a.word)
+                or ((a.given or b.given) and a.picture is not None and a.picture == b.picture)
+            )
+        ),
+        None,
+    )
 
 
-def clash(built: BuiltRound) -> tuple[str, str] | None:
+def clash(built: BuiltRound, given: Collection[str] = ()) -> tuple[str, str] | None:
     """Two words of the round, one of whose pictures shows the other, where taking them for each other would be marked
-    wrong: the right tile and a wrong one, or any two things to match or place. None for a round with no picture."""
-    laid = (*built.options, *built.pieces, *built.places)
-    if not (built.pictures or any(x.picture for x in laid)):
-        return None
-    right = {o.word for o in built.options if o.correct and o.word}
-    if built.target_word:
-        right.add(built.target_word)
-    wrong = [o.word for o in built.options if not o.correct and o.word]
-    placed = sorted({x.word for x in (*built.pieces, *built.places) if x.word})
-    return _first(sorted(right), wrong) or _first(placed, placed)
+    wrong: the right tile and a wrong one, or any two things to match or place. Only a picture on the board counts: a
+    tile that reads "dig" beside the picture of a dog is plainly wrong. `given` are the words a template gave a picture
+    of its own, two of which may then be the same one."""
+    chosen = {w.casefold() for w in given}
+
+    def laid(word: str, ref: str | None) -> _Laid:
+        return _Laid(word, ref or None, word.casefold() in chosen)
+
+    right = [laid(o.word, o.picture) for o in built.options if o.correct and o.word]
+    for word in sorted({x.word for x in right} | ({built.target_word} if built.target_word else set())):
+        for ref in built.pictures:
+            own = _own(ref)  # a question may have a picture of something other than its answer, which says nothing
+            if not own or word.casefold() in own or word.casefold() in chosen:
+                right.append(laid(word, ref))
+    wrong = [laid(o.word, o.picture) for o in built.options if not o.correct and o.word]
+    placed = sorted({(x.word, x.picture or "") for x in (*built.pieces, *built.places) if x.word})
+    things = [laid(word, ref) for word, ref in placed]
+    return _first(right, wrong) or _first(things, things)
