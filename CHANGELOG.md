@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: review plays each round, and the rules for how a round climbs (0.151.0)
+## 2027-01-01: review plays each round, and the rules for how a round climbs (0.149.0)
 
 **A board that could not be tried again after a miss passed every review, because review only saw it before an answer**
 
