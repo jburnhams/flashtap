@@ -6,7 +6,10 @@ import { BUILT_IN_STIMULUS_KINDS, Button, ChartBuilder, ColourMixer, DigitalCloc
 import { Picture } from './Picture'
 import { Board, Say, useFaces, useNextButton } from './Board'
 import { PlanBoard, type PlanFrame, type PlanStimulus } from './PlanBoard'
-import { useVoice } from './voice'
+import { FitScreen } from './FitScreen'
+import { SaidButtons } from './SaidButtons'
+import { useTalk } from './talk'
+import { dropQueued, useSaidOnce, useVoice } from './voice'
 import type { Answered, Face, OnAnswered, Round, TemplateRoundOut } from './round'
 
 export type TemplateCheckResult = {
@@ -23,6 +26,9 @@ export type TemplateCheckResult = {
   // A robot's run, to draw before the verdict (`flashtap.robot_plan`).
   frames?: PlanFrame[] | null
 }
+
+/** A reason that is words for the learner, not a code ("wrong_item"). */
+const sentence = (reason: string | null | undefined) => (reason && !/^[a-z0-9_-]+$/.test(reason) ? reason : '')
 
 // No verdict either way: an open question, or a judge that could not be asked. It is not a try and not a miss.
 const UNMARKED = new Set(['answered', 'review'])
@@ -166,6 +172,9 @@ function useVerifierTurn(round: TemplateRoundOut, onAnswered: OnAnswered | undef
   const [feedback, setFeedback] = useState<string | null>(null)
   const [verdict, setVerdict] = useState<ExerciseVerdict | null>(null)
   const [stuck, setStuck] = useState(false)
+  // Each result as it comes, the same words twice included: a new object is a new thing to say.
+  const [said, setSaid] = useState<{ text: string } | null>(null)
+  const tell = (text: string) => { setFeedback(text); setSaid({ text }) }
 
   const ended = useCallback((outcome: Answered['outcome']) => {
     if (log.sent || !log.first) return
@@ -190,33 +199,36 @@ function useVerifierTurn(round: TemplateRoundOut, onAnswered: OnAnswered | undef
     setError(null)
     try {
       const result = await checkFn(response, log.tries + 1)
+      setStuck(false)
       if (!result.correct && result.reason && UNMARKED.has(result.reason)) {
         const noted = result.reason === 'answered'
         const msg = result.message || (noted ? 'Thank you. This one is not marked.' : 'Have another go.')
-        setFeedback(msg)
-        setVerdict(boardVerdict(result, msg))
-        if (noted) setOver('noted')
-        // The judge could not settle it, and may not next time either: there must be a way on.
-        else setStuck(true)
+        tell(msg)
+        if (noted) {
+          setVerdict(boardVerdict(result, msg))
+          setOver('noted')
+        // The judge could not settle it, and may not next time either: there must be a way on. The board gets no
+        // verdict, which would lock it, so the answer can be changed or sent again.
+        } else setStuck(true)
         return null
       }
       log.tries += 1
       log.first ??= { response, at: answeredAt, right: result.correct }
       if (result.correct) {
         const msg = 'That’s right.'
-        setFeedback(msg)
+        tell(msg)
         setVerdict(boardVerdict(result, msg))
         setOver('right')
         ended('right')
       } else if (round.tries !== null && round.tries !== undefined && log.tries >= round.tries) {
-        const msg = result.message || result.reason || 'Not quite yet.'
-        setFeedback(msg)
+        const msg = result.message || sentence(result.reason) || 'Not quite yet.'
+        tell(msg)
         setVerdict(boardVerdict(result, msg))
         setOver('missed')
         ended('missed')
       } else {
-        const msg = result.message || result.reason || 'Not quite yet. Have another try.'
-        setFeedback(msg)
+        const msg = result.message || sentence(result.reason) || 'Not quite yet. Have another try.'
+        tell(msg)
         setVerdict(boardVerdict(result, msg))
         if (leftRef.current) ended('left')
       }
@@ -229,20 +241,62 @@ function useVerifierTurn(round: TemplateRoundOut, onAnswered: OnAnswered | undef
     }
   }
 
-  return { over, stuck, checking, error, feedback, verdict, setVerdict, setFeedback, submit }
+  return { over, stuck, checking, error, feedback, said, tell, verdict, setVerdict, setFeedback, submit }
+}
+
+/** Boards that say something of their own as they open (a story, a turn to answer aloud): the question waits for it. */
+const SPEAKS_FIRST = new Set(['word_problem_story', 'spoken_answer', 'rubric'])
+/** Boards whose own words are the whole of the speech: a game says its own question and every move. */
+const SPEAKS_ALONE = new Set(['game_engine'])
+
+/** What a board says as it opens: the question, and the board's own instruction where it is another sentence. */
+function openingWords(round: TemplateRoundOut): string {
+  const stim = stimObj(round)
+  const say = round.say || round.prompt
+  const more = stimField<unknown>(stim, 'instruction') ?? stimField<unknown>(stim, 'prompt')
+  const same = (a: string) => a.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  return typeof more === 'string' && more && same(more) !== same(say) && same(more) !== same(round.prompt) ? `${say} ${more}` : say
+}
+
+/** Says a checked round as a built-in one is said: the question as it opens (after the talk's hello), then each
+ * result, once whatever the board says of it has ended (the owner, 2027-01-01: these rounds had no voice-over). */
+function useVerifierVoice(round: TemplateRoundOut, turn: VerifierTurn, still: boolean) {
+  const voice = useVoice()
+  const talk = useTalk()
+  const latest = useRef({ voice, talk })
+  useEffect(() => { latest.current = { voice, talk } })
+  const kind = stimField<string>(stimObj(round), 'kind') ?? ''
+  useSaidOnce(round, v => {
+    if (still || SPEAKS_ALONE.has(kind)) return
+    const line = [latest.current.talk.opening(round.template_id), openingWords(round)].filter(Boolean).join(' ')
+    if (SPEAKS_FIRST.has(kind)) v.sayAfter(line)
+    else v.say(line)
+  })
+  useEffect(() => dropQueued, [])
+  const { over, said } = turn
+  useEffect(() => {
+    if (!said || still) return
+    const { voice: v, talk: t } = latest.current
+    if (over === 'right') v.sayAfter(t.right())
+    else if (over === 'missed') v.sayAfter([said.text, t.missed()].filter(Boolean).join(' '))
+    else if (over === null && !/try again|another (go|try)/i.test(said.text)) v.sayAfter(`${said.text} ${t.retry()}`)
+    else v.sayAfter(said.text)
+  }, [said, over, still])
 }
 
 type VerifierTurn = ReturnType<typeof useVerifierTurn>
 
-function VerifierShell({ round, turn, onNext, onRated, hideFeedback = false, children }: { round: TemplateRoundOut; turn: VerifierTurn; onNext: () => void; onRated?: (v: Face) => Promise<unknown>; hideFeedback?: boolean; children: ReactNode }) {
+function VerifierShell({ round, turn, onNext, onRated, hideFeedback = false, still = false, children }: { round: TemplateRoundOut; turn: VerifierTurn; still?: boolean; onNext: () => void; onRated?: (v: Face) => Promise<unknown>; hideFeedback?: boolean; children: ReactNode }) {
   const done = turn.over !== null
   const voice = useVoice()
+  useVerifierVoice(round, turn, still)
   // An unmarked answer logs no attempt, so a face would land on the round before: none is asked for it.
   const faces = useFaces(turn.over === 'noted' ? undefined : onRated, onNext)
   // It moves on by itself as a built-in round does.
   const next = useNextButton(turn.over, faces.leave)
   if (faces.screen) return faces.screen
   return (
+    <FitScreen>
     <section aria-labelledby="prompt" className="grid gap-6">
       <PageHeader
         title={round.prompt}
@@ -259,10 +313,14 @@ function VerifierShell({ round, turn, onNext, onRated, hideFeedback = false, chi
       {!hideFeedback && !done && turn.feedback && <p role="status" className="type-body text-center text-muted-foreground">{voice.printed(turn.feedback)}</p>}
       {!done && turn.stuck && <Button className="justify-self-center" variant="outline" onClick={onNext}>Skip this one</Button>}
     </section>
+    </FitScreen>
   )
 }
 
-function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onCheck, onPlay, onHear }: TemplateBoardProps & { stimulus: ExerciseStimulus }) {
+/** Boards answered aloud, or that say their own moves. */
+const QUIET_BUTTONS = new Set(['spoken_answer', 'game_engine'])
+
+function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onCheck, onPlay, onHear, still }: TemplateBoardProps & { stimulus: ExerciseStimulus }) {
   // A sheet drawn on by hand keeps its raw strokes, to go with the answer.
   const [recorder] = useState(() => (stimulus.kind === 'pen_canvas' ? createInkRecorder() : undefined))
   const turn = useVerifierTurn(round, onAnswered, recorder)
@@ -297,20 +355,27 @@ function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onChe
       : turn.verdict
     : null
   return (
-    <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated} hideFeedback>
+    <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated} still={still} hideFeedback={!turn.stuck}>
+      <SaidButtons on={!still && !done && !QUIET_BUTTONS.has(stimulus.kind)}>
       <ExerciseBoard
         stimulus={stimulus}
         recorder={recorder}
         resetKey={`${round.template_id}-${round.template_version}-${round.seed}-${round.level ?? 0}`}
         label={round.prompt}
+        headed={round.prompt}
         verdict={shownVerdict}
         disabled={done || turn.checking}
         onChange={() => { if (turn.verdict && !done) turn.setVerdict(null) }}
         recognise={onHear}
         game={stimulus.kind === 'game_engine' && onPlay ? { view: latestView, onAction: action => void play(action) } : undefined}
-        onSubmit={onCheck ? response => void turn.submit(response as Record<string, unknown>, onCheck) : undefined}
-        className="mx-auto w-full max-w-2xl"
+        onSubmit={onCheck ? response => {
+          // A wrong answer checked again unchanged is not another try: what was wrong with it is said again.
+          if (turn.verdict && !done) turn.tell(turn.feedback!)
+          else void turn.submit(response as Record<string, unknown>, onCheck)
+        } : undefined}
+        className="mx-auto w-full"
       />
+      </SaidButtons>
       {playError && <p role="alert" className="type-body text-center text-danger">{playError}</p>}
     </VerifierShell>
   )
@@ -357,7 +422,7 @@ function ChartBuilderVerifier({ round, chart, onNext, onAnswered, onRated, onChe
           renderPicture={c => <Picture name={pictures[c.id]} label="" className="size-7" />}
           max={chart.max}
           locked={done || turn.checking}
-          className="w-full max-w-lg"
+          className="w-full max-w-xl"
         />
         {!done && <Button variant="default" disabled={turn.checking || !onCheck} onClick={() => void turn.submit({ counts: chart.categories.map(c => counts[c.id] ?? 0) }, onCheck!)}>Check</Button>}
       </div>
@@ -380,7 +445,7 @@ function StampGridVerifier({ round, stamps, onNext, onAnswered, onRated, onCheck
           mirror={stamps.mirror ?? undefined}
           target={stamps.target.length ? stamps.target.map(row => [...row].map(c => (c === '#' ? stamps.stamp : null))) : undefined}
           locked={done || turn.checking}
-          className="w-full max-w-lg"
+          className="w-full max-w-xl"
         />
         {!done && <Button variant="default" disabled={turn.checking || !onCheck} onClick={() => void turn.submit({ grid: cells.map(row => row.map(Boolean)) }, onCheck!)}>Check</Button>}
       </div>
@@ -396,7 +461,7 @@ function StepSequencerVerifier({ round, sequencer, onNext, onAnswered, onRated, 
   return (
     <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated}>
       <div className="grid justify-items-center gap-4">
-        <StepSequencer label={sequencer.title} rows={sequencer.rows} steps={steps} onChange={done || turn.checking ? () => undefined : setSteps} className="w-full max-w-lg" />
+        <StepSequencer label={sequencer.title} rows={sequencer.rows} steps={steps} onChange={done || turn.checking ? () => undefined : setSteps} className="w-full max-w-xl" />
         {!done && <Button variant="default" disabled={turn.checking || !onCheck} onClick={() => void turn.submit({ pattern }, onCheck!)}>Check</Button>}
       </div>
     </VerifierShell>
@@ -419,7 +484,7 @@ function ColourMixerVerifier({ round, mixer, onNext, onAnswered, onRated, onChec
           second={chosen[1] ?? null}
           onPick={done || turn.checking ? () => undefined : pick}
           noMix="Press Check to see what they make."
-          className="w-full max-w-lg"
+          className="w-full max-w-xl"
         />
         {!done && <Button variant="default" disabled={chosen.length !== 2 || turn.checking || !onCheck} onClick={() => void turn.submit({ paints: chosen }, onCheck!)}>Check</Button>}
       </div>

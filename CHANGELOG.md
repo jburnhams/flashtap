@@ -1,5 +1,44 @@
 # Changelog
 
+## 2027-01-01: rounds fill the screen, every board speaks, and a miss can be tried again (0.145.0)
+
+**Play drew rounds too small, the exercise boards were silent, Next cut off the ending and a wrong pattern was a dead end
+(branch `claude/project-thread-3but6d`)**
+
+The owner: "everything should be as big as possible to fill screen / viewable area. no voice over on buttons. voice clips
+missing"; "the next button countdown cut off the round finishing speech / animation"; "a wrong answer on the pattern
+round wouldn't let me click anything to try again"; and a pattern that overflowed by one item "should split so multiple on
+each line never single". 0.126's `FitScreen` only ever shrank a round, and the boards drawn by strata-react had never been
+given Flashtap's voice.
+
+Size:
+- `web/play/FitScreen.tsx`: a round is laid out at a range of widths and the one that fills the window best is kept, scaled up
+  as well as down; a layout with one thing alone on a line, or a pattern broken over lines, is kept only where nothing else
+  comes near it in size. **new** `FitArea` marks the screen it fills. Once a round is pressed it only shrinks.
+- `web/src/screens/PlayScreen.tsx`, `Layout.tsx`, `web/src/styles/theme.css`: the choices above a round are one row, and the
+  round's heading is one line with its result and Next, so the height goes to the round. `BreakScreen.tsx`,
+  `ReviewRoundScreen.tsx`, `web/player/PlayerScreen.tsx` use the same area.
+
+Voice:
+- `web/play/TemplateBoard.tsx`: a board's question is said as it opens, and each result after it is checked; a reason that is
+  a code (`wrong_item`) is neither shown nor said. **new** `web/play/SaidButtons.tsx` says a board's buttons as a mouse comes
+  over them and as they are pressed.
+- `web/play/voice.ts`: strata-react's own boards say their words from Flashtap's clips (`ClipsProvider`); a line with no clip
+  takes one of the same words in another case. `web/src/voice.ts` reads the clips list again when a line is missing.
+- `src/flashtap/voice.py`: **new** `board_lines` (a board's instruction, tiles and labels, in the sweep and in a made round's
+  lines) and `BOARD_LINES` (its fixed buttons); **new** `unmade`. `src/flashtap/jobs.py`: **new** job `voice_lines`, queued by
+  `POST /api/v1/templates/{id}/check` for what a board says of an answer, which no build can know beforehand.
+
+Next and retry:
+- `web/play/Board.tsx`: Next counts down only when nothing is being said, waiting to be said or still being shown
+  (strata-react `useShowing`); it used to start in the gap before the cheer.
+- `web/play/TemplateBoard.tsx`, strata-react PR 765: a wrong answer no longer locks any board while there are tries left; the
+  same wrong answer checked again is told again and is not a try. strata-react's `BalancedRow` splits a pattern evenly.
+
+- Tests: **new** `web/tests/integration/board-voice.test.tsx`; `fit-screen`, `PlayScreen`, `watch-first`, `test_made_voice.py`,
+  `test_jobs.py`. **new** route `board` in `web/strata-visual.config.ts`; baselines of every Play screen change.
+- Not done: what a board says of a wrong answer is in the browser's voice the first time, until its clip is made.
+
 ## 2027-01-01: the night job holds no transaction while it voices a round (0.142.0)
 
 **Making a set no longer fails when its new lines take longer to speak than the database's idle limit**

@@ -49,7 +49,7 @@ from datetime import UTC, datetime
 from functools import cache, partial
 from itertools import repeat
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from pydantic import BaseModel
 from strata_python import files, oslib
@@ -239,6 +239,27 @@ APP_LINES = (
 # What the web app asks when it offers a game between rounds, one for each of `games.GAMES` (web/src/games.tsx). Apart
 # from `APP_LINES` because a journey (player/journey.py) carries those, and nothing offers a game there.
 GAME_LINES = ("Shall we play Post Island, or do more of these?",)
+
+# What strata-react's exercise boards print or say whatever the round: their fixed buttons, which Play says as one is
+# pointed at or pressed (web/play/SaidButtons.tsx), and what Play says of a check the server had no words for
+# (web/play/TemplateBoard.tsx). Apart from `APP_LINES` because a journey carries no such board.
+BOARD_LINES = (
+    "Not quite yet.",
+    "Have another try.",
+    "Have another go.",
+    "Thank you.",
+    "This one is not marked.",
+    "Check",
+    "Undo",
+    "Clear",
+    "Start again",
+    "Same",
+    "Yes",
+    "No",
+    "None",
+    "Nobody",
+    *(str(n) for n in range(21)),
+)
 
 SWEEP_SEEDS = (
     1200  # seeds per template and number of choices: at 1,000 the rounds already said everything (test_voice.py)
@@ -443,6 +464,45 @@ def template_only() -> dict[str, "RuntimeTemplate"]:
     }
 
 
+BOARD_WORDS = frozenset({"label", "name", "word"})  # the fields of a board's stimulus that print or name a button
+BUTTON_WORDS = 6  # a longer label is a passage, not a button
+
+
+def board_lines(stimulus: Mapping[str, Any]) -> Iterable[str]:
+    """What one of strata-react's exercise boards says besides its question: its own instruction, where that is another
+    sentence, and the words of its tiles, cards and groups, which Play says as one is pointed at or pressed. Nothing for
+    a round with no board of its own (`kind`)."""
+    if not isinstance(stimulus.get("kind"), str):
+        return
+    yield from _cut(str(stimulus.get("instruction") or stimulus.get("prompt") or ""))
+    yield from _button_words(stimulus)
+
+
+def _button_words(at: object) -> Iterable[str]:
+    if isinstance(at, Mapping):
+        found = cast("Mapping[str, object]", at)
+        token = found.get("token")
+        if isinstance(token, str):  # a pattern's tile, named as `patternItemName` in strata-react does
+            shape, colour, count = found.get("shape"), found.get("colour"), found.get("count")
+            what = str(shape) if shape else token if count is None else f"{count} {token}"
+            yield f"{colour} {what}" if colour and colour != what else what
+        for key, value in found.items():
+            if key in BOARD_WORDS and isinstance(value, str):
+                if 0 < len(value.split()) <= BUTTON_WORDS and any(c.isalpha() for c in value):
+                    yield value
+            else:
+                yield from _button_words(value)
+    elif isinstance(at, list | tuple):
+        for each in cast("Iterable[object]", at):
+            yield from _button_words(each)
+
+
+def unmade(store: "Store", texts: Iterable[str]) -> list[str]:
+    """The lines of `texts` that no clip says, whole or in parts: what the browser's voice is saying instead."""
+    have = store.read().clips
+    return list(dict.fromkeys(line for text in texts for line in segments(text) if parts(line, have) is None))
+
+
 def template_lines(b: "BuiltTemplateRound", step: "Step") -> Iterable[str]:
     """`round_lines` for a round built from a template, as `web/play/TemplateBoard.tsx` lays it out."""
     r = b.built
@@ -457,6 +517,7 @@ def template_lines(b: "BuiltTemplateRound", step: "Step") -> Iterable[str]:
         )
     yield from _cut(r.done_feedback)
     yield from _cut(str(r.stimulus.get("miss") or ""))
+    yield from board_lines(r.stimulus)
     yield from (RUN_GAP_SAID if p == "?" else p for p in r.stimulus.get("run") or ())
     if (step.aids.read_aloud or step.aids.say_on_hover) and not r.stimulus.get(QUIET_TILES):
         yield from (t.word for t in (*r.options, *r.pieces, *r.places) if t.word)
@@ -595,6 +656,7 @@ def swept(seeds: int = SWEEP_SEEDS, step_seeds: int = STEP_SEEDS) -> Swept:
         set[str]().union(*kinds.values())
         | set(APP_LINES)
         | set(GAME_LINES)
+        | set(BOARD_LINES)
         | choices_of_two([*(m for m in rounds.PLAYABLE if m not in rounds.DISABLED), *template_only()])
     )
     sounds: list[str] = []
@@ -635,6 +697,7 @@ def lines_for(modes: Iterable[str]) -> list[str]:
     need = (
         set(APP_LINES)
         | set(GAME_LINES)
+        | set(BOARD_LINES)
         | choices_of_two(chosen)
         | set[str]().union(*(k.kinds.get(str(m), []) for m in chosen))
     )
@@ -1021,6 +1084,7 @@ def _sent_lines(tr: Mapping[str, Any]) -> Iterable[str]:
         yield from _cut(right.get("reveal") or f"The right one was {word if word.isdigit() else f'the {word}'}.")
     yield from _cut(tr.get("done_feedback") or "")
     yield from _cut(str(stim.get("miss") or ""))
+    yield from board_lines(stim)
     yield from (RUN_GAP_SAID if p == "?" else str(p) for p in stim.get("run") or ())
     if (tr.get("read_aloud") or tr.get("say_on_hover")) and not stim.get(QUIET_TILES):
         yield from (str(t.get("word") or "") for t in tiles)

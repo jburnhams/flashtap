@@ -884,6 +884,11 @@ export const madeRoundsError = http.get(at(`${paths.made}/rounds`), down)
 export const notThisError = http.post(at(`${paths.made}/not-this`), down)
 /** A withdrawal whose reply takes a while: the dialog is not to be closed under it. */
 export const notThisSlow = http.post(at(`${paths.made}/not-this`), async () => { await delay(150); return HttpResponse.json({ template_id: null, mode: 'counting', pulled: false, withdrawn: 2, version: null }) })
+/** A round drawn from a template, chosen by the engine; its check says it is wrong until it is right. */
+export const nextTemplate = (round: TemplateRoundOut, check: Record<string, unknown> = { correct: true, score: 1 }) => [
+  http.post(at(`${paths.sessions}/:id/next`), () => HttpResponse.json({ ...decisionFor(0), action: 'round', round: null, template_round: round, rationale: ['practise'], why: 'Practising.' })),
+  http.post('*/templates/:id/check', () => HttpResponse.json(check)),
+]
 /** A choice of two first, Counting or Listen, asking for the faces after the one picked; then the end. */
 export const nextChoice = planned(['pick:counting/listen', 'end'])
 /** A Matching round that asks how it was once it is over. */

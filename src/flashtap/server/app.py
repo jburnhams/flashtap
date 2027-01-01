@@ -673,9 +673,13 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
     ) -> templates_api.TemplateCheckOut:
         del s
         try:
-            return templates_api.check_response(database(app).engine(), template_id, body)
+            out = templates_api.check_response(database(app).engine(), template_id, body)
         except KeyError as exc:
             raise HTTPException(404, str(exc)) from exc
+        # What a board says of an answer depends on the answer, so no build can make its clip first: the first time it
+        # is said the browser says it, and its clip is made for the next (the owner, 2027-01-01: "voice clips missing").
+        jobs.queue_lines(job_queue(app), [x for x in (out.message, *(out.item_messages or [])) if x])
+        return out
 
     @app.post("/api/v1/templates/{template_id}/play", response_model=templates_api.TemplatePlayOut)
     def post_template_play(  # pyright: ignore[reportUnusedFunction]
