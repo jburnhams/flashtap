@@ -415,11 +415,11 @@ def _compare(story: Story, rng: random.Random, n: int) -> Item:
         if q.kind != "count" or q.entity not in {c.id for c in item.cards} or q.sentence not in order:
             continue
         name = next((e.name for e in story.entities if e.id == q.entity), q.entity)
-        stem = _stem(re.split(r"[\s-]+", name.strip())[-1])
+        thing = _stems(re.split(r"[\s-]+", name.strip())[-1])
         for later in story.sentences[order.index(q.sentence) + 1 :]:
             said = set(re.findall(r"[a-z']+", later.text.lower()))
-            stems = {_stem(w) for w in said}
-            if stem in stems and COUNT_CHANGES.intersection(said | stems):
+            stems = set[str]().union(*(_stems(w) for w in said))
+            if thing & stems and COUNT_CHANGES & stems:
                 raise CannotBuild("the story goes on to change how many of one of the two things there are")
     return item
 
@@ -478,13 +478,18 @@ COUNT_CHANGES = frozenset(
 )
 
 
-def _stem(word: str) -> str:
-    """A counted thing's word with its plural taken off, so "buns" and "bun" are the same thing."""
+def _stems(word: str) -> frozenset[str]:
+    """Every word this one may be the plural of, and itself: "shoes" gives shoes, shoe and sho.
+
+    A set, because no one rule takes a plural off: "foxes" loses "es" and "shoes" only "s", so two words are the
+    same thing when their sets share a word. It errs towards a match, which only costs a story its round.
+    """
     word = word.lower()
+    found = {word}
     for end, keep in (("ies", "y"), ("es", ""), ("s", "")):
-        if word.endswith(end) and len(word) > len(end) + 2:
-            return word[: -len(end)] + keep
-    return word
+        if word.endswith(end) and len(word) > len(end) + 1:
+            found.add(word[: -len(end)] + keep)
+    return frozenset(found)
 
 
 def _who(story: Story, rng: random.Random, n: int) -> Item:
