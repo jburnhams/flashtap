@@ -33,11 +33,23 @@ is no route for it yet.
 - `tests/unit/test_made.py`: the night job's once-a-night test asked again an hour after the real clock's stamp, which is the next night when the tests run between 02:00 and 03:00 (it failed so on the macOS runner); it asks at the stamp's own instant.
 - The first-set tests (`tests/unit/test_made.py`, `tests/integration/test_cli_end_to_end.py`) run only the `rounds_make` jobs: stepping every job a server start queues took the test worker down on the Windows runner.
 - Merged with the made-round review (0.131.0): a template a review holds back for a night is held in the rebuild too (`_Night.review_out`); rounds a quick rebuild makes are not drawn for a review; this is 0.132.0 and its migration follows `7e0655679608`.
-- Merged with whole voice clips (0.132.0): a quick rebuild and a first set check the clips of each round they make (`voiced` through `rebuild` and `quick`; a round that comes out as it was keeps its clips unchecked); the withdraw size asks strata-models nothing. Main took 0.133.0 to 0.136.0 while this waited, and 0.137.0 is left for the next change, so this is 0.138.0. In a quick rebuild the clip check comes last, after the tiles and the repeat checks, as in the night's (strata-agent's review).
+- Merged with whole voice clips (0.132.0): a quick rebuild and a first set check the clips of each round they make (`voiced` through `rebuild` and `quick`; a round that comes out as it was keeps its clips unchecked); the withdraw size asks strata-models nothing. Main took 0.133.0 to 0.137.0 while this waited, so this is 0.138.0. In a quick rebuild the clip check comes last, after the tiles and the repeat checks, as in the night's (strata-agent's review).
 - Review (strata-agent, PR 425): a kind on the hold list leaves before the stuck rule is read, so a held kind is not named as stuck and nothing is made in its place; `withdraw` fails for an unknown learner as the other sizes do; a quick rebuild takes a round the set already holds only where the round came out as it was, and drops a negative round that comes out with fewer than three tiles, saying so in `dropped`; the job's answer for a size it cannot run has `withdrawn` and `stuck` too (`engine/made.py`, `jobs.py`, `tests/unit/test_made.py`).
 - `tests/unit/test_made.py`: the stuck rule on candidates and on stored answers, each size, the first set through
   the route and the job, the command.
 
+
+## 2027-01-01: a give-a-number round's count lines are checked with its voice (0.137.0)
+
+**A made give-a-number round needs clips for "That’s too many." and "That’s not enough."**
+
+A reviewer of a later change found that 0.132.0's doc said every line a made round can say is checked, while these two,
+said after the count, came only from the voice build's sweep, so a missing clip did not drop the round.
+
+- `voice.py`: `GIVE_N_SAID`, in `APP_LINES` as before and now in `made_lines` for a give-a-number round.
+- `docs/night-job.md`: correction to 0.132.0's text: the words around every round alike ("Not yet.", "Try again.",
+  the talk) are the voice build's and drop no round.
+- `tests/unit/test_made_voice.py`; `pyproject.toml`, `uv.lock`: 0.137.0.
 
 ## 2027-01-01: a rushed miss counts for less in the skill estimates (0.136.0)
 

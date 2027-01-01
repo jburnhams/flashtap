@@ -67,14 +67,16 @@ the policy `picker@3` (`picker@2` in 0.130.0, `picker@1` before) and the reason 
 | The log | On the decision: the set and round, the predicted chance, the day's rate and answers so far, the weights, each factor, the score, and every candidate with its chance and score (factors for the best ten) | "Every choice is logged" |
 | If it fails | Any error in the picker is logged and the engine's round is played. `flashtap set picker off` turns it off | |
 
-## Built (0.132.0): every line as one whole clip, checked
+## Built (0.132.0, 0.137.0): every line as one whole clip, checked
 
 Code: `voice.py` (`made_lines`, `build`'s `whole`, `check_whole`, `MadeVoice`); `made.make`'s `voiced`.
 
 The last check on a made round is its voice (plan steps 6 and 7). Every line the round can say (the question, what the
 speaker replays, each tile's answer, the reveal after a miss, tile names where they are read out, a run as its replay
-says it, a sentence's words as they are picked up), read from the round as it is stored, is made as one clip,
-with no head joined to a closing noun. Clips are kept by their text, so a line said on an earlier night, or already
+says it, a sentence's words as they are picked up, what a give-a-number round says of the count), read from the
+round as it is stored, is made as one clip, with no head joined to a closing noun. The words said around every round
+alike ("Not yet.", "Try again.", "Here is the answer.", the cheers and the rest of the talk) are not a round's: the
+voice build makes them, and one missing is said by the browser's voice and drops no round. Clips are kept by their text, so a line said on an earlier night, or already
 voiced whole by the voice build, is not made again, unless the voice, the speak model or its settings have changed
 since, or the clip's file has gone from the store. Both players say a line's own clip before any join, so nothing in
 play changes for this.
