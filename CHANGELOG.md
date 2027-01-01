@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: a round waits for its review (0.139.0)
+## 2027-01-01: a round waits for its review (0.140.0)
 
 **The picker keeps back a round whose agent review has not come back (branch `claude/project-thread-m78tkp`)**
 
@@ -19,6 +19,70 @@ agent review is reviewed before a learner sees it. Until now a `due` round staye
 - `tests/unit/test_picker.py`: the hold in `choose`, and through play with and without a reviewer at work.
 - `docs/night-job.md`: the review table's row and "Not built yet".
 
+## 2027-01-01: "Not this round" in play, and the page of tomorrow's rounds (0.139.0)
+
+**A grown-up can see tomorrow's rounds, play one with nothing recorded, and withdraw one there or during play**
+
+The rest of phase 3 of learning-research `design/flashtap-way-forward.md`, second part: steps 4 and 5. Not in this
+change: retiring the trial machinery.
+
+- **new** `src/flashtap/engine/tomorrow.py`: `rows` lists every learner's unplayed made rounds as one row a distinct
+  round, newest templates on watch first, naming no learner; `not_this` finds the round by its made id or by the
+  decision that showed it and hands it to `watch.not_this`.
+- `src/flashtap/engine/watch.py`: `withdraw` and `not_this` take a built-in kind (`mode`) as well as a template; the
+  logged use carries what was withdrawn.
+- `src/flashtap/server/app.py`: `GET /api/v1/made/rounds`, `POST /api/v1/made/not-this` (a pulled strata-agent draft
+  is told to its authoring run); `web/openapi.json`, `web/src/api.generated.ts`, `web/src/api.ts`.
+- **new** `web/src/NotThis.tsx`: the dialog (note, and in Play a sum to type) and the press-and-hold control, a
+  stand-in for strata-react's `HoldToConfirmButton` (strata-react issue 763).
+- **new** `web/src/screens/RoundsScreen.tsx`, route `/rounds` and the "Rounds" item in `Layout.tsx`;
+  `web/src/screens/PlayScreen.tsx` shows the hold beside "Why this round" on a round from a made set.
+- `web/src/mocks/handlers.ts`, **new** `web/stories/rounds.stories.tsx`, `web/strata-visual.config.ts`: the page's
+  states. Baselines: the two new route states and stories are new; every route shot changed by the new "Rounds"
+  item in the navigation.
+- **new** `tests/unit/test_tomorrow.py`, **new** `web/tests/integration/RoundsScreen.test.tsx`;
+  `web/tests/integration/TemplateBoard.test.tsx`, `web/tests/README.md`.
+- After review: "Not this" acts at the refused round's own version (a later version on watch is not pulled for it,
+  and the verdict sent back names the version pulled); a pull by a grown-up while the night job is checking a
+  template keeps it from going live; a round kept for a reload is not shown again once its template is pulled
+  (`sessions._pulled_since`); `watch.mend` clears the watch mark of a template that is live, at the start of every
+  settling; an over-long `--note` is refused before anything changes; in Play the control is keyed by its decision,
+  steps past a round of the same kind already fetched, and the dialog cannot be closed while its request is out
+  and no longer says nothing was withdrawn when the reply was lost. Play waits for a round after the withdrawn
+  one that is still on its way before it steps on. A pull and the night job's last look before
+  it publishes take one file lock in Flashtap's home (`watch._deciding`), so neither can land inside the other. **new** `web/tests/unit/notthis.test.ts`.
+- `docs/night-job.md`, `docs/implementation-plan.md`, `AGENTS.md`, `pyproject.toml`, `uv.lock`: as built, 0.139.0.
+
+## 2027-01-01: play makes a template live or pulls it (0.139.0)
+
+**A template on watch goes live, or back to draft, by its first answers; three weeks lifts its nightly limit**
+
+The rest of phase 3 of learning-research `design/flashtap-way-forward.md`, first part: steps 2 and 3, the check's
+three-week limit and the counts the weekly report was missing. Not in this change: "Not this round" on the play
+screen (the command is here), the page of tomorrow's rounds, and retiring the trial machinery.
+
+- **new** `src/flashtap/engine/watch.py`: `standings` counts a template's first answers on watch (rushed, struck,
+  repeat showings and unanswered rounds left out); `verdict` is live at 15 with a share right clearly above chance
+  (`clearly_above`, the binomial tail under one in twenty) and pulled at 6 with no better than chance; `settle` does
+  it, publishing by the same checks a grown-up's publish passes; `pull` sets draft, keeps the reason and withdraws
+  the unplayed rounds; `not_this` is a grown-up's withdrawal; `note_entered` and `overdue` keep the three weeks.
+- `src/flashtap/learners/models.py`, **new** `src/flashtap/migrations/20270101_c3a9f0d4e512_what_play_decides_on_watch.py`:
+  table `watch_events` (template, version, event, time, reason, note, counts). No learner is named in it.
+- `src/flashtap/engine/made.py`: `watching` leaves out a template pulled at its latest version; the limit of three
+  rounds a night does not hold for a template over three weeks on watch.
+- `src/flashtap/jobs.py`: the night job settles the templates on watch before it makes the sets and records those
+  that entered one for the first time; its result has `watch`.
+- `src/flashtap/engine/weekly.py`: `made_live`, `pulled`, `not_this`, `watch_overdue`, printed under the rounds on
+  watch. Correction: the report no longer says these are not built.
+- `src/flashtap/cli.py`: `flashtap rounds watch [--settle]` and `flashtap rounds not-this TEMPLATE [--note]`.
+- `src/flashtap/engine/sessions.py`: a round on watch is not played, or shown again, once its template is pulled.
+- After review: the three weeks count only for a template still on watch; a set made by hand starts them too
+  (`made.make`); going live checks the clips as a publish does, and a template short only of clips waits; answers to
+  one version decide nothing about a later one; rounds waiting when their template goes live lose the watch mark;
+  the tail is worked in logarithms (a long tally overflowed); exactly at chance is pulled; "Not this" does not block
+  a draft that was never made.
+- **new** `tests/unit/test_watch.py`; `tests/unit/test_weekly.py`.
+- `docs/night-job.md`, `AGENTS.md`, `pyproject.toml`, `uv.lock`: the rules as built, the commands, 0.139.0.
 ## 2027-01-01: the stuck rule at night, a first set, and the rebuild by hand (0.138.0)
 
 **The night job leaves a stuck kind out and makes what it rests on; adding a learner queues their first set; a rebuild runs in three sizes**

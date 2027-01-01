@@ -7,7 +7,7 @@
 // state: `server.use(roundError)` in a test, `msw.use(roundError)` in a story's beforeEach,
 // `states: { error: [roundError] }` in the visual config.
 import { delay, http, HttpResponse } from 'msw'
-import { isMode, paths, type AttemptIn, type GameOut, type Made, type TalkOut, type LearnerRow, type Next, type OfferOut, type OverrideIn, type Round, type Score, type Settings, type TemplateRoundOut, type TemplateSummary, type TemplateVersionOut, type Told, type TrialQueueOut, type VerificationReport } from '../api'
+import { isMode, paths, type AttemptIn, type GameOut, type Made, type TalkOut, type LearnerRow, type MadeRow, type Next, type OfferOut, type OverrideIn, type Round, type Score, type Settings, type TemplateRoundOut, type TemplateSummary, type TemplateVersionOut, type Told, type TrialQueueOut, type VerificationReport } from '../api'
 import { content } from './content'
 import { kindDetails, kindList } from './kinds'
 import { appraisals, outline, overlayOf } from './pathway'
@@ -21,6 +21,15 @@ import { voice } from './voice'
 type Plan = Made | `${Made}+rate` | `pick:${Made}/${Made}` | 'break' | 'end'
 /** Fox has played before, so a score shows both colours; anyone else starts at nothing. */
 const scores: Record<string, Score> = { [FOX]: { right: 12, wrong: 3 } }
+
+/** What the night job made, as `GET /api/v1/made/rounds` sends it: the template on watch first. No learner in it. */
+export const madeRounds: MadeRow[] = [
+  { made: 'm1', mode: 'odd_even:maths.number.odd_even', template_id: 'odd_even', version: 2, level: 0, seed: 41, area: 'number', watch: true, negative: false, review: 'due', sets: 2, new_since: '2026-11-22T03:00:00Z' },
+  { made: 'm2', mode: 'odd_even:maths.number.odd_even', template_id: 'odd_even', version: 2, level: 1, seed: 57, area: 'number', watch: true, negative: false, review: 'clean', sets: 1, new_since: '2026-11-22T03:00:00Z' },
+  { made: 'm3', mode: 'counting', template_id: null, version: 3, level: 1, seed: 7, area: 'number', watch: false, negative: false, review: null, sets: 2, new_since: null },
+  { made: 'm4', mode: 'odd_start', template_id: null, version: 1, level: 2, seed: 12, area: 'reading', watch: false, negative: true, review: 'minor', sets: 1, new_since: null },
+  { made: 'm5', mode: 'colours', template_id: null, version: 4, level: null, seed: 3, area: 'words', watch: false, negative: false, review: 'major', sets: 1, new_since: null },
+]
 
 const PLAN: Plan[] = ['counting', 'give', 'break', 'matching', 'end']
 
@@ -101,6 +110,12 @@ export const mock = {
   recordings: [] as { line: string; bytes: number }[],
   /** The talk pools for every learner: the server's with nothing written yet, the fixed lines alone. */
   talk: structuredClone(talkFixed) as TalkOut,
+  /** The rounds made ahead and unplayed. "Not this" takes a template's or a kind's out. */
+  madeRounds: structuredClone(madeRounds) as MadeRow[],
+  /** How many times the list of made rounds was read. */
+  madeRequests: 0,
+  /** Each "Not this" sent, in order. */
+  notThis: [] as { made?: string; decision?: string; note: string }[],
 }
 
 /** Back to the healthy state: call between tests and stories. */
@@ -121,6 +136,9 @@ export function resetMock() {
   mock.learners = [...learners]
   mock.stories = structuredClone(storyDetails)
   mock.storyWrites = []
+  mock.madeRounds = structuredClone(madeRounds)
+  mock.notThis = []
+  mock.madeRequests = 0
   mock.scores = { ...scores }
   mock.attempts = []
   mock.struck = []
@@ -196,6 +214,19 @@ export function roundFor(mode: string | null): Round {
 }
 
 export const handlers = [
+  http.get(at(`${paths.made}/rounds`), () => {
+    mock.madeRequests += 1
+    return HttpResponse.json(mock.madeRounds)
+  }),
+  http.post(at(`${paths.made}/not-this`), async ({ request }) => {
+    const body = (await request.json()) as { made?: string; decision?: string; note: string }
+    mock.notThis.push(body)
+    // From Play the round is named by its decision: the mock's made rounds stand for none of those, so nothing leaves.
+    const row = mock.madeRounds.find(r => r.made === body.made)
+    const before = mock.madeRounds.length
+    if (row) mock.madeRounds = mock.madeRounds.filter(r => (row.template_id ? r.template_id !== row.template_id : r.mode !== row.mode))
+    return HttpResponse.json({ template_id: row?.template_id ?? null, mode: row?.mode ?? 'counting', pulled: row?.watch ?? false, withdrawn: row?.watch ? 0 : before - mock.madeRounds.length, version: row?.watch ? row.version : null })
+  }),
   http.post('/_events', () => new HttpResponse(null, { status: 204 })), // the client log's collector, at the site's root
   http.get(at(paths.pictureLibrary), () => HttpResponse.json({ url: '', pictures: {} })),
   http.get(at(paths.stories), ({ request }) => {
@@ -833,6 +864,26 @@ const planned = (plan: Plan[]) => http.post(at(`${paths.sessions}/:id/next`), as
   mock.plan = plan
   return HttpResponse.json(decisionFor(seq))
 })
+/** Rounds from the set made overnight: the ones a grown-up can withdraw from Play. */
+export const nextMade = http.post(at(`${paths.sessions}/:id/next`), async ({ request }) => {
+  const { seq } = (await request.json()) as { seq: number }
+  mock.nextRequests.push(seq)
+  const d = decisionFor(seq)
+  return HttpResponse.json(d.action === 'round' ? { ...d, policy: 'picker@3', rationale: ['made_ahead'] } : d)
+})
+/** The same, with the reply for the second round kept back until `gate` opens. */
+export const nextMadeHeld = (gate: Promise<void>) => http.post(at(`${paths.sessions}/:id/next`), async ({ request }) => {
+  const { seq } = (await request.json()) as { seq: number }
+  mock.nextRequests.push(seq)
+  if (seq === 1) await gate
+  return HttpResponse.json({ ...decisionFor(seq), policy: 'picker@3', rationale: ['made_ahead'] })
+})
+export const madeRoundsEmpty = http.get(at(`${paths.made}/rounds`), () => HttpResponse.json([]))
+export const madeRoundsLoading = http.get(at(`${paths.made}/rounds`), async () => { await delay('infinite'); return HttpResponse.json(null) })
+export const madeRoundsError = http.get(at(`${paths.made}/rounds`), down)
+export const notThisError = http.post(at(`${paths.made}/not-this`), down)
+/** A withdrawal whose reply takes a while: the dialog is not to be closed under it. */
+export const notThisSlow = http.post(at(`${paths.made}/not-this`), async () => { await delay(150); return HttpResponse.json({ template_id: null, mode: 'counting', pulled: false, withdrawn: 2, version: null }) })
 /** A choice of two first, Counting or Listen, asking for the faces after the one picked; then the end. */
 export const nextChoice = planned(['pick:counting/listen', 'end'])
 /** A Matching round that asks how it was once it is over. */

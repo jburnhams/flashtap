@@ -116,6 +116,20 @@ export default defineVisualConfig({
       },
       { name: 'pathway', path: '/pathway', states: { bands: [], example: { path: '/pathway?open=counting' }, learners: { path: `/pathway?learners=${FOX},${OWL}` } } },
       { name: 'stories', path: '/stories', states: { needing: { path: '/stories?show=needs_review' }, story: { path: '/stories/red-hen' }, attempt: { path: '/stories/red-hen?open=2' } } },
+      {
+        // "Not this" on a row: the dialog with its note, which a story cannot reach without a tap.
+        name: 'rounds',
+        path: '/rounds',
+        states: {
+          list: [],
+          asked: {
+            setup: async page => {
+              await page.getByRole('button', { name: 'Not this odd even, step 1' }).click()
+              await page.getByRole('dialog').waitFor()
+            },
+          },
+        },
+      },
       { name: 'content', path: '/content', states: { skills: [], curriculum: { path: '/content?tab=curriculum' } } },
       {
         // A sound's Record dialog before a take (recording itself needs a microphone: the jsdom tests use a fake one).

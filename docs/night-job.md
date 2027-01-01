@@ -147,7 +147,7 @@ and `POST /api/v1/made/reviews`, with `flashtap rounds due` and `rounds reviewed
 | The kit | `flashtap kinds kit --template ID@V --rounds 0:123,1:456` writes a review kit holding exactly those rounds in place of a sample, so the reviewer sees what a learner will | 8 |
 | What comes back | For each round the kit held: `clean`, `minor` or `major`, with the findings, the reviewer's run and whether the blind solver disagreed. A blocker, a major or a doubt about the keyed answer withdraws the round for every learner it was made for; such a finding on the whole kind withdraws every waiting round of the template. Nits are kept and the round is clean | 8 |
 | The next night | A template with a withdrawn round is not made the next night, one night only | 8 |
-| Until it comes back | The rounds stay `due`. From 0.139.0 the picker keeps a `due` round back (not one from a quick rebuild, which may be played before its review) while any other may be played, a round seen before included, once a reviewer has sent something back in the last 36 hours (`madereview.at_work`); with no reviewer at work they stay in play, so a night with none is not a failed night. A round played before it was reviewed keeps `due`, which is how the weekly report counts it | |
+| Until it comes back | The rounds stay `due`. From 0.140.0 the picker keeps a `due` round back (not one from a quick rebuild, which may be played before its review) while any other may be played, a round seen before included, once a reviewer has sent something back in the last 36 hours (`madereview.at_work`); with no reviewer at work they stay in play, so a night with none is not a failed night. A round played before it was reviewed keeps `due`, which is how the weekly report counts it | |
 
 ```
 uv run flashtap rounds due [--json]        # the rounds waiting, by template
@@ -202,8 +202,54 @@ week can be printed again.
 | New skills | Skills a learner first answered a round of in the week |
 | On watch | Answers to made rounds on watch |
 
-Not in it, because nothing produces the figure yet: templates made live and pulled by play, and first-answer rates
-by time to first tap. The report prints the first as not built.
+Since 0.139.0 it also gives the templates made live by play, those pulled with the reason, the uses of "Not this"
+and the templates over three weeks on watch. Not in it, because nothing produces the figure yet: first-answer rates by
+time to first tap.
+
+## Built (0.139.0): play makes a template live or pulls it
+
+`engine/watch.py`, run by the night job before it makes the sets (`watch.settle`), and the table `watch_events`,
+which keeps each step with the counts it was decided on. It names templates, never a learner.
+
+| Rule | What is built |
+|---|---|
+| Counted | The first answer to the first showing of a made round on watch, at the template's latest version, from any learner. Left out: a rushed answer, one struck by a grown-up, one to a round shown before, a round left unanswered |
+| Made live | 15 counted answers and a share right clearly above chance: guessing at the rounds' mean one-in-N would do as well less than one time in twenty (9 of 15 at three tiles, 12 of 15 at two). It must pass the checks a grown-up's publish does, its clips included; one that fails them is pulled with that reason, but one short only of clips stays on watch until a voice build has made them (`waits_for_voice` in the job's result). Its rounds still waiting lose the watch mark, so they go on being played |
+| Pulled | 6 counted answers and a share right no better than chance, or "Not this" on a template on watch. Back to draft, its unplayed rounds withdrawn from every set, its played ones not shown again, and not made again until a later version has a clean review |
+| A version moved on | Answers to one version decide nothing about a later one: a version saved, or a publish by hand, while the night job is checking wins |
+| Three weeks | From the night it first entered a set, whoever made the set (`made.make` records it). Past that with nothing decided, and only while it is still on watch, the limit of three rounds a night is lifted and the weekly report names it |
+| "Not this" | `flashtap rounds not-this TEMPLATE [--note WHY]`: the template's unplayed rounds leave every set; one on watch is pulled, a live one stays live, a draft never made is left as it is. Each use is logged |
+| To look | `flashtap rounds watch [--settle]` lists each template on watch with its answers so far; the job's result has `watch` |
+
+The template store commits on its own connection, so a step and its row in `watch_events` are two commits: the row
+is tried twice, and a pull whose row is lost is pulled again the next night. A publish by hand in the instant between
+the night job's last read and its write is not caught (the store compares nothing on publish).
+
+Own choices, not the plan's: "clearly above chance" as the one-in-twenty tail; a board with no tiles to tap held to a
+chance of one in five; settling at night, not at the fifteenth answer. A template the engine's canary has on trial is
+pulled or made live the same way until the trial machinery is retired.
+
+## Built (0.139.0): "Not this round" in play, and the page of tomorrow's rounds
+
+`engine/tomorrow.py` over `watch.not_this`, `GET /api/v1/made/rounds` and `POST /api/v1/made/not-this`; in the web
+app `web/src/NotThis.tsx`, the Rounds page (`screens/RoundsScreen.tsx`, `/rounds`) and a corner of the Play screen.
+
+| Rule | What is built |
+|---|---|
+| The page | Every round made and not yet played, across all learners' sets, one row for each distinct round (kind or template, version, step, seed) with how many sets hold it; templates newest on watch first. It names no learner. Each row opens the round as a learner meets it (`/review/round`), where nothing is recorded, and has "Not this" with a note |
+| In play | Beside "Why this round" on a round from a made set only: a control that answers to a press held for a second and a half (a tap does nothing; a longer hold is as good, so no exact timing is asked), then a sum of two numbers from 6 to 9 to type, then the note. Play moves on with nothing answered |
+| What it does | The unplayed rounds of that template, or of that built-in kind, leave every set at once. A template on watch is pulled as above; a live template and a built-in kind stay, and are made again the next night. Each use is logged in `watch_events` with the note and the counts, and a pull of a strata-agent draft goes back to its authoring run (`verdicts.tell`) |
+
+Limits, as built: a round already on screen when its template is withdrawn is still answered or left by the
+learner; the decision after an answered round is fetched while the learner looks at how they did, so a round of the
+same kind fetched then is stepped past by Play unseen, not withdrawn (Play waits for that fetch; if its reply is
+lost after the server kept the decision, the round is shown once, since a logged decision is never replaced); the preview of a lesson round draws the template
+at that step and seed, not the skill the set's round was built for (stories and lessons are on the hold list by
+default, so none is made); where Next counts down by itself, "Not this" on a round already answered has only that
+long.
+
+The hold is a stand-in for strata-react's `HoldToConfirmButton`, which is exported only from `strata-react/game`
+(strata-react issue 763).
 
 ## Not built yet
 
@@ -213,9 +259,7 @@ In the plan's order. Each is a later change.
   for every decision, so the
   time a choice takes has not fallen yet.
 - **Which rounds, in full**: bands by area with a soft edge, the waves' order, ten rounds fit to open with.
-- **On watch, the rest of phase 3**: a template made live by play (15 first answers clearly above chance) or pulled
-  by it (six no better than chance, or a grown-up's "Not this"), and a pulled one not ready again until repaired; the
-  three-week limit; "Not this round" on the play screen; the page of tomorrow's rounds; retiring the trial machinery;
+- **On watch, the rest of phase 3**: retiring the trial machinery;
   a voice build for a draft when it first goes on watch (its lines are spoken by the browser's voice until one runs).
   The built-in negative kinds keep their two-tile steps in play by the engine; in a made set those steps are left out.
 - **Voice**: a misheard clip dropping its round, once real nights say how to set that check; the voice build's

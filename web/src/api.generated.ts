@@ -611,6 +611,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/made/not-this": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Made Not This */
+        post: operations["made_not_this_api_v1_made_not_this_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/made/reviews": {
         parameters: {
             query?: never;
@@ -637,6 +654,23 @@ export interface paths {
         };
         /** Made Reviews Due */
         get: operations["made_reviews_due_api_v1_made_reviews_due_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/made/rounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Made Rounds */
+        get: operations["made_rounds_api_v1_made_rounds_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2966,6 +3000,37 @@ export interface components {
             /** Version */
             version?: number | null;
         };
+        /**
+         * MadeRow
+         * @description One round waiting in a set. `made` is the id "Not this" takes; the rest is what draws the round again
+         *     (`/review/round`), where it can be played with nothing recorded.
+         */
+        MadeRow: {
+            /** Area */
+            area: string;
+            /** Level */
+            level: number | null;
+            /** Made */
+            made: string;
+            /** Mode */
+            mode: string;
+            /** Negative */
+            negative: boolean;
+            /** New Since */
+            new_since: string | null;
+            /** Review */
+            review: string | null;
+            /** Seed */
+            seed: number;
+            /** Sets */
+            sets: number;
+            /** Template Id */
+            template_id: string | null;
+            /** Version */
+            version: number;
+            /** Watch */
+            watch: boolean;
+        };
         /** ManualIn */
         ManualIn: {
             /** Parent */
@@ -3215,6 +3280,34 @@ export interface components {
         NicknameIn: {
             /** Nickname */
             nickname: string;
+        };
+        /**
+         * NotThisIn
+         * @description Which round: by its made id, or by the decision that showed it (what the play screen knows).
+         */
+        NotThisIn: {
+            /** Decision */
+            decision?: string | null;
+            /** Made */
+            made?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** NotThisOut */
+        NotThisOut: {
+            /** Mode */
+            mode: string;
+            /** Pulled */
+            pulled: boolean;
+            /** Template Id */
+            template_id: string | null;
+            /** Version */
+            version: number | null;
+            /** Withdrawn */
+            withdrawn: number;
         };
         /**
          * NumberLineDrawing
@@ -6951,6 +7044,39 @@ export interface operations {
             };
         };
     };
+    made_not_this_api_v1_made_not_this_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotThisIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotThisOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     made_reviews_api_v1_made_reviews_post: {
         parameters: {
             query?: never;
@@ -7000,6 +7126,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Wanted"][];
+                };
+            };
+        };
+    };
+    made_rounds_api_v1_made_rounds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MadeRow"][];
                 };
             };
         };

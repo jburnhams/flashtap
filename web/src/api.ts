@@ -78,6 +78,8 @@ export type OfferOut = Omit<Schema<'OfferOut'>, 'round' | 'template_round'> & { 
  * (src/flashtap/engine/policy.py). A choice's `round` is the picked offer's once it is picked. */
 export type Next = Omit<Schema<'Next'>, 'round' | 'offers' | 'template_round'> & { round: Round | null; offers: OfferOut[] | null; template_round?: TemplateRoundOut | null }
 /** A game offered before a decision's round, and where it is up to (src/flashtap/games.py). */
+/** One round made ahead and still unplayed (src/flashtap/engine/tomorrow.py). */
+export type MadeRow = Schema<'MadeRow'>
 export type GameOut = Schema<'GameOut'>
 /** `GET /api/v1/learners/{id}/games`: where a learner is in one game. */
 export type GameStanding = Schema<'GameStanding'>
@@ -157,6 +159,7 @@ export const paths = {
   templates: '/api/v1/templates',
   stories: '/api/v1/stories',
   games: '/api/v1/games',
+  made: '/api/v1/made',
 } as const
 
 /** The query keys the screens share, so a write can invalidate every read it changes. */
@@ -190,6 +193,7 @@ export const keys = {
   appraisal: (id: string) => ['learners', id, 'appraisal'],
   games: (id: string) => ['learners', id, 'games'],
   talk: (id: string) => ['learners', id, 'talk'],
+  madeRounds: ['made', 'rounds'],
   stories: ['stories'],
   story: (id: string) => ['stories', id],
 } as const
@@ -259,6 +263,9 @@ export const api = {
         verdict_reason: verdict,
       },
     }),
+  madeRounds: () => http.get('/api/v1/made/rounds'),
+  // A grown-up's "Not this": by the made round's id (the Rounds page) or the decision that showed it (Play).
+  notThis: (which: { made: string } | { decision: string }, note = '') => http.post('/api/v1/made/not-this', { json: { ...which, note } }),
   voice: () => http.get('/api/v1/voice'),
   stories: () => http.get('/api/v1/stories'),
   story: (id: string) => http.get('/api/v1/stories/{story_id}', { path: { story_id: id } }),

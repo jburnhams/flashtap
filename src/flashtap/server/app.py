@@ -72,7 +72,7 @@ from flashtap import (
     voice,
     wordsource,
 )
-from flashtap.engine import appraisal, held, learned, madereview, model, outline, sessions
+from flashtap.engine import appraisal, held, learned, madereview, model, outline, sessions, tomorrow
 from flashtap.engine.policy import Action, Config
 from flashtap.learners import db as learner_db
 from flashtap.learners import ink, store
@@ -251,6 +251,23 @@ def add_learner_routes(
     def made_reviews(reviews: list[madereview.Review], db: Db) -> madereview.RecordedOut:
         done = madereview.record(db, datetime.now(UTC), reviews)
         return madereview.RecordedOut(**done.counts(), dropped=done.dropped)
+
+    # Tomorrow's rounds, to skim, and a grown-up's "Not this" on one (`engine/tomorrow.py`). A person's decision on
+    # a strata-agent draft, so its authoring run is told.
+    @app.get("/api/v1/made/rounds", response_model=list[tomorrow.MadeRow])
+    def made_rounds(db: Db) -> list[tomorrow.MadeRow]:  # pyright: ignore[reportUnusedFunction]
+        return tomorrow.rows(db)
+
+    @app.post("/api/v1/made/not-this", response_model=tomorrow.NotThisOut)
+    def made_not_this(body: tomorrow.NotThisIn, db: Db) -> tomorrow.NotThisOut:  # pyright: ignore[reportUnusedFunction]
+        eng = database(app).engine()
+        done = tomorrow.not_this(eng, db, body, datetime.now(UTC))
+        prior = templates_api.stored_template(eng, done.template_id) if done.pulled and done.template_id else None
+        if prior is not None and done.version is not None:
+            # The version that was pulled, not whatever is latest by now: the verdict is about that one.
+            judged = templates_api.judged_withdrawal(eng, prior, done.version, "other", body.note)
+            verdicts.tell(job_queue(app), judged)
+        return done
 
     @app.get("/api/v1/learners/{learner_id}/talk", response_model=talk.TalkOut)
     def get_talk(learner_id: str, s: Db) -> talk.TalkOut:  # pyright: ignore[reportUnusedFunction]

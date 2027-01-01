@@ -8,6 +8,7 @@ import { ProvideVoice } from '../../play/voice'
 import { NextAfter, TemplateBoard, templateRoundToRound, type TemplateRoundOut } from '../../play'
 import { answers, hearTake, keepInk, MAX_INK_CHARS, paths, playStep, type Next } from '../../src/api'
 import { samplePyramidRound, sampleScienceRound } from '../../src/mocks/templates'
+import { HOLD_MS } from '../../src/NotThis'
 import game from '../utils/game-round.json'
 import { fireEvent } from '@testing-library/react'
 import { openApp, screen, waitFor } from '../utils/render'
@@ -299,6 +300,28 @@ describe('TemplateBoard', () => {
     await u2.type(missedFb.container.querySelector('input')!, 'nope')
     await u2.click(screen.getByRole('button', { name: 'Check' }))
     expect(await screen.findByText('Out of tries for this one.')).toBeInTheDocument()
+  })
+
+  it('offers a grown-up Not this on a template round made ahead, named by its template', async () => {
+    const made = {
+      id: 'm'.repeat(32), session_id: 'e'.repeat(32), seq: 0, at: '2026-12-21T10:00:00Z', action: 'round', policy: 'picker@3', probability: 1,
+      rounds_played: 0, candidates: [], offers: null, picked: null, rate: false, round: null, template_round: { ...samplePyramidRound, candidate_key: '' },
+      skill: 'maths.number.add_sub.add_within_20', skill_title: 'Add within 20', rationale: ['made_ahead'], why: 'Made for today.',
+    }
+    server.use(http.post(`*${paths.sessions}/:id/next`, () => HttpResponse.json(made)))
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { unmount, user } = openApp(`/?mode=next&learner=${'a'.repeat(32)}`, { user: { advanceTimers: vi.advanceTimersByTime } })
+    try {
+      expect(await screen.findByRole('heading', { level: 1, name: samplePyramidRound.prompt })).toBeInTheDocument()
+      const corner = screen.getByRole('button', { name: 'For a grown-up: hold to withdraw this round' })
+      await user.pointer({ keys: '[MouseLeft>]', target: corner })
+      vi.advanceTimersByTime(HOLD_MS + 50)
+      expect(await screen.findByRole('dialog', { name: 'Not this round?' })).toHaveTextContent(/number pyramid: its rounds not yet played/)
+      await user.pointer({ keys: '[/MouseLeft]' })
+    } finally {
+      vi.useRealTimers()
+    }
+    unmount()
   })
 
   it('renders a decision carrying template_round in PlayScreen and records snapshots and response', async () => {
