@@ -552,7 +552,7 @@ def _night(
     hold: Sequence[str],
 ) -> _Night:
     """The build's context for one learner: what the engine weighs for them now, less what is stuck or held."""
-    from flashtap.engine import madereview, picker  # here: they import this module
+    from flashtap.engine import madereview, picker, waits  # here: they import this module
 
     log = store.events(db, learner_id)
     engine = sessions.engine_of(db)
@@ -569,13 +569,14 @@ def _night(
     k = fold(as_of(log, now), g, told=told_as_of(store.told(db, learner_id), now), step_counts=steps)
     with native_body.use_engine_if_unscoped(lambda: engine):
         choice = decide(k, past_of(now, [], log, key, now, 0), config, f"{key}:0", now, templates=templates)
+    weighed = waits.hold_back(choice.candidates, expanded, on_watch, k)
     night = _Night(
         db=db,
         engine=engine,
         expanded=expanded,
         steps=steps,
         config=config,
-        weighed=choice.candidates,
+        weighed=weighed,
         open=[],
         stuck=[],
         log=log,
@@ -588,13 +589,13 @@ def _night(
         review_out=madereview.held(db, now),
     )
     positive: dict[str, set[str]] = {}
-    for x in choice.candidates:
+    for x in weighed:
         if not night.negative_at(x, x.level):
             positive.setdefault(x.skill, set()).add(x.mode)
     night.positive_of = positive
     # Held kinds leave first: one that is held and stuck is not made for the hold, so it is not named as stuck and
     # nothing is made in its place.
-    free = [c for c in choice.candidates if not night.held(c)]
+    free = [c for c in weighed if not night.held(c)]
     night.open, night.stuck = without_stuck(free, as_of(log, now), g, now)
     return night
 

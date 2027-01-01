@@ -1,5 +1,19 @@
 # Changelog
 
+## 2027-01-01: a draft waits for the skills before its own (0.146.0)
+
+**A draft on watch is made only for a learner who has shown what the curriculum puts first**
+
+Asked: the owner saw a round choosing between two long words reach a learner on first letters, "way too hard".
+
+- **new** `src/flashtap/engine/waits.py`: the skills before a draft's own, over the whole curriculum and through skills
+  no round asks for. The engine's graph holds only the built-in kinds' skills, and it passes over a prerequisite no live
+  kind teaches, so such a draft seemed to need nothing first.
+- `src/flashtap/engine/made.py`: the night job sets such a draft aside as not yet. The engine and its logged decisions
+  are unchanged, so no new policy version.
+- `tests/unit/test_made.py`: both, and a draft opening once the skills are shown.
+- `AGENTS.md`, `docs/night-job.md`, `pyproject.toml`, `uv.lock`: as built.
+
 ## 2027-01-01: a guess moves nothing on its own, and a short cue opens the board (0.145.0)
 
 **The same question again after a miss, two right to leave two tiles, Letters repaired, the clock's quarters held**
