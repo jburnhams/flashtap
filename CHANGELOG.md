@@ -32,8 +32,6 @@ missing part of a bond to 5 is mostly 1 or 2. No stored template in play uses a 
 - `uv.lock`: strata-python 1.18.8, whose shortest of three roads is not always the middle one.
 - `tests/unit/test_small_steps.py`, `tests/unit/test_first_steps.py`, `docs/template-controls.md`.
 
-## 2027-01-01: put back a round the review withdrew (0.168.0)
-
 ## 2027-01-01: the two questions between rounds are gone (0.169.0)
 
 **"How was the last round?" and "Which one next?" are no longer asked**
