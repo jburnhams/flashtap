@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: no rat that could be a mouse, and two reading rounds kept to their step (0.160.0)
+## 2027-01-01: no rat that could be a mouse, and two reading rounds kept to their step (0.161.0)
 
 **The review of tonight's made rounds found a rat that reads as a mouse in a sort by first sound**
 
@@ -11,7 +11,7 @@ Asked: look into the findings on tonight's made rounds, and repair the English d
 - `src/flashtap/templates/domains/phonics.py`: `word_for_picture` takes `top` 1, words with no cluster (**new** `_plain_words`).
 - `src/flashtap/templates/domains/phase4.py`: `clusters` leaves a word with a cluster at each end ("stamp") out of the first step.
 - `tests/unit/test_start_sounds.py`, `test_phonics.py`, `test_phase4.py`: a test for each.
-- `docs/reading-spine.md`, `docs/template-controls.md`: the findings and the new step. `pyproject.toml`, `uv.lock`: 0.160.0.
+- `docs/reading-spine.md`, `docs/template-controls.md`: the findings and the new step. `pyproject.toml`, `uv.lock`: 0.161.0.
 
 ## 2027-01-01: a story step with nothing to tell takes the next place up (0.156.0)
 
