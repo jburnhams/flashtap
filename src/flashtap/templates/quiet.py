@@ -11,6 +11,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 QUIET_TILES = "quiet_tiles"
+# The other way about: this round's tiles are read out after the question whatever its step says, because what a picture
+# is called is not the skill and a learner who does not know it can only guess (Letters' first steps).
+READ_TILES = "read_tiles"
 MOST_EDITS = 2  # "cities" | "citys"; "solid" | "liquid" is further apart, and reading those helps
 
 

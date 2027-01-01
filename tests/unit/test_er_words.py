@@ -15,11 +15,12 @@ def test_the_pool_is_the_segmented_words_that_end_in_er():
 
 
 @pytest.mark.parametrize("mode", [Mode.READ_ER, Mode.ER_WORD_FOR_PICTURE])
-def test_every_option_is_an_er_word_so_the_ending_is_no_clue(mode):
+def test_the_ending_alone_is_never_enough(mode):
     ids = {t.id for t in er_words.er_words()}
     for seed in range(200):
         r = rounds.generate(mode, 4, seed)
-        assert {o.id for o in r.options} <= ids
+        # Er word for the picture has one word that does not end in er, so the ending is read too.
+        assert len({o.id for o in r.options} - ids) == (mode is Mode.ER_WORD_FOR_PICTURE)
         assert [o.correct for o in r.options].count(True) == 1
 
 

@@ -21,10 +21,10 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any, Self
 
 from pydantic import BaseModel, Field, model_validator
-from sqlalchemy import Engine, func, select
+from sqlalchemy import Engine, exists, func, or_, select
 from sqlalchemy.orm import Session
 
-from flashtap import rounds, served
+from flashtap import cues, rounds, served
 from flashtap.engine import held, shared, simulate
 from flashtap.engine.evaluate import Score, scores
 from flashtap.engine.model import Graph, fold
@@ -46,7 +46,7 @@ from flashtap.engine.replay import as_of, likes_from, past_of, replay
 from flashtap.games import GameOut
 from flashtap.learners import store
 from flashtap.learners.evidence import told_as_of
-from flashtap.learners.models import Decision, MadeRound, Sitting, utc
+from flashtap.learners.models import Attempt, Decision, MadeRound, Sitting, Tombstone, utc
 from flashtap.learners.store import Conflict, Event, IdText, now
 from flashtap.mechanics import Mode, Round
 from flashtap.pictures import ready
@@ -56,6 +56,7 @@ from flashtap.templates.runtime import (
     build_template_round,
     built_round_to_api,
     load_runtime_templates,
+    resolve_template_spec,
     split_candidate_key,
 )
 
@@ -131,6 +132,9 @@ class Next(BaseModel):
     offers: list[OfferOut] | None = None  # a choice's two rounds; `round` is the picked one's once picked
     picked: int | None = None
     rate: bool = False  # ask how the round was (three faces) once it is over
+    # the round's sign and short cue, and how much of its sentence this learner still needs (`cues.py`); None: the
+    # sentence is said whole and then the board opens
+    cue: cues.Cue | None = None
     game: GameOut | None = None  # a stand-alone game offered before the round (`games.py`)
 
 
@@ -226,6 +230,54 @@ build_round = _build_for
 engine_of = _engine_of
 
 
+def _first_answers(db: Session, d: Logged, mode: str) -> list[bool]:
+    """Whether the learner's latest first answers to this kind before decision `d` were right, oldest first: as many as
+    `cues` asks about. Read up to the decision's own time and never its own answer (a device's clock can put that
+    first), so the decision built again later says the same. Answers struck by then and trial rounds are left out, as
+    they are of everything else that says what a learner knows."""
+    learner = select(Sitting.learner_id).where(Sitting.id == d.session_id).scalar_subquery()
+    latest = db.scalars(
+        select(Attempt.first_correct)
+        .where(
+            Attempt.learner_id == learner,
+            Attempt.mode == mode,
+            Attempt.answered_at <= d.at,
+            Attempt.trial.is_(False),
+            or_(Attempt.decision_id.is_(None), Attempt.decision_id != d.id),
+            ~exists().where(Tombstone.event_id == Attempt.event_id, Tombstone.at <= d.at),
+        )
+        .order_by(Attempt.answered_at.desc(), Attempt.event_id)
+        .limit(cues.KNOWN_ROUNDS)
+    )
+    return list(latest)[::-1]
+
+
+def _cue(
+    db: Session,
+    d: Logged,
+    r: Round | None,
+    tr: TemplateRoundOut | None,
+    templates: Mapping[str, "RuntimeTemplate"] | None,
+) -> cues.Cue | None:
+    shown = r or tr
+    if shown is None:
+        return None
+    mode = r.mode.value if r is not None else tr.template_id if tr is not None else ""
+    tpl = (templates or {}).get(mode)
+    extensions = tpl.spec.extensions if tpl is not None else None
+    if tr is not None and (tpl is None or tpl.version != tr.template_version):
+        # A version on trial or on watch, or one since replaced: its own cue, not the live version's.
+        extensions = resolve_template_spec(_engine_of(db), mode, tr.template_version)[0].extensions
+    return cues.for_round(
+        mode,
+        extensions,
+        prompt=shown.prompt,
+        hear=shown.hear,
+        lead=shown.lead,
+        first_answers=_first_answers(db, d, tr.candidate_key if tr is not None else mode),
+    )
+
+
 def _out(
     db: Session,
     d: Logged,
@@ -312,6 +364,7 @@ def _out(
         offers=offers,
         picked=d.picked,
         rate=d.rate,
+        cue=_cue(db, d, r, tr, templates),
     )
 
 
@@ -597,6 +650,7 @@ def _picked(
             *([Why.GENTLE] if p.opener else []),
             *([Why.AGAIN] if p.again else []),
             *([Why.BACK] if p.back else []),
+            *([Why.FOLLOW] if p.follow else []),
         ]
         return p, Choice(
             policy=picker.POLICY,
@@ -652,29 +706,15 @@ def next_decision(
     from flashtap.engine.template_policy import step_counts_of
     from flashtap.templates.runtime import expand_candidates
 
-    # Live quarantine/retirement/restart revocation for active sittings: record `revoked_at_seq` on the session
-    # snapshot so this and later decisions stop serving the withdrawn run while replay of earlier decisions stays exact.
-    if config.trial_candidates:
-        from flashtap.engine.policy import TrialSlotSnapshot
-
-        revoked_any = False
-        updated_slots: list[TrialSlotSnapshot] = []
-        for slot in config.trial_candidates:
-            if slot.revoked_at_seq is None:
-                tpl_now = templates.get(slot.template_id)
-                cur_run_id = (tpl_now.trial_meta or {}).get("run_id") if tpl_now is not None else None
-                if (
-                    tpl_now is None
-                    or tpl_now.status == "retired"
-                    or tpl_now.trial_version != slot.version
-                    or (slot.run_id is not None and cur_run_id != slot.run_id)
-                ):
-                    slot = slot.model_copy(update={"revoked_at_seq": seq})
-                    revoked_any = True
-            updated_slots.append(slot)
-        if revoked_any:
-            config = config.model_copy(update={"trial_candidates": updated_slots})
-            sitting.config = config.model_dump()
+    # A session begun before the trial was retired may still hold slots: they end at this decision. By number, not by
+    # emptying the list, so the decisions before it replay with the slots they were drawn from.
+    if any(s.revoked_at_seq is None for s in config.trial_candidates or []):
+        ended = [
+            s if s.revoked_at_seq is not None else s.model_copy(update={"revoked_at_seq": seq})
+            for s in config.trial_candidates or []
+        ]
+        config = config.model_copy(update={"trial_candidates": ended})
+        sitting.config = config.model_dump()
 
     step_counts = step_counts_of(expand_candidates(templates))
     for attempt in range(MAX_SKIPS + 1):
@@ -720,16 +760,6 @@ def next_decision(
             db.commit()  # the unique (session, seq) backs up the lock
         except Exception as e:
             db.rollback()
-            if is_trial_rationale(c.rationale) and c.template_id is not None and c.version is not None:
-                from flashtap.templates import trials
-
-                trials.record_trial_runtime_error(
-                    _engine_of(db),
-                    c.template_id,
-                    version=c.version,
-                    reason=f"{type(e).__name__}: {e}",
-                    db=db,
-                )
             bad = _unbuildable(db, c, config)
             if not bad or attempt == MAX_SKIPS:
                 raise

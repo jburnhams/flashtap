@@ -28,6 +28,7 @@ class Scene:
     fields: dict[str, str] = field(default_factory=dict[str, str])
     variant: str = ""
     mates: dict[str, Thing] = field(default_factory=dict[str, Thing])
+    read: bool = False  # the tiles are read out after the question (`quiet.READ_TILES`)
 
 
 def pick(rng: random.Random, pool: tuple[Thing, ...], answer: Thing, choices: int, why: str) -> list[tuple[Thing, str]]:
@@ -202,24 +203,44 @@ def _odd_start(rng: random.Random, top: int | None, choices: int, why: str) -> S
     return Scene(odd, shown, fields, "given" if given else "pair" if shared == 2 else "many", mates)
 
 
+NEAR_FROM = 4  # the tiles from which Letters' wrong pictures may look or sound like the answer: its third step
+
+
 def _letters(rng: random.Random, top: int | None, choices: int, why: str) -> Scene:
+    """A picture for a letter. With fewer than `NEAR_FROM` tiles (the first two steps) the names are read out and no
+    wrong one starts with a letter that looks like the answer's or a sound close to it, so what is asked is the letter
+    and not the picture or a fine difference. A picture with a second name on another sound is never used: a learner
+    who says "peanut" for the nut is right about what they see."""
     del top, why
-    words = lexicon.words()
-    answer = rng.choice(words.letter_words)
+    words = lexicon.words().letter_words
+
+    def twice_named(t: Thing) -> bool:
+        return bool(t.aliases and t.ambiguous)
+
+    # Left out after each draw, not before it, so a seed gives the answer it gave before they were: a board from a
+    # stored template that was on a screen while this changed is marked as it was shown.
+    answer = rng.choice(words)
+    while twice_named(answer):
+        answer = rng.choice(words)
     letter = answer.letter or ""
     phoneme = answer.onset.phoneme if answer.onset else ""
-    others = [t for t in words.letter_words if not t.starts_with(phoneme)]
+    others = [t for t in words if not t.starts_with(phoneme)]
     rng.shuffle(others)
+    others = [t for t in others if not twice_named(t)]
     look = set(dx.confusable_graphemes(letter.lower()))
     near = set(dx.phonological_neighbours(phoneme))
     preferred = [(t, dx.CONFUSABLE_GRAPHEME) for t in others if t.onset and t.onset.grapheme in look]
     preferred += [(t, dx.PHONOLOGICAL_NEIGHBOUR) for t in others if t.onset and t.onset.phoneme in near]
     wanted = choices - 1
+    early = choices < NEAR_FROM
+    if early:
+        close = {t for t, _ in preferred}
+        others, preferred = [t for t in others if t not in close], []
     shown = dx.fill(rng, math.ceil(wanted / 2), preferred, [], {answer})
     shown += dx.fill(rng, wanted - len(shown), [], others, {answer, *(t for t, _ in shown)})
     both = [(answer, ""), *shown]
     rng.shuffle(both)
-    return Scene(answer, both, {"answer_letter": letter})
+    return Scene(answer, both, {"answer_letter": letter}, read=early)
 
 
 def _same_picture(rng: random.Random, top: int | None, choices: int, why: str) -> Scene:

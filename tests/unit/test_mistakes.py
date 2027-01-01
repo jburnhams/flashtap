@@ -95,7 +95,7 @@ def test_mirror_letters_only_among_b_d_p_and_q() -> None:
     r = find(Mode.LISTEN, 0, lambda r: mistakes.MIRROR_LETTERS in mistakes.traps(r))
     ids = mistakes.traps(r)[mistakes.MIRROR_LETTERS]
     assert all(next(o for o in r.options if o.id == i).word in mistakes.MIRROR for i in ids)
-    pictures = find(Mode.LETTERS, 0, lambda r: mistakes.MIRROR_LETTERS in mistakes.traps(r))
+    pictures = find(Mode.LETTERS, 2, lambda r: mistakes.MIRROR_LETTERS in mistakes.traps(r))
     assert pictures.show.lower() in mistakes.MIRROR  # Letters reads the picture's first letter
     m = Option(id="l_m", picture="m", word="m", correct=True, feedback="", distractor="")
     w = Option(id="l_w", picture="w", word="w", correct=False, feedback="", distractor=dx.CONFUSABLE_GRAPHEME)

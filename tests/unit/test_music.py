@@ -17,7 +17,7 @@ from flashtap.engine import model, pathway, policy
 from flashtap.learners import models
 from flashtap.mechanics import InvalidRound, Mechanic, Mode, check
 from flashtap.server.app import create_app, database
-from flashtap.templates import api, helpers, trials
+from flashtap.templates import api, helpers
 from flashtap.templates.export import export_release_bundle, import_release_bundle
 from flashtap.templates.families import robot_audio_mirror_rhythm as ramr
 from flashtap.templates.runtime import RETIRED_GENERATORS, load_runtime_templates, retired
@@ -284,10 +284,6 @@ def test_a_stored_retired_template_is_not_served_saved_or_imported() -> None:
     assert (out["retired"], out["templates"]) == (["say_it"], 0)
     with pytest.raises(ValueError, match="plays no round"):
         api.publish_version(engine, "say_it", api.PublishIn(version=1))
-    with pytest.raises(ValueError, match="plays no round"):
-        api.start_trial(engine, "say_it", api.StartTrialIn(version=1))
-    queue = trials._collect_queue_state(TemplateStore(engine, models.TEMPLATES))[1]  # pyright: ignore[reportPrivateUsage]
-    assert "say_it" not in [candidate.template_id for candidate, _, _ in queue]
 
 
 def test_a_saved_default_that_was_retired_plays_the_mix(monkeypatch: pytest.MonkeyPatch) -> None:

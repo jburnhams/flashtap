@@ -76,11 +76,17 @@ def _always(*_: object) -> bool:
     return True
 
 
+def _never(*_: object) -> bool:
+    return False
+
+
 def test_a_skill_is_adopted_by_enough_answers_with_nobody_stuck(
     client: TestClient,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
 ):
     monkeypatch.setattr(picker, "STUCK_ANSWERS", 2)  # a short sitting stands for a fortnight of one kind
+    # Two right answers on two tiles are no proof against luck, so the real rule (tested below) would call them stuck.
+    monkeypatch.setattr(picker, "stuck", _never)
     fox, modes = _learner(client), list[str]()
     session = _session(client, fox)
     for seq in range(12):

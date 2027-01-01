@@ -196,8 +196,6 @@ def test_settings_refuse_a_bad_value(client):
         "games_every": 1,
         "rate_every": 4,
         "next_after": 3,
-        "trial_max_active": 4,
-        "trial_max_per_band": 2,
         "made_floor": 40,
         "made_factor": 2,
         "made_shares": "reading=35,number=30,measures=10,stories=10,world=10,other=5",
@@ -326,7 +324,7 @@ def test_engine_sessions_next_and_replay(client):
     r = client.post("/api/v1/sessions", json={"learner_id": fox})
     assert r.status_code == 201
     s = r.json()
-    assert s["policy"] == "utility@64"
+    assert s["policy"] == "utility@65"
     assert "/s/" in s["config"].pop("unvoiced")  # a fresh home has no clips, so the rounds that say sounds wait
     from tests import _synthetic as syn
 
@@ -340,9 +338,9 @@ def test_engine_sessions_next_and_replay(client):
         "break_every": 10,
         "choice_every": 5,
         "rate_every": 4,
-        "fit": None,
-        "trial_max_active": 4,
+        "trial_max_active": 0,
         "trial_max_per_band": 2,
+        "fit": None,
         "trial_candidates": [],
         "games": [],
     }

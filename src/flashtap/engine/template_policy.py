@@ -23,8 +23,6 @@ from strata_python.templates.trial import (
     DEFAULT_T1_EXPOSURE,
     DEFAULT_T1_MASTERY_THRESHOLD,
     DEFAULT_T2_EXPOSURE,
-    TrialCandidate,
-    select_trial_slots,
 )
 
 from flashtap.content import bundle
@@ -41,6 +39,11 @@ if TYPE_CHECKING:
 
 TEMPLATES_FROM = 62
 TRIALS_FROM = 63
+HOLDS_FROM = 65
+# A kind held until another has been steady at its top step once (utility@65): the quarters opened as soon as the hours'
+# skill was rated known, which its easiest steps alone could do, so they came before half past was steady. The
+# scheduler's own order, not an edge of the skill graph.
+HOLDS = {"clock_quarters": "clock_hours"}
 
 
 @dataclass(slots=True)
@@ -117,6 +120,18 @@ def _needs(
         if skill_band.get(s, 0) <= my_band:
             need.add(s)
     return frozenset(need & taught) - {tpl.pack_primary_skill}
+
+
+def _on_hold(tpl: RuntimeTemplate, k: Knowledge, playable: frozenset[str], version: int, mastered: float) -> bool:
+    """Whether `tpl` waits for the kind it follows to be steady (`HOLDS`). Nothing is held behind a kind that cannot be
+    played, nor once a grown-up has said its skill is known."""
+    first = HOLDS.get(tpl.id) if version >= HOLDS_FROM else None
+    if first is None or first not in playable:
+        return False
+    stair = k.stairs.get(first)
+    if stair is not None and stair.topped:
+        return False
+    return not any(k.state(s).told and k.p(s) >= mastered for s in tpl.pack_skills if s != tpl.pack_primary_skill)
 
 
 def _transfer_due(tpl: RuntimeTemplate, k: Knowledge, mastered: float, check_after: int) -> bool:
@@ -364,6 +379,9 @@ def decide_from_templates(
 
     # Store raw candidate fields in lightweight slotted dataclasses until final Candidate construction to avoid
     # repeated Pydantic validations/copies during pacing passes.
+    playable = frozenset(
+        t.id for t in active if t.status == "live" and (live_cfg is None or t.id in live_cfg or t.key in live_cfg)
+    ) - frozenset(broken_cfg)
     drafts: list[_Draft] = []
     for tpl in active:
         tkey = tpl.key
@@ -424,7 +442,9 @@ def decide_from_templates(
             set_aside = SetAside.HELD_OUT
         elif any((k.state(q).own >= 2 or k.state(q).told) and k.p(q) < 0.3 for q in before):
             set_aside = SetAside.PREREQUISITE
-        elif not all(_shown(k, q, MASTERED) for q in _needs(tpl, g, taught, skill_band, tpl_band)):
+        elif not all(_shown(k, q, MASTERED) for q in _needs(tpl, g, taught, skill_band, tpl_band)) or _on_hold(
+            tpl, k, playable, policy.version, MASTERED
+        ):
             set_aside = SetAside.NOT_YET
         elif tpl_band > band:
             set_aside = SetAside.LATER
@@ -688,60 +708,9 @@ def decide_from_templates(
     ):
         from flashtap.engine.policy import TrialSlotSnapshot
 
-        slots: list[TrialSlotSnapshot]
-        if config.trial_candidates is not None:
-            slots = list(config.trial_candidates)
-        else:
-            raw_cands: list[TrialCandidate] = []
-            tpl_by_id: dict[str, RuntimeTemplate] = {}
-            for tpl in templates.values():
-                if tpl.status == "retired" or tpl.trial_version is None:
-                    continue
-                b = (
-                    band_idx[tpl.band_override]
-                    if tpl.band_override is not None and tpl.band_override in band_idx
-                    else skill_idx.get(tpl.primary_skill, 0)
-                )
-                raw_cands.append(
-                    TrialCandidate(
-                        template_id=tpl.id,
-                        version=tpl.trial_version,
-                        band=f"B{b}",
-                        is_live_refinement=tpl.status == "live",
-                    )
-                )
-                tpl_by_id[tpl.id] = tpl
-            picked_slots = select_trial_slots(
-                raw_cands,
-                (),
-                max_active=config.trial_max_active,
-                max_per_band=config.trial_max_per_band or None,
-            )
-            slots = []
-            for cand_s in picked_slots:
-                tpl = tpl_by_id[cand_s.template_id]
-                meta = tpl.trial_meta or {}
-                b = (
-                    band_idx[tpl.band_override]
-                    if tpl.band_override is not None and tpl.band_override in band_idx
-                    else skill_idx.get(tpl.primary_skill, 0)
-                )
-                raw_run = meta.get("run_id")
-                slots.append(
-                    TrialSlotSnapshot(
-                        template_id=tpl.id,
-                        version=cand_s.version,
-                        stage="ramp" if meta.get("stage") == "ramp" else "calibration",
-                        band=b,
-                        primary_skill=tpl.pack_primary_skill,
-                        steps_count=max(1, tpl.steps_count),
-                        step_choices=[s.choices for s in tpl.spec.steps],
-                        ahead_of_band=bool(meta.get("ahead_of_band", False)),
-                        is_live_refinement=tpl.status == "live",
-                        snapshots=dict(tpl.snapshots),
-                        run_id=raw_run if isinstance(raw_run, str) else None,
-                    )
-                )
+        # Only the slots a session was started with: every session from `utility@63` on logged its own (none, now that
+        # the trial is retired), so nothing is worked out from the templates here.
+        slots: list[TrialSlotSnapshot] = list(config.trial_candidates or [])
 
         seq_idx = len(past.decisions)
         eligible: list[tuple[TrialSlotSnapshot, Why, float]] = []
