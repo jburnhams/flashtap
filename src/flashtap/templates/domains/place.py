@@ -238,7 +238,12 @@ def first_sounds(rng: random.Random, choices: int, top: int | None = None) -> Bo
     """`top` 0 keeps to sounds of one letter, for a learner who has not met sh and ch; otherwise each picture onto the letters of its first sound, with at least one sound written with two letters (ship on
     sh). Listen and Sounds only ask for one-letter sounds or a sound heard alone; here the sound is in a word, and the
     first letter of a two-letter sound (s for ship) is offered when it can be, as the tempting wrong place."""
-    words = [t for t in lexicon.words().everything if t.onset is not None and t.category != "shapes"]
+    words = [
+        t
+        for t in lexicon.words().everything
+        # a picture with two first sounds (a nut is a peanut, a rat may be a mouse) could go on either's letters
+        if t.onset is not None and not t.ambiguous and t.category != "shapes"
+    ]
     k = max(FIRST_PAIRS[0], min(FIRST_PAIRS[1], choices))
     size = 1 if top == 0 else 2
     if top == 0:

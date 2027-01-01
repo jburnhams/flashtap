@@ -170,3 +170,51 @@ def test_a_picture_confusable_with_a_word_of_unknown_sound_is_not_sorted_by_its_
     assert rat.onsets == {"r"}
     assert rat.start_unsure
     assert rat.ambiguous
+
+
+def test_words_drawn_with_one_picture_count_as_names_of_it() -> None:
+    from flashtap.lexicon import Thing
+
+    def thing(word: str, picture: str, like: str = "") -> Thing:
+        onset = next(t.onset for t in lexicon.words().everything if t.id == like) if like else None
+        return Thing(id=word, picture=picture, word=word, category="things", onset=onset)
+
+    share = lexicon._share_pictures  # pyright: ignore[reportPrivateUsage]
+    father, dad, plane, aeroplane, fish = share(
+        (
+            thing("father", "p1", "fish"),
+            thing("dad", "p1", "dog"),
+            thing("plane", "p2", "pig"),
+            thing("aeroplane", "p2"),  # no first sound given: still a second name
+            thing("fish", "p3", "fish"),
+        )
+    )
+    assert dad.onsets == {"d", "f"}
+    assert dad.ambiguous
+    assert dad.confusable(father)
+    assert plane.start_unsure
+    assert plane.ambiguous
+    assert aeroplane.onsets == {"p"}
+    assert not fish.ambiguous
+
+
+@pytest.mark.parametrize("top", [None, ss.SIMILAR])
+def test_the_odd_one_never_starts_like_another_name_of_a_picture_that_belongs(
+    monkeypatch: pytest.MonkeyPatch, top: int | None
+) -> None:
+    import random
+
+    from flashtap.templates import pool_pick
+
+    words = ss.starters()
+    f = next(t.onset for t in words if t.id == "fish")
+    assert f is not None
+    dads = tuple(replace(t, alias_onsets=(f,)) if t.onset and t.onset.phoneme == "d" else t for t in words)
+    monkeypatch.setattr(pool_pick, "starters", lambda: dads)
+    beside = 0
+    for seed in range(400):
+        scene = pool_pick._odd_start(random.Random(seed), top, 3, "")  # pyright: ignore[reportPrivateUsage]
+        same = [t for t, why in scene.shown if why]
+        beside += any(t.onset and t.onset.phoneme == "d" for t in same)
+        assert not any(t.onsets & scene.answer.onsets for t in same), seed
+    assert beside

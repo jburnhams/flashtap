@@ -693,7 +693,7 @@ TEMPLATES: dict[Mode, Template] = {
             held_out=True, cue=kinds.words,
         ),
         Template(
-            Mode.FIRST_SOUNDS, 3, Mechanic.MATCH_PAIRS, "First sounds", "Put each picture on the letters of its first sound",
+            Mode.FIRST_SOUNDS, 4, Mechanic.MATCH_PAIRS, "First sounds", "Put each picture on the letters of its first sound",
             (("literacy.gpc.grapheme_from_sound", P), ("literacy.phonemic.initial_sound", S), ("language.vocabulary.receptive", C)),
             _native_build, tuple(Level(n, f"{n} pairs") for n in (2, 3, 4)), held_out=True,
         ),

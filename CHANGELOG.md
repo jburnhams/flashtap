@@ -1,5 +1,16 @@
 # Changelog
 
+## 2027-01-01: a picture that fits two letters is not asked for one (0.168.1)
+
+**First sounds put a rat on r beside an m, and a nut on n beside a p**
+
+Asked: check the first-sound rounds on the live word lists. 420 rounds of six kinds were built: `sort_sounds`, `same_start`, `letters` and `listen` were clean, and two others were not.
+
+- `src/flashtap/templates/domains/place.py`: `first_sounds` leaves out every picture whose names start with different sounds, as `sort_sounds` does (25 of 900 rounds had one that fitted a second letter). `src/flashtap/rounds.py`: First sounds is version 4.
+- `src/flashtap/lexicon.py`: **new** `_share_pictures`: words drawn with the very same picture ("father" and "dad", "aeroplane" and "plane") are confusable with each other, whichever list each came from. The word lists did not say so.
+- `src/flashtap/templates/pool_pick.py`: `_odd_start` draws the odd one again when a picture that belongs with the others has another name on its sound (dad, a father, beside a fish: 10 of 1,800 rounds). Other seeds keep their board.
+- `tests/unit/test_start_sounds.py`, `tests/unit/test_rounds.py`: a test for each. `docs/reading-spine.md`: the two findings. `pyproject.toml`, `uv.lock`: 0.168.1.
+
 ## 2027-01-01: no rat that could be a mouse, and two reading rounds kept to their step (0.167.1)
 
 **The review of tonight's made rounds found a rat that reads as a mouse in a sort by first sound**

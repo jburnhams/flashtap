@@ -195,6 +195,13 @@ def _odd_start(rng: random.Random, top: int | None, choices: int, why: str) -> S
     others = sorted((t for t in words if t.onset and not t.starts_with(sound)), key=lambda t: t.id)
     close = [t for t in others if t.onset and t.onset.phoneme in dx.phonological_neighbours(sound)]
     odd = rng.choice(close if top == SIMILAR and close else others)
+    # One of the alike pictures may also be named with the odd one's sound (dad is a father, beside a fish). Drawn again
+    # only then, so a board from a stored template is marked as it was shown.
+    fits = {p for t in same for p in t.onsets}
+    if fits & odd.onsets:
+        fair = [t for t in others if not fits & t.onsets]
+        near = [t for t in close if t in fair]
+        odd = rng.choice((near if top == SIMILAR else []) or fair or others)
     given = same[0] if choices < 3 else None
     shown = [(odd, ""), *((t, dx.SAME_START) for t in same if t is not given)]
     rng.shuffle(shown)
