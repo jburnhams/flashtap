@@ -114,6 +114,7 @@ def test_why_a_set_failed_is_told_without_the_errors_own_words() -> None:
     # As the runs kept from before this was written say it.
     older = "The set could not be made: ValueError: Fox: /home/ada/x"
     assert made.told(older) == "The set could not be made (ValueError)."
+    assert made.told(f"{older}. Raised: KeyError: y") == "The set could not be made (ValueError)."
     assert made.told("Only 12 of 40 rounds could be made.") == "Only 12 of 40 rounds could be made."
 
 

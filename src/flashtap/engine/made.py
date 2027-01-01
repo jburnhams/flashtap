@@ -44,6 +44,7 @@ job. A new learner's first set is the quick size, which for a learner with no se
 
 import math
 import random
+import re
 import uuid
 from collections import Counter, defaultdict
 from collections.abc import Callable, Mapping, Sequence
@@ -402,10 +403,9 @@ def because(what: str, e: Exception) -> str:
 
 def told(reason: str) -> str:
     """The same for a page: an error's own words may hold a path or a learner's data, so only its kind is kept."""
-    what, raised, error = reason.partition(_RAISED)
-    if not raised:  # a run kept from before 0.147.0 joined them with a colon, which no other reason has
-        what, raised, error = reason.partition(": ")
-    return f"{what} ({error.partition(':')[0]})." if raised else reason
+    # Whichever join comes first: a run kept from before 0.147.0 used a colon, which no other reason has.
+    what, *error = re.split(f"{re.escape(_RAISED)}|: ", reason, maxsplit=1)
+    return f"{what} ({error[0].partition(':')[0]})." if error else reason
 
 
 def without_stuck(
