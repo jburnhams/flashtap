@@ -646,6 +646,7 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                     Mode.STORY_ORDINAL,
                     Mode.STORY_PROBLEM_FIX,
                     Mode.STORY_CHANGE,
+                    Mode.STORY_NOTIN,
                     Mode.STORY_COMPARE,
                     Mode.STORY_ORDER,  # `top` is the step's place on the story ladder, tested in test_story_repairs
                 }

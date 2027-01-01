@@ -35,6 +35,7 @@ import random
 from collections.abc import Callable, Sequence
 from difflib import SequenceMatcher
 from functools import cache
+from itertools import pairwise
 
 from flashtap import blend, lexicon
 from flashtap import distractors as dx
@@ -460,12 +461,15 @@ def _start_traps(t: Thing) -> tuple[Thing, ...]:
 
 @cache
 def _countable(top: int) -> tuple[Thing, ...]:
-    things = tuple(t for t in _heard(top) if not any(g.grapheme == "x" for g in t.sounds))  # x is two sounds
+    # x is two sounds, and a word of one (ear, eye) leaves nothing to count
+    things = tuple(t for t in _heard(top) if len(t.sounds) > 1 and not any(g.grapheme == "x" for g in t.sounds))
     if top == ONE_LETTER_EACH:
         return tuple(
             t
             for t in things
-            if len(t.sounds) <= 3 and (letters(t) == len(t.sounds) or (len(t.sounds) == 2 and t in _things(top)))
+            # two sounds may take three letters (cow, bee), or hardly a word has two; not four (hair, bear)
+            if len(t.sounds) <= 3
+            and (letters(t) == len(t.sounds) or (len(t.sounds) == 2 and letters(t) <= 3 and t in _things(top)))
         )
     if top == TWO_LETTER_SOUNDS:
         return tuple(t for t in things if _two_letters(t) and len(t.sounds) <= 3)
@@ -636,15 +640,15 @@ def robot_talk(rng: random.Random, choices: int, unseen: bool = False) -> Body:
 
 def robot_bits(rng: random.Random, choices: int) -> Body:
     """Two bits the other way round: a picture, and a robot saying its first sound and then the rest; half the time the
-    robot changes one bit, the first sound (hat for cat) or the rest (cap for cat), so "yes" is right only when both
-    bits blend to the word and the first sound alone is never enough."""
+    robot changes one bit, the rest (cap for cat) three times in four and the first sound (hat for cat) else, so "yes"
+    is right only when both bits blend to the word and a learner who hears only the first sound is mostly caught out."""
     answer = rng.choice([t for t in _things() if len(t.sounds) == 3 and _vowel(t) == 1])
     right = rng.random() < 0.5
     onset = answer.sounds[0].phoneme
     end = said_end = _rime_token(answer)
     # Another word's end, so its clip is one Two bits already needs; no end is made up.
     ends = sorted({_rime_token(o) for o in _start_mates(answer) if len(o.sounds) == 3 and _vowel(o) == 1} - {end})
-    if not right and ends and rng.random() < 0.5:
+    if not right and ends and rng.random() < 0.75:
         said_end = rng.choice(ends)
     elif not right:
         inventory = sorted({g.phoneme for g in lexicon.words().gpcs} - {onset})
@@ -814,16 +818,32 @@ def _short_words() -> tuple[Thing, ...]:
     return tuple(t for t in _things() if len(t.sounds) == len(t.word) == 3 and "x" not in t.word)
 
 
+@cache
+def _plain_words() -> tuple[Thing, ...]:
+    """One vowel sound and no two consonant sounds together, a letter pair being one sound (cat, ship, duck; not frog,
+    nest or fox, whose x says two): every word a learner who has met no cluster can read."""
+    return tuple(
+        t
+        for t in _things()
+        if sum(g.grapheme[0] in VOWEL_LETTERS for g in t.sounds) == 1
+        and "x" not in t.word
+        and not any(
+            a.grapheme[0] not in VOWEL_LETTERS and b.grapheme[0] not in VOWEL_LETTERS for a, b in pairwise(t.sounds)
+        )
+    )
+
+
 def word_for_picture(rng: random.Random, choices: int, own: tuple[Thing, ...] = (), top: int | None = None) -> Body:
     """Read the word the other way round: the picture is given, and its word is found among written ones that start
     the same or rhyme with it. `top` 0 keeps to three-letter words, right and wrong: a first step that asked "picnic"
-    beside "paint" was not one. Anything else is every word, as before."""
+    beside "paint" was not one. 1 is words with no cluster in them ("frog" is another skill's). Anything else is every
+    word, as before."""
     if own:
         things = own
         answer, mates = _own_draw(rng, choices, own)
         alike = tuple(o for o in own if o is not answer and o.word[-2:] == answer.word[-2:] and o not in mates)
     else:
-        things = _short_words() if top == 0 else _things()
+        things = _short_words() if top == 0 else _plain_words() if top == 1 else _things()
         answer = rng.choice(things)
         mates = [t for t in _letter_mates(answer) if t in things]
         alike = tuple(t for t in _rhymes(answer) if t in things)

@@ -1,5 +1,7 @@
 """Read the er word and Er word for the picture (kinds/er_words.py)."""
 
+import random
+
 import pytest
 
 from flashtap import rounds
@@ -52,6 +54,30 @@ def test_the_kinds_are_new_at_utility_42_and_banded():
     assert Mode.ER_WORD_FOR_PICTURE not in banded
     assert rounds.TEMPLATES[Mode.ER_WORD_FOR_PICTURE].held_out
     assert {Mode.READ_ER, Mode.ER_WORD_FOR_PICTURE} == policy.ER_KINDS
+
+
+@pytest.mark.parametrize(("choices", "top"), [(2, 0), (3, 0), (2, 1), (4, 1)])
+def test_the_er_has_to_be_read_when_a_step_says_so(choices, top):
+    for seed in range(60):
+        body = er_words.er_word_for_picture(random.Random(seed), choices, top)
+        right = next(o.word for o in body.options if o.correct)
+        plain = [o.word for o in body.options if not o.word.endswith("er")]
+        assert len(body.options) == choices
+        assert len({o.word for o in body.options}) == choices
+        assert len(plain) == 1
+        assert plain[0][:2] == right[:2]  # the first letters settle nothing
+        if top == er_words.WORD_INSIDE:
+            assert plain == [er_words.INSIDE[right]]
+
+
+def test_the_later_step_has_the_words_with_none_inside_them():
+    def asked(top):
+        bodies = (er_words.er_word_for_picture(random.Random(seed), 2, top) for seed in range(150))
+        return {frozenset(o.word for o in b.options) for b in bodies}
+
+    opens = {frozenset(pair) for pair in er_words.OPENS.items()}
+    assert {"father", "fat"} in asked(er_words.ANY_ER)
+    assert not asked(er_words.WORD_INSIDE) & opens
 
 
 @pytest.fixture(scope="module", autouse=True)

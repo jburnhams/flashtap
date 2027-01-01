@@ -21,6 +21,37 @@ if ok then carry over to next day".
 - `docs/night-job.md`, `AGENTS.md`: say so. `pyproject.toml`, `uv.lock`: 0.168.0.
 
 
+## 2027-01-01: no rat that could be a mouse, and two reading rounds kept to their step (0.167.1)
+
+**The review of tonight's made rounds found a rat that reads as a mouse in a sort by first sound**
+
+Asked: look into the findings on tonight's made rounds, and repair the English drafts a review faulted. The word lists say rat and mouse are confusable, and a sort by first sound leaves such pictures out, but Flashtap dropped the first sound of every word whose other sounds are not worked out: 98 of the live list's words, "mouse" among them, were in no round about first sounds since 0.126, and the rat looked as if it had one name only.
+
+- `src/flashtap/wordsource.py`: `_phonics` keeps a first sound given without `segments`. `tests/unit/test_wordsource.py`: a word that has only that.
+- `src/flashtap/lexicon.py`: **new** `Thing.start_unsure`, a word confusable with one whose first sound is not known; `ambiguous` counts it.
+- `src/flashtap/templates/domains/phonics.py`: `word_for_picture` takes `top` 1, words with no cluster (**new** `_plain_words`). `count_sounds` asks no word of one sound (it said "1 sounds") and keeps hair and bear out of its first step. `robot_bits` (version 4): a wrong robot changes the end of the word three times in four, not half, as the first sound alone answered too many.
+- `src/flashtap/templates/domains/phase4.py`: `clusters` leaves a word with a cluster at each end ("stamp") out of the first step, and `cluster_word_for_picture` keeps one with a cluster at the end out of its first wrong words too. `long_word_for_picture` takes `top` 0, words whose every vowel is one letter (rocket, not lightning); `templates/families/wave3_phonics.py` passes it on. `read_long_word` takes `top` 2 and 3: apart and plain, with those words.
+- `src/flashtap/templates/domains/er_words.py`, `templates/families/wave3_choose_literacy.py`: `er_word_for_picture` takes `top` 0 (ladder beside lad) and 1 (father beside fat too), so the first letters are not enough.
+- `src/flashtap/templates/domains/place.py`, `templates/families/maths_early_place.py`: `colour_box` takes `top`, the most shapes to find; 1 asks for "the red shape".
+- `src/flashtap/templates/authored_choice.py`: the picture goes in `show` too. A template with a built-in kind's id ("Spelled right") is drawn from `show` alone, so its board had no picture. `tests/unit/test_authored_choice.py`: such a template shows it.
+- `src/flashtap/templates/runtime.py`: a round's diagram or scene with no artwork yet is left out of `show`, as a picture is.
+- `src/flashtap/templates/families/overlays.py`, `tests/unit/test_story_repairs.py`: a story problem that shares its fix with another and itself mends a third is no longer a wrong tile, and a gap round's heading counts the missing words in the answer, not in what the story says.
+- `tests/unit/test_er_words.py`, `test_place.py`, `test_params_used.py`, `test_start_sounds.py`, `test_phonics.py`, `test_phase4.py`: a test for each.
+- `docs/reading-spine.md`, `docs/template-controls.md`: the findings and the new step. `pyproject.toml`, `uv.lock`: 0.167.1.
+
+## 2027-01-01: two wrong answers the story review found (0.167.0)
+
+**"Which has more" after one was eaten, and a cause keyed as what came next**
+
+Asked: look into the findings of the round review of the repaired story drafts. Two were real, each a cause in the generator.
+
+- `src/flashtap/templates/families/overlays.py`: `_compare` refuses a counted thing that a later sentence names beside a word of losing or gaining (`COUNT_CHANGES`, `_stems`): three buns, one fell and was eaten, and the key still said buns. `_next` asks "what happened right after" only of two events told in that order in two sentences with no "because", "before" or "after" in them: the reading lists a sentence's events as told, so a cause was keyed as the next event. The same seed can now build a different "what happened next" round; no story round has been played.
+- The same file, from the rest of the 131 findings sorted by cause: how a thing changed is asked of the end alone ("How is the kite at the end of the story?"; the start was named, so the other tile was the answer) and shows no story picture (`UNPICTURED`); "which was not in the story?" has three tiles at both of its steps (`rounds.py`, version 3); a statement to judge is never the one sentence told, word for word; a wrong tile of "what did they do about it?" is never another problem's fix; a gap of two words is headed and asked as "the missing words".
+- `tests/unit/test_story_repairs.py`, `tests/unit/test_story_pictures.py`: tests for the two wrong answers, the change question and the three tiles.
+- After a review of the same code on another branch: `_problem_fix` keeps the problem it asks about when that event is also an earlier problem's fix, and only a gap round is headed "tap the missing words" (a story that says "Which words were" aloud no longer changes another kind's heading). `tests/unit/test_story_repairs.py`: a test of each.
+- `src/flashtap/laidout.py`: a ring of things is worked out once for each count and room (`_ring_of`, cached). The search took 47 ms a round, and checking a counting template asks for thousands of rounds, so a unit test took over 300 s under load and failed the checks on main and on every branch; it now takes under 10 s.
+- `docs/story-rounds.md`: **new** section "After the second review", with every finding sorted by cause and what was and was not done. `pyproject.toml`, `uv.lock`: 0.167.0.
+
 ## 2027-01-01: number rounds that grow gently, no winning tile, and review sees the board Play draws (0.165.0)
 
 **Reviews of the gentler number drafts found day cards with no numbers, one box alone on a line, and "how many between"
@@ -148,6 +179,7 @@ Asked: the "Which came first" draft did not save on the deployed machine ("no st
 - `src/flashtap/templates/families/overlays.py`: `_build_story_built` tries the step's place and then each place above it (`_build_at`, the body it had), so a step with no story at its own place tells a little more where a place above can build one; only a library with no story for the kind at any place still has no round. A step that can build at its place builds what it did.
 - `tests/unit/test_story_repairs.py`: a first step that cannot be told in two sentences is told in up to four.
 - `docs/story-rounds.md`: says so under "From a sentence to a story". `pyproject.toml`, `uv.lock`: 0.156.0.
+
 ## 2027-01-01: review plays each round, and the rules for how a round climbs (0.154.0)
 
 **A board that could not be tried again after a miss passed every review, because review only saw it before an answer**

@@ -1,9 +1,11 @@
 """Odd one out by start and Long or short oo, and their held-out forms (kinds/start_sounds.py)."""
 
+from dataclasses import replace
+
 import pytest
 
 from flashtap import distractors as dx
-from flashtap import lexicon, rounds
+from flashtap import lexicon, rounds, snapshots
 from flashtap.engine import pathway, policy
 from flashtap.mechanics import Mode
 from flashtap.templates.domains import start_sounds as ss
@@ -155,3 +157,16 @@ def test_a_letters_seed_keeps_its_answer_where_that_picture_is_still_used() -> N
         if not (first.aliases and first.ambiguous):
             assert answer == first
         assert not (answer.aliases and answer.ambiguous)
+
+
+def test_a_picture_confusable_with_a_word_of_unknown_sound_is_not_sorted_by_its_own(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The live list had no sounds for "mouse", so the rat drawn much like one was sorted under r."""
+    packaged = snapshots.load_picture_words()
+    silent = tuple(replace(w, onset="", segments=()) if w.id == "mouse" else w for w in packaged)
+    monkeypatch.setattr(snapshots, "load_picture_words", lambda: silent)
+    rat = next(t for t in lexicon.words.__wrapped__().everything if t.id == "rat")
+    assert rat.onsets == {"r"}
+    assert rat.start_unsure
+    assert rat.ambiguous

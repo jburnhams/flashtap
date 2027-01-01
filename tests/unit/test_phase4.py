@@ -5,7 +5,8 @@ import random
 import pytest
 
 from flashtap import distractors as dx
-from flashtap import rounds
+from flashtap import lexicon, rounds
+from flashtap.content.model import GPC
 from flashtap.lexicon import Thing
 from flashtap.mechanics import Mode
 from flashtap.templates.domains import phase4
@@ -190,3 +191,51 @@ def _synthetic_specs():
         )
     ):
         yield
+
+
+def test_a_word_with_a_cluster_at_each_end_waits_for_the_later_steps(monkeypatch: pytest.MonkeyPatch) -> None:
+    def gpc(letter: str) -> GPC:
+        return GPC(grapheme=letter, phoneme=letter, example=letter)
+
+    def word(w: str) -> lexicon.Thing:
+        return lexicon.Thing(
+            id=w, picture=w, word=w, category="things", article="a", onset=gpc(w[0]), sounds=tuple(map(gpc, w))
+        )
+
+    monkeypatch.setattr(phase4, "_segmented", lambda: (word("frog"), word("stamp"), word("nest"), word("cat")))
+    phase4.clusters.cache_clear()
+    try:
+        assert [t.word for t in phase4.clusters(phase4.AT_START)] == ["frog"]
+        assert [t.word for t in phase4.clusters(phase4.AT_START_OR_END)] == ["frog", "stamp", "nest"]
+        # The wrong words are read as well, so the first step keeps those with a cluster at the end out of them too.
+        for seed in range(20):
+            first = phase4.cluster_word_for_picture(random.Random(seed), 3, phase4.AT_START)
+            assert {o.word for o in first.options} == {"frog", "cat"}
+    finally:
+        phase4.clusters.cache_clear()
+
+
+def test_the_first_long_words_to_find_have_one_letter_for_each_vowel() -> None:
+    for seed in range(40):
+        body = phase4.long_word_for_picture(random.Random(seed), 3, phase4.ONE_LETTER_VOWELS)
+        by_word = {t.word: t for t in lexicon.words().segmented}
+        vowels = [g.grapheme for o in body.options for g in by_word[o.word].sounds if g.grapheme[0] in "aeiou"]
+        assert len(body.options) == 3
+        assert all(len(v) == 1 for v in vowels)
+    every = {
+        next(
+            o.word for o in phase4.long_word_for_picture(random.Random(seed), 3, phase4.ANY_VOWELS).options if o.correct
+        )
+        for seed in range(80)
+    }
+    assert every & {"feather", "tractor", "scooter"}  # the later steps have the rest
+
+
+def test_a_first_long_word_to_read_can_keep_to_one_letter_for_each_vowel() -> None:
+    by_word = {t.word: t for t in lexicon.words().segmented}
+    for seed in range(40):
+        for top, dotted in ((phase4.APART_EASY, True), (phase4.PLAIN_EASY, False)):
+            shown = phase4.read_long_word(random.Random(seed), 3, top).show
+            assert ("·" in shown) == dotted
+            sounds = by_word[shown.replace("·", "")].sounds
+            assert all(len(g.grapheme) == 1 for g in sounds if g.grapheme[0] in "aeiou")
