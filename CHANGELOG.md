@@ -1,5 +1,20 @@
 # Changelog
 
+## 2027-01-01: first steps that start small (0.147.0)
+
+**The owner found two rounds on watch far too hard to start with: names to read in a line of people, and eight numbers,
+some of two digits, to sort into odd and even**
+
+- `src/flashtap/templates/domains/position.py`, `families/fractions_measures_space.py`: **new** `how_many_between`
+  for `flashtap.row_position`: how many animals stand between two of them in a queue of 3 to 7. Nothing is read, and
+  the two named are never side by side. `distractors.py`, `templates/nudges.py`: the slip of counting the ends in.
+- `src/flashtap/templates/domains/calculation.py`: `NUMERAL_TO_9`, a step of `odd_even` with one single-digit number.
+- `src/flashtap/engine/made.py`: a kind never answered right is not made a step harder than the learner's own, which is
+  how the second step of a round nobody had met came up; a kind waits for the easier kind of its skill.
+- `src/flashtap/engine/marks.py`: **new** `extensions.follows` on a template, and `FOLLOWS` for three known pairs: a
+  round to sort or type in comes after the one to choose from. `templates/wanted.py`: Verify refuses a bad value.
+- **new** `tests/unit/test_first_steps.py`; `tests/unit/test_made.py`, `test_marks.py`; `docs/night-job.md`, `docs/template-controls.md`.
+
 ## 2027-01-01: number rounds that cannot be tapped without the maths (0.147.0)
 
 **A template can ask for bonds, pairs and counting in steps whose wrong tiles are not ruled out on sight**

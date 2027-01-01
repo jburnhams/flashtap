@@ -89,6 +89,18 @@ def underspecified(spec: Mapping[str, Any]) -> list[VerificationIssue]:
                 message=str(e),
             )
         )
+    try:
+        marks.follows(str(spec.get("id") or ""), cast("Mapping[str, Any]", spec.get("extensions") or {}))
+    except ValueError as e:
+        out.append(
+            VerificationIssue(
+                code="FOLLOWS_INVALID",
+                severity="error",
+                stage="references",
+                path=f"/extensions/{marks.AFTER}",
+                message=str(e),
+            )
+        )
     return out + [
         VerificationIssue(
             code="ASSET_UNDESCRIBED",
@@ -109,12 +121,12 @@ def held_to(report: VerificationReport, spec: Mapping[str, Any]) -> Verification
     return report
 
 
-OURS = frozenset({"assets", marks.MARK})
+OURS = frozenset({"assets", marks.MARK, marks.AFTER})
 
 
 def for_verifier(spec: dict[str, Any]) -> dict[str, Any]:
-    """`spec` without `extensions.assets`, which is this module's, and the `negative` mark (`engine/marks.py`), which
-    the night job and the picker read: neither is a generator's, and a generator refuses a key it does not know."""
+    """`spec` without `extensions.assets`, which is this module's, and the `negative` and `follows` marks
+    (`engine/marks.py`), which the night job and the picker read: none is a generator's, and a generator refuses a key it does not know."""
     extensions = cast("dict[str, Any]", spec.get("extensions") or {})
     if not OURS & extensions.keys():
         return spec

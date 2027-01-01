@@ -490,6 +490,12 @@ class _Night:
             return True  # a review found a major fault in it last night (`madereview.held`): it sits this night out
         return marks.held(self.hold, c.mode, c.template_id, tpl.spec.generator.ref if tpl is not None else None)
 
+    def waits(self, c: Candidate) -> bool:
+        """Whether the easier kind of its skill has yet to go well (`marks.follows`)."""
+        tpl = self.expanded.get(c.mode)
+        right = Counter(split_candidate_key(a.mode)[0] for a in self.history if a.right)
+        return marks.waits(self.tid_of(c), tpl.spec.extensions if tpl is not None else None, right)
+
     def negative_at(self, c: Candidate, level: int | None) -> bool:
         tpl = self.expanded.get(c.mode)
         return marks.negative(
@@ -623,7 +629,7 @@ def _night(
     night.positive_of = positive
     # Held kinds leave first: one that is held and stuck is not made for the hold, so it is not named as stuck and
     # nothing is made in its place.
-    free = [c for c in choice.candidates if not night.held(c)]
+    free = [c for c in choice.candidates if not night.held(c) and not night.waits(c)]
     night.open, night.stuck = without_stuck(free, as_of(log, now), g, now)
     return night
 

@@ -38,6 +38,8 @@ did. A variant that has no use for one refuses it.
 | `only_ten` | `bonds_10`, `pairs_10` | Every question makes 10 (by default some make 6 to 9) |
 | `add_coins` | `pay_exactly` (`flashtap.money_pick`) | Every tile has two coins or more, so none is read off one coin |
 | `units` | `flashtap.pattern_next` | The repeating units to draw from (`AB`, `AAB`, `ABB`, `ABC`), so a step can have one of its own |
+| `kind: how_many_between` | `flashtap.row_position` | How many animals stand between two named ones in a queue of `top` (3 to 7), with nothing to read. At least one always does |
+| `top: 3` | `odd_even` | One number on its own, 1 to 9: the step between pictures in pairs and numbers to 20 (`top: 2`) |
 | `none_share` | `count_none` | How often the frame is empty; half the rounds when left out |
 
 ## A param that changes nothing
