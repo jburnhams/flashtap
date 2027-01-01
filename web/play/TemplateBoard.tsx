@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BUILT_IN_STIMULUS_KINDS, Button, ChartBuilder, ColourMixer, DigitalClock, ExerciseBoard, Field, Input, MEP_BOARD_KINDS, PageHeader, SetClock, StampGrid, StepSequencer, type ClockTime, type ExerciseStimulus, type ExerciseVerdict, type GameAction, type GameView, type GuessAction, createInkRecorder, type InkRecorder } from 'strata-react'
 import { Picture } from './Picture'
-import { Board, Say, useFaces, useNextButton } from './Board'
+import { Board, CueMark, Say, useFaces, useNextButton } from './Board'
 import { PlanBoard, type PlanFrame, type PlanStimulus } from './PlanBoard'
 import { useVoice } from './voice'
 import type { Answered, Face, OnAnswered, Round, TemplateRoundOut } from './round'
@@ -246,7 +246,7 @@ function VerifierShell({ round, turn, onNext, onRated, hideFeedback = false, chi
     <section aria-labelledby="prompt" className="grid gap-6">
       <PageHeader
         title={round.prompt}
-        actions={<Say text={round.say} verb="Say again" />}
+        actions={<><CueMark /><Say text={round.say} verb="Say again" /></>}
         finding={{
           text: turn.over === 'missed' ? 'Out of tries for this one.' : turn.over === 'noted' ? voice.printed(turn.feedback!) : 'That’s right.',
           hidden: !done,

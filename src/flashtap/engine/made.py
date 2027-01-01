@@ -49,6 +49,7 @@ from sqlalchemy import CursorResult, delete, func, select, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
+from flashtap import cues
 from flashtap.engine import marks, sessions
 from flashtap.engine.model import Graph, fold
 from flashtap.engine.policy import CLOSED, Candidate, Config, decide
@@ -472,6 +473,13 @@ class _Night:
             c.mode, level, tpl.spec.extensions if tpl is not None else None, self.found_negative.get(self.tid_of(c), ())
         )
 
+    def spoken(self, c: Candidate, payload: Mapping[str, Any]) -> dict[str, Any]:
+        """`payload` with its short cue (`cues.py`) beside it, for the voice check alone: which cue a round gets is
+        settled when it is played, so what is stored is the round and nothing more."""
+        tpl = self.expanded.get(c.mode)
+        found = cues.of(c.template_id or split_candidate_key(c.mode)[0], tpl.spec.extensions if tpl else None)
+        return {**payload, "cue": found[1] if found else ""}
+
     def steady(self, c: Candidate) -> bool:
         return steady_from(set(self.positive_of.get(c.skill, set())), self.history)
 
@@ -669,7 +677,7 @@ def make(
             # clip): every line as one whole clip, there, of a sensible length and heard back
             _let_go(db)
             try:
-                wrong = voiced(payload)
+                wrong = voiced(night.spoken(c, payload))
             except Exception as e:  # its lines could not be worked out: the round's fault, not the night's
                 wrong = [f"Its voice could not be checked: {type(e).__name__}: {e}"]
             if wrong:
@@ -914,7 +922,7 @@ def quick(
                 # that comes out as it was keeps the clips the night checked; a new one has its own checked.
                 _let_go(db)
                 try:
-                    wrong = voiced(payload)
+                    wrong = voiced(night.spoken(slot.cand, payload))
                 except Exception as e:
                     wrong = [f"Its voice could not be checked: {type(e).__name__}: {e}"]
                 if wrong:
