@@ -789,7 +789,7 @@ export const whichIsPink = http.get(at(paths.round), () => HttpResponse.json({
   ...roundFor('matching'), choices: 6, prompt: 'Which one is pink?', say: 'Which one is pink?', show: '', say_on_hover: true, answer: 'pig',
   options: ['dress', 'key', 'leopard', 'tractor', 'star', 'pig'].map(w => ({ ...roundFor('matching').options[0]!, id: w, word: w, picture: `noto:${w}`, correct: w === 'pig', feedback: w === 'pig' ? 'Yes! The pig is pink.' : `No, that's a ${w}.` })),
 }))
-/** A round made before 0.155.0, as a learner's device may still hold: small things in a square, with no size given. */
+/** A round made before 0.157.0, as a learner's device may still hold: small things in a square, with no size given. */
 export const roundMadeBefore = arranged('counting', 'noto:red-apple', [[0.2, 0.1], [0.65, 0.12], [0.4, 0.5]], {})
 export const learnersLoading = http.get(at(paths.learners), async () => { await delay('infinite'); return HttpResponse.json(null) })
 export const learnersError = http.get(at(paths.learners), down)

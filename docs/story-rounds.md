@@ -49,6 +49,8 @@ Over the 69 stories, place 0 can be made from 41 stories for who, 50 for true or
 
 Not mended by this: a part told from the middle of a story can still lean on what came before it in ways the opening-word check does not see ("The wind blew it there"), and "Which happened first?" of two sentences is sometimes asked of two facts, not two happenings. Both show in the sample sheet and want the round review.
 
+A library may hold no story that can be told at an early place: "which came first" needs two events inside the part, and of the 69 stories only three can give that in two sentences. A step then takes the next place up (`_build_story_built`), so a small library still gets a round wherever some place above can build one (a library with no story for the kind at any place still has none) and a stored template can be saved (one could not, 1 January: the deployed library had none for its first step).
+
 ## Two kinds retired
 
 The reviews say of **Fix the story** (hear it twice, tap the changed sentence) that it is a memory test of two tellings and not following a story, and of **Which sentence said it** that it is answered by reading three printed sentences. Both are what the kind is, not a fault in how it is made. The owner retired them on 1 January 2027: they are in `rounds.DISABLED` (never offered or served, and gone from the web app's list; logged answers still read), and a live stored template of either is set aside (`engine/template_policy.py`). Their two stored drafts are still to be marked retired on the deployed machine.
