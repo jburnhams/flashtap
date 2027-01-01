@@ -59,18 +59,19 @@ def numeral_tiles(
     step: int = 1,
     anywhere: Sequence[tuple[int, str]] = (),
     wrong: str = "No, count them again.",
+    skip: frozenset[int] = frozenset(),
 ) -> list[Option]:
     """The answer and `choices - 1` wrong numerals in [low, high] (every `step`th): the named `slips` first, in order,
     then the nearest numbers, so a tile is a slip a learner could make and never a number no one would tap. An `anywhere`
     slip is kept whatever the range and step (the pictures counted in a scaled pictogram are off its scale by
-    design), and goes first."""
+    design), and goes first. None of `skip` is a tile."""
     near = [(k, dx.NEAR_NUMBER) for k in dx.near_numbers(answer, low, high, rng) if (k - low) % step == 0]
     pool = [k for k in range(low, high + 1) if (k - low) % step == 0]
     kept = [
         *((k, why) for k, why in anywhere if k >= 0),
         *((k, why) for k, why in [*slips, *near] if low <= k <= high and (k - low) % step == 0),
     ]
-    shown = dx.fill(rng, min(choices, MOST) - 1, kept, pool, {answer})
+    shown = dx.fill(rng, min(choices, MOST) - 1, kept, pool, {answer, *skip})
     tiles = [
         _numeral(k, k == answer, f"Yes! {right}" if k == answer else wrong, why, f"It was {answer}.")
         for k, why in [(answer, ""), *shown]
@@ -109,17 +110,27 @@ def rekenrek_count(rng: random.Random, choices: int, top: int | None = None) -> 
     )
 
 
-def number_bond(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    """The missing part of a bond: the whole and one part shown, the other left as an empty box for the numeral."""
+def number_bond(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
+    """The missing part of a bond: the whole and one part shown, the other left as an empty box for the numeral.
+    `fair`: neither part is none or all of it, and neither number shown is a tile."""
     whole = rng.choice((5, 10, 20)) if top is None else top
-    known = rng.randint(0, whole)
+    known = rng.randint(1, whole - 1) if fair else rng.randint(0, whole)
     missing = whole - known
     parts: list[int | None] = [None, known] if rng.random() < 0.5 else [known, None]  # the gap either side
     right = f"{word(missing).capitalize()} and {word(known)} make {word(whole)}."
     return Body(
         prompt=f"What goes in the empty box to make {whole}?",
         drawing=BondDrawing(whole=whole, parts=parts),
-        options=numeral_tiles(missing, 0, whole, choices, rng, right, wrong="No, not that one."),
+        options=numeral_tiles(
+            missing,
+            1 if fair else 0,
+            max(whole - 1, choices + 1) if fair else whole,
+            choices,
+            rng,
+            right,
+            wrong="No, not that one.",
+            skip=frozenset({known, whole}) if fair else frozenset(),
+        ),
         answer=str(missing),
     )
 

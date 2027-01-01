@@ -1,5 +1,19 @@
 # Changelog
 
+## 2027-01-01: number rounds that cannot be tapped without the maths (0.144.0)
+
+**A template can ask for bonds, pairs and counting in steps whose wrong tiles are not ruled out on sight**
+
+Phase 5 of learning-research `design/flashtap-way-forward.md`. Reviews of the number drafts found tiles a learner could
+rule out without the maths, which no template could change: the part already shown, the whole, the same pair turned
+round, and the only multiple of ten when counting in tens. Each is a param, off by default, so stored seeds build as
+they did and live rounds do not change until a template asks for it.
+
+- `src/flashtap/templates/families/maths_early_place.py`, `domains/calculation.py`, `counting.py`, `early.py`,
+  `structured.py`: `fair` (bonds, pairs, count in steps), `only_ten` (bonds and pairs to 10), `none_share` (how often
+  the frame of `count_none` is empty). A variant that would drop one refuses it.
+- **new** `tests/unit/test_fair_numbers.py`; `tests/unit/test_params_used.py`; `docs/template-controls.md`.
+
 ## 2027-01-01: built-in kinds on watch, at the version that was reviewed (0.142.0)
 
 **A reviewed draft of a built-in kind can reach play, and a draft nobody has played no longer closes other rounds**

@@ -25,6 +25,19 @@ The generators that draw their own questions: the families, the Track B generato
 `flashtap.particle_state`. Not `pool_pick`, `robot_plan`, `authored_*` or `sentence_build`, whose lines and content are
 the template's already, nor `strata.maths.*`, which belong to strata-python.
 
+## Number rounds that can be tapped without the maths
+
+Params of the early number generators (`families/maths_early_place.py`), off by default, so a stored seed builds as it
+did. A variant that has no use for one refuses it.
+
+| Param | Where | What it does |
+|---|---|---|
+| `fair` | `bonds_5`, `bonds_10`, `number_bond` | No tile is the part shown, the whole or more than it; a bond never has an empty part |
+| `fair` | `pairs_5`, `pairs_10` | No two wrong tiles are one pair turned round (2 + 6 and 6 + 2), which rules both out |
+| `fair` | `count_steps` | Every tile is a multiple of the step, so in tens the right one is not the only one ending in 0 |
+| `only_ten` | `bonds_10`, `pairs_10` | Every question makes 10 (by default some make 6 to 9) |
+| `none_share` | `count_none` | How often the frame is empty; half the rounds when left out |
+
 ## A param that changes nothing
 
 Checking or saving a template warns `PARAM_CHANGES_NOTHING` for each step's param whose rounds are those of leaving it

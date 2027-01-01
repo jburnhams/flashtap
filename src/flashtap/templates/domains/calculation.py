@@ -68,11 +68,17 @@ def _picture_thing(rng: random.Random) -> lexicon.Thing:
 
 
 def _numerals(
-    rng: random.Random, n: int, choices: int, preferred: Sequence[tuple[int, str]], low: int, high: int
+    rng: random.Random,
+    n: int,
+    choices: int,
+    preferred: Sequence[tuple[int, str]],
+    low: int,
+    high: int,
+    skip: frozenset[int] = frozenset(),
 ) -> list[tuple[int, str]]:
-    """`n` and `choices - 1` wrong numbers in [low, high]: the named slips first, then the nearest."""
+    """`n` and `choices - 1` wrong numbers in [low, high], none of `skip`: the named slips first, then the nearest."""
     near = [(k, dx.NEAR_NUMBER) for k in dx.near_numbers(n, low, high, rng)]
-    shown = [(n, ""), *dx.fill(rng, min(choices, MOST) - 1, [*preferred, *near], range(low, high + 1), {n})]
+    shown = [(n, ""), *dx.fill(rng, min(choices, MOST) - 1, [*preferred, *near], range(low, high + 1), {n, *skip})]
     rng.shuffle(shown)
     return shown
 
@@ -200,7 +206,8 @@ def more_or_same(rng: random.Random, choices: int) -> Body:
 # Bonds
 
 
-def _bond(rng: random.Random, choices: int, top: int | None, wholes: Sequence[int]) -> Body:
+def _bond(rng: random.Random, choices: int, top: int | None, wholes: Sequence[int], fair: bool) -> Body:
+    """`fair`: no tile is the part shown, the whole or more than it, which are ruled out with no bond recalled."""
     whole = rng.choice(wholes)
     part = rng.randint(1, whole - 1)
     n = whole - part
@@ -209,7 +216,11 @@ def _bond(rng: random.Random, choices: int, top: int | None, wholes: Sequence[in
     show = " ".join([thing.picture] * part) + ((" " + " ".join([SLOT] * n)) if slots else "")
     # At two tiles the nearest number: the part in the heading as the only other tile is ruled out on sight.
     preferred = [(part, dx.GIVEN), (whole, dx.WHOLE_AMOUNT)] if choices > 2 else []
-    shown = _numerals(rng, n, choices, preferred, 0, whole + 2)
+    if fair:
+        # a whole too small to fill the tiles borrows the numbers just past it
+        shown = _numerals(rng, n, choices, (), 1, max(whole - 1, choices + 1), frozenset({part, whole}))
+    else:
+        shown = _numerals(rng, n, choices, preferred, 0, whole + 2)
     return _pick_number(
         f"{part} and how many make {whole}?",
         f"{part} and how many make {whole}?",
@@ -220,16 +231,19 @@ def _bond(rng: random.Random, choices: int, top: int | None, wholes: Sequence[in
     )
 
 
-def bonds_5(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    return _bond(rng, choices, top, (2, 3, 4, 5, 5))  # 5 the most: it is the bond the kind is named for
+def bonds_5(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
+    return _bond(rng, choices, top, (2, 3, 4, 5, 5), fair)  # 5 the most: it is the bond the kind is named for
 
 
-def bonds_10(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    return _bond(rng, choices, top, (6, 7, 8, 9, 10, 10, 10))
+def bonds_10(
+    rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False, only_ten: bool = False
+) -> Body:
+    return _bond(rng, choices, top, (10,) if only_ten else (6, 7, 8, 9, 10, 10, 10), fair)
 
 
-def _pairs(rng: random.Random, choices: int, whole: int) -> Body:
-    """Transfer for the bonds: which two numbers make `whole`, among pairs that make one more or one less."""
+def _pairs(rng: random.Random, choices: int, whole: int, fair: bool) -> Body:
+    """Transfer for the bonds: which two numbers make `whole`, among pairs that make one more or one less. `fair`: no
+    two wrong tiles are one pair turned round, which rules both out at once."""
     choices = min(choices, MOST)
     a = rng.randint(1, whole - 1)
     right = (a, whole - a)
@@ -237,6 +251,8 @@ def _pairs(rng: random.Random, choices: int, whole: int) -> Body:
     for total in rng.sample((whole - 1, whole + 1), 2):
         for x in rng.sample(range(1, total), total - 1):
             pair = (x, total - x)
+            if fair and (total - x, x) in (p for p, _ in wrong):
+                continue
             if pair not in (p for p, _ in wrong) and len(wrong) < choices - 1:
                 wrong.append((pair, dx.NEAR_NUMBER))
     shown = [(right, ""), *wrong[: choices - 1]]
@@ -259,12 +275,16 @@ def _pairs(rng: random.Random, choices: int, whole: int) -> Body:
     )
 
 
-def pairs_5(rng: random.Random, choices: int) -> Body:
-    return _pairs(rng, choices, rng.choice((4, 5, 5)))
+def pairs_5(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
+    del top  # one fixed range
+    return _pairs(rng, choices, rng.choice((4, 5, 5)), fair)
 
 
-def pairs_10(rng: random.Random, choices: int) -> Body:
-    return _pairs(rng, choices, rng.choice((8, 9, 10, 10)))
+def pairs_10(
+    rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False, only_ten: bool = False
+) -> Body:
+    del top  # one fixed range
+    return _pairs(rng, choices, 10 if only_ten else rng.choice((8, 9, 10, 10)), fair)
 
 
 # Doubles

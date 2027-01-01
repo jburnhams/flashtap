@@ -19,9 +19,9 @@ from __future__ import annotations
 import random
 import re
 from collections.abc import Callable, Mapping
-from typing import Any, Literal, cast
+from typing import Any, Literal, Self, cast
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from strata_python.exercises import Verdict, check_labels, check_order, check_pairs
 from strata_python.templates import (
     BuiltOption,
@@ -152,12 +152,18 @@ _CALCULATION_BUILDERS: Mapping[CalculationVariant, Callable[[random.Random, int,
     "add": calculation.add,
     "take_away": calculation.take_away,
     "more_or_same": _plain_body(calculation.more_or_same),
-    "pairs_5": _plain_body(calculation.pairs_5),
-    "pairs_10": _plain_body(calculation.pairs_10),
+    "pairs_5": calculation.pairs_5,
+    "pairs_10": calculation.pairs_10,
     "double_what": _plain_body(calculation.double_what),
     "find_even": _plain_body(calculation.find_even),
     "add_missing": calculation.add_missing,
     "take_missing": calculation.take_missing,
+}
+_FAIR_CALCULATION: Mapping[str, Callable[..., Body]] = {
+    "bonds_5": calculation.bonds_5,
+    "bonds_10": calculation.bonds_10,
+    "pairs_5": calculation.pairs_5,
+    "pairs_10": calculation.pairs_10,
 }
 _EQUATION_BUILDERS: Mapping[EquationVariant, Callable[[random.Random, int, int | None], Body]] = {
     "sign": equations.sign,
@@ -214,6 +220,27 @@ _ARRANGEMENT_BUILDERS: Mapping[ArrangementVariant, Callable[[random.Random, int,
 _DRAWING_OPTION_VARIANTS = frozenset({"blocks_for_number", "line_for_number", "tally_for_number"})
 _MULTI_PICTURE_OPTION_MODES = frozenset({"more_fewer", "match_number", "same_number_group"})
 _BLANK_LABEL_MODES = frozenset({"same_number_group"})
+
+
+# The variants each param below changes. Another variant refuses it, so it is never dropped without a word.
+_FAIR = frozenset({"number_bond", "bonds_5", "bonds_10", "pairs_5", "pairs_10", "count_steps"})
+_ONLY_TEN = frozenset({"bonds_10", "pairs_10"})
+
+
+def _fair_field() -> Any:
+    return Field(
+        default=False,
+        description=(
+            "No tile can be ruled out without the maths. Bonds: none is the part shown, the whole or more. Pairs: no "
+            "two wrong tiles are one pair turned round. Count in steps: every tile is a multiple of the step. Only for "
+            f"{', '.join(sorted(_FAIR))}."
+        ),
+    )
+
+
+def _only_for(variant: str, name: str, variants: frozenset[str]) -> None:
+    if variant not in variants:
+        raise ValueError(f"{variant} takes no `{name}`: it is for {', '.join(sorted(variants))}.")
 
 
 def _strip_all_icon_prefixes(raw: str) -> str:
@@ -317,6 +344,13 @@ class StructuredMathsParams(BaseModel):
 
     variant: StructuredVariant
     top: int | None = None
+    fair: bool = _fair_field()
+
+    @model_validator(mode="after")
+    def _fits(self) -> Self:
+        if self.fair:
+            _only_for(self.variant, "fair", _FAIR)
+        return self
 
 
 class StructuredMathsGenerator:
@@ -361,7 +395,11 @@ class StructuredMathsGenerator:
         del ctx, data, wording
         p = cast("StructuredMathsParams", params)
         choices = step.choices or rounds.MIN_CHOICES
-        body = _STRUCTURED_BUILDERS[p.variant](rng, choices, p.top)
+        body = (
+            structured.number_bond(rng, choices, p.top, fair=True)
+            if p.fair
+            else _STRUCTURED_BUILDERS[p.variant](rng, choices, p.top)
+        )
         return _build_option_round(p.variant, Mechanic.SELECT_ONE.value, body)
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
@@ -388,6 +426,18 @@ class CalculationParams(BaseModel):
 
     variant: CalculationVariant
     top: int | None = None
+    fair: bool = _fair_field()
+    only_ten: bool = Field(
+        default=False, description="Every question makes 10, with no smaller total. Only for bonds_10 and pairs_10."
+    )
+
+    @model_validator(mode="after")
+    def _fits(self) -> Self:
+        if self.fair:
+            _only_for(self.variant, "fair", _FAIR)
+        if self.only_ten:
+            _only_for(self.variant, "only_ten", _ONLY_TEN)
+        return self
 
 
 class CalculationGenerator:
@@ -442,7 +492,13 @@ class CalculationGenerator:
             raise ValueError(
                 f"{p.variant}: `top` is 0 (pictures to 5), 1 (pictures to 10), 2 (numerals to 10) or 3 (numerals to 20), not {p.top}."
             )
-        body = _CALCULATION_BUILDERS[p.variant](rng, choices, p.top)
+        if p.only_ten:
+            make = calculation.bonds_10 if p.variant == "bonds_10" else calculation.pairs_10
+            body = make(rng, choices, p.top, fair=p.fair, only_ten=True)
+        elif p.fair:
+            body = _FAIR_CALCULATION[p.variant](rng, choices, p.top, fair=True)
+        else:
+            body = _CALCULATION_BUILDERS[p.variant](rng, choices, p.top)
         return _build_option_round(p.variant, Mechanic.SELECT_ONE.value, body)
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
@@ -528,6 +584,13 @@ class CountingSequenceParams(BaseModel):
 
     variant: CountingVariant
     top: int | None = None
+    fair: bool = _fair_field()
+
+    @model_validator(mode="after")
+    def _fits(self) -> Self:
+        if self.fair:
+            _only_for(self.variant, "fair", _FAIR)
+        return self
 
 
 class CountingSequenceGenerator:
@@ -575,7 +638,11 @@ class CountingSequenceGenerator:
         mechanic = (
             Mechanic.FILL_MISSING.value if p.variant in ("count_on", "count_steps") else Mechanic.SELECT_ONE.value
         )
-        body = _COUNTING_BUILDERS[p.variant](rng, choices, p.top)
+        body = (
+            counting.count_steps(rng, choices, p.top, fair=True)
+            if p.fair
+            else _COUNTING_BUILDERS[p.variant](rng, choices, p.top)
+        )
         return _build_option_round(p.variant, mechanic, body)
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
@@ -587,6 +654,18 @@ class EarlyQuantityParams(BaseModel):
 
     variant: EarlyQuantityVariant
     top: int | None = None
+    none_share: float | None = Field(
+        default=None,
+        gt=0,
+        lt=1,
+        description="How often the frame is empty, as a share of rounds; half when left out. Only for count_none.",
+    )
+
+    @model_validator(mode="after")
+    def _fits(self) -> Self:
+        if self.none_share is not None:
+            _only_for(self.variant, "none_share", frozenset({"count_none"}))
+        return self
 
 
 class EarlyQuantityGenerator:
@@ -631,7 +710,11 @@ class EarlyQuantityGenerator:
         del ctx, data, wording
         p = cast("EarlyQuantityParams", params)
         choices = step.choices or rounds.MIN_CHOICES
-        body = _EARLY_QUANTITY_BUILDERS[p.variant](rng, choices, p.top)
+        body = (
+            early.count_none(rng, choices, p.top, none_share=p.none_share)
+            if p.none_share is not None
+            else _EARLY_QUANTITY_BUILDERS[p.variant](rng, choices, p.top)
+        )
         return _build_option_round(p.variant, Mechanic.SELECT_ONE.value, body)
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
