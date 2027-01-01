@@ -89,7 +89,7 @@ Until the trial machinery is retired (the plan's phase 3 step 7) the engine's ca
 a trial slot at a session start. Such a template stays on watch in the night's set too: its canary rounds are logged
 as trials and kept out of the estimates, its made rounds are not.
 
-## Built (0.131.0): some rounds are reviewed before play
+## Built (0.131.0): some rounds are marked for a review
 
 The reviewer is strata-agent's round review (its `docs/round-review.md`), the one that reviews drafts: it sees the
 board as drawn, tries each round before it is shown the key, and puts rounds to a second model blind. Flashtap
