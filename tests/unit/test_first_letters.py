@@ -188,13 +188,14 @@ def test_a_template_of_numbered_sound_tiles_verifies(db_env: str) -> None:
         engine.dispose()
 
 
-def test_a_live_template_of_numbered_sound_tiles_imports_live(db_env: str) -> None:
+@pytest.mark.parametrize(("negative", "failed"), [([0], []), (["first"], ["syn_grapheme_sound"])])
+def test_a_live_template_of_numbered_sound_tiles_imports_live(db_env: str, negative: Any, failed: list[str]) -> None:
     from flashtap.templates.export import export_release_bundle, import_release_bundle
 
     spec = next(t for t in syn.synthetic_templates_for_all_generators() if t.id == "syn_grapheme_sound")
     raw = spec.model_dump(mode="json")
     raw["generator"]["params"] = {"graphemes": ["p", "t", "s", "a"]}
-    raw["extensions"] = {**raw.get("extensions", {}), "negative": [0]}
+    raw["extensions"] = {**raw.get("extensions", {}), "negative": negative}
     with scratch_database(False) as src_url:
         src, dst = scratch_engine(src_url), create_engine(db_env)
         try:
@@ -204,8 +205,8 @@ def test_a_live_template_of_numbered_sound_tiles_imports_live(db_env: str) -> No
         finally:
             src.dispose()
             dst.dispose()
-    assert out["failed"] == []
-    assert out["published"] == 1
+    assert out["failed"] == failed
+    assert out["published"] == 1 - len(failed)
 
 
 def test_a_tiles_number_is_no_stand_in_for_a_picture_of_that_name() -> None:

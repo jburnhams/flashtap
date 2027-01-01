@@ -16,7 +16,7 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
 from typing import Any, cast
 
-from strata_python.templates import EtchAsset, VerificationContext, VerificationIssue
+from strata_python.templates import EtchAsset, VerificationContext, VerificationIssue, VerificationReport
 
 from flashtap import artwork
 from flashtap.engine import marks
@@ -100,6 +100,13 @@ def underspecified(spec: Mapping[str, Any]) -> list[VerificationIssue]:
         for w in wanted(spec)
         if w.kind != "picture" and not (w.description and w.requirements)
     ]
+
+
+def held_to(report: VerificationReport, spec: Mapping[str, Any]) -> VerificationReport:
+    """`report` failed by what `underspecified` finds: the verifier never sees the app's own extensions."""
+    if undescribed := underspecified(spec):
+        return report.model_copy(update={"ok": False, "issues": [*report.issues, *undescribed]})
+    return report
 
 
 OURS = frozenset({"assets", marks.MARK})

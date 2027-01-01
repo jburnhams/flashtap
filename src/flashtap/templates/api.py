@@ -301,9 +301,7 @@ def _with_undescribed(
 ) -> VerificationReport:
     if advice := [*unused, *(i for i in (only_adds_tiles(spec), answer_in_question(spec)) if i)]:
         report = report.model_copy(update={"issues": [*report.issues, *advice]})
-    if undescribed := wanted.underspecified(spec):
-        return report.model_copy(update={"ok": False, "issues": [*report.issues, *undescribed]})
-    return report
+    return wanted.held_to(report, spec)
 
 
 CLIMB_WARNING = "STEPS_ONLY_ADD_TILES"

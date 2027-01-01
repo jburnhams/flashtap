@@ -118,7 +118,7 @@ def import_release_bundle(
         with use_overlay_pool(stories=ov_stories, lessons=ov_lessons):
             # As publishing by hand does it (`api.py`): the app's own extensions aside, and numbered tiles known.
             raw = spec.model_dump(mode="json")
-            return verify_template(
+            report = verify_template(
                 RoundTemplate.model_validate(wanted.for_verifier(raw)),
                 registry,
                 wanted.with_stand_ins(raw, ctx, stand_in=False),
@@ -126,6 +126,7 @@ def import_release_bundle(
                 seeds=verify_seeds,
                 overlays=(*ov_stories, *ov_lessons),
             )
+            return wanted.held_to(report, raw)
 
     # An older bundle may still hold retired templates: leave them out and name them, rather than store them again.
     entries: list[Mapping[str, Any]] = list(bundle_data.get("templates", []))
