@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from strata_python.db.web import database
 
 from flashtap import cli, settings
-from flashtap.engine import correction, held, made, model, picker, sessions
+from flashtap.engine import correction, held, made, madereview, model, picker, sessions
 from flashtap.engine.picker import Answer, Day
 from flashtap.engine.policy import Config
 from flashtap.learners import store
@@ -629,6 +629,83 @@ def test_neither_a_round_on_watch_nor_a_negative_one_is_the_first_question() -> 
     only = picker.choose(rows[:2], [], NOW, "k", shares=SHARES, weights=WEIGHTS)
     assert only is not None
     assert only[0].id == "watch"
+
+
+def test_a_round_waiting_for_its_review_is_no_candidate_while_rounds_are_held() -> None:
+    waiting = _row("waiting", "counting", p=0.97)
+    waiting.review = madereview.DUE
+    rows = [waiting, _row("plain", "shapes", p=0.3)]
+    for i in range(20):
+        found = picker.choose(rows, [], NOW, f"k{i}", shares=SHARES, weights=WEIGHTS, hold=True)
+        assert found is not None
+        assert (found[0].id, found[0].waiting) == ("plain", False)
+        assert {s.id: s.waiting for s in found[3]} == {"waiting": True, "plain": False}  # still logged as weighed
+    # A quick rebuild's round is the one exception: it may be played before its review.
+    waiting.quick = True
+    quick = picker.choose(rows[:1], [], NOW, "k", shares=SHARES, weights=WEIGHTS, hold=True)
+    assert quick is not None
+    assert (quick[0].id, quick[0].waiting) == ("waiting", False)
+    waiting.quick = False
+    # Alone it is no pick while held (`pick` then looks at rounds seen before), and with no reviewer at work it was
+    # never kept back.
+    assert picker.choose(rows[:1], [], NOW, "k", shares=SHARES, weights=WEIGHTS, hold=True) is None
+    free = picker.choose(rows, [], NOW, "k", shares=SHARES, weights=WEIGHTS)
+    assert free is not None
+    assert free[0].id == "waiting"  # the likelier opener
+
+
+def _waiting(client: TestClient, ids: Sequence[str]) -> None:
+    with _db(client) as db:
+        for r in (db.get_one(MadeRound, i) for i in ids):
+            r.review = madereview.DUE
+        db.commit()
+
+
+def _picked(client: TestClient, learner: str, session: str, seq: int) -> dict[str, Any]:
+    kept = _decision(client, _play_one(client, learner, session, seq, right=True)["id"]).picker
+    assert kept is not None
+    return kept
+
+
+def test_rounds_wait_for_their_review_only_while_a_reviewer_is_at_work(client: TestClient) -> None:
+    learner = _learner(client)
+    ids = _set(client, learner, floor=12)
+    session = _session(client, learner)
+    _waiting(client, ids)
+    with _db(client) as db:
+        assert not madereview.at_work(db, store.now())
+    first = _picked(client, learner, session, 0)
+    assert (first["hold"], first["waiting"]) == (False, True)  # no review has ever come back, so nothing waits
+    # A review comes back clean on one round not yet played: it is the next one, whatever the others score.
+    clean = next(i for i in ids if i != first["made"])
+    with _db(client) as db:
+        row = db.get_one(MadeRound, clean)
+        row.review, row.reviewed_at = madereview.CLEAN, store.now()
+        db.commit()
+        assert madereview.at_work(db, store.now())
+        assert not madereview.at_work(db, store.now() + madereview.HOLD + timedelta(hours=1))
+    second = _picked(client, learner, session, 1)
+    assert (second["made"], second["waiting"], second["hold"]) == (clean, False, True)
+    assert sum(1 for c in second["candidates"] if c.get("waiting")) == len(ids) - 2  # who was kept back is logged
+    # Every new round left is waiting and too few have been played for the set to go round: one is shown, and logged
+    # as shown before its review.
+    third = _picked(client, learner, session, 2)
+    assert (third["waiting"], third["hold"], third["again"]) == (True, True, False)
+
+
+def test_a_round_seen_before_is_played_ahead_of_one_waiting_for_its_review(client: TestClient) -> None:
+    learner = _learner(client)
+    ids = _set(client, learner, floor=12)
+    session = _session(client, learner)
+    played = [_picked(client, learner, session, seq)["made"] for seq in range(picker.AGAIN_AFTER + 1)]
+    with _db(client) as db:
+        for r in (db.get_one(MadeRound, i) for i in played):
+            r.review, r.reviewed_at = madereview.CLEAN, store.now()
+        db.commit()
+    _waiting(client, [i for i in ids if i not in played])
+    nxt = _picked(client, learner, session, len(played))
+    assert (nxt["made"], nxt["again"], nxt["waiting"]) == (played[0], True, False)
+    assert sorted(nxt["held"]) == sorted(i for i in ids if i not in played)  # the new rounds passed over are logged
 
 
 def test_negative_rounds_are_kept_apart_and_not_straight_after_a_miss() -> None:

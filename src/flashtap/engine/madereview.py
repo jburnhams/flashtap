@@ -18,7 +18,8 @@ board as drawn, tries each round before it is shown the key, and puts rounds to 
   round of a template with such a finding on the kind; `held` then keeps that template out of the next night's set
   (`made.make`), one night only. Anything less is kept on the round to be read and holds nothing back.
 
-Until a review comes back the rounds stay `due` and stay in play: a night with no reviewer is not a failed night.
+Until a review comes back the rounds stay `due`. The picker keeps them back while another round may be played, but
+only while a reviewer is at work (`at_work`): a night with no reviewer is not a failed night.
 """
 
 import math
@@ -228,6 +229,13 @@ def record(db: Session, now: datetime, reviews: Sequence[Review]) -> Recorded:
             reasons.extend(w for w in dict.fromkeys(why) if w not in reasons)
     db.commit()
     return out
+
+
+def at_work(db: Session, now: datetime) -> bool:
+    """Whether a reviewer has sent anything back since the night before. The picker keeps a round back for its review
+    only then (`picker.choose`): where no reviewer runs, `due` never clears, and holding would keep every round on
+    watch out of play for good."""
+    return db.scalar(select(MadeRound.id).where(MadeRound.reviewed_at >= now - HOLD).limit(1)) is not None
 
 
 def held(db: Session, now: datetime) -> set[str]:
