@@ -20,8 +20,8 @@ What each figure is:
 - **New skills**: skills a learner first answered a round of in the week.
 - **The next sitting**: of the kinds a learner met again in a later session than their last, the share answered
   right first time at that first meeting: what stayed learnt between sittings.
-- **On watch**: made rounds on watch that were played. A template made live or pulled by play is not built yet, so
-  the report says so in place of a count.
+- **On watch**: made rounds on watch that were played, the templates made live and pulled by play in the week (with
+  the reason), the uses of "Not this", and the templates over three weeks on watch (`engine/watch.py`).
 """
 
 from collections import Counter, defaultdict
@@ -33,7 +33,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from flashtap.engine import made, madereview, picker
+from flashtap.engine import made, madereview, picker, sessions, watch
 from flashtap.learners import store
 from flashtap.learners.models import Decision, MadeRound, MadeSet, utc
 from flashtap.learners.store import Event
@@ -85,6 +85,10 @@ class Weekly(BaseModel):
     bands: list[Band] = Field(default_factory=list[Band])
     picked: int = 0  # answers to rounds the picker chose
     watch_played: int = 0
+    made_live: list[str] = Field(default_factory=list[str])  # templates made live by play in the week
+    pulled: dict[str, str] = Field(default_factory=dict[str, str])  # template pulled -> the reason
+    not_this: int = 0  # uses of a grown-up's "Not this"
+    watch_overdue: list[str] = Field(default_factory=list[str])  # over three weeks on watch, nothing decided
     learners: list[LearnerWeek] = Field(default_factory=list[LearnerWeek])
     not_built: list[str] = Field(default_factory=list[str])
 
@@ -202,7 +206,14 @@ def report(db: Session, now: datetime, days: int = 7) -> Weekly:
                 pairs.append((float(p), e.first_correct))
             out.watch_played += bool(logged.get("watch"))
     out.picked, out.bands = len(pairs), _bands(pairs)
-    out.not_built = ["templates made live and pulled by play (phase 3): nothing makes or pulls one yet"]
+    for e in watch.events(db, since, until):
+        if e.event == watch.LIVE:
+            out.made_live.append(e.template_id)
+        elif e.event == watch.PULLED:
+            out.pulled[e.template_id] = e.reason or ""
+        elif e.event == watch.NOT_THIS:
+            out.not_this += 1
+    out.watch_overdue = sorted(watch.overdue(db, sessions.engine_of(db), now))
     return out
 
 
@@ -239,14 +250,16 @@ def lines(w: Weekly) -> list[str]:
         f"Share of answers on a stuck kind {_pct(w.share('on_stuck'))}, on a known kind {_pct(w.share('on_known'))}",
         f"The next sitting: {_pct(w.next_sitting())} right first time on kinds met again in a later session",
         f"Rounds on watch played: {w.watch_played}",
+        f"  made live by play: {', '.join(w.made_live) or 'none'}",
+        "  pulled: " + (", ".join(f"{t} ({r})" for t, r in w.pulled.items()) or "none"),
+        f'  "Not this" used: {w.not_this}',
+        f"  over three weeks on watch: {', '.join(w.watch_overdue) or 'none'}",
         "",
         "New skills shown",
         *(
             f"  {x.nickname}: {len(x.new_skills)}" + (f" ({', '.join(x.new_skills)})" if x.new_skills else "")
             for x in w.learners
         ),
-        "",
-        "Not built, so not counted",
-        *(f"  {t}" for t in w.not_built),
+        *(["", "Not built, so not counted", *(f"  {t}" for t in w.not_built)] if w.not_built else []),
     ]
     return out

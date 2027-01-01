@@ -45,6 +45,7 @@ import { Button, ButtonLink, ChoiceGrid, DataView, Done, EmptyState, Field, form
 import { Board, Demonstrate, FitScreen, NextAfter, Settle, pickMarks, PLAY_AREA, pictureNode, RoundSkeleton, Rounds, Say, TemplateBoard, type Answered, type Played, type RoundSource, type TemplateRoundOut } from '../../play'
 import { answers, hearTake, playStep, activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepPick, keepInk, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Listed, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { canDraw, GameOffer } from '../games'
+import { fromSame, NotThisHold } from '../NotThis'
 import { useVoice } from '../voice'
 import { refresh, take } from '../reserve'
 import { RunningScore, ScoreRead, Scored, useTally, type Tally } from '../score'
@@ -614,22 +615,33 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
   // One step for each decision: the count running out and a tap, or two taps, while the reply is still out would
   // otherwise step twice and skip a round nobody saw.
   const leaving = useRef(-1)
-  const onward = () => {
+  const onward = (by = 1) => {
     if (leaving.current === seq) return false
     leaving.current = seq
     const waited = new Promise(resolve => { setTimeout(resolve, REPLY_AT_MOST) })
     // Waited on once: a later step (Keep playing on a break) must not wait on the same reply again.
     const held = sending.current
     sending.current = []
-    void Promise.race([Promise.allSettled(held), waited]).then(() => setSeq(seq + 1))
+    void Promise.race([Promise.allSettled(held), waited]).then(() => setSeq(seq + by))
     return true
+  }
+  // After a grown-up's "Not this": on, and past a round of the same template already fetched for after this one.
+  // Keyed by its decision: a dialog left open when Play moves on closes, and cannot withdraw the round after.
+  const notThis = (d: Next, name: string) => <NotThisHold key={d.id} decision={d.id} name={name} onDone={() => void past(d)} />
+  // The decision after this one may be on its way (`ahead`): its reply is waited for, however long it takes (the
+  // screen would only be waiting on the same reply a step later), so a round chosen before the withdrawal is seen
+  // here and stepped past, not shown when it lands. A fetch that fails keeps nothing, and the next is asked afresh.
+  const fetching = useRef<Promise<unknown>>(Promise.resolve())
+  const past = async (d: Next) => {
+    await fetching.current
+    onward(fromSame(queryClient.getQueryData<Next>(keys.next(session.id, seq + 1)), d) ? 2 : 1)
   }
   const last = useRef('') // the last answer kept: a face is offered only after one
   const tally = useTally()
   // Once the server has the answer, the decision after it is asked for while the learner looks at how they did, so
   // Next has it already. One that fails leaves nothing kept, and Next asks again.
   const ahead = (delivered: Promise<Delivery>) => {
-    void delivered.then(d => {
+    fetching.current = delivered.then(d => {
       if (d === 'sent') return queryClient.prefetchQuery({ queryKey: keys.next(session.id, seq + 1), queryFn: async () => api.next(session.id, seq + 1, await games), staleTime: Infinity, retry: false })
     })
   }
@@ -682,7 +694,10 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
           <div className="grid gap-4">
             <Chosen round={d.round} onChosen={m => setChosen(k => [m, ...k.filter(x => x !== m)])} />
             <Board key={`${d.id}-${d.picked}`} round={d.round} onNext={next} onAnswered={(a, right) => record(d, d.round as Round, a, right)} onRated={d.rate ? rated : undefined} />
-            <p className="type-caption text-muted-foreground">Why this round: {d.why}</p>
+            <div className="flex items-start justify-between gap-4">
+              <p className="type-caption text-muted-foreground">Why this round: {d.why}</p>
+              {d.rationale.includes('made_ahead') && notThis(d, modeLabel(d.round.mode))}
+            </div>
           </div>
         ) : (d.action === 'round' || d.action === 'choice') && d.template_round ? (
           <div className="grid gap-4">
@@ -696,14 +711,17 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
               onAnswered={(a, right) => recordTemplate(d, d.template_round!, a, right)}
               onRated={d.rate ? rated : undefined}
             />
-            <p className="type-caption text-muted-foreground">Why this round: {d.why}</p>
+            <div className="flex items-start justify-between gap-4">
+              <p className="type-caption text-muted-foreground">Why this round: {d.why}</p>
+              {d.rationale.includes('made_ahead') && notThis(d, d.template_round.template_id.replaceAll("_", " "))}
+            </div>
           </div>
         ) : d.action === 'choice' && d.offers ? (
           <PickOne decision={d} offers={d.offers} onPick={offer => pick(d, d.offers as OfferOut[], offer)} />
         ) : embedded && (d.action === 'break' || d.action === 'end') ? (
           <Over onOver={embedded.onOver} />
         ) : d.action === 'break' ? (
-          <BreakOffer decision={d} onContinue={onward} />
+          <BreakOffer decision={d} onContinue={() => onward()} />
         ) : (
           <SessionOver learner={learner} decision={d} />
         )
