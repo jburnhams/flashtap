@@ -601,10 +601,194 @@ def test_a_kept_correction_and_a_round_with_no_step_start_the_chance(client: Tes
         assert picker.pick(db, _learner(client, "Hen"), [], NOW, "k", shares=SHARES, weights=WEIGHTS) is None
 
 
+# Marks: rounds on watch and negative rounds.
+
+
+def _marked(id_: str, mode: str, *, watch: bool = False, negative: bool = False, p: float = 0.6) -> MadeRound:
+    row = _row(id_, mode, p=p)
+    row.watch, row.negative = watch, negative
+    return row
+
+
+def test_neither_a_round_on_watch_nor_a_negative_one_is_the_first_question() -> None:
+    rows = [
+        _marked("watch", "new_kind", watch=True, p=0.97),
+        _marked("odd", "odd_kind", negative=True, p=0.96),
+        _marked("plain", "counting", p=0.4),
+    ]
+    found = picker.choose(rows, [], NOW, "k", shares=SHARES, weights=WEIGHTS)
+    assert found is not None
+    assert (found[0].id, found[2]) == ("plain", True)  # the only one that may open, though the least likely
+    assert {s.id for s in found[3]} == {"watch", "odd", "plain"}  # all are logged as weighed
+    assert [(s.watch, s.negative) for s in sorted(found[3], key=lambda s: s.id)] == [
+        (False, True),
+        (False, False),
+        (True, False),
+    ]
+    # With nothing else in the set a marked round is played, since nothing is built during play.
+    only = picker.choose(rows[:2], [], NOW, "k", shares=SHARES, weights=WEIGHTS)
+    assert only is not None
+    assert only[0].id == "watch"
+
+
+def test_negative_rounds_are_kept_apart_and_not_straight_after_a_miss() -> None:
+    rows = [_marked("odd", "odd_kind", negative=True, p=0.75), _marked("plain", "shapes", p=0.1)]
+
+    def drawn(history: list[Answer], rows: list[MadeRound] = rows) -> set[str]:
+        return {
+            found[0].id
+            for i in range(30)
+            if (found := picker.choose(rows, history, NOW, f"s:{i}", shares=SHARES, weights=WEIGHTS))
+        }
+
+    def past(*negative: bool, right: bool = True) -> list[Answer]:
+        """Answers a minute apart, the latest last."""
+        n = len(negative)
+        return [
+            _a(mode=f"k{i}", ago=timedelta(minutes=n - i), negative=neg, right=right or i < n - 1)
+            for i, neg in enumerate(negative)
+        ]
+
+    assert "odd" in drawn(past(*[False] * 6))  # nothing in the way
+    assert drawn(past(True, *[False] * 4)) == {"plain"}  # a negative round four rounds back
+    assert "odd" in drawn(past(True, *[False] * 5))  # five rounds back: far enough
+    assert drawn(past(*[False] * 6, right=False)) == {"plain"}  # the last answer was a miss
+    assert drawn(past(True), rows[:1]) == {"odd"}  # nothing else to play
+    # Going round again keeps the same rule: the first in order that may be played.
+    again = picker.choose(rows, past(True), NOW, "k", shares=SHARES, weights=WEIGHTS, again=True)
+    assert again is not None
+    assert again[0].id == "plain"
+
+
+def test_an_answer_is_negative_by_its_kind_or_by_the_made_rounds_mark() -> None:
+    class E(BaseModel):
+        mode: str
+        level: int | None = 0
+        first_correct: bool = True
+        answered_at: datetime = NOW
+        taps: None = None
+        skills: list[Any] = []
+        options: int = 3
+        struck: None = None
+        trial: bool = False
+        decision_id: None = None
+
+    log: Any = [E(mode="odd_start"), E(mode="colours_odd", level=1), E(mode="colours_odd", level=0), E(mode="counting")]
+    got = picker.answers(log, frozenset({("colours_odd", 1)}))
+    assert {(a.mode, a.level): a.negative for a in got} == {
+        ("odd_start", 0): True,
+        ("colours_odd", 1): True,
+        ("colours_odd", 0): False,
+        ("counting", 0): False,
+    }
+
+
+CLEAN = {
+    "ok": True,
+    "verify_errors": 0,
+    "verify_warnings": 0,
+    "render_defects": 0,
+    "review_findings": [],
+    "sanity_ok": True,
+    "model_families": ["one", "two"],
+}
+
+
+@pytest.fixture
+def watched(db_env: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    """The four live kinds and a ready draft, `colours_new`, that has never been live."""
+    monkeypatch.setenv("FLASHTAP_CHOICE_EVERY", "0")
+    monkeypatch.setenv("FLASHTAP_GAMES_EVERY", "0")
+    monkeypatch.setenv("FLASHTAP_SESSION_ROUNDS", "60")
+    monkeypatch.setenv("FLASHTAP_BREAK_EVERY", "0")
+    monkeypatch.setenv("FLASHTAP_TRIAL_MAX_ACTIVE", "0")  # the engine's canary would claim the draft and play it
+    specs = syn.synthetic_templates_for_modes(MODES)
+    new = specs["colours"].model_copy(update={"id": "colours_new"})
+    engine = create_engine(db_env)
+    syn.seed_synthetic_db(engine, templates=[*specs.values(), new], live_ids=list(specs), include_overlays=False)
+    with engine.begin() as c:
+        c.execute(
+            update(TEMPLATES.versions)
+            .where(TEMPLATES.versions.c.template_id == "colours_new")
+            .values(review_summary=json.dumps(CLEAN))
+        )
+    with native_body.use_template_specs(specs), TestClient(create_app()) as c:
+        yield c
+
+
+def _watch_set(client: TestClient, learner: str) -> None:
+    with _db(client) as db:
+        config = Config(choices=4, tries=0, live=[m.value for m in MODES])
+        out = made.make(
+            db, learner, model.graph(), config, store.now(), factor=2, floor=20, shares=SHARES, pictures=lambda _: True
+        )
+        assert (out.status, out.watch) == (made.GOOD, made.WATCH_PER)
+
+
+def _answer_template(client: TestClient, learner: str, d: dict[str, Any]) -> None:
+    tr = d["template_round"]
+    now = store.now().isoformat()
+    sent = client.post(
+        "/api/attempts",
+        json={"mode": tr["candidate_key"], "version": tr["template_version"], "template_id": tr["template_id"]}
+        | {k: tr[k] for k in ("choices", "seed", "level")}
+        | {"content": {}, "event_id": f"e-{d['id']}"[:36], "learner_id": learner, "session_id": d["session_id"]}
+        | {"asked": "next", "presented_at": now, "answered_at": now, "first_answer": {"option": tr["answer"]}}
+        | {"tries": 1, "outcome": "right", "decision_id": d["id"]},
+    )
+    assert sent.status_code == 200, sent.text
+    assert sent.json()["first_correct"]
+
+
+def _play(client: TestClient, learner: str, session: str, seqs: range) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for seq in seqs:
+        d = _next(client, session, seq)
+        assert d["action"] == "round"
+        out.append(d)
+        if d.get("template_round"):
+            _answer_template(client, learner, d)
+        else:
+            _answer(client, learner, d, right=True)
+    return out
+
+
+def test_a_ready_draft_is_played_on_watch_never_first_and_its_answer_is_judged(watched: TestClient) -> None:
+    learner = _learner(watched)
+    _watch_set(watched, learner)
+    session = _session(watched, learner)
+    played = _play(watched, learner, session, range(20))  # the whole set
+    on_watch = [d for d in played if "on_watch" in d["rationale"]]
+    assert len(on_watch) == made.WATCH_PER
+    assert "on_watch" not in played[0]["rationale"]
+    assert all(d["template_round"]["template_id"] == "colours_new" for d in on_watch)
+    assert "being watched" in on_watch[0]["why"]
+    kept = _decision(watched, on_watch[0]["id"]).picker
+    assert kept is not None
+    assert kept["watch"]
+    assert not kept["negative"]
+    assert any(c.get("watch") for c in kept["candidates"])
+    with _db(watched) as db:
+        assert made.answered(db, {"colours_new"}) == {"colours_new": made.WATCH_PER}
+        assert made.answered(db, set()) == {}
+
+
+def test_a_round_on_watch_is_not_played_once_its_template_is_held_or_changed(
+    watched: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    learner = _learner(watched)
+    _watch_set(watched, learner)
+    monkeypatch.setenv("FLASHTAP_MADE_HOLD", "colours_new")
+    session = _session(watched, learner)
+    played = _play(watched, learner, session, range(17))  # every round but the three on watch
+    assert not any("on_watch" in d["rationale"] for d in played)
+    assert all(d["policy"] == picker.POLICY for d in played)
+
+
 # A missed round coming back, rounds seen before, and one session a day.
 
 
-def _play(client: TestClient, learner: str, session: str, seq: int, right: bool) -> dict[str, Any]:
+def _play_one(client: TestClient, learner: str, session: str, seq: int, right: bool) -> dict[str, Any]:
     d = _next(client, session, seq)
     assert d["action"] == "round", d
     _answer(client, learner, d, right=right)
@@ -618,17 +802,17 @@ def test_a_missed_round_is_due_back_after_five_others_the_same_day(
     learner = _learner(client)
     _set(client, learner)
     session = _session(client, learner)
-    missed = _play(client, learner, session, 0, right=False)
+    missed = _play_one(client, learner, session, 0, right=False)
     assert missed["policy"] == picker.POLICY
     assert missed["round"]["tries"] == 1
     kept = _decision(client, missed["id"]).picker
     assert kept is not None
     for seq in range(1, picker.BACK_AFTER):
-        _play(client, learner, session, seq, right=True)
+        _play_one(client, learner, session, seq, right=True)
     with _db(client) as db:
         log, showings = store.events(db, learner), picker.shown(db, learner)
         assert picker.due_back(log, showings, store.now()) == []  # four others so far
-    _play(client, learner, session, picker.BACK_AFTER, right=True)
+    _play_one(client, learner, session, picker.BACK_AFTER, right=True)
     with _db(client) as db:
         log, showings = store.events(db, learner), picker.shown(db, learner)
         assert picker.due_back(log, showings, store.now()) == [kept["made"]]
@@ -651,11 +835,11 @@ def _use_up(client: TestClient, ids: Sequence[str]) -> None:
 
 def _missed_then_five(client: TestClient, learner: str, session: str) -> tuple[dict[str, Any], str]:
     """A one-try miss and five right answers after it; the missed decision and its made round's id."""
-    missed = _play(client, learner, session, 0, right=False)
+    missed = _play_one(client, learner, session, 0, right=False)
     kept = _decision(client, missed["id"]).picker
     assert kept is not None
     for seq in range(1, picker.BACK_AFTER + 1):
-        _play(client, learner, session, seq, right=True)
+        _play_one(client, learner, session, seq, right=True)
     return missed, kept["made"]
 
 
@@ -666,11 +850,11 @@ def test_a_round_due_back_is_played_once_more_and_its_answer_counts_for_less(
     learner = _learner(client)
     ids = _set(client, learner)
     session = _session(client, learner)
-    missed = _play(client, learner, session, 0, right=False)
+    missed = _play_one(client, learner, session, 0, right=False)
     kept = _decision(client, missed["id"]).picker
     assert kept is not None
     for seq in range(1, picker.BACK_AFTER + 1):
-        _play(client, learner, session, seq, right=True)
+        _play_one(client, learner, session, seq, right=True)
     with _db(client) as db:  # nothing else is left to play for the first time
         for r in (db.get_one(MadeRound, i) for i in ids):
             if r.state == made.UNPLAYED:
@@ -695,7 +879,7 @@ def test_a_round_due_back_is_played_once_more_and_its_answer_counts_for_less(
         showings = picker.shown(db, learner)
         repeats = frozenset(s.decision for s in showings if s.repeat)
         assert back["id"] in repeats
-        history = picker.answers(store.events(db, learner), repeats)
+        history = picker.answers(store.events(db, learner), repeats=repeats)
         assert history[-1].weight == picker.REPEAT_WEIGHT
         assert {a.weight for a in history[:-1]} == {1.0}
         assert picker.day(history, store.now()).missed_last  # not rushed, so the next round leans easier
@@ -726,9 +910,8 @@ def test_the_set_goes_round_when_the_round_due_back_is_of_a_stuck_kind(
         assert picker.due_back(log, showings, store.now()) == [made_id]
     nxt = _next(client, session, picker.BACK_AFTER + 1)
     log = _decision(client, nxt["id"]).picker
-    assert (
-        nxt["policy"] == picker.POLICY and log is not None
-    )  # the round due back may not be played: the set goes round
+    assert nxt["policy"] == picker.POLICY  # the round due back may not be played: the set goes round
+    assert log is not None
     assert (log["again"], log["back"]) == (True, False)
     assert nxt["round"]["mode"] != missed["round"]["mode"]
 
@@ -752,9 +935,11 @@ def test_a_round_due_back_that_was_made_ahead_and_never_shown_is_still_due(
         db.commit()
     with _db(client) as db:
         row = db.get_one(MadeRound, made_id)
-        assert row.state == made.PLAYED and row.played_at != before  # as it was after its first showing
+        assert row.state == made.PLAYED
+        assert row.played_at != before  # as it was after its first showing
         kept = db.get_one(Decision, ahead["id"]).picker
-        assert kept is not None and kept["unseen"] is True
+        assert kept is not None
+        assert kept["unseen"] is True
         showings = picker.shown(db, learner)
         assert ahead["id"] not in {s.decision for s in showings}  # the decision showed nothing
         assert picker.due_back(store.events(db, learner), showings, store.now()) == [made_id]
@@ -763,7 +948,7 @@ def test_a_round_due_back_that_was_made_ahead_and_never_shown_is_still_due(
 def test_a_sitting_soon_after_the_last_answer_carries_on_without_a_gentle_opener(client: TestClient) -> None:
     learner = _learner(client)
     _set(client, learner)
-    first = _play(client, learner, _session(client, learner), 0, right=True)
+    first = _play_one(client, learner, _session(client, learner), 0, right=True)
     assert "gentle_opener" in first["rationale"]  # nothing answered before: a session opens
     second = _next(client, _session(client, learner), 0)
     assert second["policy"] == picker.POLICY
@@ -773,7 +958,7 @@ def test_a_sitting_soon_after_the_last_answer_carries_on_without_a_gentle_opener
 def test_a_round_made_ahead_is_made_again_when_it_opens_a_session_after_time_away(client: TestClient) -> None:
     learner = _learner(client)
     _set(client, learner)
-    _play(client, learner, _session(client, learner), 0, right=True)
+    _play_one(client, learner, _session(client, learner), 0, right=True)
     ahead = _next(client, _session(client, learner), 0)  # chosen while the learner had not been away
     assert "gentle_opener" not in ahead["rationale"]
     log = _decision(client, ahead["id"]).picker
@@ -794,7 +979,7 @@ def test_a_round_made_ahead_is_made_again_when_it_opens_a_session_after_time_awa
 def test_a_round_seen_before_that_was_made_ahead_stays_played_when_made_again(client: TestClient) -> None:
     learner = _learner(client)
     _set(client, learner)
-    _play(client, learner, _session(client, learner), 0, right=True)
+    _play_one(client, learner, _session(client, learner), 0, right=True)
     ahead = _next(client, _session(client, learner), 0)
     with _db(client) as db:
         row = db.get_one(Decision, ahead["id"])

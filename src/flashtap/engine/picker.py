@@ -36,13 +36,13 @@ from typing import Any
 from sqlalchemy import Integer, func, select
 from sqlalchemy.orm import Session
 
-from flashtap.engine import correction, made
+from flashtap.engine import correction, made, marks
 from flashtap.learners import taps
 from flashtap.learners.models import Attempt, Decision, MadeRound, Tombstone, utc
 from flashtap.learners.store import Event
 from flashtap.settings import PICKER_WEIGHTS
 
-POLICY = "picker@2"  # 2: a missed round comes back, a round seen before counts for less, one session a day
+POLICY = "picker@3"  # 3 (0.131.0): a missed round comes back, a round seen before counts for less, one session a day
 TARGET = 0.75  # the share of right first answers a day should come to
 RUSHED_WEIGHT = 0.3  # what a rushed miss counts for, beside a considered answer's 1
 DECAY = 0.7  # each answer back counts this much of the one after it
@@ -62,6 +62,7 @@ KNOWN_RATE = 0.8  # and this share of them right, the latest counting most
 STUCK_ANSWERS = 12
 STUCK_OVER = timedelta(days=14)
 STUCK_FOR = timedelta(days=7)
+APART = 5  # a negative round is not within this many rounds of another
 AGAIN_AFTER = 5  # a round answered in the last five is not shown when the set goes round
 BACK_AFTER = 5  # a missed round comes back once this many other rounds have been answered
 REPEAT_WEIGHT = 0.5  # what an answer to a round seen before counts for: the right tile was shown the first time
@@ -105,6 +106,7 @@ class Answer:
     weight: float  # 1, less for a rushed miss (`RUSHED_WEIGHT`) or a round seen before (`REPEAT_WEIGHT`)
     area: str
     options: int
+    negative: bool = False  # it asked a negative question (`marks.negative`)
     rushed: bool = False  # a rushed miss, which says more about pace than about the round
 
 
@@ -168,9 +170,15 @@ def _rushed(e: Event) -> bool:
     return not e.first_correct and taps.rushed(taps.read(e.taps), e.first_correct)
 
 
-def answers(log: Sequence[Event], repeats: frozenset[str] = frozenset()) -> list[Answer]:
+def answers(
+    log: Sequence[Event],
+    negative: frozenset[tuple[str, int | None]] = frozenset(),
+    repeats: frozenset[str] = frozenset(),
+) -> list[Answer]:
     """The learner's first answers, oldest first. Struck-out answers and canary trials are no evidence of theirs.
-    `repeats` names the decisions that showed a round seen before, whose answers count for less."""
+    `negative` names the (kind, step) pairs of template rounds that ask a negative question; a built-in kind that
+    does is known by its name. `repeats` names the decisions that showed a round seen before, whose answers count
+    for less."""
     out = [
         Answer(
             mode=e.mode,
@@ -181,6 +189,7 @@ def answers(log: Sequence[Event], repeats: frozenset[str] = frozenset()) -> list
             area=made.area_of(next((s.skill for s in e.skills if s.role == "primary"), "")),
             options=e.options,
             rushed=_rushed(e),
+            negative=(e.mode, e.level) in negative or marks.negative(e.mode, e.level),
         )
         for e in log
         if e.struck is None and not e.trial
@@ -289,6 +298,8 @@ class Scored:
     known: bool
     factors: Mapping[str, float]  # each factor, before its weight
     score: float
+    watch: bool = False
+    negative: bool = False
 
 
 def score(
@@ -332,6 +343,8 @@ def score(
         known=known(same),
         factors=factors,
         score=sum(weights.get(k, 0.0) * v for k, v in factors.items()),
+        watch=bool(row.watch),
+        negative=bool(row.negative),
     )
 
 
@@ -405,15 +418,22 @@ def choose(
         scored.append(score(r, predicted(start, r.level, same, now), same, today, shares, weights, now, counts))
     if not scored:
         return None
-    opener = not again and away(history, now)
+    first = away(history, now)
+    opener = not again and first
+    # Negative rounds are kept apart: not within five rounds of another, and not straight after a miss. And neither
+    # a negative round nor one on watch is ever the first question. Each rule gives way only when it would leave
+    # nothing to play, since nothing is built during play.
+    crowded = any(a.negative for a in history[-APART:]) or (bool(history) and not history[-1].right)
+    may = [s for s in scored if not (s.negative and (crowded or first)) and not (s.watch and first)]
+    may = may or [s for s in scored if not (s.negative and crowded)] or scored
     if again:
-        ranked = scored  # in the order given: least recently played first
+        ranked = may  # in the order given: least recently played first
     elif opener:
         # A high chance on a kind the learner knows; with none known, the highest chance of any.
-        pool = [s for s in scored if s.known] or scored
+        pool = [s for s in may if s.known] or may
         ranked = sorted(pool, key=lambda s: (-s.p, s.id))
     else:
-        ranked = sorted(scored, key=lambda s: (-s.score, s.id))
+        ranked = sorted(may, key=lambda s: (-s.score, s.id))
     best = ranked[: 1 if again else BEST]  # going round again is by order played, not a draw
     pick = random.Random(f"{key}:pick").choice(best)  # noqa: S311 - a draw among rounds, nothing secret
     rest = sorted(scored, key=lambda s: (-s.score, s.id))
@@ -439,8 +459,14 @@ def pick(
     current = made.current(db, learner_id)
     if current is None:
         return None
+    # A template round that asked a negative question is known by the mark its made round carried.
+    asked = db.execute(
+        select(MadeRound.mode, MadeRound.level)
+        .where(MadeRound.learner_id == learner_id, MadeRound.negative.is_(True))
+        .distinct()
+    ).all()
     showings = shown(db, learner_id) if showings is None else showings
-    history = answers(log, frozenset(s.decision for s in showings if s.repeat))
+    history = answers(log, frozenset((m, lv) for m, lv in asked), frozenset(s.decision for s in showings if s.repeat))
     rows = [r for r in made.rounds_of(db, current.id, made.UNPLAYED) if r.id not in skip]
     # A round missed earlier today with no second try is a candidate once more, beside the unplayed ones.
     due = set(due_back(log, showings, now)) - skip
@@ -497,6 +523,8 @@ def pick(
             # When the round was last shown, if it was: a round made ahead and never loaded is put back as it was
             # (`held.resume`).
             "before": None if row.played_at is None else utc(row.played_at).isoformat(),
+            "watch": chosen.watch,
+            "negative": chosen.negative,
             "weights": dict(weights),
             "factors": {k: round(v, 4) for k, v in chosen.factors.items()},
             "score": round(chosen.score, 4),
@@ -509,6 +537,8 @@ def pick(
                     "level": s.level,
                     "p": round(s.p, 4),
                     "score": round(s.score, 4),
+                    **({"watch": True} if s.watch else {}),
+                    **({"negative": True} if s.negative else {}),
                     **({"factors": {k: round(v, 4) for k, v in s.factors.items()}} if i < LOGGED_IN_FULL else {}),
                 }
                 for i, s in enumerate(scored)

@@ -264,6 +264,7 @@ class Why(StrEnum):
     TRIAL_CALIBRATION = "trial_calibration"  # T1 canary calibration probe on a verified_clean revision (utility@63 on)
     TRIAL_RAMP = "trial_ramp"  # T2 canary ramp round on a verified_clean revision (utility@63 on)
     MADE = "made_ahead"  # one of the rounds made overnight, chosen by the picker (`engine/picker.py`, picker@1)
+    WATCH = "on_watch"  # a made round of a ready draft that has never been live (`engine/marks.py`)
     GENTLE = "gentle_opener"  # the first question after time away: a likely right answer on a kind they know
     BACK = "missed_before"  # missed earlier today with no second try: back once, after a few other rounds
     AGAIN = "seen_again"  # the day's set had been played through, so a round shown before came round
@@ -2163,6 +2164,7 @@ _SAY: dict[Why, str] = {
     Why.TRIAL_CALIBRATION: "A quick calibration check on a newly reviewed round.",
     Why.TRIAL_RAMP: "A carefully limited trial of a newly reviewed round.",
     Why.MADE: "One of the rounds made ready for today: {skill}.",
+    Why.WATCH: "A new round, being watched as it is first played.",
     Why.GENTLE: "The first after some time away, so one that is likely to go right.",
     Why.BACK: "Missed earlier today with no second go, so it is back once more.",
     Why.AGAIN: "No round made for today is left to play for the first time, so this one has come round again.",
