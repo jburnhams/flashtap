@@ -42,6 +42,7 @@ def words(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Path]:
 def test_what_a_picture_shows_is_read_by_hand_from_etch_and_from_a_shared_drawing() -> None:
     assert pictured.between("dog", "dig")
     assert pictured.between("dig", "dog")
+    assert pictured.between("lamp", "light")
     assert pictured.between("pig", "mud")
     assert pictured.between("lad", "kid")
     assert not pictured.between("dig", "dig")

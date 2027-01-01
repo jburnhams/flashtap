@@ -27,6 +27,7 @@ SEEN: dict[str, frozenset[str]] = {
     "hatch": frozenset({"chick", "egg"}),
     "hug": frozenset({"teddy", "bear"}),
     "knock": frozenset({"door"}),
+    "lamp": frozenset({"light"}),
     "mane": frozenset({"horse"}),
     "melt": frozenset({"snowman"}),
     "roll": frozenset({"panda"}),
