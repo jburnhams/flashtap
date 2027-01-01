@@ -57,7 +57,8 @@ def test_a_sum_is_kept_as_small_as_its_step_says(variant: str, top: int) -> None
 
 
 def test_a_step_is_never_made_bigger_than_its_own_limit() -> None:
-    assert all(calculation._sum(random.Random(s), calculation.PICTURES_TO_5, False, 20)[0] <= 5 for s in SEEDS)
+    sums = [calculation.add(random.Random(s), 3, calculation.PICTURES_TO_5, most=20) for s in SEEDS]
+    assert max(int(o.picture) for b in sums for o in b.options if o.correct) == 5
 
 
 @pytest.mark.parametrize(
@@ -86,6 +87,10 @@ def test_counting_back_can_have_a_step_of_its_own() -> None:
 def test_a_bigger_whole_can_have_a_small_missing_part(fair: bool) -> None:
     answers = {int(structured.number_bond(random.Random(s), 3, 13, fair=fair, most_part=3).answer) for s in SEEDS}
     assert answers == ({1, 2, 3} if fair else {0, 1, 2, 3})
+    gen = default_registry().get("flashtap.structured_maths", 1)
+    params = StructuredMathsParams(variant="number_bond", top=13, fair=fair, most_part=3)
+    step = Step(label="s", scaffolding="independent", choices=3)
+    assert gen.expected_cardinality(params, gen.DataModel(), step) == len(answers)
 
 
 @pytest.mark.parametrize(

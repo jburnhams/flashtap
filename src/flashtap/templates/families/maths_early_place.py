@@ -447,7 +447,7 @@ class StructuredMathsGenerator:
         if p.variant == "ten_frame":
             return p.top
         if p.variant == "number_bond" and p.most_part is not None:
-            return min(p.most_part, p.top - 1)
+            return min(p.most_part, p.top - 1) if p.fair else min(p.most_part, p.top) + 1
         if p.variant in ("rekenrek", "number_bond"):
             return p.top + 1
         return None
