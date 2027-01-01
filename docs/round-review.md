@@ -11,6 +11,8 @@ uv run flashtap serve --port <port> &                         # a throwaway serv
 node web/scripts/review-shots.mjs http://127.0.0.1:<port>/ kits/counting kits/order
 ```
 
+A throwaway server with a home of its own holds no stories or lessons. `flashtap templates copy-overlays HOME` copies them into its empty database, each version under its own number, which a pinned round asks for; an export and import would number them again.
+
 `kits/<kind>/` holds:
 
 | File | What |
