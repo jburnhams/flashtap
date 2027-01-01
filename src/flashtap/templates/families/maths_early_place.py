@@ -164,6 +164,8 @@ _FAIR_CALCULATION: Mapping[str, Callable[..., Body]] = {
     "bonds_10": calculation.bonds_10,
     "pairs_5": calculation.pairs_5,
     "pairs_10": calculation.pairs_10,
+    "add": calculation.add,
+    "take_away": calculation.take_away,
 }
 _EQUATION_BUILDERS: Mapping[EquationVariant, Callable[[random.Random, int, int | None], Body]] = {
     "sign": equations.sign,
@@ -223,7 +225,7 @@ _BLANK_LABEL_MODES = frozenset({"same_number_group"})
 
 
 # The variants each param below changes. Another variant refuses it, so it is never dropped without a word.
-_FAIR = frozenset({"number_bond", "bonds_5", "bonds_10", "pairs_5", "pairs_10", "count_steps"})
+_FAIR = frozenset({"number_bond", "bonds_5", "bonds_10", "pairs_5", "pairs_10", "count_steps", "add", "take_away"})
 _ONLY_TEN = frozenset({"bonds_10", "pairs_10"})
 
 
@@ -232,7 +234,8 @@ def _fair_field() -> Any:
         default=False,
         description=(
             "No tile can be ruled out without the maths. Bonds: none is the part shown, the whole or more. Pairs: no "
-            "two wrong tiles are one pair turned round. Count in steps: every tile is a multiple of the step. Only for "
+            "two wrong tiles are one pair turned round. Count in steps: every tile is a multiple of the step. Add and "
+            "take away: the answer is no more often the biggest or smallest tile than any other. Only for "
             f"{', '.join(sorted(_FAIR))}."
         ),
     )

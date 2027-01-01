@@ -390,7 +390,25 @@ def _sum(rng: random.Random, top: int, take: bool) -> tuple[int, int]:
     return (whole, b) if take else (whole - b, b)
 
 
-def add(rng: random.Random, choices: int, top: int | None = None) -> Body:
+def _either_side(
+    rng: random.Random, n: int, choices: int, slips: Sequence[tuple[int, str]], low: int
+) -> list[tuple[int, str]]:
+    """`n` and its wrong numbers with `n` as likely to be the smallest tile as the largest or one between. The named
+    slips of adding are all under the total and those of taking away mostly over it, so "the biggest" or "the smallest"
+    won with no sum done. The slips lead on their side only past two tiles, where one is not the whole choice."""
+    wrong = min(choices, MOST) - 1
+    under = min(rng.randint(0, wrong), n - low)
+    near = [(k, dx.NEAR_NUMBER) for k in dx.near_numbers(n, low, n + MOST, rng)]
+    ranked = [*(slips if wrong > 1 else ()), *near]
+    below = dx.fill(rng, under, [(k, why) for k, why in ranked if low <= k < n], (), {n})
+    above = dx.fill(rng, wrong - under, [(k, why) for k, why in ranked if k > n], (), {n})
+    shown = [(n, ""), *below, *above]
+    rng.shuffle(shown)
+    return shown
+
+
+def add(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
+    """`fair`: the total is no more often the biggest tile than any other (`_either_side`)."""
     top = NUMERALS_TO_20 if top is None else top
     a, b = _sum(rng, top, take=False)
     n = a + b
@@ -398,11 +416,15 @@ def add(rng: random.Random, choices: int, top: int | None = None) -> Body:
     pictures = top <= PICTURES_TO_10
     show = f"{' '.join([thing.picture] * a)} + {' '.join([thing.picture] * b)}" if pictures else ""
     preferred = [(abs(a - b), dx.WRONG_OPERATION), (max(a, b), dx.GIVEN)]
-    shown = _numerals(rng, n, choices, preferred, 0, max(n + 2, 5))
+    if fair:
+        shown = _either_side(rng, n, choices, preferred, 1)
+    else:
+        shown = _numerals(rng, n, choices, preferred, 0, max(n + 2, 5))
     return _pick_number(f"{a} + {b} = ?", f"{a} add {b} makes how many?", show, n, shown, f"{a} add {b} makes {n}.")
 
 
-def take_away(rng: random.Random, choices: int, top: int | None = None) -> Body:
+def take_away(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
+    """`fair`: what is left is no more often the smallest tile than any other (`_either_side`)."""
     top = NUMERALS_TO_20 if top is None else top
     a, b = _sum(rng, top, take=True)
     n = a - b
@@ -420,7 +442,10 @@ def take_away(rng: random.Random, choices: int, top: int | None = None) -> Body:
         else None
     )
     preferred = [(a + b, dx.WRONG_OPERATION), (b, dx.GIVEN), (a, dx.WHOLE_AMOUNT)]
-    shown = _numerals(rng, n, choices, preferred, 0, max(a + b, 5))
+    if fair:
+        shown = _either_side(rng, n, choices, preferred, 0)
+    else:
+        shown = _numerals(rng, n, choices, preferred, 0, max(a + b, 5))
     return _pick_number(
         f"{a} {MINUS} {b} = ?",
         f"{a} take away {b} leaves how many?",

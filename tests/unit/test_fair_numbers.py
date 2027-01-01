@@ -146,7 +146,7 @@ def test_none_share_sets_how_often_the_frame_is_empty() -> None:
 @pytest.mark.parametrize(
     ("model", "params"),
     [
-        (family.CalculationParams, {"variant": "add", "fair": True}),
+        (family.CalculationParams, {"variant": "doubles", "fair": True}),
         (family.CalculationParams, {"variant": "bonds_5", "only_ten": True}),
         (family.CountingSequenceParams, {"variant": "count_on", "fair": True}),
         (family.StructuredMathsParams, {"variant": "ten_frame", "fair": True}),
@@ -157,3 +157,16 @@ def test_none_share_sets_how_often_the_frame_is_empty() -> None:
 def test_a_variant_refuses_a_param_it_would_drop(model: Any, params: dict[str, Any]) -> None:
     with pytest.raises(ValidationError, match="it is for"):
         model.model_validate(params)
+
+
+@pytest.mark.parametrize("top", [1, 2, 3, None])
+@pytest.mark.parametrize("choices", [2, 3, 4])
+@pytest.mark.parametrize("variant", ["add", "take_away"])
+def test_a_fair_sum_is_not_won_by_the_biggest_or_the_smallest_tile(variant: str, choices: int, top: int | None) -> None:
+    def rank(r: BuiltRound) -> int:
+        return sorted(_tiles(r)).index(next(_numbers(o.id)[0] for o in r.options if o.correct))
+
+    rounds = _rounds("flashtap.calculation", choices, variant=variant, top=top, fair=True)
+    assert all(len(_tiles(r)) == len(r.options) == choices for r in rounds)
+    won = [sum(rank(r) == k for r in rounds) / len(rounds) for k in (0, choices - 1)]
+    assert all(0.05 < w < 0.75 for w in won), won

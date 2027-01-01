@@ -26,7 +26,8 @@ round, and the only multiple of ten when counting in tens. Each is a param, off 
 they did and live rounds do not change until a template asks for it.
 
 - `src/flashtap/templates/families/maths_early_place.py`, `domains/calculation.py`, `counting.py`, `early.py`,
-  `structured.py`: `fair` (bonds, pairs, count in steps), `only_ten` (bonds and pairs to 10), `none_share` (how often
+  `structured.py`: `fair` (bonds, pairs, count in steps, and add and take away, whose answer was nearly always the
+  biggest or the smallest tile), `only_ten` (bonds and pairs to 10), `none_share` (how often
   the frame of `count_none` is empty). A variant that would drop one refuses it.
 - `families/fractions_measures_space.py`, `domains/everyday.py`: `add_coins` (Pay exactly with two coins or more) and
   `units` (which repeating units a pattern step draws).
