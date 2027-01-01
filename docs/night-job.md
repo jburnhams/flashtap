@@ -126,7 +126,7 @@ uv run flashtap set made_hold "stories,lessons,find_*"   # hold more; `none` hol
 uv run flashtap rounds made                              # each set, with how many rounds are on watch and negative
 ```
 
-The two-stage trial is retired (0.140.0, the plan's phase 3 step 7): no session draws a trial round, and its
+The two-stage trial is retired (0.142.0, the plan's phase 3 step 7): no session draws a trial round, and its
 routes, queue, slots and settings are gone. A template it left in `trial` is taken back to draft by the night job
 before it settles (`watch.release_trials`), so it is a ready draft like any other and goes on watch when first
 made. A live template that had a later version on trial keeps playing its live version; the later version goes
@@ -275,10 +275,12 @@ In the plan's order. Each is a later change.
 - **Coming off the shared recommender** for the engine's own decisions (the picker's are not copied to it), the
   learned fit, and the tap measures beyond the summary of 0.128.0.
 
-## Phase 1 beside it: guessing pays less (0.135.0)
+## Phase 1 beside it: guessing pays less (0.135.0, 0.140.0)
 
 Built: a break that ends on right first answers (`/break?right=3`, six rounds at most), `tries` 2 by default (one tap
-at two tiles), the board open after 4 seconds at most, and `settle_ms` after a wrong tap. Not built yet, in the plan's
-order: the same-kind question straight after a miss, the three layers of instruction with the rules for when a board
-opens, the ready light, two right in a row to leave a two-tile step, the Letters repair and
+at two tiles), the board open after 4 seconds at most, `settle_ms` after a wrong tap, and the ready light on a choice
+board (0.140.0: red "Wait" while a tap cannot count, green "Go" once it can, a pulse for each press it could not
+take, the settle after a miss included; the arrangement boards have none yet). Not built yet, in the
+plan's order: the same-kind question straight after a miss, the three layers of instruction with the rules for when a
+board opens, two right in a row to leave a two-tile step, the Letters repair and
 holding Clock quarters. The `negative` mark is built (0.130.0, above).

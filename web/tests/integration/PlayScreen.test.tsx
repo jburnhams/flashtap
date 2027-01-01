@@ -36,8 +36,12 @@ describe('Play', () => {
     await user.click(await screen.findByRole('row', { name: tile('duck') }))
     await user.click(screen.getByRole('row', { name: tile('cow') })) // inside the settle: not an answer
     expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument()
+    // the light is red for the settle, so the press it did not take is answered, then green again
+    const light = document.querySelector('[data-ready]') as HTMLElement
+    expect(light).toHaveAttribute('data-ready', 'shut')
     expect(screen.getByRole('row', { name: tile('cow') })).not.toHaveAttribute('aria-disabled')
     await new Promise(r => setTimeout(r, 320))
+    expect(light).toHaveAttribute('data-ready', 'open')
     await user.click(screen.getByRole('row', { name: tile('cow') }))
     expect(within(screen.getByRole('row', { name: tile('cow') })).getByText('Right')).toBeInTheDocument()
   })
@@ -244,9 +248,11 @@ describe('Play, the new kinds of round', () => {
     openApp('/?mode=quick_look')
     await waitFor(() => expect(glimpse()).toBe('counting'))
     expect(document.querySelector('[data-glimpse] [data-countdown]')).toHaveTextContent('3')
-    expect(screen.getByRole('status')).toHaveTextContent('Get ready to look.')
+    // the board's ready light is a status too: the quick look's own is the one that is not it
+    const said = () => screen.getAllByRole('status').find(x => !x.hasAttribute('data-ready'))
+    expect(said()).toHaveTextContent('Get ready to look.')
     await gone()
-    expect(screen.getByRole('status')).toHaveTextContent('The pictures have gone.')
+    expect(said()).toHaveTextContent('The pictures have gone.')
     // The group is drawn as its icon files (0.56.0); the svg that holds them is hidden, its room kept.
     expect(document.querySelector('img[src$="noto/duck.svg"]')?.closest('.invisible')).not.toBeNull()
     expect(tiles()).toHaveLength(4)
@@ -440,11 +446,17 @@ describe('Play records rounds for the learner playing', () => {
       fireEvent.pointerDown(board, { pointerType: 'touch' })
       fireEvent.pointerDown(board, { pointerType: '' }) // a press that does not say what made it still counts
       expect(mock.attempts).toEqual([])
+      // the ready light says the board is shut, and pulses for the press it could not take
+      const light = board.querySelector('[data-ready]') as HTMLElement
+      expect(light).toHaveTextContent('Wait')
+      expect(light).toHaveAttribute('data-ready', 'shut')
       // the device's clock steps back while the round is up: no time in the summary may fall before 0
       const clock = vi.spyOn(Date, 'now').mockReturnValue(0)
       speech.finish()
       await waitFor(() => expect(board.querySelector('[data-waiting]')).toBeNull())
       clock.mockRestore()
+      expect(light).toHaveTextContent('Go')
+      expect(light).toHaveAttribute('data-ready', 'open')
       await user.click(screen.getByRole('row', { name: tile('duck') }))
       speech.finish()
       await user.click(screen.getByRole('row', { name: tile('cow') }))
