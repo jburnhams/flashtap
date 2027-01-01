@@ -998,10 +998,23 @@ def test_a_round_seen_before_that_was_made_ahead_stays_played_when_made_again(cl
         shown_before = db.get_one(MadeRound, made_id)
         assert shown_before.state == made.PLAYED  # it had been shown before
         assert picker.utc(shown_before.played_at) == before  # and keeps its place as the set goes round
-        # A log written before `before` was kept: the round stays played all the same.
+
+
+def test_a_log_from_before_the_last_showing_was_kept_leaves_a_round_seen_before_played(client: TestClient) -> None:
+    learner = _learner(client)
+    _set(client, learner)
+    _play_one(client, learner, _session(client, learner), 0, right=True)
+    ahead = _next(client, _session(client, learner), 0)
+    with _db(client) as db:
         row = db.get_one(Decision, ahead["id"])
-        row.picker = {k: v for k, v in (row.picker or {}).items() if k not in ("before", "unseen")}
+        assert row.picker is not None
+        made_id = row.picker["made"]
+        row.picker = {k: v for k, v in row.picker.items() if k != "before"} | {"again": True}  # as 0.130.0 wrote it
         db.commit()
         held.ahead(db, learner)
+        late = store.now() + picker.GAP + timedelta(minutes=1)
         assert held.resume(db, learner, lambda _d, _c: True, at=late) == (None, [])
         assert db.get_one(MadeRound, made_id).state == made.PLAYED
+        kept = db.get_one(Decision, ahead["id"]).picker
+        assert kept is not None
+        assert kept["unseen"] is True
