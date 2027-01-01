@@ -110,11 +110,15 @@ def rekenrek_count(rng: random.Random, choices: int, top: int | None = None) -> 
     )
 
 
-def number_bond(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
+def number_bond(
+    rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False, most_part: int | None = None
+) -> Body:
     """The missing part of a bond: the whole and one part shown, the other left as an empty box for the numeral.
-    `fair`: neither part is none or all of it, and neither number shown is a tile (a whole too small to fill the tiles borrows the numbers just past it)."""
+    `fair`: neither part is none or all of it, and neither number shown is a tile (a whole too small to fill the tiles borrows the numbers just past it).
+    `most_part`: the largest missing part, so a bigger whole can come in before a bigger answer."""
     whole = rng.choice((5, 10, 20)) if top is None else top
-    known = rng.randint(1, whole - 1) if fair else rng.randint(0, whole)
+    least = int(fair)
+    known = rng.randint(least if most_part is None else max(least, whole - most_part), whole - least)
     missing = whole - known
     parts: list[int | None] = [None, known] if rng.random() < 0.5 else [known, None]  # the gap either side
     right = f"{word(missing).capitalize()} and {word(known)} make {word(whole)}."

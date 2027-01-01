@@ -15,7 +15,7 @@ node web/scripts/review-shots.mjs http://127.0.0.1:<port>/ kits/counting kits/or
 
 | File | What |
 | --- | --- |
-| `kit.json` | `guide` (how rounds work, aids, what a good round is), `kind` (name, description, mechanic, pathway band, the skills with their role, title, description, stage labels, what they need and lead to, misconceptions and the curriculum objectives that name them, every step with its `says`, choices, number range, exposure and aids, the kinds it waits on, its transfer check), and `rounds` |
+| `kit.json` | `guide` (how rounds work, aids, what a good round is), `kind` (name, description, mechanic, pathway band, the skills with their role, title, description, stage labels, what they need and lead to, misconceptions and the curriculum objectives that name them, every step with its `says`, choices, number range, exposure and aids, the kinds it waits on, the easier kind it `follows` (`engine/marks.py`), its transfer check), and `rounds` |
 | `audio/<hash>.wav` | the voice clips of the sampled rounds' lines, copied from the voice store; only lines already built (a line with none is said by the browser) |
 | `shots/<id>.png` | the board as drawn (`web/scripts/review-shots.mjs`, which opens `/review/round?mode=&seed=&level=` in the local Chromium; the page only draws a round and records nothing) |
 

@@ -42,6 +42,11 @@ did. A variant that has no use for one refuses it.
 | `kind: how_many_between` | `flashtap.row_position` | How many animals stand between two named ones in a queue of `top` (3 to 7), with nothing to read. At least one always does |
 | `top: 3` | `odd_even` | One number on its own, 1 to 9: the step between pictures in pairs and numbers to 20 (`top: 2`) |
 | `none_share` | `count_none` | How often the frame is empty; half the rounds when left out |
+| `plate` | `count_none` | Things on a plate, or an empty plate, in place of counters on a frame: its empty rings look like counters. Needs a `top` of 5 at most |
+| `most`, `most_second` | `add`, `take_away` | The largest total (or number taken from) and the largest second number, under the step's own limit, so pictures can go to 5, then 7, then 10 |
+| `most` | `count_steps` | The largest number in the run, so counting in 5s starts at 5 to 25. Never under one whole run: 8 in 2s, 20 in 5s, 40 in 10s |
+| `back` | `count_steps` | Always or never counted back; left out, only the mixed step is, half the time |
+| `most_part` | `number_bond` | The largest missing part, so a whole of 13 comes in before an answer over 10 |
 
 ## A param that changes nothing
 

@@ -1,0 +1,137 @@
+"""The params that keep a number round's steps small (docs/template-controls.md, "Number rounds that grow gently")."""
+
+import random
+from typing import Any
+
+import pytest
+from pydantic import ValidationError
+from strata_python.templates import Step, VerificationContext, Wording
+
+from flashtap import content, reviewkit, rounds
+from flashtap.engine import marks
+from flashtap.mechanics import PLATE_HOLDS, Mode
+from flashtap.templates.domains import calculation, counting, early, structured
+from flashtap.templates.families.maths_early_place import (
+    CalculationParams,
+    CountingSequenceParams,
+    EarlyQuantityParams,
+    StructuredMathsParams,
+)
+from flashtap.templates.registry import default_registry
+from tests import _synthetic as syn
+
+SEEDS = range(300)
+
+
+def _built(ref: str, params: dict[str, Any], choices: int = 3) -> list[Any]:
+    gen = default_registry().get(ref, 1)
+    step = Step(label="s", scaffolding="independent", choices=choices)
+    p = gen.ParamsModel(**params)
+    return [
+        gen.generate(VerificationContext(), p, gen.DataModel(), Wording(), step, random.Random(seed)) for seed in SEEDS
+    ]
+
+
+@pytest.mark.parametrize("variant", ["add", "take_away"])
+@pytest.mark.parametrize("top", [1, 3])
+def test_a_sum_is_kept_as_small_as_its_step_says(variant: str, top: int) -> None:
+    wholes: set[int] = set()
+    for r in _built(
+        "flashtap.calculation", {"variant": variant, "top": top, "fair": True, "most": 7, "most_second": 2}
+    ):
+        a, _, b, *_ = r.prompt.split()
+        whole = int(a) + int(b) if variant == "add" else int(a)
+        assert whole <= 7
+        assert int(b) <= 2
+        assert sum(o.correct for o in r.options) == 1
+        assert len(r.options) == 3
+        wholes.add(whole)
+    assert max(wholes) == 7
+
+
+def test_a_step_is_never_made_bigger_than_its_own_limit() -> None:
+    assert all(calculation._sum(random.Random(s), calculation.PICTURES_TO_5, False, 20)[0] <= 5 for s in SEEDS)
+
+
+@pytest.mark.parametrize(
+    ("top", "step", "most", "largest"), [(1, 2, 8, 8), (2, 5, 25, 25), (2, 5, 8, 20), (0, 10, 49, 40)]
+)
+def test_counting_in_a_new_step_starts_small(top: int, step: int, most: int, largest: int) -> None:
+    for r in _built("flashtap.counting_sequence", {"variant": "count_steps", "top": top, "fair": True, "most": most}):
+        right = next(o for o in r.options if o.correct)
+        run = [int(x) for x in r.stimulus["run"] if str(x).isdigit()]
+        assert max([*run, int(right.label)]) <= largest
+        assert len(r.options) == 3
+        assert all(int(o.label) % step == 0 for o in r.options)
+        assert " back " not in r.prompt
+
+
+def test_counting_back_can_have_a_step_of_its_own() -> None:
+    for seed in SEEDS:
+        back = counting.count_steps(random.Random(seed), 3, 1, most=12, back=True)
+        assert back.prompt.startswith("Count back in")
+        known = [int(x) for x in back.run if x.isdigit()]
+        assert known == sorted(known, reverse=True)
+    assert not any("back" in counting.count_steps(random.Random(s), 3, back=False).prompt for s in SEEDS)
+
+
+@pytest.mark.parametrize("fair", [True, False])
+def test_a_bigger_whole_can_have_a_small_missing_part(fair: bool) -> None:
+    answers = {int(structured.number_bond(random.Random(s), 3, 13, fair=fair, most_part=3).answer) for s in SEEDS}
+    assert answers == ({1, 2, 3} if fair else {0, 1, 2, 3})
+
+
+def test_none_at_all_is_an_empty_plate() -> None:
+    seen: set[int] = set()
+    for r in _built("flashtap.early_quantity", {"variant": "count_none", "top": 3, "plate": True}, choices=2):
+        assert r.prompt == "How many are on the plate?"
+        assert "drawing" not in r.stimulus
+        items = r.stimulus["display"]["items"]
+        assert r.stimulus["display"]["kind"] == "plate"
+        assert len(set(items)) <= 1
+        assert next(o.label for o in r.options if o.correct) == str(len(items))
+        seen.add(len(items))
+    assert seen == {0, 1, 2, 3}
+
+
+def test_left_out_every_seed_builds_as_it_did() -> None:
+    for s in SEEDS:
+        assert early.count_none(random.Random(s), 3, 5).drawing is not None
+        assert structured.number_bond(random.Random(s), 3, 10) == structured.number_bond(
+            random.Random(s), 3, 10, most_part=10
+        )
+
+
+@pytest.mark.parametrize(
+    ("model", "params", "why"),
+    [
+        (CalculationParams, {"variant": "doubles", "most": 5}, "takes no `most`"),
+        (CalculationParams, {"variant": "doubles", "most_second": 5}, "takes no `most_second`"),
+        (CountingSequenceParams, {"variant": "count_on", "back": False}, "takes no `back`"),
+        (CountingSequenceParams, {"variant": "count_on", "most": 20}, "takes no `most`"),
+        (StructuredMathsParams, {"variant": "ten_frame", "most_part": 2}, "takes no `most_part`"),
+        (EarlyQuantityParams, {"variant": "five_and", "plate": True}, "takes no `plate`"),
+        (EarlyQuantityParams, {"variant": "count_none", "plate": True}, "plate needs a top"),
+        (EarlyQuantityParams, {"variant": "count_none", "plate": True, "top": PLATE_HOLDS + 1}, "plate needs a top"),
+    ],
+)
+def test_a_param_is_refused_where_it_does_nothing(model: Any, params: dict[str, Any], why: str) -> None:
+    with pytest.raises(ValidationError, match=why):
+        model(**params)
+
+
+def test_the_kit_names_the_easier_kind_a_kind_follows() -> None:
+    assert reviewkit._follows("part_whole") == {
+        "id": "number_bond",
+        "name": rounds.TEMPLATES[Mode.NUMBER_BOND].name,
+        "description": rounds.TEMPLATES[Mode.NUMBER_BOND].description,
+        "right_answers_first": marks.FOLLOWS_RIGHT,
+    }
+    assert reviewkit._follows("counting") is None
+    own = reviewkit._follows("counting", {"follows": "my_template"})
+    assert own is not None
+    assert own["name"] == "my_template"
+    spec = syn.synthetic_mode_template(Mode.NEXT_TO, "flashtap.row_position", params={"kind": "how_many_between"})
+    summary = content.summarise(content.load(), {})
+    spec = spec.model_copy(update={"extensions": {"follows": "number_bond"}})
+    assert reviewkit.template_dossier(spec, 1, summary)["follows"]["id"] == "number_bond"

@@ -711,6 +711,13 @@ export const makeBalanceRound = http.get(at(paths.round), () => HttpResponse.jso
 export const gapFilledRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('gap_filled')))
 export const tenApartRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('ten_apart')))
 export const countNoneRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('count_none')))
+/** None at all as an empty plate, and some things on one (`plate`). */
+const onAPlate = (items: string[]) => http.get(at(paths.round), () => HttpResponse.json({
+  ...roundFor('count_none'), drawing: null, display: { kind: 'plate', items }, prompt: 'How many are on the plate?', say: 'How many are on the plate?', answer: String(items.length),
+  options: [0, items.length || 1, (items.length || 1) + 1].map(n => ({ ...roundFor('count_none').options[0]!, id: String(n), picture: String(n), word: String(n), correct: n === items.length, distractor: n === items.length ? '' : 'near_number', feedback: n === items.length ? 'Yes!' : 'No, count them again.' })),
+}))
+export const emptyPlateRound = onAPlate([])
+export const fullPlateRound = onAPlate(Array.from({ length: 5 }, () => 'noto:strawberry'))
 export const twoPartsRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('two_parts')))
 export const fiveAndRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('five_and')))
 export const sameNumberGroupRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('same_number_group')))

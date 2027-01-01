@@ -379,14 +379,17 @@ def find_even(rng: random.Random, choices: int) -> Body:
 # Add and take away
 
 
-def _sum(rng: random.Random, top: int, take: bool) -> tuple[int, int]:
+def _sum(
+    rng: random.Random, top: int, take: bool, most: int | None = None, most_second: int | None = None
+) -> tuple[int, int]:
     """Two numbers whose sum (adding) or whose first (taking away) is at most the step's top, none of them 0 at the
     picture steps (nothing to draw), and a one-digit second number to 20 (Year 1: "one-digit and two-digit numbers to
-    20")."""
-    most = {PICTURES_TO_5: 5, PICTURES_TO_10: 10, NUMERALS_TO_10: 10}.get(top, 20)
+    20"). `most` and `most_second` bring the whole and the second number under the step's own limits."""
+    limit = {PICTURES_TO_5: 5, PICTURES_TO_10: 10, NUMERALS_TO_10: 10}.get(top, 20)
+    most = limit if most is None else min(most, limit)
     low = 1 if top <= PICTURES_TO_10 or not take else 0  # adding nothing has only the other number to find
     whole = rng.randint(max(2, low * 2), most)
-    b = rng.randint(low, min(9, whole - low))
+    b = rng.randint(low, min(9 if most_second is None else most_second, whole - low))
     return (whole, b) if take else (whole - b, b)
 
 
@@ -407,10 +410,19 @@ def _either_side(
     return shown
 
 
-def add(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
-    """`fair`: the total is no more often the biggest tile than any other (`_either_side`)."""
+def add(
+    rng: random.Random,
+    choices: int,
+    top: int | None = None,
+    *,
+    fair: bool = False,
+    most: int | None = None,
+    most_second: int | None = None,
+) -> Body:
+    """`fair`: the total is no more often the biggest tile than any other (`_either_side`). `most` is the largest total
+    and `most_second` the largest number added on."""
     top = NUMERALS_TO_20 if top is None else top
-    a, b = _sum(rng, top, take=False)
+    a, b = _sum(rng, top, False, most, most_second)
     n = a + b
     thing = _picture_thing(rng)
     pictures = top <= PICTURES_TO_10
@@ -423,10 +435,19 @@ def add(rng: random.Random, choices: int, top: int | None = None, *, fair: bool 
     return _pick_number(f"{a} + {b} = ?", f"{a} add {b} makes how many?", show, n, shown, f"{a} add {b} makes {n}.")
 
 
-def take_away(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
-    """`fair`: what is left is no more often the smallest tile than any other (`_either_side`)."""
+def take_away(
+    rng: random.Random,
+    choices: int,
+    top: int | None = None,
+    *,
+    fair: bool = False,
+    most: int | None = None,
+    most_second: int | None = None,
+) -> Body:
+    """`fair`: what is left is no more often the smallest tile than any other (`_either_side`). `most` is the largest
+    number to take from and `most_second` the largest taken away."""
     top = NUMERALS_TO_20 if top is None else top
-    a, b = _sum(rng, top, take=True)
+    a, b = _sum(rng, top, True, most, most_second)
     n = a - b
     thing = _picture_thing(rng)
     pictures = top <= PICTURES_TO_10
@@ -442,6 +463,8 @@ def take_away(rng: random.Random, choices: int, top: int | None = None, *, fair:
         else None
     )
     preferred = [(a + b, dx.WRONG_OPERATION), (b, dx.GIVEN), (a, dx.WHOLE_AMOUNT)]
+    if most is not None:  # a step kept small has no bigger number on its tiles
+        preferred = [(k, why) for k, why in preferred if k <= most]
     if fair:
         shown = _either_side(rng, n, choices, preferred, 0)
     else:

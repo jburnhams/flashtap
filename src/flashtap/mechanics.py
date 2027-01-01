@@ -717,6 +717,9 @@ class TakeAwayItem(ApiModel):
     gone: bool = False
 
 
+PLATE_HOLDS = 5  # things that fit on a plate at a size to count
+
+
 class TakeAwayDisplay(ApiModel):
     kind: Literal["take_away"] = "take_away"
     items: list[TakeAwayItem]
@@ -730,6 +733,13 @@ class RowsDisplay(ApiModel):
 class PictureRowDisplay(ApiModel):
     kind: Literal["picture_row"] = "picture_row"
     items: list[str]
+
+
+class PlateDisplay(ApiModel):
+    """Things on one round plate, or an empty plate, which is how none at all is drawn."""
+
+    kind: Literal["plate"] = "plate"
+    items: list[str] = Field(max_length=PLATE_HOLDS)
 
 
 class GroupsDisplay(ApiModel):
@@ -753,7 +763,13 @@ class ArrangedDisplay(ApiModel):
 
 
 RoundDisplay = Annotated[
-    ArrangedDisplay | TakeAwayDisplay | RowsDisplay | PictureRowDisplay | GroupsDisplay | SentenceDisplay,
+    ArrangedDisplay
+    | TakeAwayDisplay
+    | RowsDisplay
+    | PictureRowDisplay
+    | PlateDisplay
+    | GroupsDisplay
+    | SentenceDisplay,
     Field(discriminator="kind"),
 ]
 

@@ -39,7 +39,7 @@ from strata_python.templates import (
 
 from flashtap import kinds, rounds
 from flashtap.kinds import Body
-from flashtap.mechanics import Mechanic, Mode, unsolved
+from flashtap.mechanics import PLATE_HOLDS, Mechanic, Mode, unsolved
 from flashtap.templates import helpers
 from flashtap.templates.domains import calculation, counting, early, equations, place, quantity, starter, structured
 from flashtap.templates.registry import normalize_show, picture_or_none
@@ -227,6 +227,8 @@ _BLANK_LABEL_MODES = frozenset({"same_number_group"})
 # The variants each param below changes. Another variant refuses it, so it is never dropped without a word.
 _FAIR = frozenset({"number_bond", "bonds_5", "bonds_10", "pairs_5", "pairs_10", "count_steps", "add", "take_away"})
 _ONLY_TEN = frozenset({"bonds_10", "pairs_10"})
+_SMALL = frozenset({"add", "take_away"})
+_COUNT_STEPS = frozenset({"count_steps"})
 
 
 def _fair_field() -> Any:
@@ -348,9 +350,16 @@ class StructuredMathsParams(BaseModel):
     variant: StructuredVariant
     top: int | None = None
     fair: bool = _fair_field()
+    most_part: int | None = Field(
+        default=None,
+        ge=1,
+        description="The largest missing part, so a bigger whole comes in before a bigger answer. Only for number_bond.",
+    )
 
     @model_validator(mode="after")
     def _fits(self) -> Self:
+        if self.most_part is not None:
+            _only_for(self.variant, "most_part", frozenset({"number_bond"}))
         if self.fair:
             _only_for(self.variant, "fair", _FAIR)
             if self.top is not None and self.top < 2:
@@ -401,8 +410,8 @@ class StructuredMathsGenerator:
         p = cast("StructuredMathsParams", params)
         choices = step.choices or rounds.MIN_CHOICES
         body = (
-            structured.number_bond(rng, choices, p.top, fair=True)
-            if p.fair
+            structured.number_bond(rng, choices, p.top, fair=p.fair, most_part=p.most_part)
+            if p.variant == "number_bond"
             else _STRUCTURED_BUILDERS[p.variant](rng, choices, p.top)
         )
         return _build_option_round(p.variant, Mechanic.SELECT_ONE.value, body)
@@ -421,6 +430,8 @@ class StructuredMathsGenerator:
             return None
         if p.variant == "ten_frame":
             return p.top
+        if p.variant == "number_bond" and p.most_part is not None:
+            return min(p.most_part, p.top - 1)
         if p.variant in ("rekenrek", "number_bond"):
             return p.top + 1
         return None
@@ -435,6 +446,15 @@ class CalculationParams(BaseModel):
     only_ten: bool = Field(
         default=False, description="Every question makes 10, with no smaller total. Only for bonds_10 and pairs_10."
     )
+    most: int | None = Field(
+        default=None,
+        ge=2,
+        le=20,
+        description="The largest total to add to, or number to take from, under the step's own limit. Only for add and take_away.",
+    )
+    most_second: int | None = Field(
+        default=None, ge=1, le=9, description="The largest number added on or taken away. Only for add and take_away."
+    )
 
     @model_validator(mode="after")
     def _fits(self) -> Self:
@@ -442,6 +462,9 @@ class CalculationParams(BaseModel):
             _only_for(self.variant, "fair", _FAIR)
         if self.only_ten:
             _only_for(self.variant, "only_ten", _ONLY_TEN)
+        for name in ("most", "most_second"):
+            if getattr(self, name) is not None:
+                _only_for(self.variant, name, _SMALL)
         return self
 
 
@@ -500,6 +523,9 @@ class CalculationGenerator:
         if p.only_ten:
             make = calculation.bonds_10 if p.variant == "bonds_10" else calculation.pairs_10
             body = make(rng, choices, p.top, fair=p.fair, only_ten=True)
+        elif p.variant in _SMALL:
+            sum_of = calculation.add if p.variant == "add" else calculation.take_away
+            body = sum_of(rng, choices, p.top, fair=p.fair, most=p.most, most_second=p.most_second)
         elif p.fair:
             body = _FAIR_CALCULATION[p.variant](rng, choices, p.top, fair=True)
         else:
@@ -590,11 +616,24 @@ class CountingSequenceParams(BaseModel):
     variant: CountingVariant
     top: int | None = None
     fair: bool = _fair_field()
+    most: int | None = Field(
+        default=None,
+        ge=8,
+        le=100,
+        description="The largest number in the run, so counting in a new step starts small. Never under one whole run (8 in 2s, 20 in 5s, 40 in 10s). Only for count_steps.",
+    )
+    back: bool | None = Field(
+        default=None,
+        description="Always (true) or never (false) counted back; left out, only the mixed step is, half the time. Only for count_steps.",
+    )
 
     @model_validator(mode="after")
     def _fits(self) -> Self:
         if self.fair:
             _only_for(self.variant, "fair", _FAIR)
+        for name in ("most", "back"):
+            if getattr(self, name) is not None:
+                _only_for(self.variant, name, _COUNT_STEPS)
         return self
 
 
@@ -644,8 +683,8 @@ class CountingSequenceGenerator:
             Mechanic.FILL_MISSING.value if p.variant in ("count_on", "count_steps") else Mechanic.SELECT_ONE.value
         )
         body = (
-            counting.count_steps(rng, choices, p.top, fair=True)
-            if p.fair
+            counting.count_steps(rng, choices, p.top, fair=p.fair, most=p.most, back=p.back)
+            if p.variant == "count_steps"
             else _COUNTING_BUILDERS[p.variant](rng, choices, p.top)
         )
         return _build_option_round(p.variant, mechanic, body)
@@ -665,11 +704,19 @@ class EarlyQuantityParams(BaseModel):
         lt=1,
         description="How often the frame is empty, as a share of rounds; half when left out. Only for count_none.",
     )
+    plate: bool = Field(
+        default=False,
+        description=f"Things on a plate, or an empty one, in place of counters on a frame. Needs a `top` of {PLATE_HOLDS} at most. Only for count_none.",
+    )
 
     @model_validator(mode="after")
     def _fits(self) -> Self:
         if self.none_share is not None:
             _only_for(self.variant, "none_share", frozenset({"count_none"}))
+        if self.plate:
+            _only_for(self.variant, "plate", frozenset({"count_none"}))
+            if self.top is None or self.top > PLATE_HOLDS:
+                raise ValueError(f"plate needs a top of {PLATE_HOLDS} or less: more things do not fit on it")
         return self
 
 
@@ -716,8 +763,8 @@ class EarlyQuantityGenerator:
         p = cast("EarlyQuantityParams", params)
         choices = step.choices or rounds.MIN_CHOICES
         body = (
-            early.count_none(rng, choices, p.top, none_share=p.none_share)
-            if p.none_share is not None
+            early.count_none(rng, choices, p.top, none_share=p.none_share or 0.5, plate=p.plate)
+            if p.variant == "count_none"
             else _EARLY_QUANTITY_BUILDERS[p.variant](rng, choices, p.top)
         )
         return _build_option_round(p.variant, Mechanic.SELECT_ONE.value, body)

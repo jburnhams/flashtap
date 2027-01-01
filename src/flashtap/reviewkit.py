@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from flashtap import content, rounds, voice
 from flashtap.content import bundle
-from flashtap.engine import model, outline, pathway
+from flashtap.engine import marks, model, outline, pathway
 from flashtap.mechanics import CHOOSE, Mechanic, Mode, Round
 from flashtap.templates.quiet import QUIET_TILES
 
@@ -51,7 +51,8 @@ pictures: a tile's `word` is for a screen reader and for saying, and is never pr
 answer away.
 
 Aids: `heard` means the target is only said, never shown, so a right tap is the word understood and not a picture copied;
-`unaided` means no tile is read out or said on hover, so a tile read is a tile the learner can read. A kind is credited
+`unaided` means no tile is read out, so a tile read is a tile the learner can read. Every tile still says its name when a
+mouse comes over it, on every step, unless the name is the answer: that is how the game works and no fault of a step. A kind is credited
 with the skill that is LEFT once its aids are taken away: every round's aids must match the skill level it is credited to. Where only the spoken word says which spelling is meant, the wrong tiles are deliberately respellings that are not
 words, since a real word sounding the same would also be right; a tile no child would ever write is still a fault. A round with a `hear` sound (the big speaker plays it again on every tap) asks for a sound, which is only ever
 heard: `heard` is false there because there is no picture to take away, not because the target is shown. Where `heard` is
@@ -61,6 +62,10 @@ A kind need not cover every part of its skill, which several kinds share: a part
 'half and quarter') is minor at most. It is major when what a right answer shows is some OTHER skill.
 Roles: the PRIMARY skill is what a right answer is credited to; a SECONDARY skill is also used; a CONFOUND is a skill the
 round leans on that a miss may be caused by instead of the primary one.
+
+A kind may have `follows`: an easier kind the learner has answered right several times before meeting this one. Judge its
+first step as what comes next after that kind, not as a first meeting: where the kind before is tiles to choose from, a
+first step with one box to fill in is the next small step, and no fault by itself.
 
 A kind's `band` is how far up the whole game it sits, across every subject; a band's title is only a label for what most
 of it holds, so an English or science kind in a band titled after numbers is not misplaced.
@@ -313,6 +318,21 @@ def _names(mode: Mode) -> str | None:
     return None
 
 
+def _follows(tid: str, extensions: Mapping[str, Any] | None = None) -> dict[str, Any] | None:
+    """The easier kind a learner gets right before this one is met (`marks.follows`), so a reviewer does not ask a first
+    step for what has been done already: tiles to choose from before a box to type in."""
+    first = marks.follows(tid, extensions)
+    if first is None:
+        return None
+    native = next((m for m in rounds.TEMPLATES if m.value == first), None)
+    return {
+        "id": first,
+        "name": rounds.TEMPLATES[native].name if native else first,
+        "description": rounds.TEMPLATES[native].description if native else "",
+        "right_answers_first": marks.FOLLOWS_RIGHT,
+    }
+
+
 def kind_dossier(mode: Mode, summary: content.ContentSummary, g: model.Graph) -> dict[str, Any]:
     t = rounds.TEMPLATES[mode]
     titles = {s.id: s.title for s in summary.skills}
@@ -332,6 +352,7 @@ def kind_dossier(mode: Mode, summary: content.ContentSummary, g: model.Graph) ->
         "band": _band(mode),
         "skills": _skills(mode, summary),
         "levels": _levels(mode),
+        "follows": _follows(mode.value),
         "needs": [{"mode": n.mode.value, "name": n.name, "skill": n.title} for n in stop.needs] if stop else [],
         "transfer_check": {"mode": stop.check.value, "name": stop.check_name} if stop and stop.check else None,
     }
@@ -579,6 +600,7 @@ def template_dossier(
             for eff in ({**spec.generator.params, **lv.params},)
         ],
         "needs": [{"skill": s} for s in spec.scheduling.wait_on_skills],
+        "follows": _follows(spec.id, spec.extensions),
         "transfer_check": None,
     }
 

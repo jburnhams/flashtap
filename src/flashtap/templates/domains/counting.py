@@ -182,13 +182,25 @@ def next_number(rng: random.Random, choices: int, top: int | None = None) -> Bod
 # Count in steps
 
 
-def count_steps(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
-    """`fair`: every tile is a multiple of the step, so in tens the right one is not alone in ending in 0."""
+def count_steps(
+    rng: random.Random,
+    choices: int,
+    top: int | None = None,
+    *,
+    fair: bool = False,
+    most: int | None = None,
+    back: bool | None = None,
+) -> Body:
+    """`fair`: every tile is a multiple of the step, so in tens the right one is not alone in ending in 0. `most`: the
+    largest number in the run, so a new step can start small (5 to 25, not to 50). `back`: always or never counted
+    back; left out, only the mixed step is, half the time."""
     top = ANY_STEP if top is None else top
     step = {TENS: 10, TWOS: 2, FIVES: 5}.get(top) or rng.choice((2, 5, 10))
     high = {2: 20, 5: 50, 10: 100}[step] if top != ANY_STEP else {2: 30, 5: 60, 10: 100}[step]
+    if most is not None:
+        high = max(step * (RUN - 1), min(high, most - most % step))  # room for one whole run
     start = rng.randrange(0, high - step * (RUN - 1) + 1, step)  # multiples only, as Year 1 counts them
-    back = top == ANY_STEP and rng.random() < 0.5
+    back = (top == ANY_STEP and rng.random() < 0.5) if back is None else back
     run = [start + step * i for i in range(RUN)]
     if back:
         run.reverse()
@@ -199,7 +211,10 @@ def count_steps(rng: random.Random, choices: int, top: int | None = None, *, fai
     sign = -1 if back else 1
     preferred = [(before + sign, dx.IN_ONES), *((before + sign * s, dx.NEAR_NUMBER) for s in others)]
     if fair:
-        near = sorted((m for m in range(0, high + step, step) if m not in run), key=lambda m: (abs(m - n), m))
+        past = MOST if most is not None else 0  # a short range has too few numbers outside the run to fill the tiles
+        near = sorted(
+            (m for m in range(0, high + step * (1 + past), step) if m not in run), key=lambda m: (abs(m - n), m)
+        )
         wrong = dx.fill(rng, min(choices, MOST) - 1, [(m, dx.NEAR_NUMBER) for m in near], near, {n})
         shown = [(n, ""), *wrong]
         rng.shuffle(shown)
