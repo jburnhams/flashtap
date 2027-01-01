@@ -178,7 +178,7 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
 
     from sqlalchemy.orm import Session
 
-    from flashtap import kindstatus, settings
+    from flashtap import kindstatus, settings, voice
     from flashtap.engine import made, marks, model
     from flashtap.learners import db, store
     from flashtap.player import journey
@@ -196,6 +196,7 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
                     print(f"no learner {args.learner}: `flashtap learners list` names them", file=sys.stderr)
                     return 1
             live = templates_api.live_ids(engine)
+            voiced = voice.made_voice()
             done = made.make_all(
                 s,
                 model.graph(),
@@ -206,9 +207,17 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
                 shares=made.parse_shares(settings.made_shares()),
                 hold=marks.parse_hold(settings.made_hold()),
                 only=only,
+                voiced=voiced,
             )
     finally:
         engine.dispose()
+    if voiced is None:
+        print("strata-models does not answer: no clip was made or checked")
+    else:
+        v = voiced.result()
+        print(f"voice: {v['lines']} lines, {v['made']} clips made, {v['misheard']} heard back as other words")
+        for line, heard in v["misheard_first"].items():
+            print(f"  “{line}” was heard as “{heard}”")
     for d in done:
         c = d.counts()
         print(f"{names[d.learner_id]}: {d.status}, {c['made']} made, {c['carried']} carried, {c['dropped']} dropped")
