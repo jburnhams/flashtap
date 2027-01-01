@@ -57,11 +57,11 @@ the policy `picker@3` (`picker@2` in 0.130.0, `picker@1` before) and the reason 
 | A rushed miss | Counts 0.3 of a considered answer in the chance and in the day's rate, and is not followed by an easier round as a considered miss is | "A rushed wrong answer" |
 | The score | Five factors, each between -1 and 1, times its weight (`picker_weights`: learning 1, rate 1, area 0.5, variety 2, miss 1). Learning: new 1, unsteady 0.7, known and away a day 0.4, known and seen today 0.1. Rate: how near the chance is to the one that would bring the day's share of right first answers to 75%. Area: the area's share in `made_shares` less its share of the day so far. Variety: -1 for a kind played in the last three rounds, or over 8% of a day of twelve rounds or more. Miss: after a considered miss, the likelier round | "The choice" |
 | The draw | Among the best three by score, by a draw seeded with the session and the decision's number | "draws among the best few" |
-| The opener | Any round after two hours with no answer (one session a day: a sitting sooner than that carries on the day's session, so the gentle question comes once or twice a day, not at every sitting; 0.131.0). A set going round gives no gentle opener: its rounds come in their order, after time away too. A round made ahead for the next sitting that turns out to open a session is put back in the set and chosen again (`held.resume`): the highest chances among kinds the learner knows (five answers, 80% of them right, the latest counting most), and among all kinds when none is known | The first of the two rules |
+| The opener | Any round after two hours with no answer (one session a day: a sitting sooner than that carries on the day's session, so the gentle question comes once or twice a day, not at every sitting; 0.132.0). A set going round gives no gentle opener: its rounds come in their order, after time away too. A round made ahead for the next sitting that turns out to open a session is put back in the set and chosen again (`held.resume`): the highest chances among kinds the learner knows (five answers, 80% of them right, the latest counting most), and among all kinds when none is known | The first of the two rules |
 | Stuck | A kind with 12 or more first answers at its lowest step in 14 days, no better than a lucky tap by two standard errors, is left out for a week from the answer that made it so: the 14 days are counted back from that answer, not from today, and a kind's lowest step is step 0 whatever rounds of it are left in the set | "A stuck rule", in part |
 | Shown once | A round picked is marked played. A set played through goes round, least recently played first, leaving out the last five shown, with the reason `seen_again` | 11, in part |
-| Back after a miss (0.131.0) | A round missed today on its first showing, with one try and no second go, is a candidate once more the same day after five other answers, scored beside the unplayed rounds, with the reason `missed_before`. It comes back once. When it may not be played (its kind is stuck) and nothing else is left for a first showing, the set goes round. Its answer counts half, so the rate factor aims it at the chance that brings the day to 75% with half an answer | "A made round is shown once. The exception" |
-| Seen before (0.131.0) | A decision's log says `back` or `again` when its round had been shown before, and `unseen` when it was made ahead and put back before any page had it, which is no showing (the made round goes back to how it was, the log's `before`). An answer to one counts half in the picker's chance and the day's rate. `picker.shown` and `picker.first_showings` give the first showings to whoever counts answers towards making a template live or pulling it | The same paragraph |
+| Back after a miss (0.132.0) | A round missed today on its first showing, with one try and no second go, is a candidate once more the same day after five other answers, scored beside the unplayed rounds, with the reason `missed_before`. It comes back once. When it may not be played (its kind is stuck) and nothing else is left for a first showing, the set goes round. Its answer counts half, so the rate factor aims it at the chance that brings the day to 75% with half an answer | "A made round is shown once. The exception" |
+| Seen before (0.132.0) | A decision's log says `back` or `again` when its round had been shown before, and `unseen` when it was made ahead and put back before any page had it, which is no showing (the made round goes back to how it was, the log's `before`). An answer to one counts half in the picker's chance and the day's rate. `picker.shown` and `picker.first_showings` give the first showings to whoever counts answers towards making a template live or pulling it | The same paragraph |
 | Still as made | A round is played only if it builds now exactly as it was stored, since an answer is judged by building it again. One that does not is withdrawn and another is picked; after five the engine's own round is played. A kind the engine could not play now (taken back since the night, or set aside as closed: draft, disabled, held out, waiting on a prerequisite or a voice) is not played; one the engine only spaced out may be, since the picker spaces rounds itself | 5 |
 | Kept apart from the engine's records | A picked round is not remade by `flashtap learners rebuild` or the replay evaluation (the export does not carry the made set), and is not counted as a difference. Its answer is left out of the fit that corrects the engine's chances (`engine/correction.py`), since the engine's candidate for the kind may be at another step. If the picker fails, only what it did is undone (a savepoint) and the engine's round is played | "Every choice is logged" |
 | The log | On the decision: the set and round, the predicted chance, the day's rate and answers so far, the weights, each factor, the score, and every candidate with its chance and score (factors for the best ten) | "Every choice is logged" |
@@ -91,6 +91,31 @@ Until the trial machinery is retired (the plan's phase 3 step 7) the engine's ca
 a trial slot at a session start. Such a template stays on watch in the night's set too: its canary rounds are logged
 as trials and kept out of the estimates, its made rounds are not.
 
+## Built (0.131.0): some rounds are reviewed before play
+
+The reviewer is strata-agent's round review (its `docs/round-review.md`), the one that reviews drafts: it sees the
+board as drawn, tries each round before it is shown the key, and puts rounds to a second model blind. Flashtap
+builds no reader of its own (the owner, 2026-12-31); it says which rounds wait and acts on what comes back.
+
+Code: `src/flashtap/engine/madereview.py`; the columns `made_rounds.review`, `review_notes` and `reviewed_at`;
+`reviewkit.make_template(exact=)` and `flashtap kinds kit --template ID@V --rounds`; `GET /api/v1/made/reviews/due`
+and `POST /api/v1/made/reviews`, with `flashtap rounds due` and `rounds reviewed` for the same by hand.
+
+| Part | What happens | Plan step |
+| --- | --- | --- |
+| Which rounds | Every made round on watch or of a template nobody has answered yet, and one in ten of the rest, drawn at random when the set is made. A carried round keeps the review it had. Only a round of a stored template is drawn, and not one made for a single skill of a template that serves several (the story and lesson overlays), which a kit cannot rebuild yet | 8 |
+| What is asked | The rounds waiting, by template and version, each as its step and seed. The same round made for two learners is asked for once, and nothing of a learner is sent | 8 |
+| The kit | `flashtap kinds kit --template ID@V --rounds 0:123,1:456` writes a review kit holding exactly those rounds in place of a sample, so the reviewer sees what a learner will | 8 |
+| What comes back | For each round the kit held: `clean`, `minor` or `major`, with the findings, the reviewer's run and whether the blind solver disagreed. A blocker, a major or a doubt about the keyed answer withdraws the round for every learner it was made for; such a finding on the whole kind withdraws every waiting round of the template. Nits are kept and the round is clean | 8 |
+| The next night | A template with a withdrawn round is not made the next night, one night only | 8 |
+| Until it comes back | The rounds stay `due` and stay in play. A round played before it was reviewed keeps `due`, which is how the weekly report will count it | |
+
+```
+uv run flashtap rounds due [--json]        # the rounds waiting, by template
+uv run flashtap rounds reviewed FILE       # take in a JSON list of reviews
+uv run flashtap rounds made                # also says how each set's reviews stand
+```
+
 ## Not built yet
 
 In the plan's order. Each is a later change.
@@ -109,7 +134,9 @@ In the plan's order. Each is a later change.
 - **Voice in full**: every line of a made round as one whole clip, heard back by the speech model.
 - **Checks**: clips present and of a sensible length; the three layers of instruction; wrong tiles that differ in
   meaning, not only in look.
-- **The agent review** of rounds on watch and one in ten of the rest.
+- **The agent review, in full**: holding an unreviewed round out of play; rounds of the kinds that
+  are no stored template; rounds made for one skill of a story or lesson overlay (the kit takes no target skill).
+  strata-agent runs the review (`strata-agent round-review --made`); its nightly run is set up where it is deployed.
 - **A first set when a learner is added**, the rebuild in three sizes (withdraw, quick, full) with its button, and a
   failure shown to the grown-up beyond the job's result.
 - **Coming off the shared recommender** for the engine's own decisions (the picker's are not copied to it), the

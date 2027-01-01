@@ -672,8 +672,12 @@ def make_template(
     levels: Sequence[int] | None = None,
     store: voice.Store | None = None,
     engine: "Engine | None" = None,
+    exact: Sequence[tuple[int, int]] | None = None,
 ) -> Path:
-    """Write a review kit for a DB-backed or file-backed `RoundTemplate` into `out/<template_id>/kit.json`."""
+    """Write a review kit for a DB-backed or file-backed `RoundTemplate` into `out/<template_id>/kit.json`.
+
+    `exact` names the very rounds to put in it, as (step, seed), in place of a sample: the rounds a night made for
+    play (`engine/madereview.py`), so the reviewer sees what a learner will. A step sets its own number of tiles."""
     from flashtap.templates.runtime import blind_built_round, build_template_round, built_round_to_key
 
     summary = content.summarise(content.load(), {m.value: ids for m, ids in rounds.MODE_SKILLS.items()})
@@ -681,6 +685,14 @@ def make_template(
     folder = out / spec.id
     folder.mkdir(parents=True, exist_ok=True)
     steps: list[int] = list(levels if levels is not None else range(len(spec.steps)))
+    asked: dict[int, list[int]] = {}
+    if exact is not None:
+        for lv, seed in exact:
+            if not 0 <= lv < len(spec.steps):
+                raise ValueError(f"{spec.id} has no step {lv}")
+            if seed not in asked.setdefault(lv, []):
+                asked[lv].append(seed)
+        steps = sorted(asked)
     rs: list[dict[str, Any]] = []
     uses_words = any(inp.source == "taxonomy:learning/picture-words" for inp in spec.inputs.values())
     for n, lv in enumerate(steps):
@@ -692,7 +704,9 @@ def make_template(
             return two_way((o.word or "", o.correct) for o in b.built.options)
 
         step_seeds = (
-            seeds
+            asked[lv]
+            if exact is not None
+            else seeds
             if not isinstance(seeds, int)
             else both_answers([SAMPLE_SEEDS[(n * 3 + i) % len(SAMPLE_SEEDS)] for i in range(seeds)], told)
         )

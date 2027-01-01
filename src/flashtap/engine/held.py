@@ -180,7 +180,7 @@ def _opens_cold(db: Session, learner_id: str, out: "Next", when: datetime) -> bo
         if before is not None:
             row.played_at = datetime.fromisoformat(str(before))
         elif not (log.get("again") or log.get("back")):
-            # A log from before 0.131.0 has no `before`: a round it says had been shown stays played.
+            # A log from before 0.132.0 has no `before`: a round it says had been shown stays played.
             row.state, row.played_at = made.UNPLAYED, None
     decision.picker = {**log, "unseen": True}  # and the decision showed nothing (`picker.shown`)
     return True
