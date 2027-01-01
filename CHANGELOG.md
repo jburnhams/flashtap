@@ -1,5 +1,19 @@
 # Changelog
 
+## 2027-01-01: press the thing itself in number rounds (0.149.0)
+
+**The owner: "Buttons should be a last resort if images or other round parts can be clicked or interacted with directly"**
+
+- `web/package.json`: the strata-react release whose boards sort numbers by pressing one of two boxes, count a shape's
+  corners, edges, squares and sides as they are pressed, find two numbers that make a total by pressing the numbers, and
+  draw the shortest way as a picture map whose roads are pressed. Number keys stop at 5 or 10 under a few things.
+- `src/flashtap/voice.py` `BOARD_LINES`: "corner", "edge", "square" and "side", which those boards now say.
+- `src/flashtap/templates/families/fractions_measures_space.py`: a short queue in `how_many_between` passes Verify. It
+  asked every step for three different answers, and a queue of four only ever has one or two animals between.
+  `tests/unit/test_first_steps.py`.
+- `pyproject.toml`, `uv.lock`, `AGENTS.md`: strata-python 1.18.4, whose sorting round can ask which numbers are prime, or
+  are factors of another.
+
 ## 2027-01-01: first steps that start small (0.148.0)
 
 **The owner found two rounds on watch far too hard to start with: names to read in a line of people, and eight numbers,

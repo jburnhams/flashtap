@@ -265,6 +265,7 @@ BOARD_LINES = (
     "Capitals",
     "Small letters",
     *(f"{colour} way" for colour in ("blue", "red", "green", "purple", "orange", "pink")),  # a route, by its line
+    *("corner", "edge", "square", "side"),  # a part of a shape, pressed to count it: each alike, so no name counts them
     *(str(n) for n in range(21)),
 )
 
