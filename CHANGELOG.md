@@ -19,14 +19,21 @@ slots and its draw are replaced by the watch of 0.139.0.
   build error.
 - Kept, so that older sessions replay: the trial draw in `engine/template_policy.py`, `Attempt.trial`, the `trial_*`
   columns and the `TRIAL_*` reasons. The draw now reads only the slots a session logged: the branch that worked
-  slots out from the templates is gone, as is the block in `engine/sessions.py` that refreshed a session's slots on
-  each decision. `engine/policy.py`: `Config.trial_max_active` defaults to 0 (it was 4).
+  slots out from the templates is gone. `engine/sessions.py`: a session begun before this that still holds slots has
+  them all ended at its next decision (`revoked_at_seq`), so no session draws a trial from here on. `engine/policy.py`: `Config.trial_max_active` defaults to 0 (it was 4).
 - **new** `tests/unit/test_trial_replay.py`: the tests of the kept draw and of a trial answer staying out of the
   estimates, moved from the removed file, with one for a logged slot that is broken, revoked, retired or out of
   reach. `tests/unit/test_watch.py`: a template left in trial goes back to draft and on watch.
 - **new** `tests/unit/test_round_reviews.py`: the test of `templates/reviews.py` and `templates record-review`, which
   was in the removed file and still matters: a clean review is what makes a draft ready for watch.
   `tests/unit/test_verdicts.py`: a rollback with no version goes to the one live before.
+- `src/flashtap/engine/marks.py`, `tests/unit/test_marks.py`: comments say why `trial` still counts as never live.
+  `tests/unit/test_server.py`: the two settings and the session's trial slots are gone from what is expected.
+  `tests/unit/test_music.py`, `tests/unit/test_voice_templates.py`: publish only, no trial. `tests/unit/test_picker.py`:
+  an older session's slots end at its next decision. `tests/unit/test_tomorrow.py`: the copied round takes its watch
+  mark too; without it the test failed now and then, since made ids are random.
+- `web/tests/integration/KindsScreen.test.tsx`: a template left in trial is listed with the drafts, no trial is
+  offered, and rollback still works; the trial queue's tests are gone.
 - Not done: strata-python's `templates/trial.py` is untouched (`is_perfect_review` and the frozen draw still read
   it). A later version of a template that is already live has no canary now: it goes live by a hand publish.
 - `web/tests/visual/baselines/`: the two Canary trials shots are removed; no other baseline changed.

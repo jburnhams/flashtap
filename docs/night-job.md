@@ -130,8 +130,8 @@ The two-stage trial is retired (0.142.0, the plan's phase 3 step 7): no session 
 routes, queue, slots and settings are gone. A template it left in `trial` is taken back to draft by the night job
 before it settles (`watch.release_trials`), so it is a ready draft like any other and goes on watch when first
 made. A live template that had a later version on trial keeps playing its live version; the later version goes
-live by a publish by hand. Kept, so that older sessions replay: the engine's trial draw (it runs only for a
-session started with slots, and none is given any more), `Attempt.trial` and the `trial_*` columns.
+live by a publish by hand. Kept, so that older sessions replay: the engine's trial draw (no session is
+given slots any more, and one begun with some has them ended at its next decision), `Attempt.trial` and the `trial_*` columns.
 
 ## Built (0.131.0): some rounds are marked for a review
 

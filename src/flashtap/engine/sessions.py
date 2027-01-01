@@ -652,6 +652,16 @@ def next_decision(
     from flashtap.engine.template_policy import step_counts_of
     from flashtap.templates.runtime import expand_candidates
 
+    # A session begun before the trial was retired may still hold slots: they end at this decision. By number, not by
+    # emptying the list, so the decisions before it replay with the slots they were drawn from.
+    if any(s.revoked_at_seq is None for s in config.trial_candidates or []):
+        ended = [
+            s if s.revoked_at_seq is not None else s.model_copy(update={"revoked_at_seq": seq})
+            for s in config.trial_candidates or []
+        ]
+        config = config.model_copy(update={"trial_candidates": ended})
+        sitting.config = config.model_dump()
+
     step_counts = step_counts_of(expand_candidates(templates))
     for attempt in range(MAX_SKIPS + 1):
         chosen = None
