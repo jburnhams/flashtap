@@ -6,7 +6,7 @@ kind of round started with no word that it had changed. So each of those moments
 
 - **Moments** (`MOMENTS`): `right` opens the reply to a right answer in place of "Yes!" (the round's own sentence
   follows: "Brilliant, Fox! There are 5 ducks."), `retry` takes the place of "Try again.", `missed` comes before the
-  answer is shown, `start` opens a visit, `pick` asks for a choice of two and `break` offers one. `intro.<kind>` says a
+  answer is shown, `start` opens a visit and `break` offers a rest. `intro.<kind>` says a
   new kind of round is coming, for every kind there is: the engine chooses the next kind from the learner's answers as
   they come, so no plan is fixed ahead, but every kind it can choose has its lines ready before it is chosen.
 - **Writing** (`write`): strata-models' `write` role (a cloud model; strata-models `models.toml`), one call per moment
@@ -70,11 +70,6 @@ MOMENTS: dict[str, Moment] = {
     "start": Moment(
         "Let's play.",
         "The first thing said in a visit, before the first round. A warm hello and a start, not a question.",
-    ),
-    "pick": Moment(
-        "Which one next?",
-        "Asks the learner to choose which of two games to play next (their names are said after it). A question.",
-        question=True,
     ),
     "break": Moment(
         "Time for a break?",

@@ -122,7 +122,7 @@ describe('Settings', () => {
     expectOneFilledButton()
     await user.click(screen.getByRole('button', { name: 'Save session settings' }))
     expect(await screen.findByText('Saved', { selector: '[role=status]' })).toBeInTheDocument()
-    expect(mock.settings).toMatchObject({ session_rounds: 12, break_every: 0, session_minutes: 15, choice_every: 5, rate_every: 4 })
+    expect(mock.settings).toMatchObject({ session_rounds: 12, break_every: 0, session_minutes: 15 })
   })
 
   it('needs every session limit before saving', async () => {

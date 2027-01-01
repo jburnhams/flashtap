@@ -69,7 +69,7 @@ describe('talk', () => {
 
   it('says the fixed lines with no pools, and nothing more', () => {
     const t = talkOf('fox', undefined)
-    expect([t.right(), t.retry(), t.missed(), t.opening('counting'), t.pick(), t.break()]).toEqual([FIXED.right, FIXED.retry, '', '', FIXED.pick, FIXED.break])
+    expect([t.right(), t.retry(), t.missed(), t.opening('counting'), t.break()]).toEqual([FIXED.right, FIXED.retry, '', '', FIXED.break])
   })
 })
 

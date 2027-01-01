@@ -80,14 +80,4 @@ describe('Copy the rhythm', () => {
     expect(screen.getByRole('button', beat(4, false))).toBeInTheDocument()
   })
 
-  it('asks how it was once it is right, for a learner whose faces are asked', async () => {
-    mock.settings = { ...mock.settings, rate_every: 1 }
-    const { user } = openApp(`/?mode=copy_rhythm&learner=${'a'.repeat(32)}`)
-    await screen.findByRole('heading', { level: 1, name: /^Switch on the beats/ })
-    await user.click(screen.getByRole('button', beat(1)))
-    await user.click(screen.getByRole('button', beat(2)))
-    await user.click(screen.getByRole('button', { name: 'Check' }))
-    await user.click(await screen.findByRole('button', { name: /^Next/ }))
-    expect(await screen.findByRole('heading', { name: 'How was the last round?' })).toBeInTheDocument()
-  })
 })

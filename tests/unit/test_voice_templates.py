@@ -42,7 +42,7 @@ def test_a_template_with_an_id_of_its_own_has_every_line_it_says_swept() -> None
         said = voice.sweep_templates()[made.id]
         swept = voice.swept(seeds=1, step_seeds=900)
         assert set(swept.kinds) == {made.id}
-        assert "Colours of things or Counting?" in swept.lines
+        assert {"Which one is green?", "Time for a break?"} <= set(swept.lines)
     asked = {x for x in said if x.startswith("Which one is ")}
     assert len(asked) >= 7
     for colour in (x.removeprefix("Which one is ").removesuffix("?") for x in asked):
@@ -70,7 +70,7 @@ def test_only_the_templates_near_a_learner_are_built() -> None:
         voice.kept.cache_clear()
         try:
             lines = voice.lines_for([near.id, Mode.COUNTING])
-            assert {"Which one is green?", "Colours of things or Counting?", "Try again."} <= set(lines)
+            assert {"Which one is green?", "Try again."} <= set(lines)
             assert "Which one is green?" not in voice.lines_for([Mode.COUNTING])
         finally:
             voice.kept.cache_clear()

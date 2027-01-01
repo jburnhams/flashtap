@@ -60,7 +60,7 @@ UP_MOST = 3
 NEW = frozenset({Why.INTRODUCE})  # placement probes are not spaced out: the engine does not while placing either
 TAUGHT = frozenset({Why.PLACEMENT, Why.INTRODUCE, Why.PRACTISE, Why.TRANSFER})
 KEPT = frozenset({Why.REVIEW, Why.CONSOLIDATE})
-PLAYER_MOMENTS = ("right", "retry", "missed", "start", "break")  # the player offers no choice of two
+PLAYER_MOMENTS = ("right", "retry", "missed", "start", "break")
 
 
 class Step(BaseModel):

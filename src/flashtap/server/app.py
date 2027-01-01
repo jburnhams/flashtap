@@ -389,8 +389,6 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> C
             max_rounds=settings.session_rounds(),
             max_minutes=settings.session_minutes(),
             break_every=settings.break_every(),
-            choice_every=settings.choice_every(),
-            rate_every=settings.rate_every(),
             # the latest fit whose offline check passed (`flashtap engine fit`, engine/learned.py), else none
             fit=learned.serving(Path(settings.SETTINGS.home())),
             unvoiced=voice.unvoiced(voice.Store(voice.home()).read()),

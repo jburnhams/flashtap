@@ -4,7 +4,7 @@ offered a choice, and the patterns in how they answer, all as hypotheses for a g
 Three things live here, each computed from the log on every read, as the estimates are:
 
 - **Ratings** (`Rated`): the three faces after a round, `1` liked it, `0` all right, `-1` did not. Optional and
-  occasional (the `rate_every` setting); a round nobody rated has none. Only the enjoyment scale is asked today.
+  occasional (the `rate_every` setting); a round nobody rated has none. Play has not asked since 0.169.0.
 - **Preferences** (`preferences`): one number per kind of round, from -1 to 1, that the engine adds to a candidate's
   enjoyment (engine/policy.py). Each rating adds its value; each pick between two activities adds a half to the one
   picked and takes a half from the one passed over. The sum is divided by the number of signals plus `SHRINK`, so a

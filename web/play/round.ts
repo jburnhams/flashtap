@@ -42,5 +42,3 @@ export type Taps = NonNullable<Schema<'AttemptIn'>['taps']>
 /** A round's report, with whether its first answer was right by the round's own key (for a running score; the
  * server judges it again). */
 export type OnAnswered = (a: Answered, right: boolean) => void
-/** A face after a round: liked it, all right, did not like it. Never an answer. */
-export type Face = 1 | 0 | -1

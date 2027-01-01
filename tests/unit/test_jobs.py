@@ -122,7 +122,7 @@ def test_talk_is_written_by_the_write_role_then_voiced(fake_models, tmp_path, vo
 
     def write(params: dict[str, object]) -> dict[str, object]:
         prompt = str(params["prompt"])
-        if "two games" in prompt:  # the pick moment's brief, so it ends with one refused moment
+        if "after the last go" in prompt:  # the missed moment's brief, so it ends with one refused moment
             raise RuntimeError("over budget")
         q = "?" if "Time for a break?" in prompt else "."  # the break moment asks; the others say
         return {"text": "", "json": {"lines": [f"Lovely, {{name}}{q}", f"Super{q}", "Good girl!"]}, "model": "fake"}
@@ -134,15 +134,15 @@ def test_talk_is_written_by_the_write_role_then_voiced(fake_models, tmp_path, vo
     q.step(jobs.HANDLERS)
     after = q.get(jid)
     assert after is not None
-    assert after.state == "queued"  # pick is tried again later
+    assert after.state == "queued"  # missed is tried again later
     assert after.error is not None
-    assert f"1 of {len(keys)} moments not written yet; pick" in after.error
+    assert f"1 of {len(keys)} moments not written yet; missed" in after.error
     assert all(j["role"] == "write" for j in fake_models.jobs)
     assert "Fox" not in str(fake_models.jobs)  # no nickname is ever sent
     book = talk.Store(voice.home()).read()
     assert [w.text for w in book.lines["right"]] == ["Lovely, {name}.", "Super."]  # "Good girl!" refused
     assert [w.text for w in book.lines["break"]] == ["Lovely, {name}?", "Super?"]
-    assert "pick" not in book.lines
+    assert "missed" not in book.lines
     assert any(j.kind == jobs.VOICE_BUILD for j in q.page().items)  # what was written is voiced next
     database(app).close()
 

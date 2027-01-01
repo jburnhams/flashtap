@@ -866,6 +866,14 @@ def test_first_sounds_can_keep_to_sounds_of_one_letter():
         assert len(body.pieces) == 5
 
 
+def test_first_sounds_asks_no_picture_that_fits_a_second_letter():
+    unsure = {t.id for t in lexicon.words().everything if t.ambiguous}
+    assert {"nut", "rat"} <= unsure  # also a peanut; drawn much like a mouse
+    for top in (0, None):
+        for seed in range(300):
+            assert not unsure & {p.id for p in first_sounds(random.Random(seed), 4, top).pieces}, seed
+
+
 # First steps (0.14.0): matching by look, with wrong options that are always unlike the right one
 
 
