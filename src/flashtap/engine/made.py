@@ -313,10 +313,13 @@ def watching(engine: Engine, templates: Mapping[str, RuntimeTemplate], hold: Seq
     (`marks.ready`), and not on the hold list."""
     from strata_python.templates.store import TemplateStore
 
+    from flashtap.engine import watch  # here: it reads the picker, which imports this module
     from flashtap.rounds import Mode
 
     store_ = TemplateStore(engine, models.TEMPLATES)
     rows = {r.id: r for r in store_.list_templates()}
+    with Session(engine) as s:
+        pulled = watch.pulled_at(s)
     out: set[str] = set()
     for tid, tpl in templates.items():
         row = rows.get(tid)
@@ -324,6 +327,8 @@ def watching(engine: Engine, templates: Mapping[str, RuntimeTemplate], hold: Seq
             continue
         if tid in Mode._value2member_map_ or marks.held(hold, tid, tid, tpl.spec.generator.ref):
             continue
+        if pulled.get(tid, 0) >= row.latest_version:
+            continue  # pulled by play or by a grown-up: not again until a repaired version is reviewed
         version = store_.get_version(tid, row.latest_version)
         if version is not None and marks.ready(row.status, row.live_version, version.review_summary):
             out.add(tid)
@@ -589,6 +594,10 @@ def make(
     seen: set[str] = set()  # the same round twice in a set is one round
     failed: Counter[tuple[str, int | None]] = Counter()
     had = answered(db, on_watch)
+    from flashtap.engine import watch
+
+    # Three weeks on watch with too few answers: the limit of three a night goes.
+    lifted = watch.overdue(db, night.engine, now)
     of_template: Counter[str] = Counter()  # rounds on watch in this set, by template
 
     def attempt(slot: Slot) -> None:
@@ -597,7 +606,10 @@ def make(
             return  # a kind that keeps failing at a step is not built there again tonight
         tid = night.tid_of(c)
         watch, negative = tid in on_watch, night.negative_at(c, slot.level)
-        if watch and (out.watch >= n // WATCH_SHARE or (had[tid] < WATCH_ANSWERS and of_template[tid] >= WATCH_PER)):
+        if watch and (
+            out.watch >= n // WATCH_SHARE
+            or (had[tid] < WATCH_ANSWERS and of_template[tid] >= WATCH_PER and tid not in lifted)
+        ):
             return
         if negative and (out.negative >= n // NEGATIVE_SHARE or not night.steady(c)):
             return
@@ -692,6 +704,8 @@ def make(
     from flashtap.engine import madereview  # here: it imports this module
 
     madereview.choose(db, set_id)  # which of them strata-agent reviews before play
+    # A template in a set on watch for the first time: its three weeks start here, kept with the set itself.
+    watch.note_entered(db, now, commit=False)
     db.commit()
     return out
 

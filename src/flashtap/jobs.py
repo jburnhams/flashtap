@@ -309,7 +309,7 @@ def rounds_make(job: Job) -> dict[str, Any]:
     from sqlalchemy.orm import Session
 
     from flashtap import kindstatus, settings
-    from flashtap.engine import made, marks, model
+    from flashtap.engine import made, marks, model, watch
     from flashtap.player import journey
     from flashtap.templates import api as templates_api
 
@@ -321,6 +321,13 @@ def rounds_make(job: Job) -> dict[str, Any]:
     engine = learner_db.open_engine()
     try:
         with Session(engine) as s:
+            # What play has decided about the templates on watch comes first, so tonight's sets are made without
+            # a pulled template and a template made live is weighed as a live one. Never for named learners only.
+            settled = (
+                watch.settle(engine, s, datetime.now(UTC), voice_store=voice.Store(voice.home()))
+                if only is None
+                else {}
+            )
             live = templates_api.live_ids(engine)
             config = journey.config(live if live is not None else kindstatus.live_modes(s))
             # Taking rounds out makes no clip, so strata-models is not asked.
@@ -376,6 +383,7 @@ def rounds_make(job: Job) -> dict[str, Any]:
         "carried": sum(d.carried for d in done),
         "dropped": sum(d.counts()["dropped"] for d in done),
         "failed": failed,
+        "watch": settled,
         "size": size,
         "withdrawn": sum(d.withdrawn for d in done),
         "stuck": sorted({k for d in done for k in d.stuck}),

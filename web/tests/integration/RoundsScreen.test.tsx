@@ -1,0 +1,175 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { HOLD_MS } from '../../src/NotThis'
+import { madeRoundsEmpty, madeRoundsError, madeRoundsLoading, nextMade, nextMadeHeld, notThisError, notThisSlow } from '../../src/mocks/handlers'
+import { roundLink } from '../../src/screens/RoundsScreen'
+import { openApp, screen, waitFor, within } from '../utils/render'
+import { mock, server } from '../utils/server'
+
+const FOX = 'a'.repeat(32)
+
+describe('Rounds', () => {
+  it('leads with how many rounds wait and how many are new, newest templates first', async () => {
+    openApp('/rounds')
+    expect(await screen.findByRole('heading', { level: 1, name: "Tomorrow's rounds" })).toBeInTheDocument()
+    expect(screen.getByText(/^5\srounds made and not yet played, 2 of them new and on watch\./)).toBeInTheDocument()
+    const rows = within(screen.getByRole('grid', { name: 'Rounds made ahead' })).getAllByRole('row').slice(1)
+    expect(rows[0]).toHaveTextContent('odd even, step 1')
+    expect(rows[0]).toHaveTextContent('New, on watch')
+    expect(rows[0]).toHaveTextContent('Waiting')
+    expect(rows[2]).toHaveTextContent('Not drawn')
+    expect(rows[3]).toHaveTextContent('Asks which is not')
+    expect(rows[3]).toHaveTextContent('Minor points')
+    expect(rows[4]).toHaveTextContent('colours')
+    expect(rows[4]).toHaveTextContent('Major finding')
+  })
+
+  it('opens a round as a learner meets it, with nothing recorded', async () => {
+    openApp('/rounds')
+    expect(await screen.findByRole('link', { name: 'odd even, step 1' })).toHaveAttribute('href', '/review/round?template=odd_even&version=2&seed=41&level=0')
+    expect(screen.getByRole('link', { name: 'counting, step 2' })).toHaveAttribute('href', '/review/round?mode=counting&seed=7&level=1')
+    expect(roundLink({ ...mock.madeRounds[4]! })).toBe('/review/round?mode=colours&seed=3')
+  })
+
+  it('withdraws a template on Not this, with the note, and its rounds leave the list', async () => {
+    const { user } = openApp('/rounds')
+    await user.click(await screen.findByRole('button', { name: 'Not this odd even, step 1' }))
+    const dialog = screen.getByRole('dialog', { name: 'Not this round?' })
+    expect(within(dialog).queryByLabelText(/what is/)).not.toBeInTheDocument() // no sum here: a grown-up's page
+    await user.type(within(dialog).getByLabelText('Note'), 'the picture is wrong')
+    await user.click(within(dialog).getByRole('button', { name: 'Withdraw it' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(mock.notThis).toEqual([{ made: 'm1', note: 'the picture is wrong' }])
+    expect(await screen.findByText(/^3\srounds made and not yet played, 0 of them new/)).toBeInTheDocument()
+  })
+
+  it('keeps the round when the grown-up thinks again, and says so when the server fails', async () => {
+    const { user } = openApp('/rounds')
+    await user.click(await screen.findByRole('button', { name: 'Not this counting, step 2' }))
+    await user.click(screen.getByRole('button', { name: 'Keep it' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(mock.notThis).toEqual([])
+    server.use(notThisError)
+    await user.click(screen.getByRole('button', { name: 'Not this counting, step 2' }))
+    const asked = mock.madeRequests
+    await user.click(screen.getByRole('button', { name: 'Withdraw it' }))
+    // A reply that never came does not say nothing was kept: the page says so and reads the list again.
+    expect(await screen.findByText(/It may not have been withdrawn: look at tomorrow’s rounds to see\./)).toBeInTheDocument()
+    await waitFor(() => expect(mock.madeRequests).toBeGreaterThan(asked))
+  })
+
+  it('cannot be closed while the withdrawal is out', async () => {
+    server.use(notThisSlow)
+    const { user } = openApp('/rounds')
+    await user.click(await screen.findByRole('button', { name: 'Not this counting, step 2' }))
+    await user.click(screen.getByRole('button', { name: 'Withdraw it' }))
+    expect(screen.getByRole('button', { name: 'Keep it' })).toBeDisabled()
+    await user.keyboard('{Escape}')
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /close|dismiss/i }))
+    expect(screen.getByRole('dialog', { name: 'Not this round?' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('says when no rounds are made yet, shows a skeleton while loading and the reason on a server error', async () => {
+    server.use(madeRoundsEmpty)
+    const empty = openApp('/rounds')
+    expect(await screen.findByText('No rounds made yet')).toBeInTheDocument()
+    empty.unmount()
+    server.use(madeRoundsLoading)
+    const loading = openApp('/rounds')
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+    loading.unmount()
+    server.use(madeRoundsError)
+    openApp('/rounds')
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+})
+
+describe('Not this round, in Play', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('is not offered for a round that was not made ahead', async () => {
+    openApp(`/?mode=next&learner=${FOX}`)
+    expect(await screen.findByRole('heading', { level: 1, name: 'How many apples are there?' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /hold to withdraw/ })).not.toBeInTheDocument()
+  })
+
+  it('ignores a tap, opens on a hold, and withdraws only past the sum', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    server.use(nextMade)
+    const { user } = openApp(`/?mode=next&learner=${FOX}`, { user: { advanceTimers: vi.advanceTimersByTime } })
+    const corner = await screen.findByRole('button', { name: 'For a grown-up: hold to withdraw this round' })
+    await user.click(corner)
+    vi.advanceTimersByTime(HOLD_MS * 2)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await user.pointer({ keys: '[MouseLeft>]', target: corner })
+    vi.advanceTimersByTime(HOLD_MS + 50)
+    await user.pointer({ keys: '[/MouseLeft]' })
+    // Thinking again closes it with nothing sent; a second hold opens it afresh.
+    await user.click(within(await screen.findByRole('dialog', { name: 'Not this round?' })).getByRole('button', { name: 'Keep it' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await user.pointer({ keys: '[MouseLeft>]', target: corner })
+    vi.advanceTimersByTime(HOLD_MS + 50)
+    const dialog = await screen.findByRole('dialog', { name: 'Not this round?' })
+    await user.pointer({ keys: '[/MouseLeft]' })
+    const sum = within(dialog).getByLabelText(/For a grown-up: what is \d \+ \d\?/)
+    const [a, b] = sum.closest('div')!.parentElement!.textContent!.match(/\d/g)!.map(Number) as [number, number]
+    await user.type(sum, String(a + b + 1))
+    await user.click(within(dialog).getByRole('button', { name: 'Withdraw it' }))
+    expect(await within(dialog).findByText('That is not the answer. This step is for a grown-up.')).toBeInTheDocument()
+    expect(mock.notThis).toEqual([])
+    await user.clear(sum)
+    await user.type(sum, String(a + b))
+    await user.click(within(dialog).getByRole('button', { name: 'Withdraw it' }))
+    // Withdrawn with nothing answered: Play moves on to the next round.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Put 3 ducks in the basket.' })).toBeInTheDocument()
+    expect(mock.notThis).toEqual([{ decision: 'd0'.padEnd(32, '0'), note: '' }])
+    expect(mock.attempts).toEqual([])
+  })
+
+  it('steps past a round of the same kind that was already fetched for after the one withdrawn', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    mock.plan = ['counting', 'counting', 'give', 'end']
+    server.use(nextMade)
+    const { user } = openApp(`/?mode=next&learner=${FOX}`, { user: { advanceTimers: vi.advanceTimersByTime } })
+    await screen.findByRole('heading', { level: 1, name: 'How many apples are there?' })
+    await user.click(screen.getByRole('row', { name: /^3(,|$)/ }))
+    await waitFor(() => expect(mock.nextRequests).toContain(1)) // the answer is in, and the round after is fetched
+    const corner = screen.getByRole('button', { name: 'For a grown-up: hold to withdraw this round' })
+    await user.pointer({ keys: '[MouseLeft>]', target: corner })
+    vi.advanceTimersByTime(HOLD_MS + 50)
+    const dialog = await screen.findByRole('dialog', { name: 'Not this round?' })
+    await user.pointer({ keys: '[/MouseLeft]' })
+    const sum = within(dialog).getByLabelText(/For a grown-up: what is \d \+ \d\?/)
+    const [a, b] = sum.closest('div')!.parentElement!.textContent!.match(/\d/g)!.map(Number) as [number, number]
+    await user.type(sum, String(a + b))
+    await user.click(within(dialog).getByRole('button', { name: 'Withdraw it' }))
+    // The second Counting round was chosen before the withdrawal, so nothing took it out: Play goes by it unseen.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Put 3 ducks in the basket.' })).toBeInTheDocument()
+    expect(mock.nextRequests).toContain(2)
+  })
+
+  it('waits for a round after this one that is still on its way, and steps past it too', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    mock.plan = ['counting', 'counting', 'give', 'end']
+    let arrive = () => {}
+    const held = new Promise<void>(resolve => { arrive = resolve })
+    server.use(nextMadeHeld(held))
+    const { user } = openApp(`/?mode=next&learner=${FOX}`, { user: { advanceTimers: vi.advanceTimersByTime } })
+    await screen.findByRole('heading', { level: 1, name: 'How many apples are there?' })
+    await user.click(screen.getByRole('row', { name: /^3(,|$)/ }))
+    await waitFor(() => expect(mock.nextRequests).toContain(1)) // asked for, and not answered yet
+    const corner = screen.getByRole('button', { name: 'For a grown-up: hold to withdraw this round' })
+    await user.pointer({ keys: '[MouseLeft>]', target: corner })
+    vi.advanceTimersByTime(HOLD_MS + 50)
+    const dialog = await screen.findByRole('dialog', { name: 'Not this round?' })
+    await user.pointer({ keys: '[/MouseLeft]' })
+    const sum = within(dialog).getByLabelText(/For a grown-up: what is \d \+ \d\?/)
+    const [a, b] = sum.closest('div')!.parentElement!.textContent!.match(/\d/g)!.map(Number) as [number, number]
+    await user.type(sum, String(a + b))
+    await user.click(within(dialog).getByRole('button', { name: 'Withdraw it' }))
+    await waitFor(() => expect(mock.notThis).toHaveLength(1))
+    arrive() // the second Counting round lands only now, after the withdrawal
+    expect(await screen.findByRole('heading', { level: 1, name: 'Put 3 ducks in the basket.' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1, name: 'How many apples are there?' })).not.toBeInTheDocument()
+  })
+})

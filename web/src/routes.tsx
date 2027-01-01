@@ -15,6 +15,7 @@ import { LearnersScreen } from './screens/LearnersScreen'
 import { NotFoundScreen } from './screens/NotFoundScreen'
 import { PathwayScreen } from './screens/PathwayScreen'
 import { PlayScreen } from './screens/PlayScreen'
+import { RoundsScreen } from './screens/RoundsScreen'
 import { ReviewRoundScreen } from './screens/ReviewRoundScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { SoundsScreen } from './screens/SoundsScreen'
@@ -38,6 +39,7 @@ export const routes: RouteObject[] = [
       { path: 'pathway', element: <PathwayScreen /> },
       { path: 'kinds', element: <KindsScreen /> },
       { path: 'kinds/:mode', element: <KindScreen /> },
+      { path: 'rounds', element: <RoundsScreen /> },
       { path: 'content', element: <ContentScreen /> },
       { path: 'sounds', element: <SoundsScreen /> },
       { path: 'stories', element: <StoriesScreen /> },

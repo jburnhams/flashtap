@@ -321,6 +321,58 @@ def cmd_rounds_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_rounds_watch(args: argparse.Namespace) -> int:
+    """The templates on watch (`engine/watch.py`): each one's counted answers and when it entered. With `--settle`,
+    first make live or pull those whose answers say so, as the night job does."""
+    from sqlalchemy.orm import Session
+
+    from flashtap import voice
+    from flashtap.engine import watch
+    from flashtap.learners import db, store
+
+    _utf8()
+    engine = db.open_engine()
+    with Session(engine) as s:
+        if args.settle:
+            for what, ids in watch.settle(engine, s, store.now(), voice_store=voice.Store(voice.home())).items():
+                print(f"{what}: {', '.join(ids) or 'none'}")
+        rows = watch.rows(s, engine, store.now())
+        for st, since, late in rows:
+            print(
+                f"{st.template_id}@{st.version}: {st.right} of {st.answers} right (chance {st.chance:.0%}, "
+                f"{st.left_out} left out), on watch since {since.date().isoformat() if since else 'tonight'}"
+                + (", over three weeks" if late else "")
+            )
+        if not rows:
+            print("Nothing is on watch.")
+    engine.dispose()
+    return 0
+
+
+def cmd_rounds_not_this(args: argparse.Namespace) -> int:
+    """A grown-up's "Not this" for a template (`watch.not_this`): its unplayed rounds leave every set, and one on
+    watch is pulled back to draft."""
+    from sqlalchemy.orm import Session
+
+    from flashtap.engine import watch
+    from flashtap.learners import db, store
+
+    if args.note is not None and len(args.note) > watch.NOTE_MAX:
+        print(f"flashtap rounds: A note is at most {watch.NOTE_MAX} characters.", file=sys.stderr)
+        return 1
+    engine = db.open_engine()
+    try:
+        with Session(engine) as s:
+            done = watch.not_this(engine, s, args.template, store.now(), note=args.note)
+    except KeyError as e:
+        print(f"flashtap rounds: {e.args[0]}", file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
+    print(f"{args.template}: " + ("pulled from watch" if done["pulled"] else f"{done['withdrawn']} rounds withdrawn"))
+    return 0
+
+
 def cmd_rounds_made(args: argparse.Namespace) -> int:
     """Each learner's set in play: when it was made and what is left of it, by area."""
     from collections import Counter
@@ -1546,6 +1598,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     rp.add_argument("--days", type=int, default=7, help="how many days back from now (default 7)")
     rp.add_argument("--json", action="store_true")
     rp.set_defaults(fn=cmd_rounds_report)
+    rw = rdsub.add_parser("watch", help="the templates on watch and their answers so far")
+    rw.add_argument("--settle", action="store_true", help="first make live or pull those whose answers say so")
+    rw.set_defaults(fn=cmd_rounds_watch)
+    rn = rdsub.add_parser("not-this", help="withdraw a template's unplayed rounds; pull it if it is on watch")
+    rn.add_argument("template")
+    rn.add_argument("--note", help="why, for whoever repairs it")
+    rn.set_defaults(fn=cmd_rounds_not_this)
     rl = rdsub.add_parser("made", help="each learner's set in play and what is left of it")
     rl.set_defaults(fn=cmd_rounds_made)
     en = sub.add_parser("engine", help="the adaptive engine")
