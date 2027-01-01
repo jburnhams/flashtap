@@ -18,10 +18,11 @@ from typing import Protocol
 from pydantic import BaseModel
 
 from flashtap.learners.evidence import Observation
+from flashtap.learners.taps import RUSHED_WEIGHT
 
 
 class Estimate(BaseModel):
-    model: str  # "bkt@2": the estimator and its version, so a stored or exported number says what made it
+    model: str  # "bkt@3": the estimator and its version, so a stored or exported number says what made it
     p: float  # the chance the skill is known (BKT) or the recent share right (rule)
     used: int  # observations folded in
     told: int = 0  # grown-ups' overrides folded in (BKT only; the rule is the share of answers, so it takes none)
@@ -79,10 +80,10 @@ class BKT:
     learn: float = 0.1
     slip: float = 0.1
     name: str = "bkt"
-    version: int = 2  # 2: a repeated right answer counts for less
+    version: int = 3  # 2: a repeated right answer counts for less; 3: so does a rushed miss (learners/taps.py)
     description: str = (
         "Bayesian knowledge tracing: prior 0.2, learn 0.1, slip 0.1, guess 1 in the number of tiles; "
-        "a right answer repeated on one kind and step in a sitting counts half"
+        "a right answer repeated on one kind and step in a sitting counts half, a rushed miss three tenths"
     )
 
     def estimate(self, observations: Sequence[Observation], told: Sequence[tuple[datetime, float]] = ()) -> Estimate:
@@ -97,7 +98,7 @@ class BKT:
             else:
                 seen = known * self.slip / (known * self.slip + (1 - known) * (1 - guess))
             moved = seen + (1 - seen) * self.learn
-            known += (moved - known) * (REPEAT_WEIGHT if o.repeat else 1.0)
+            known += (moved - known) * (REPEAT_WEIGHT if o.repeat else RUSHED_WEIGHT if o.rushed else 1.0)
         if pending:
             known = pending[-1][1]
         return Estimate(model=model_id(self), p=known, used=len(observations), told=len(told))

@@ -73,8 +73,9 @@ from typing import Literal, TypedDict
 from flashtap import content, rounds
 from flashtap.content import Registry
 from flashtap.content.model import Relation
+from flashtap.learners import taps
 from flashtap.learners.estimators import PLACE_GUESS
-from flashtap.learners.evidence import TOLD_P, Event, Told, judge, ordered
+from flashtap.learners.evidence import TOLD_P, Event, Told, judge, ordered, rushed_miss
 from flashtap.learners.fluency import AWAY
 from flashtap.learners.misconceptions import Tally
 from flashtap.learners.misconceptions import observe as tally
@@ -106,6 +107,10 @@ class Params:
     # `very_slow` times eases it down (`Knowledge.pace`). 0 turns timing off (12 and before).
     slow: float = 1.75
     very_slow: float = 2.5
+    # utility@64 on: how far a rushed miss (`evidence.rushed_miss`) moves a skill's estimate, of a considered miss's
+    # move. 1 turns it off (63 and before). The stairs and the half-life still take the miss whole: the plan asks only
+    # for the estimate, and a learner hurrying is no reason to keep them on a step they are missing.
+    rushed: float = taps.RUSHED_WEIGHT
 
     def label(self) -> str:
         return f"prior {self.prior:g}, learn {self.learn:g}, slip {self.slip:g}"
@@ -302,7 +307,9 @@ class Knowledge:
                 continue
             self.counted += 1
             s = self.state(u.skill)
-            s.p = self._update(s.p, e.first_correct, e.options)
+            s.p += (self._update(s.p, e.first_correct, e.options) - s.p) * (
+                self.params.rushed if rushed_miss(e) else 1.0
+            )
             s.own += 1
             s.last_seen = e.presented_at
             if e.first_correct:
@@ -417,14 +424,17 @@ class StairParams(TypedDict, total=False):
     calm: int
     slow: float
     very_slow: float
+    rushed: float
 
 
 # The staircase before utility@9: up after three right in a row, down after two misses. Replay folds with it.
-SLOW_STAIR: StairParams = {"up": 3, "down": 2, "calm": 0, "slow": 0.0, "very_slow": 0.0}
+SLOW_STAIR: StairParams = {"up": 3, "down": 2, "calm": 0, "slow": 0.0, "very_slow": 0.0, "rushed": 1.0}
 # utility@9: every right answer up, every miss down, whatever happened in other kinds.
-QUICK_STAIR: StairParams = {"calm": 0, "slow": 0.0, "very_slow": 0.0}
+QUICK_STAIR: StairParams = {"calm": 0, "slow": 0.0, "very_slow": 0.0, "rushed": 1.0}
 # utility@10 to 12: the climb slowed by struggling anywhere, and no answer's time read.
-CALM_STAIR: StairParams = {"slow": 0.0, "very_slow": 0.0}
+CALM_STAIR: StairParams = {"slow": 0.0, "very_slow": 0.0, "rushed": 1.0}
+# utility@13 to 63: everything but the rushed mark, which no answer had before 0.128.0.
+WHOLE_MISS: StairParams = {"rushed": 1.0}
 
 
 @dataclass(frozen=True)
