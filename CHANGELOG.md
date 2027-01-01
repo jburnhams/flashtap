@@ -1,5 +1,18 @@
 # Changelog
 
+## 2027-01-01: a ready light on the choice board (0.140.0)
+
+**The board says when a tap can count: red "Wait", then green "Go"**
+
+Asked for by learning-research `design/flashtap-way-forward.md`, phase 1 ("Open the board as soon as the aim is clear": a ready light, red then green, and a press on the shut board counted). strata-react 3.26.1 has the light (`ReadyLight`, strata-react#761); this puts it on the board.
+
+- `web/play/Board.tsx`: `Choose` draws `ReadyLight` between what the round shows and its tiles: shut while the prompt is said and until a quick look has shown once, open after, its room kept (hidden) once the round is over so the board does not move. Each press the board could not take (on the shut board, before a quick look, in the settle after a miss) is one pulse of the light as well as one on the tap summary's `shut`. The settle after a miss turns it red for as long as it lasts. Not done: the arrangement boards (give, order, match, sort, set a clock) have no light.
+- `web/package.json`, `web/package-lock.json`: strata-react `^3.26.1` (was `^3.24.6`).
+- `web/tests/integration/PlayScreen.test.tsx`: the shut-board test reads the light before and after the board opens; the quick look's test finds its own status beside the light's.
+- `web/tests/visual/baselines/`: every shot of a choice board changed (the light is on it; 376 of 696, play, break, counting, the pathway's example and the `screens-play` stories), written with the container's Chromium 159 and then rewritten on the CI runner with the pinned Chromium (the Update visual baselines workflow), since two `which-balance` shots differed by 21 pixels between the two browsers.
+- `web/play/Board.tsx` `PicturedBalance`: each pan's picture is on its own layer (`will-change-transform`). Sized in shares of the balance, it lands on a fraction of a pixel and was drawn a shade differently from one load to the next, which failed CI twice on `screens-play--which-balance` (20 pixels); its two baselines rewritten.
+- `pyproject.toml`, `uv.lock`: 0.140.0. `docs/night-job.md`.
+
 ## 2027-01-01: "Not this round" in play, and the page of tomorrow's rounds (0.139.0)
 
 **A grown-up can see tomorrow's rounds, play one with nothing recorded, and withdraw one there or during play**
@@ -64,6 +77,7 @@ screen (the command is here), the page of tomorrow's rounds, and retiring the tr
   a draft that was never made.
 - **new** `tests/unit/test_watch.py`; `tests/unit/test_weekly.py`.
 - `docs/night-job.md`, `AGENTS.md`, `pyproject.toml`, `uv.lock`: the rules as built, the commands, 0.139.0.
+
 ## 2027-01-01: the stuck rule at night, a first set, and the rebuild by hand (0.138.0)
 
 **The night job leaves a stuck kind out and makes what it rests on; adding a learner queues their first set; a rebuild runs in three sizes**
@@ -102,7 +116,6 @@ is no route for it yet.
 - `tests/unit/test_made.py`: the stuck rule on candidates and on stored answers, each size, the first set through
   the route and the job, the command.
 
-
 ## 2027-01-01: a give-a-number round's count lines are checked with its voice (0.137.0)
 
 **A made give-a-number round needs clips for "That’s too many." and "That’s not enough."**
@@ -138,6 +151,7 @@ made only when a review is due.
   `test_template_trials.py` (ids), `tests/fixtures/player-journey.json` (policy id), `web/openapi.json`,
   `web/src/api.generated.ts`.
 - `docs/night-job.md`: the row for a rushed miss and "Not built yet".
+
 ## 2027-01-01: guessing pays less (0.135.0)
 
 **A break ends on right first answers, no spare try at two tiles, a shorter wait for the board and a settle after a miss**
