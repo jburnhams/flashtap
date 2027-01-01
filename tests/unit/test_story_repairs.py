@@ -313,3 +313,28 @@ def test_the_two_retired_kinds_are_never_offered() -> None:
     assert not retired & set(rounds.ENABLED_PRACTICE)
     # A live stored template of a retired kind is set aside too (tests/unit/test_engine.py plays that through).
     assert {m.value for m in rounds.DISABLED} == template_policy._RETIRED_KINDS
+
+
+def test_an_event_that_mends_one_problem_and_is_the_next_keeps_both_askable() -> None:
+    """A fix can itself go wrong and be mended. Leaving other problems' fixes out of the wrong tiles must not take away
+    the problem being asked about, which is the first problem's fix."""
+    mend = next(r for r in POND.relations if r.kind == "fix")
+    chained = dataclasses.replace(POND, relations=(*POND.relations, dataclasses.replace(mend, a=mend.b, b="e4")))
+    keys: set[str] = set()
+    for seed in range(20):
+        item = story_overlays._problem_fix(chained, random.Random(seed), 2)
+        keys |= story_overlays._key_ids(item)
+        assert not ({c.id for c in item.cards} - story_overlays._key_ids(item)) & {mend.b, "e4"}
+    assert keys == {mend.b, "e4"}
+
+
+def test_words_a_character_says_never_change_the_heading() -> None:
+    """Only a gap round whose missing piece is two words is headed "tap the missing words"; a story that says "Which
+    words were on the sign?" aloud keeps its own kind's heading."""
+    said = dataclasses.replace(POND.sentences[0], text='Pip asked, "Which words were on the sign?"')
+    story = dataclasses.replace(POND, id="sign", sentences=(said, *POND.sentences[1:]))
+    ov = overlay_from_story(story, status="draft", extensions=dict(POND_OV.extensions))
+    with story_overlays.use_overlay_pool(stories=(ov,)):
+        for kind in ("next", "who", "answer"):
+            built = story_overlays._build_story_built(kind, random.Random(1), 2, top=4, overlay_id=ov.id)
+            assert "missing words" not in built.prompt
