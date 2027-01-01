@@ -242,7 +242,8 @@ app `web/src/NotThis.tsx`, the Rounds page (`screens/RoundsScreen.tsx`, `/rounds
 
 Limits, as built: a round already on screen when its template is withdrawn is still answered or left by the
 learner; the decision after an answered round is fetched while the learner looks at how they did, so a round of the
-same kind fetched then is stepped past by Play unseen, not withdrawn; the preview of a lesson round draws the template
+same kind fetched then is stepped past by Play unseen, not withdrawn (Play waits for that fetch; if its reply is
+lost after the server kept the decision, the round is shown once, since a logged decision is never replaced); the preview of a lesson round draws the template
 at that step and seed, not the skill the set's round was built for (stories and lessons are on the hold list by
 default, so none is made); where Next counts down by itself, "Not this" on a round already answered has only that
 long.
