@@ -20,6 +20,8 @@ road builds only a kind's first version, so a repaired one was not played even w
 - `src/flashtap/templates/runtime.py`: the guessing chance of a stored step beyond the built-in ones.
 - `tests/unit/test_made.py`, `test_engine.py`, `test_watch.py`; `web/openapi.json`, `web/src/api.generated.ts`;
   `docs/night-job.md`.
+- After review: a misconception probe is not searched for at a step only a stored revision has (it raised, and could
+  have stopped a night's set); the taste rule is tested on what is chosen, not only on the argument passed.
 
 ## 2027-01-01: a ready light on the choice board (0.140.0)
 

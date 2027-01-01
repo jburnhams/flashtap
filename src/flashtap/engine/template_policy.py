@@ -196,7 +196,8 @@ def _offer_for(
             mode = Mode(tpl.id)
         except ValueError:
             mode = None
-        if mode is not None and mode in rounds.TEMPLATES:
+        # A step only a stored revision has cannot be searched: the search builds rounds the built-in way.
+        if mode is not None and mode in rounds.TEMPLATES and c.level < len(rounds.TEMPLATES[mode].levels):
             from flashtap.engine.policy import PROBE_TRIES
 
             rng_p = random.Random(f"{key}:probe:{tpl.id}")

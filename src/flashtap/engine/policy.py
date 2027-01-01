@@ -2181,7 +2181,7 @@ _SAY: dict[Why, str] = {
     Why.TRIAL_CALIBRATION: "A quick calibration check on a newly reviewed round.",
     Why.TRIAL_RAMP: "A carefully limited trial of a newly reviewed round.",
     Why.MADE: "One of the rounds made ready for today: {skill}.",
-    Why.STORED: "The newest version of this kind.",
+    Why.STORED: "Made from this kind's reviewed or published version.",
     Why.WATCH: "A new round, being watched as it is first played.",
     Why.GENTLE: "The first after some time away, so one that is likely to go right.",
     Why.BACK: "Missed earlier today with no second go, so it is back once more.",
