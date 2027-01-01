@@ -68,7 +68,7 @@ the policy `picker@6` (`picker@5` in 0.145.0, `picker@4` in 0.141.0, `picker@3` 
 | The log | On the decision: the set and round, the predicted chance, the day's rate and answers so far, the weights, each factor, the score, and every candidate with its chance and score (factors for the best ten) | "Every choice is logged" |
 | If it fails | Any error in the picker is logged and the engine's round is played. `flashtap set picker off` turns it off | |
 
-## Built (0.132.0, 0.137.0): every line as one whole clip, checked
+## Built (0.132.0, 0.137.0, 0.159.0): every line as one whole clip, checked
 
 Code: `voice.py` (`made_lines`, `build`'s `whole`, `check_whole`, `MadeVoice`); `made.make`'s `voiced`.
 
@@ -86,19 +86,12 @@ play changes for this.
 | --- | --- |
 | There | a line has no clip (strata-models refused it or failed) |
 | Length | a made clip is under 0.1 s, or over 3 s plus 1 s for each word |
-| Heard back | not yet: see below |
 
-Each new clip of words is played back to strata-models' `transcribe` role once, and what it heard is kept on the clip
-(`heard` in the voice manifest). A line heard as other words (capitals and punctuation aside) is counted and the first
-ten are named in the job's result and by `flashtap rounds make`. It does **not** drop the round yet
-(`voice.HEARD_DROPS`): a recogniser is weakest on one word out of any sentence, which is most of what a reading round
-says, and how often it is the clip that is wrong has to be seen on real nights first. A lone sound, a blend and a
-person's recording are not played back. A recording is never judged on its length either.
+A person's recording is never judged on its length. The words in a clip are not checked (0.159.0): until then each clip was
+played back to strata-models' `transcribe` role, which heard 335 lines of one night as other words. The owner trusts the
+voice over the recogniser (2027-01-01), so the night asks it nothing.
 
-The job's result gains `voice`: `checked`, `lines` (said by the night's rounds), `made` (clips made tonight),
-`misheard`, `misheard_first` and `unheard` (the recogniser did not answer: the clip is not asked about again that
-night, and is tried the next time a night's round says its line). The recogniser is given two minutes a clip, and after
-three clips in a row with no answer no more are played back that night, so a stuck recogniser cannot hold the job.
+The job's result gains `voice`: `checked`, `lines` (said by the night's rounds) and `made` (clips made tonight).
 
 No database transaction is open while a round is voiced (0.142.0): the first night of new lines takes half an hour, and
 Postgres ends a session idle in a transaction after two minutes. The set is still written in one commit at the end.
@@ -305,8 +298,7 @@ In the plan's order. Each is a later change.
   takes has not fallen yet.
 - **On watch**: a voice build for a draft when it first goes on watch (its lines are spoken by the browser's voice until one runs).
   The built-in negative kinds keep their two-tile steps in play by the engine; in a made set those steps are left out.
-- **Voice**: a misheard clip dropping its round, once real nights say how to set that check; the voice build's
-  sweep retired with the present engine.
+- **Voice**: the voice build's sweep retired with the present engine.
 - **Checks**: the three layers of instruction; wrong tiles that differ in meaning, not only in look.
 - **The agent review, in full**: rounds of the kinds that
   are no stored template; rounds made for one skill of a story or lesson overlay (the kit takes no target skill).
