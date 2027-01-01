@@ -58,6 +58,25 @@ describe('a round on the play screen', () => {
     expect(scale(drawn)).toBe(before)
   })
 
+  it('is laid out again when a face or a picture arrives that changes only widths', () => {
+    const fonts = new EventTarget()
+    Object.defineProperty(document, 'fonts', { value: fonts, configurable: true })
+    heightAt = () => 400
+    const view = shown(<img alt="a duck" />)
+    const drawn = document.querySelector<HTMLElement>('[data-fit]')!
+    const before = scale(drawn)
+    const wide = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(2000)
+    act(() => refit())
+    expect(scale(drawn)).toBe(before) // nothing an observer sees has changed
+    act(() => { fonts.dispatchEvent(new Event('loadingdone')) })
+    expect(scale(drawn)).toBeCloseTo(0.5)
+    wide.mockReturnValue(0)
+    fireEvent.load(screen.getByAltText('a duck'))
+    expect(scale(drawn)).toBe(before)
+    view.unmount()
+    Reflect.deleteProperty(document, 'fonts')
+  })
+
   // Rows of 100px things: three to a line in less than 450px, else all four.
   const tops = (wraps: (i: number, width: number) => number) =>
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {

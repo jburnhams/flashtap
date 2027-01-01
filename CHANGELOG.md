@@ -1,5 +1,17 @@
 # Changelog
 
+## 2027-01-01: a round sized again when its face arrives (0.148.1)
+
+**A round kept the size worked out before its font had arrived**
+
+Found as three screenshots that failed now and then in CI on a pull request with no web changes. `FitScreen` fits a round
+again when its height or the room changes; a font that arrives late can change only widths, so the layout chosen with the
+fallback face stayed: a first visit on a slow line could show a round smaller than it need be.
+
+- `web/play/FitScreen.tsx`: fits again when a font or a picture arrives (until the round is pressed, after which it only
+  shrinks), and measures with no scale applied.
+- `web/tests/integration/fit-screen.test.tsx`: a face, then a picture, that changes only widths.
+
 ## 2027-01-01: first steps that start small (0.148.0)
 
 **The owner found two rounds on watch far too hard to start with: names to read in a line of people, and eight numbers,

@@ -97,11 +97,12 @@ export function FitScreen({ children }: { children: ReactNode }) {
       el.style.width = `${width}px`
       return { width: Math.max(width, el.scrollWidth), height: el.offsetHeight }
     }
-    const fit = (again: boolean) => {
+    const fit = (again: boolean, changed = false) => {
       const room = roomFor(box)
       const width = parseFloat(el.style.width) || room.width
       const now = [room.width, Math.round(room.height), el.offsetHeight].join()
-      if (now === drawn) return
+      if (now === drawn && !changed) return
+      el.style.transform = '' // measured as laid out, so the answer is not swayed by how it was drawn before
       let best = width
       if (again || !drawn) {
         let score = -1
@@ -121,18 +122,25 @@ export function FitScreen({ children }: { children: ReactNode }) {
     }
     const press = () => { pressed = true }
     const resized = () => fit(true)
+    // A face or a picture that arrives late can change only widths, which no observer tells of: without this what was
+    // kept depended on which came first.
+    const arrived = () => fit(!pressed, true)
     const watch = new ResizeObserver(() => fit(!pressed))
     watch.observe(el)
     watch.observe(box.closest('[data-fit-area]')!) // what is above or below the round may come, go or wrap
     el.addEventListener('pointerdown', press, true)
     el.addEventListener('keydown', press, true)
     window.addEventListener('resize', resized)
+    el.addEventListener('load', arrived, true) // an image's load does not bubble
+    document.fonts?.addEventListener('loadingdone', arrived)
     fit(true)
     return () => {
       watch.disconnect()
       el.removeEventListener('pointerdown', press, true)
       el.removeEventListener('keydown', press, true)
       window.removeEventListener('resize', resized)
+      el.removeEventListener('load', arrived, true)
+      document.fonts?.removeEventListener('loadingdone', arrived)
     }
   }, [inside])
   if (!inside) return <>{children}</>
