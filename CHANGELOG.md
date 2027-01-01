@@ -11,6 +11,9 @@ live version and what is newer, and number them from 1. A round pinned to versio
   each version under its own number, with the snapshots that pin them, into the empty database of another home. It only ever
   writes to that folder's own file, never to a configured database. strata-agent uses it from now on.
 - `tests/unit/test_template_overlays.py`; `AGENTS.md`, `docs/round-review.md`.
+- False alarms in the first night's review: `web/scripts/review-shots.mjs` took a quick look's picture during its 3, 2, 1,
+  and the reviewer read the number as the answer given away, so it waits for the pictures; `reviewkit.py` `GUIDE` says that
+  the Wait and Go lamp is a sign, not a button.
 
 ## 2027-01-01: a story step with nothing to tell takes the next place up (0.156.0)
 
