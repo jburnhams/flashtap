@@ -147,6 +147,19 @@ def test_a_step_takes_longer_stories_when_none_of_the_shortest_can_build_its_boa
     assert built.stimulus["overlay_id"] == "long"
 
 
+def test_a_step_takes_the_next_place_up_when_no_story_can_be_told_at_its_own() -> None:
+    """No part of one or two sentences holds two events of these stories, and a stored template whose first step
+    found nothing could not be saved at all (the live library, 1 January)."""
+    with story_overlays.use_overlay_pool(stories=(POND_OV, PARK_OV)):
+        cache = story_overlays._active_story_cache(None)
+        with pytest.raises(CannotBuild):
+            story_overlays._build_at("first", cache, random.Random(0), 2, 0, None)
+        built = story_overlays._build_story_built("first", random.Random(0), 2, top=0)
+        told = [t for ov in (POND_OV, PARK_OV) for t in ov.sentences if t.text in built.say]
+        assert 2 < len(told) <= 4
+        assert built.say.endswith("Which happened first?")
+
+
 def test_more_of_is_not_asked_of_a_thing_counted_twice() -> None:
     assert story_overlays._compare(POND, random.Random(1), 2).round == "compare"
     again = sm.Quantity(id="q9", kind="count", entity="boat", value=5, of="pip", sentence="s4")

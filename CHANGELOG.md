@@ -1,5 +1,14 @@
 # Changelog
 
+## 2027-01-01: a story step with nothing to tell takes the next place up (0.156.0)
+
+**A story template whose first step found no story could not be saved**
+
+Asked: the "Which came first" draft did not save on the deployed machine ("no story overlay could build a clean first round"); look at it. Its first step tells up to four sentences, and the part has to hold two events: few stories can give that (10 of the 69 measured, none of the deployed library's), and a step that found nothing failed the whole template.
+
+- `src/flashtap/templates/families/overlays.py`: `_build_story_built` tries the step's place and then each place above it (`_build_at`, the body it had), so a step with no story at its own place tells a little more where a place above can build one; only a library with no story for the kind at any place still has no round. A step that can build at its place builds what it did.
+- `tests/unit/test_story_repairs.py`: a first step that cannot be told in two sentences is told in up to four.
+- `docs/story-rounds.md`: says so under "From a sentence to a story". `pyproject.toml`, `uv.lock`: 0.156.0.
 ## 2027-01-01: review plays each round, and the rules for how a round climbs (0.154.0)
 
 **A board that could not be tried again after a miss passed every review, because review only saw it before an answer**
