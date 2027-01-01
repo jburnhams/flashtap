@@ -41,6 +41,24 @@ down, 8 to 35px past the tile's edge at the four window sizes measured. It is no
 - `tests/unit/test_laidout.py` **new**, `tests/unit/test_rounds.py`, `web/tests/integration/counting.test.tsx`,
   `tests/fixtures/player-journey.json` (a counting picture's new layout).
 
+## 2027-01-01: review plays each round, and the rules for how a round climbs (0.154.0)
+
+**A board that could not be tried again after a miss passed every review, because review only saw it before an answer**
+
+The owner: "Look at how to improve review to pick up issues I raised", and "we need to use the broken versions to improve our
+judging / review agent so it can find these and similar issues". The reviewer's half is strata-agent PR 350.
+
+- `web/scripts/review-shots.mjs`: after a round's picture is taken, the browser answers it anyhow until Next comes. It keeps what
+  it pressed and a second picture (`played`), and the boxes to type in and whether there are keys for them (`board`). A
+  board with nothing left to press and no Next is an error (`STUCK_AFTER_ANSWER`), which the nightly review reports as a
+  major finding. One it cannot work out is a warning. Of 134 kinds of board, 25 locked after a wrong answer before
+  0.147.0 and none does now; only `game_engine`, whose game is over, is reported.
+- `src/flashtap/reviewkit.py`: the skills a kind needs first (`needs`) for a template as for a built-in kind
+  (prerequisites only, not the parts a wider skill is made of), and `follows`, with the pairs `marks.FOLLOWS` knows.
+- `AGENTS.md`, "What a round may ask": the owner's rules of today for writers: the smallest first step, multiple choice
+  then one entry then several, everything by mouse, the school year.
+- `tests/unit/test_reviewkit.py`; `docs/round-review.md`.
+
 ## 2027-01-01: a round sized again when its face arrives (0.153.0)
 
 **A round kept the size worked out before its font had arrived**
