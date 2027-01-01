@@ -1,16 +1,16 @@
 # Changelog
 
-## 2027-01-01: a ready light on the choice board (0.136.0)
+## 2027-01-01: a ready light on the choice board (0.138.0)
 
 **The board says when a tap can count: red "Wait", then green "Go"**
 
 Asked for by learning-research `design/flashtap-way-forward.md`, phase 1 ("Open the board as soon as the aim is clear": a ready light, red then green, and a press on the shut board counted). strata-react 3.26.1 has the light (`ReadyLight`, strata-react#761); this puts it on the board.
 
-- `web/play/Board.tsx`: `Choose` draws `ReadyLight` between what the round shows and its tiles: shut while the prompt is said and until a quick look has shown once, open after, its room kept (hidden) once the round is over so the board does not move. Each press the board could not take (on the shut board, before a quick look, in the settle after a miss) is one pulse of the light as well as one on the tap summary's `shut`. Not done: the light stays green through the settle after a miss, and the arrangement boards (give, order, match, sort, set a clock) have no light.
+- `web/play/Board.tsx`: `Choose` draws `ReadyLight` between what the round shows and its tiles: shut while the prompt is said and until a quick look has shown once, open after, its room kept (hidden) once the round is over so the board does not move. Each press the board could not take (on the shut board, before a quick look, in the settle after a miss) is one pulse of the light as well as one on the tap summary's `shut`. The settle after a miss turns it red for as long as it lasts. Not done: the arrangement boards (give, order, match, sort, set a clock) have no light.
 - `web/package.json`, `web/package-lock.json`: strata-react `^3.26.1` (was `^3.24.6`).
 - `web/tests/integration/PlayScreen.test.tsx`: the shut-board test reads the light before and after the board opens; the quick look's test finds its own status beside the light's.
 - `web/tests/visual/baselines/`: every shot of a choice board changed (the light is on it; 376 of 696, play, break, counting, the pathway's example and the `screens-play` stories), written with the container's Chromium 159, not the pinned 161.
-- `pyproject.toml`, `uv.lock`: 0.136.0. `docs/night-job.md`.
+- `pyproject.toml`, `uv.lock`: 0.138.0 (0.136.0 and 0.137.0 are other open pull requests'). `docs/night-job.md`.
 
 ## 2027-01-01: guessing pays less (0.135.0)
 

@@ -36,8 +36,12 @@ describe('Play', () => {
     await user.click(await screen.findByRole('row', { name: tile('duck') }))
     await user.click(screen.getByRole('row', { name: tile('cow') })) // inside the settle: not an answer
     expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument()
+    // the light is red for the settle, so the press it did not take is answered, then green again
+    const light = document.querySelector('[data-ready]') as HTMLElement
+    expect(light).toHaveAttribute('data-ready', 'shut')
     expect(screen.getByRole('row', { name: tile('cow') })).not.toHaveAttribute('aria-disabled')
     await new Promise(r => setTimeout(r, 320))
+    expect(light).toHaveAttribute('data-ready', 'open')
     await user.click(screen.getByRole('row', { name: tile('cow') }))
     expect(within(screen.getByRole('row', { name: tile('cow') })).getByText('Right')).toBeInTheDocument()
   })

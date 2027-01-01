@@ -342,6 +342,11 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
   // board is answered by the light, not by nothing. `shut` is the count the light pulses on; the log keeps its own.
   const [shut, setShut] = useState(0)
   const pressShut = () => { attempt.shut(); setShut(n => n + 1) }
+  // The settle after a miss shuts the board too, so the light says so for as long as it lasts: a press in it is
+  // answered by a red pulse, not by a green light that took nothing (CodeRabbit on #430).
+  const [settling, setSettling] = useState(false)
+  const settleTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(settleTimer.current), [])
 
   // ChoiceGrid draws the state and refuses a second tap on a closed tile; the answer key stays here.
   const tileState = (o: Option): ChoiceState =>
@@ -355,7 +360,14 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
   const tap = (id: string) => { // only an open tile reaches here: ChoiceGrid closes tapped tiles and, once answered, every tile
     if (!seen) return pressShut() // a guess at pictures not yet seen: counted as a press on a shut board
     if (performance.now() - missedAt.current < settle) return pressShut() // a burst after a miss: not an answer
-    if (!round.options.some(o => o.id === id && o.correct)) missedAt.current = performance.now()
+    if (!round.options.some(o => o.id === id && o.correct)) {
+      missedAt.current = performance.now()
+      if (settle > 0) {
+        setSettling(true)
+        clearTimeout(settleTimer.current)
+        settleTimer.current = setTimeout(() => setSettling(false), settle)
+      }
+    }
     reading.stop()
     const next = { tapped: [...turn.tapped, id] }
     setTurn(next)
@@ -389,7 +401,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} title={staged ? round.lead.join(' ') : round.prompt} />
       {(round.show || round.display || round.clock || round.fraction || round.drawing) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
       {/* Its room is kept once the round is over, so the board does not move when the light goes. */}
-      <ReadyLight open={!waiting && seen} words={{ shut: 'Wait', open: 'Go' }} presses={shut} className={cn('justify-self-center', done && 'invisible')} />
+      <ReadyLight open={!waiting && seen && !settling} words={{ shut: 'Wait', open: 'Go' }} presses={shut} className={cn('justify-self-center', done && 'invisible')} />
       <div className={cn(staged && 'invisible')} inert={waiting} data-staged={staged || undefined} data-waiting={waiting || undefined}>
       {round.grid && <GridView grid={round.grid} />}
       {round.ladder ? (

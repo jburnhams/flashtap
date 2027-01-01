@@ -198,12 +198,12 @@ In the plan's order. Each is a later change.
 - **Coming off the shared recommender** for the engine's own decisions (the picker's are not copied to it), the
   learned fit, and the tap measures beyond the summary of 0.128.0.
 
-## Phase 1 beside it: guessing pays less (0.135.0, 0.136.0)
+## Phase 1 beside it: guessing pays less (0.135.0, 0.138.0)
 
 Built: a break that ends on right first answers (`/break?right=3`, six rounds at most), `tries` 2 by default (one tap
 at two tiles), the board open after 4 seconds at most, `settle_ms` after a wrong tap, and the ready light on a choice
-board (0.136.0: red "Wait" while a tap cannot count, green "Go" once it can, a pulse for each press it could not
-take; a settle after a miss does not turn it red, and the arrangement boards have none yet). Not built yet, in the
+board (0.138.0: red "Wait" while a tap cannot count, green "Go" once it can, a pulse for each press it could not
+take, the settle after a miss included; the arrangement boards have none yet). Not built yet, in the
 plan's order: the same-kind question straight after a miss, the three layers of instruction with the rules for when a
 board opens, two right in a row to leave a two-tile step, the Letters repair and
 holding Clock quarters. The `negative` mark is built (0.130.0, above).
