@@ -329,12 +329,13 @@ def test_an_event_that_mends_one_problem_and_is_the_next_keeps_both_askable() ->
 
 
 def test_words_a_character_says_never_change_the_heading() -> None:
-    """Only a gap round whose missing piece is two words is headed "tap the missing words"; a story that says "Which
-    words were on the sign?" aloud keeps its own kind's heading."""
-    said = dataclasses.replace(POND.sentences[0], text='Pip asked, "Which words were on the sign?"')
-    story = dataclasses.replace(POND, id="sign", sentences=(said, *POND.sentences[1:]))
-    ov = overlay_from_story(story, status="draft", extensions=dict(POND_OV.extensions))
-    with story_overlays.use_overlay_pool(stories=(ov,)):
-        for kind in ("next", "who", "answer"):
-            built = story_overlays._build_story_built(kind, random.Random(1), 2, top=4, overlay_id=ov.id)
-            assert "missing words" not in built.prompt
+    """Only a gap round whose missing piece is two words is headed "tap the missing words"; an event that says "Which
+    words were missing?" aloud keeps its own kind's heading."""
+    item = story_overlays._next(POND, random.Random(1), 2)
+    said = dataclasses.replace(item, prompt=f'Pip asked, "Which words were missing?" {item.prompt}')
+    other = story_overlays._tap_built("next", POND_OV, said, random.Random(1), 2)
+    assert "missing words" not in other.prompt
+    gap = story_overlays._tap_built(
+        "gap", POND_OV, dataclasses.replace(said, prompt="Which words were missing? x"), random.Random(1), 2
+    )
+    assert gap.prompt == "Listen to the story, then tap the missing words."
