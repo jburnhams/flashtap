@@ -1100,6 +1100,23 @@ def test_a_round_made_ahead_is_made_again_when_it_opens_a_session_after_time_awa
         assert db.get_one(MadeRound, log["made"]).state == made.UNPLAYED  # never shown, so still to play
 
 
+def test_a_round_made_ahead_in_a_session_that_offered_choices_is_still_to_play(client: TestClient) -> None:
+    learner = _learner(client)
+    _set(client, learner)
+    session = _session(client, learner)
+    ahead = _next(client, session, 0)
+    log = _decision(client, ahead["id"]).picker
+    assert log is not None
+    with _db(client) as db:
+        sitting = db.get_one(Sitting, session)
+        sitting.config = {**(sitting.config or {}), "choice_every": 5}  # planned before 0.169.0
+        held.ahead(db, learner)
+        assert held.resume(db, learner, lambda _d, _c: True) == (None, [])
+    with _db(client) as db:
+        assert db.get_one(MadeRound, log["made"]).state == made.UNPLAYED
+        assert ahead["id"] not in {s.decision for s in picker.shown(db, learner)}
+
+
 def test_a_round_seen_before_that_was_made_ahead_stays_played_when_made_again(client: TestClient) -> None:
     learner = _learner(client)
     _set(client, learner)

@@ -13,13 +13,17 @@ on Play, in a break and when a grown-up picks the kind. This takes back the face
 - `web/src/screens/PlayScreen.tsx`, `BreakScreen.tsx`, `web/src/api.ts`: no choice of two, and nothing waits behind a pick.
 - `src/flashtap/settings.py`, `server/app.py`, `web/src/screens/SettingsScreen.tsx`: the settings `choice_every` and `rate_every` are
   gone. A saved value of either is ignored. `web/openapi.json` and `web/src/api.generated.ts` follow.
-- `src/flashtap/engine/held.py`: a session planned with choices is not resumed on a reload; a new one starts.
+- `src/flashtap/engine/held.py`: a session planned with choices is not resumed on a reload; a new one starts, and a made
+  round it had ready but never showed is put back to play (`_put_back`).
 - `src/flashtap/voice.py`, `talk.py`: the clips for both questions and for every pair of kinds ("Counting or Listen?") are no longer
   wanted, nor the written lines that asked. `player/journey.py`: a comment. `tests/fixtures/player-journey.json`: written again.
 - Kept: the engine's `Config` fields and its choice and rating code, so older sessions replay; the pick and rating routes, for
   any still waiting on a device; and the faces and picks already given, on a learner's Engagement tab.
-- Tests, stories and the visual suite: those of the two screens are gone. New: a session that offered choices is not resumed.
-- `README.md`, `AGENTS.md`, `docs/`: say so.
+- `web/src/mocks/fixtures.ts`, `handlers.ts`, `web/stories/play.stories.tsx`, `web/strata-visual.config.ts` and the baselines: the two
+  screens are gone, and the Sessions tab is two fields shorter.
+- `tests/unit/test_held.py`: **new** tests that a session which offered choices is not resumed, and that its unseen round is put
+  back. The other tests under `tests/unit/` and `web/tests/` no longer expect the questions.
+- `README.md`, `AGENTS.md`, `docs/data-protection.md`, `implementation-plan.md`, `night-job.md`, `overview.md`: say so.
 
 ## 2027-01-01: things to count drawn large, and pictures kept in their tiles (0.163.0)
 

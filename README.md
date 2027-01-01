@@ -57,7 +57,7 @@ Without the web build, `flashtap serve` answers with a plain stand-in page that 
 | `POST /api/attempts/{event_id}/strike` | Strike a round out of every estimate (`{reason}`); the round stays in the log |
 | `POST /api/v1/sessions` | Start a session the adaptive engine plans (`{learner_id}`), with a snapshot of its settings |
 | `POST /api/v1/sessions/{id}/next` | Decision number `seq` (`{seq}`): a round, an offered break or the end, with rationale codes, the reason in words and every candidate weighed; asked again, the same decision |
-| `POST /api/v1/sessions/{id}/decisions/{seq}/pick` | Pick one of a choice's two offers (`{offer}`: 0 or 1), once, while it is the latest decision; no session offers one since 0.166.0 |
+| `POST /api/v1/sessions/{id}/decisions/{seq}/pick` | Pick one of a choice's two offers (`{offer}`: 0 or 1), once, while it is the latest decision; no session started since 0.166.0 offers one |
 | `POST /api/v1/learners/{id}/overrides` | What a grown-up has seen (`{skill, says: can or not_yet, observer: parent or teacher, note}`); `.../overrides/{override_id}/withdraw` takes it back |
 | `POST /api/v1/evaluations/replay` | Remake a learner's logged decisions and score each model's predictions (`{learner_id}`), or run a simulation (`{simulated: {learners, sessions, seed}}`) |
 | `GET /api/v1/voice` | Every line that has a clip (its URL) and every phonics sound with its letters, how the browser describes it and its clip |

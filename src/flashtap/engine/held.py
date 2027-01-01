@@ -136,6 +136,8 @@ def resume(
         return resume(db, learner_id, playable, at)
     when = at or store.now()
     cold = ok and out is not None and row.loads == UNSHOWN and _opens_cold(db, learner_id, out, when)
+    if chooses and out is not None and row.loads == UNSHOWN and out.policy.startswith("picker@"):
+        _put_back(db, out)  # made ahead and never shown: still to play in the session that starts instead
     if not ok or out is None or config is None or row.loads >= LOADS or cold:
         broken = modes if row.loads >= LOADS else []
         db.delete(row)
@@ -164,7 +166,7 @@ def _opens_cold(db: Session, learner_id: str, out: "Next", when: datetime) -> bo
     one. It was chosen as the sitting before ended, when the learner had not been away; now they have, so it is
     put back in their set and the caller starts afresh, where the picker's first choice is gentle (`engine/picker.py`:
     by time away, so the gentle question comes once or twice a day and not at every sitting)."""
-    from flashtap.engine import made, picker
+    from flashtap.engine import picker
     from flashtap.engine.policy import Why
 
     if not out.policy.startswith("picker@") or Why.GENTLE in out.rationale:
@@ -172,6 +174,14 @@ def _opens_cold(db: Session, learner_id: str, out: "Next", when: datetime) -> bo
     last = db.scalar(select(func.max(Attempt.answered_at)).where(Attempt.learner_id == learner_id))
     if last is None or when - utc(last) < picker.GAP:
         return False
+    _put_back(db, out)
+    return True
+
+
+def _put_back(db: Session, out: "Next") -> None:
+    """Undo the picker's choice of a round the learner never had: the round as it was, and the decision unseen."""
+    from flashtap.engine import made
+
     decision = db.get_one(Decision, out.id)
     log = decision.picker or {}
     row = db.get(MadeRound, str(log.get("made", "")))
@@ -185,7 +195,6 @@ def _opens_cold(db: Session, learner_id: str, out: "Next", when: datetime) -> bo
             # A log from before 0.133.0 has no `before`: a round it says had been shown stays played.
             row.state, row.played_at = made.UNPLAYED, None
     decision.picker = {**log, "unseen": True}  # and the decision showed nothing (`picker.shown`)
-    return True
 
 
 def _modes(out: "Next") -> list[str]:
