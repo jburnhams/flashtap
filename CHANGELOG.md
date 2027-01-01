@@ -27,6 +27,8 @@ drop its round yet (`voice.HEARD_DROPS`), until real nights show how often the r
   `round_lines` and `template_lines` still leave to the browser's voice.
   Last review fix: the voice check runs after a round is left out for too few tiles or as a repeat, so no clip is
   made for a round that is not kept.
+  Correction to 0.127.0's test of the night job being due once a night: it asked an hour after the real clock's
+  stamp, which is the next night when the suite runs in the hour before three, so it failed then.
 - **New** `tests/unit/test_made_voice.py`; `tests/unit/test_made.py`: the job's result without strata-models.
 - `docs/night-job.md`: what is built, and what is left of the voice; `README.md`, `AGENTS.md`.
 - `pyproject.toml`, `uv.lock`: 0.131.0.
