@@ -115,7 +115,7 @@ One mechanic (tap one of N pictures), five unseeded round types, no learner stat
 ## The way forward (2026-12-31)
 
 The plan is learning-research `design/flashtap-way-forward.md`. Its phase 2 (rounds made overnight, and a picker of
-Flashtap's own) is under way: [night-job.md](night-job.md) says what is built (the night job and the picker that plays from its sets) and what is next.
+Flashtap's own) is under way: [night-job.md](night-job.md) says what is built (the night job with its stuck rule, a new learner's first set, the rebuild by hand in three sizes, and the picker that plays from its sets) and what is next.
 
 ## Rounds missing under a skill (2026-12-31)
 

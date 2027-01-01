@@ -304,3 +304,36 @@ def test_rounds_are_made_ahead_as_a_process(cli_subprocess, client, monkeypatch)
     shown = cli_subprocess("rounds", "made")
     assert shown.code == 0, shown.out
     assert "Fox: made " in shown.out
+
+
+def test_a_new_learners_first_set_is_queued_and_the_rebuild_runs_as_a_process(cli_subprocess, client, monkeypatch):
+    """Adding a learner over HTTP queues their first set, which the worker's handler makes; `flashtap rounds rebuild`
+    as a real process then checks it, takes a kind out of it, and refuses a withdraw that names nothing."""
+    from flashtap import jobs
+    from flashtap.server.app import job_queue
+
+    monkeypatch.setenv("FLASHTAP_MADE_FLOOR", "4")
+    fox = client.post("/api/learners", json={"nickname": "Fox"}).json()["id"]
+    q = job_queue(client.app)
+    # Only this kind is run: the other jobs a server start queues (the voice build, the sync) are not this test's,
+    # and run in the test's own process they took its worker down on Windows.
+    only = {jobs.ROUNDS_MAKE: jobs.HANDLERS[jobs.ROUNDS_MAKE]}
+    first = None
+    while first is None and (step := q.step(only)) is not None:
+        job = q.get(step.id)
+        if job is not None and job.kind == jobs.ROUNDS_MAKE and job.options.get("learners") == [fox]:
+            first = job
+    assert first is not None
+    assert (first.state, first.result["size"], first.result["failed"]) == ("done", "quick", [])
+    assert first.result["made"] >= 4
+    same = cli_subprocess("rounds", "rebuild", "quick", "--learner", "Fox", check=False)
+    assert same.code == 0, same.out
+    assert "Fox: good, 0 made, " in same.out
+    left = cli_subprocess("rounds", "made").out
+    assert "Fox: made " in left
+    refused = cli_subprocess("rounds", "rebuild", "withdraw", check=False)
+    assert refused.code == 1
+    assert "Name the templates to withdraw." in refused.stderr
+    gone = cli_subprocess("rounds", "rebuild", "withdraw", "--template", "no_such_kind", check=False)
+    assert gone.code == 0, gone.out
+    assert "Fox: good, 0 withdrawn" in gone.out

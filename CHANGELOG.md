@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: a ready light on the choice board (0.139.0)
+## 2027-01-01: a ready light on the choice board (0.140.0)
 
 **The board says when a tap can count: red "Wait", then green "Go"**
 
@@ -10,7 +10,46 @@ Asked for by learning-research `design/flashtap-way-forward.md`, phase 1 ("Open 
 - `web/package.json`, `web/package-lock.json`: strata-react `^3.26.1` (was `^3.24.6`).
 - `web/tests/integration/PlayScreen.test.tsx`: the shut-board test reads the light before and after the board opens; the quick look's test finds its own status beside the light's.
 - `web/tests/visual/baselines/`: every shot of a choice board changed (the light is on it; 376 of 696, play, break, counting, the pathway's example and the `screens-play` stories), written with the container's Chromium 159 and then rewritten on the CI runner with the pinned Chromium (the Update visual baselines workflow), since two `which-balance` shots differed by 21 pixels between the two browsers.
-- `pyproject.toml`, `uv.lock`: 0.139.0 (0.137.0 and 0.138.0 are other open pull requests'). `docs/night-job.md`.
+- `web/play/Board.tsx` `PicturedBalance`: each pan's picture is on its own layer (`will-change-transform`). Sized in shares of the balance, it lands on a fraction of a pixel and was drawn a shade differently from one load to the next, which failed CI twice on `screens-play--which-balance` (20 pixels); its two baselines rewritten.
+- `pyproject.toml`, `uv.lock`: 0.140.0 (0.139.0 is another open pull request's). `docs/night-job.md`.
+
+## 2027-01-01: the stuck rule at night, a first set, and the rebuild by hand (0.138.0)
+
+**The night job leaves a stuck kind out and makes what it rests on; adding a learner queues their first set; a rebuild runs in three sizes**
+
+Three items of `docs/night-job.md` "Not built yet", from learning-research `design/flashtap-way-forward.md` phase 2
+(the night job's steps 1 and 12, and "A stuck rule"). The rebuild's button on the grown-up's page is not built: there
+is no route for it yet.
+
+- `engine/made.py`: **new** `without_stuck` (a kind `picker.stuck` names is not made; kinds on its prerequisite skills
+  that the engine had only spaced out join the plan, weighed at least as the stuck kind was), `withdraw`, `quick`,
+  `rebuild` and `named`; building and checking one round moved out of `make` into `_Night.build`, which `quick`
+  shares with the hold list and the on-watch and negative marks of 0.130.0; `make` no longer carries a round marked `quick`, and takes `quick=True` for a first set; `Made` gains
+  `stuck`, `withdrawn` and `size`, and its counts `stuck`.
+- `learners/models.py` and **new** migration `7d113162be41` (after `b7c41d2e9a10`): `made_rounds.quick`.
+- `jobs.py`: `rounds_make` reads `size` and `templates`, names stuck kinds and withdrawn rounds in its result, and
+  answers a size it cannot run in its result (a retry would not mend it); only a full run for everyone counts as the
+  night's; **new** `queue_first_set`.
+- `server/app.py`: adding a learner queues their first set.
+- `cli.py`: **new** `flashtap rounds rebuild withdraw|quick|full [--template T] [--learner NAME]`; `rounds make`
+  names stuck kinds.
+- `docs/night-job.md`: a "Built (0.138.0)" section for the three parts with the commands, and the three items taken
+  out of "Not built yet"; `docs/implementation-plan.md`: the way-forward paragraph names them; `AGENTS.md`: the
+  engine's description and the `rounds rebuild` command.
+- `pyproject.toml`, `uv.lock`: 0.138.0.
+- `tests/integration/test_cli_end_to_end.py`: the first set queued over HTTP and run, and `rounds rebuild` as a
+  process.
+- Review (CodeRabbit, PR 425): `withdraw` removes a round only while it is still unplayed and marks it withdrawn
+  otherwise, so a round picked meanwhile keeps the row its decision points to; a quick rebuild removes a round only
+  from the set it read it in; a named kind gets its rounds whatever its area's share; this entry said a new learner
+  "gets a set at once", which is a queued job (a correction).
+- `tests/unit/test_made.py`: the night job's once-a-night test asked again an hour after the real clock's stamp, which is the next night when the tests run between 02:00 and 03:00 (it failed so on the macOS runner); it asks at the stamp's own instant.
+- The first-set tests (`tests/unit/test_made.py`, `tests/integration/test_cli_end_to_end.py`) run only the `rounds_make` jobs: stepping every job a server start queues took the test worker down on the Windows runner.
+- Merged with the made-round review (0.131.0): a template a review holds back for a night is held in the rebuild too (`_Night.review_out`); rounds a quick rebuild makes are not drawn for a review; this is 0.132.0 and its migration follows `7e0655679608`.
+- Merged with whole voice clips (0.132.0): a quick rebuild and a first set check the clips of each round they make (`voiced` through `rebuild` and `quick`; a round that comes out as it was keeps its clips unchecked); the withdraw size asks strata-models nothing. Main took 0.133.0 to 0.137.0 while this waited, so this is 0.138.0. In a quick rebuild the clip check comes last, after the tiles and the repeat checks, as in the night's (strata-agent's review).
+- Review (strata-agent, PR 425): a kind on the hold list leaves before the stuck rule is read, so a held kind is not named as stuck and nothing is made in its place; `withdraw` fails for an unknown learner as the other sizes do; a quick rebuild takes a round the set already holds only where the round came out as it was, and drops a negative round that comes out with fewer than three tiles, saying so in `dropped`; the job's answer for a size it cannot run has `withdrawn` and `stuck` too (`engine/made.py`, `jobs.py`, `tests/unit/test_made.py`).
+- `tests/unit/test_made.py`: the stuck rule on candidates and on stored answers, each size, the first set through
+  the route and the job, the command.
 
 ## 2027-01-01: a give-a-number round's count lines are checked with its voice (0.137.0)
 

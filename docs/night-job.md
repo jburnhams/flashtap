@@ -155,6 +155,36 @@ uv run flashtap rounds reviewed FILE       # take in a JSON list of reviews
 uv run flashtap rounds made                # also says how each set's reviews stand
 ```
 
+## Built (0.138.0): the stuck rule at night, a first set, and the rebuild by hand
+
+Code: `engine/made.py` (`without_stuck`, `withdraw`, `quick`, `rebuild`); the column `made_rounds.quick`; the job
+`rounds_make` with the options `size` and `templates`; `flashtap rounds rebuild`.
+
+| Part | What happens | Plan |
+| --- | --- | --- |
+| Stuck at night | A kind the picker's rule calls stuck is not made. The kinds on the skills it rests on (the skill graph's prerequisites) are made in its place: one the engine had only spaced out joins the plan, and each is weighed at least as the stuck kind was. A kind the engine has closed, or one on the hold list, stays out. The set's counts keep how many kinds were stuck, and the job's result and the command name them | "A stuck rule" |
+| A first set | Adding a learner queues the quick size for them, which for a learner with no set makes a whole one at the step their record starts at, so there is something checked to play before the first night. If it fails the engine serves them and the night tries again | 1 |
+| Withdraw | The named kinds leave the set in play at once: unplayed rounds are removed; a played round keeps its row and is marked withdrawn, so it is never picked again, even when the set goes round. Nothing is made | 12 |
+| Quick | Every unplayed round of the set in play (or only the named kinds') is built again from what it stores. One that builds the same and passes the checks stays. One that does not (its template, a picture or a line changed) is made again with a fresh seed, up to three, checked, and put in its place in the same set; with none that passes, it goes. A round of a kind no longer played, held or stuck goes. A round keeps its on-watch and negative marks. A named kind the set has no unplayed round of gets two at the learner's step. A round it makes is marked `quick`, and the next night makes it again and does not carry it | 12 |
+| Full | The night job, for one learner or everyone who is due | 12 |
+
+A rebuild never touches a played round; a quick rebuild lands in one commit in the set already in play, so play
+carries on through it, and a rebuild that fails leaves the set as it was and says why.
+
+```
+uv run flashtap rounds rebuild withdraw --template oclock_only          # out of every learner's set, now
+uv run flashtap rounds rebuild quick                                    # make again whatever changed, for everyone
+uv run flashtap rounds rebuild quick --template oclock_only --learner Fox
+uv run flashtap rounds rebuild full --learner Fox                       # as `rounds make --learner Fox`
+```
+
+`--template` takes a kind or a template id and may be given more than once. The same runs as a job: `rounds_make`
+with `{"size": "quick", "templates": [...], "learners": [...]}`.
+
+Not in this part: the button on the grown-up's page (there is no route for a rebuild yet), and the agent review a
+quick round waits for (no round is reviewed by an agent yet, so the mark only stops the round being carried).
+Withdraw lasts for the set in play: the next night makes the kind again unless its template was fixed or taken back.
+
 ## Built (0.134.0): the weekly report
 
 `uv run flashtap rounds report [--days 7] [--json]` (`src/flashtap/engine/weekly.py`) prints the report where
@@ -179,8 +209,8 @@ by time to first tap. The report prints the first as not built.
 
 In the plan's order. Each is a later change.
 
-- **The rest of the picker**: the stuck rule in the night job (it still makes a stuck kind, and makes
-  nothing in its place); known kinds made only when a review is due. The engine's own choice is still worked out for every decision, so the
+- **The rest of the picker**: known kinds made only when a review is due. The engine's own choice is still worked out
+  for every decision, so the
   time a choice takes has not fallen yet.
 - **Which rounds, in full**: bands by area with a soft edge, the waves' order, ten rounds fit to open with.
 - **On watch, the rest of phase 3**: a template made live by play (15 first answers clearly above chance) or pulled
@@ -194,16 +224,17 @@ In the plan's order. Each is a later change.
 - **The agent review, in full**: holding an unreviewed round out of play; rounds of the kinds that
   are no stored template; rounds made for one skill of a story or lesson overlay (the kit takes no target skill).
   strata-agent runs the review (`strata-agent round-review --made`); its nightly run is set up where it is deployed.
-- **A first set when a learner is added**, the rebuild in three sizes (withdraw, quick, full) with its button, and a
+  Rounds a quick rebuild makes are not drawn for a review until the next night carries them.
+- **The rebuild's button** on the grown-up's page, "Not this round" during play (which is the withdraw size), and a
   failure shown to the grown-up beyond the job's result.
 - **Coming off the shared recommender** for the engine's own decisions (the picker's are not copied to it), the
   learned fit, and the tap measures beyond the summary of 0.128.0.
 
-## Phase 1 beside it: guessing pays less (0.135.0, 0.139.0)
+## Phase 1 beside it: guessing pays less (0.135.0, 0.140.0)
 
 Built: a break that ends on right first answers (`/break?right=3`, six rounds at most), `tries` 2 by default (one tap
 at two tiles), the board open after 4 seconds at most, `settle_ms` after a wrong tap, and the ready light on a choice
-board (0.139.0: red "Wait" while a tap cannot count, green "Go" once it can, a pulse for each press it could not
+board (0.140.0: red "Wait" while a tap cannot count, green "Go" once it can, a pulse for each press it could not
 take, the settle after a miss included; the arrangement boards have none yet). Not built yet, in the
 plan's order: the same-kind question straight after a miss, the three layers of instruction with the rules for when a
 board opens, two right in a row to leave a two-tile step, the Letters repair and
