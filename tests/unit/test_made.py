@@ -3,6 +3,7 @@
 import json
 from collections import Counter
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -10,12 +11,14 @@ import pytest
 from sqlalchemy import create_engine, select, update
 from sqlalchemy.orm import Session
 
-from flashtap.engine import made, marks, model, picker
+from flashtap.engine import made, marks, model, picker, sessions
 from flashtap.engine.policy import Candidate, Config, Why
+from flashtap.engine.template_policy import step_counts_of
 from flashtap.learners import models, store
 from flashtap.learners.models import MadeRound, MadeSet
 from flashtap.mechanics import Mode
 from flashtap.templates import native_body
+from flashtap.templates.runtime import load_runtime_templates
 from tests import _synthetic as syn
 
 NOW = datetime(2026, 6, 1, 3, 0, tzinfo=UTC)
@@ -628,44 +631,49 @@ def test_a_stuck_kind_is_not_made_and_the_kinds_it_rests_on_take_its_place() -> 
     assert (stuck, [c.mode for c in open_]) == ([], ["b", "a2", "d"])
 
 
-def test_a_set_names_the_kinds_left_out_as_stuck(db: Session) -> None:
+def _answer(db: Session, shown: MadeRound, n: int, *, right: bool, top: int = 0) -> None:
+    """`n` first answers to the kind of `shown` at its lowest step, or a step up each time as far as `top`, a minute
+    apart, eight hours after the night."""
     from flashtap.learners.models import Attempt, Sitting
 
-    learner = _learner(db)
-    first = _make(db, learner)
-    kind = _most(db, first.set_id)
-    shown = next(r for r in made.rounds_of(db, first.set_id) if r.mode == kind)
-    skill = shown.payload["round"]["skills"]
     at = NOW + timedelta(hours=8)
-    db.add(Sitting(id="a" * 32, learner_id=learner, started_at=at, last_at=at))
+    db.add(Sitting(id="a" * 32, learner_id=shown.learner_id, started_at=at, last_at=at))
     db.flush()
-    for i in range(12):  # twelve first answers at the kind's lowest step, every one wrong
+    for i in range(n):
         when = at + timedelta(minutes=i)
         db.add(
             Attempt(
                 event_id=f"{i:032x}",
-                learner_id=learner,
+                learner_id=shown.learner_id,
                 session_id="a" * 32,
-                mode=kind,
+                mode=shown.mode,
                 version=shown.version,
                 choices=3,
                 seed=i,
-                level=0,
+                level=min(i, top),
                 content={},
                 mechanic="choose",
                 options=3,
-                skills=skill,
+                skills=shown.payload["round"]["skills"],
                 asked="next",
                 presented_at=when,
                 answered_at=when,
                 received_at=when,
                 first_answer={"option": "a"},
-                first_correct=False,
+                first_correct=right,
                 tries=1,
-                outcome="missed",
+                outcome="correct" if right else "missed",
             )
         )
     db.commit()
+
+
+def test_a_set_names_the_kinds_left_out_as_stuck(db: Session) -> None:
+    learner = _learner(db)
+    first = _make(db, learner)
+    kind = _most(db, first.set_id)
+    shown = next(r for r in made.rounds_of(db, first.set_id) if r.mode == kind)
+    _answer(db, shown, 12, right=False)  # twelve first answers at the kind's lowest step, every one wrong
     out = _make(db, learner, now=NOW + timedelta(days=1))
     assert out.status == made.GOOD
     assert out.stuck == [kind]
@@ -940,8 +948,64 @@ def test_a_known_kind_is_made_only_when_its_review_is_due() -> None:
     other = _cand("shapes", "maths.shape.name").model_copy(update={"level": 0})
     history = _answers("counting", [True] * 20) + _answers("shapes", [True] * 20, level=0)
     kept, gone = made.without_known([known, other], history, steps)
-    assert ([c.mode for c in kept], gone) == (["shapes"], ["counting"])
+    assert ([c.mode for c in kept], [c.mode for c in gone]) == (["shapes"], ["counting"])
     due = known.model_copy(update={"action": Why.REVIEW})
     assert made.without_known([due, other], history, steps) == ([due, other], [])
-    # With nothing else to make, the known kind is made after all: a set of known rounds is better than none.
-    assert made.without_known([known], history, steps) == ([known], [])
+
+
+def _top(db: Session, mode: str) -> int:
+    templates = load_runtime_templates(sessions.engine_of(db))
+    return step_counts_of(list(templates.values()))[mode] - 1
+
+
+def test_a_night_leaves_out_a_known_kind_and_says_so(db: Session) -> None:
+    learner = _learner(db)
+    first = _make(db, learner)
+    top = made.rounds_of(db, first.set_id)
+    kind = _most(db, first.set_id)
+    shown = next(r for r in top if r.mode == kind)
+    _answer(db, shown, 40, right=True, top=_top(db, kind))  # right every time, from the lowest step to the top
+    out = _make(db, learner, now=NOW + timedelta(days=1))
+    cur = made.current(db, learner)
+    assert cur is not None
+    assert (out.status, out.known, cur.counts["known"]) == (made.GOOD, [kind], 1)
+    assert kind not in {r.mode for r in made.rounds_of(db, out.set_id)}
+    # Asked for by name, it is made.
+    named = _quick(db, learner, names=[kind])
+    assert (named.status, named.made) == (made.GOOD, made.PER_STEP)
+    # When no other kind can fill the set, the known one does, and is not named as left out.
+    others = [m.value for m in MODES if m.value != kind]
+    alone = _make(db, learner, now=NOW + timedelta(days=2), hold=others)
+    assert (alone.status, alone.known) == (made.GOOD, [])
+    assert {r.mode for r in made.rounds_of(db, alone.set_id)} == {kind}
+
+
+def test_a_set_is_made_at_the_learners_step_and_not_the_warm_ups(db: Session) -> None:
+    learner = _learner(db)
+    first = _make(db, learner)
+    kind = _most(db, first.set_id)
+    _answer(db, next(r for r in made.rounds_of(db, first.set_id) if r.mode == kind), 1, right=True)
+    out = _make(db, learner, now=NOW + timedelta(days=1), floor=40)
+    own = {r.level for r in made.rounds_of(db, out.set_id) if r.mode == kind and r.spread == 0}
+    assert own == {1}  # up a step after the right answer, and not laid out a step easier
+
+
+def test_a_known_kind_a_stuck_one_rests_on_is_still_made(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    learner = _learner(db)
+    first = _make(db, learner)
+    kind = _most(db, first.set_id)
+    shown = next(r for r in made.rounds_of(db, first.set_id) if r.mode == kind)
+    _answer(db, shown, 40, right=True, top=_top(db, kind))
+    other = next(r for r in made.rounds_of(db, first.set_id) if r.skill != shown.skill)
+    graph = model.graph()
+    under = replace(graph, before={**graph.before, other.skill: frozenset({shown.skill})})
+    assert _make(db, learner, now=NOW + timedelta(days=1)).known == [kind]
+    stuck = {other.mode}
+    monkeypatch.setattr(
+        made,
+        "without_stuck",
+        lambda c, *_: ([x for x in c if x.mode not in stuck and x.set_aside is None], sorted(stuck)),
+    )
+    out = made.make(db, learner, under, _config(), NOW + timedelta(days=1, hours=1), factor=2, floor=6, shares=SHARES)
+    assert out.known == []
+    assert kind in {r.mode for r in made.rounds_of(db, out.set_id)}

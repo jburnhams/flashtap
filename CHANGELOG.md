@@ -9,11 +9,14 @@ set was partly filled with kinds the learner gets right every time.
 
 - `src/flashtap/engine/made.py`: `fully_known` (the top step, 95% of the last 20 first answers right; fewer than 20
   answers is not known) and `without_known`, run after the stuck rule. A known kind still comes when its review is due
-  (`spaced_review`), when it is made in a stuck kind's place, and when nothing else is open. `Made.known` and the
-  set's counts say how many were left out. Not built: the ten rounds fit to open a sitting with, which the plan wants
-  on known kinds even when no review is due; `docs/night-job.md` lists it.
+  (`spaced_review`), when a stuck kind rests on it, when a quick rebuild names it, and when the other kinds cannot fill
+  the set. `Made.known` and the set's counts say which were left out. Not built: the ten rounds fit to open a sitting
+  with, which the plan wants on known kinds even when no review is due; `docs/night-job.md` lists it.
+  Fixed here too: since 0.127.0 every set was made a step too low, because the engine lays a session's first round out
+  a step easier to warm up and the night job read that as the learner's step. A carried round's place beside the
+  learner's step (`spread`) is brought up to date.
 - `src/flashtap/jobs.py`, `src/flashtap/cli.py`: the job's result and `flashtap rounds make` name the known kinds.
-- `tests/unit/test_made.py`: what counts as known, and which known kinds stay out of the candidates.
+- `tests/unit/test_made.py`: what counts as known, and nights that leave a known kind out, need it, or are asked for it.
 - `docs/night-job.md`: a row for it, and "Not built yet".
 
 ## 2027-01-01: a round waits for its review (0.141.0)

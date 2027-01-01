@@ -30,7 +30,8 @@ What a night does for one learner (`make`):
 10. **Stuck** (`without_stuck`): a kind the picker's rule calls stuck is not made, and the kinds on the skills it
     rests on are made in its place.
 11. **Known** (`without_known`): a kind at its top step with 95% of its last 20 first answers right is made only
-    when the engine says its review is due, so a set is not filled with what the learner can already do.
+    when the engine says its review is due, or when the set would otherwise fall short, so a set is not filled with
+    what the learner can already do.
 
 The same work by hand, in three sizes (`rebuild`): **withdraw** takes named kinds out of the set in play, **quick**
 makes again only the rounds that no longer build as they were stored (or the named kinds'), and **full** is the night
@@ -426,19 +427,15 @@ def fully_known(c: Candidate, same: "Sequence[Answer]", steps: Mapping[str, int]
 
 def without_known(
     cands: Sequence[Candidate], history: "Sequence[Answer]", steps: Mapping[str, int]
-) -> tuple[list[Candidate], list[str]]:
-    """The candidates less the known kinds whose review is not due, and those kinds' names. The engine says when a
-    review is due (`Why.REVIEW`: the skill is mastered and its recall has faded), so a known kind comes back on the
-    engine's spacing and not every night. Were nothing else open the known kinds stay, since a set of rounds the
-    learner can do is better than none."""
+) -> tuple[list[Candidate], list[Candidate]]:
+    """The candidates less the known kinds whose review is not due, and those kinds. The engine says when a review is
+    due (`Why.REVIEW`: the skill is mastered and its recall has faded), so a known kind comes back on the engine's
+    spacing and not every night."""
     by_mode: defaultdict[str, list[Answer]] = defaultdict(list)
     for a in history:
         by_mode[a.mode].append(a)
     gone = {c.mode for c in cands if c.action is not Why.REVIEW and fully_known(c, by_mode[c.mode], steps)}
-    kept = [c for c in cands if c.mode not in gone]
-    if not kept:
-        return list(cands), []
-    return kept, sorted(gone)
+    return [c for c in cands if c.mode not in gone], [c for c in cands if c.mode in gone]
 
 
 @dataclass
@@ -453,7 +450,7 @@ class _Night:
     weighed: Sequence[Candidate]  # every candidate of the engine's, set aside or not
     open: list[Candidate]
     stuck: list[str]
-    known: list[str]
+    known: list[Candidate]  # open kinds left out as known: made only when the rest cannot fill the set
     log: Sequence[Event]
     pictures: Callable[[Mapping[str, Any]], bool | None]
     hold: Sequence[str]
@@ -563,7 +560,10 @@ def _night(
     config = config.model_copy(update={"choice_every": 0, "rate_every": 0})  # a set is plain rounds
     k = fold(as_of(log, now), g, told=told_as_of(store.told(db, learner_id), now), step_counts=steps)
     with native_body.use_engine_if_unscoped(lambda: engine):
-        choice = decide(k, past_of(now, [], log, key, now, 0), config, f"{key}:0", now, templates=templates)
+        # A day's set is no session's first round. `decide` lays that one out a step below the learner's own to warm
+        # up (`Past.breather`), which would put the whole set a step low and hide that a top step is known.
+        past = replace(past_of(now, [], log, key, now, 0), eased=[True])
+        choice = decide(k, past, config, f"{key}:0", now, templates=templates)
     night = _Night(
         db=db,
         engine=engine,
@@ -591,10 +591,12 @@ def _night(
     # nothing is made in its place.
     free = [c for c in choice.candidates if not night.held(c)]
     night.open, night.stuck = without_stuck(free, as_of(log, now), g, now)
-    # After the stuck rule, so a known kind lifted in a stuck one's place is still made: it is there to be practised.
-    lifted = {c.mode for c in night.open} - {c.mode for c in free if c.set_aside is None}
-    rest, night.known = without_known([c for c in night.open if c.mode not in lifted], night.history, steps)
-    night.open = [c for c in night.open if c.mode in lifted or c in rest]
+    # After the stuck rule: a known kind a stuck one rests on is still made, whether the engine had it open already or
+    # the rule brought it in, since it is there to be practised.
+    rests = {q for c in free if c.mode in night.stuck for q in g.before.get(c.skill, frozenset[str]())}
+    _, night.known = without_known([c for c in night.open if c.skill not in rests], night.history, steps)
+    gone = {c.mode for c in night.known}
+    night.open = [c for c in night.open if c.mode not in gone]
     return night
 
 
@@ -621,7 +623,7 @@ def make(
     night = _night(db, learner_id, g, config, now, set_id, pictures, hold)
     open_, steps, on_watch = night.open, night.steps, night.on_watch
     n = wanted(night.log, now, factor=factor, floor=floor)
-    out = Made(learner_id=learner_id, set_id=set_id, status=GOOD, wanted=n, stuck=night.stuck, known=night.known)
+    out = Made(learner_id=learner_id, set_id=set_id, status=GOOD, wanted=n, stuck=night.stuck)
     last = current(db, learner_id)
     source = last.id if last is not None else None  # read now: the set carried rounds must still be in when they move
     old: defaultdict[tuple[str, int | None], list[MadeRound]] = defaultdict(list)
@@ -687,6 +689,7 @@ def make(
         of_template[tid] += watch
         if before is not None and before.payload == payload:
             before.watch, before.negative = watch, negative  # as it is marked tonight
+            before.spread = slot.spread  # the learner's own step may have moved since it was made
             kept.append(before)
             return
         fresh.append(night.row(slot, seed, payload, set_id, learner_id, quick=quick, watch=watch, negative=negative))
@@ -696,11 +699,16 @@ def make(
     for slot in first:
         tried[(slot.cand.mode, slot.level)] += 1
         attempt(slot)
-    if len(fresh) + len(kept) < n:
-        # Rounds were dropped: fill their places from what the plan left out, in the same order of areas and kinds.
+    # Rounds were dropped: fill their places from what the plan left out, in the same order of areas and kinds. Then
+    # from the kinds left out as known: a set of rounds the learner can do is better than yesterday's again.
+    for more in (open_, night.known):
+        if len(fresh) + len(kept) >= n:
+            break
         skip = Counter(tried)
         per = 2 * max((n for n in tried.values()), default=PER_STEP)  # twice as many of each as the first pass asked
-        for slot in plan(open_, steps, shares, len(open_) * len(SPREAD) * per, per):
+        if more is night.known and more:
+            per = max(per, n)  # they may be all there is, and a kind alone has to be able to fill the set
+        for slot in plan(more, steps, shares, len(more) * len(SPREAD) * per, per):
             key = (slot.cand.mode, slot.level)
             if skip[key] > 0:
                 skip[key] -= 1
@@ -709,6 +717,8 @@ def make(
                 break
             attempt(slot)
     out.made, out.carried = len(fresh), len(kept)
+    in_set = {r.mode for r in [*fresh, *kept]}
+    out.known = sorted(c.mode for c in night.known if c.mode not in in_set)
     playable = out.made + out.carried
     if playable < min(floor, n):
         out.status = FAILED
@@ -949,7 +959,8 @@ def quick(
             fresh.append((row, new))
     if names:
         held = {r.mode for r in rows}
-        wanted_ = [c for c in night.open if named(c, names) and c.mode not in held]
+        # A kind left out as known is made when it is asked for by name.
+        wanted_ = [c for c in [*night.open, *night.known] if named(c, names) and c.mode not in held]
         # Every named kind gets its rounds at the learner's step: the shares by area are for a whole set, and would
         # leave out a named kind of an area with no share.
         for slot in [Slot(c, c.level, 0, area_of(c.skill)) for c in wanted_ for _ in range(PER_STEP)]:
