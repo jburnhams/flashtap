@@ -1,14 +1,19 @@
 """The count of the research graph's skills with a round, and the skills play has adopted (content/coverage.py)."""
 
 import json
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from strata_python.templates.model import CurriculumSpec, SkillLink
 
 from flashtap import cli, rounds
 from flashtap.content import bundle, coverage
 from flashtap.engine import picker
+from flashtap.learners.evidence import Event, SkillUse
+from flashtap.templates import runtime
+from tests.unit.test_phase4a_templates import _plant_tpl  # pyright: ignore[reportPrivateUsage]
 from tests.unit.test_picker import (  # pyright: ignore[reportPrivateUsage]
     _answer,
     _db,
@@ -96,3 +101,79 @@ def test_a_skill_is_adopted_by_enough_answers_with_nobody_stuck(
         assert coverage.adopted(db) == []
     primaries = {next(s for s, r in rounds.TEMPLATES[rounds.Mode(m)].skills if r == "primary") for m in often}
     assert set(got) == {research.get(s, s) for s in primaries}
+
+
+def test_the_command_prints_adopted_ids_one_a_line(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+):
+    assert cli.main(["content", "adopted"]) == 0
+    assert capsys.readouterr().out == ""  # nobody has played
+
+    def two(_: object) -> list[str]:
+        return ["english.word_reading.rhyme", "maths.number.composition.bonds_20"]
+
+    monkeypatch.setattr(coverage, "adopted", two)
+    assert cli.main(["content", "adopted"]) == 0
+    assert capsys.readouterr().out.splitlines() == two(None)
+
+
+PARTS, FOOD = "science.biology.plant_parts", "science.biology.animal_food_water"
+
+
+def test_a_template_counts_for_every_skill_it_serves_by_its_best_status(monkeypatch: pytest.MonkeyPatch):
+    base = _plant_tpl()
+    both = CurriculumSpec(
+        skills=(SkillLink(skill=PARTS, role="primary"), SkillLink(skill=FOOD, role="secondary")), dynamic_skills=True
+    )
+    dynamic = base.model_copy(update={"id": "both", "curriculum": both})
+    fixed = base.model_copy(update={"id": "one", "curriculum": both.model_copy(update={"dynamic_skills": False})})
+    probe = base.model_copy(update={"id": "probe", "role": "transfer"})
+
+    def best(catalog: dict[str, runtime.RuntimeTemplate]) -> dict[str, str]:
+        def load(_: object) -> dict[str, runtime.RuntimeTemplate]:
+            return catalog
+
+        monkeypatch.setattr(runtime, "load_runtime_templates", load)
+        return coverage.best_rounds(None)
+
+    make = runtime.templates_from_specs
+    assert best(make([dynamic], status="reviewed")) == {PARTS: coverage.DRAFT, FOOD: coverage.DRAFT}
+    assert best(make([fixed])) == {PARTS: coverage.LIVE}  # a secondary skill is not what the round asks
+    assert best(make([probe])) == {}
+    mixed = make([dynamic], status="trial") | make([base], status="live") | make([fixed], status="draft")
+    assert best(mixed) == {PARTS: coverage.LIVE, FOOD: coverage.TRIAL}
+
+
+def _events(skill: str, right: bool, n: int) -> list[Event]:
+    start = datetime(2026, 1, 5, 9, tzinfo=UTC)
+    return [
+        Event(
+            event_id=f"{skill}-{i}",
+            session_id="s",
+            mode="both",
+            version=1,
+            choices=4,
+            seed=i,
+            level=0,
+            mechanic="choose",
+            options=4,
+            skills=[SkillUse(skill=skill, role="primary")],
+            asked="next",
+            presented_at=start + timedelta(minutes=i),
+            answered_at=start + timedelta(minutes=i, seconds=9),
+            first_answer={},
+            first_correct=right,
+            tries=1,
+            outcome="right" if right else "missed",
+        )
+        for i in range(n)
+    ]
+
+
+def test_skills_under_one_template_id_are_judged_apart():
+    enough = picker.STUCK_ANSWERS
+    judged = coverage._outcomes  # pyright: ignore[reportPrivateUsage]
+    half = enough // 2
+    assert judged(_events(PARTS, True, half) + _events(FOOD, True, enough - half)) == (set(), set())
+    assert judged(_events(PARTS, True, enough) + _events(FOOD, False, enough)) == ({PARTS, FOOD}, {FOOD})

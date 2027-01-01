@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from flashtap import rounds
 from flashtap.content import bundle
+from flashtap.learners.evidence import Event
 
 CANNOT_ASK = bundle.BUNDLE.with_name("cannot_ask.toml")
 LIVE, TRIAL, DRAFT, NONE = "live", "trial", "draft", "none"
@@ -75,7 +76,7 @@ def _research_ids() -> dict[str, str]:
 def best_rounds(engine: Engine | None) -> dict[str, str]:
     """The best status of a practice round for each research skill that is some round's primary. With no templates in
     the database the built-in kinds are what is played, and all of them are live."""
-    from flashtap.templates.runtime import load_runtime_templates
+    from flashtap.templates.runtime import expand_candidates, load_runtime_templates
 
     found: defaultdict[str, str] = defaultdict(lambda: NONE)
     research = _research_ids()
@@ -86,7 +87,7 @@ def best_rounds(engine: Engine | None) -> dict[str, str]:
             found[skill] = status
 
     catalog = load_runtime_templates(engine)
-    for t in catalog.values():
+    for t in expand_candidates(catalog):  # a template that serves several skills asks each of them
         if t.role == "transfer":
             continue
         for skill in [t.primary_skill] if t.primary_skill else []:
@@ -138,26 +139,39 @@ def _cells(c: Mapping[str, int]) -> str:
 
 def adopted(db: Session) -> list[str]:
     """The research ids whose live round has been played without a stuck flag, by every learner who played it."""
-    from flashtap.engine import picker, sessions
+    from flashtap.engine import sessions
     from flashtap.learners import store
 
-    primary_of: dict[str, set[str]] = defaultdict(set)
-    played: Counter[str] = Counter()
-    stuck: set[str] = set()
+    research, live = _research_ids(), best_rounds(sessions.engine_of(db))
+    good: set[str] = set()
+    bad: set[str] = set()
     for learner in store.list_learners(db):
-        log = [e for e in store.events(db, learner.id) if e.struck is None and not e.trial]
-        for e in log:
-            primary_of[e.mode] |= {s.skill for s in e.skills if s.role == "primary"}
-        by_kind: defaultdict[str, list[picker.Answer]] = defaultdict(list)
-        for a in picker.answers(log):
-            same = by_kind[a.mode]
+        enough, stuck = _outcomes(store.events(db, learner.id))
+        good |= enough
+        bad |= stuck
+    clean = {research.get(s, s) for s in good} - {research.get(s, s) for s in bad}
+    return sorted(s for s in clean if live.get(s) == LIVE)
+
+
+def _outcomes(log: Iterable[Event]) -> tuple[set[str], set[str]]:
+    """The skills one learner has answered enough of for the stuck rule to speak, and those it called stuck. Judged by
+    kind and skill together: a template that serves several skills may log them all under its one id."""
+    from flashtap.engine import picker
+
+    logs: defaultdict[tuple[str, str], list[Event]] = defaultdict(list)
+    for e in log:
+        for s in e.skills:
+            if s.role == "primary":
+                logs[e.mode, s.skill].append(e)
+    enough: set[str] = set()
+    stuck: set[str] = set()
+    for (_, skill), events in logs.items():
+        same: list[picker.Answer] = []
+        for a in picker.answers(events):  # which leaves out struck answers and trials
             same.append(a)
             # Asked after every answer, as of that answer: being unstuck again later does not take the flag away.
             if picker.stuck(same, None if a.level is None else 0, a.at):
-                stuck.add(a.mode)
-        for mode, same in by_kind.items():
-            played[mode] = max(played[mode], len(same))
-    research, live = _research_ids(), best_rounds(sessions.engine_of(db))
-    bad = {research.get(s, s) for m in stuck for s in primary_of[m]}
-    good = {research.get(s, s) for m, n in played.items() if n >= picker.STUCK_ANSWERS for s in primary_of[m]}
-    return sorted(s for s in good - bad if live.get(s) == LIVE)
+                stuck.add(skill)
+        if len(same) >= picker.STUCK_ANSWERS:
+            enough.add(skill)
+    return enough, stuck
