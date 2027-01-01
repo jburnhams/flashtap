@@ -32,7 +32,8 @@ sentence heard in full and shown with a tricky word missing).
 
 import math
 import random
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from difflib import SequenceMatcher
 from functools import cache
 
 from flashtap import blend, lexicon
@@ -210,6 +211,26 @@ def _rhymes(t: Thing) -> tuple[Thing, ...]:
 def _heard_rhymes(t: Thing) -> tuple[Thing, ...]:
     """`_rhymes` with the split digraph words, for Rhyme, which is all ear and pictures."""
     return tuple(o for o in _heard() if o.id != t.id and rime(o) == rime(t))
+
+
+@cache
+def _spelling_gap(a: str, b: str) -> float:
+    """How unlike two spellings are, 0 for the same: the letters they do not share in order, less for a shared start or end."""
+    return 1 - SequenceMatcher(None, a, b, autojunk=False).ratio() - 0.1 * ((a[0] == b[0]) + (a[-1] == b[-1]))
+
+
+NEAREST = 5  # how many of the nearest spellings a wrong word is drawn from, so a word does not always meet the same one
+
+
+def nearest(
+    rng: random.Random, answer: Thing, pool: Sequence[Thing], why: str = dx.SPELT_ALIKE
+) -> list[tuple[Thing, str]]:
+    """The pool's words spelt most like the answer, shuffled: a wrong word nothing like it (trumpet beside ladder) is
+    ruled out by its first letter, and reading the rest shows nothing."""
+    near = sorted((t for t in pool if t.word != answer.word), key=lambda t: (_spelling_gap(answer.word, t.word), t.id))
+    near = near[:NEAREST]
+    rng.shuffle(near)
+    return [(t, why) for t in near]
 
 
 def _pictures(
@@ -453,12 +474,16 @@ def _countable(top: int) -> tuple[Thing, ...]:
 
 def count_sounds(rng: random.Random, choices: int, top: int | None = None) -> Body:
     top = LONGER if top is None else top
-    answer = rng.choice(_countable(top))
-    n = len(answer.sounds)
+    # how many sounds first, then a word that has them: most words have three, so a word first made three the safe guess
+    words = _countable(top)
+    n = rng.choice(sorted({len(t.sounds) for t in words}))
+    answer = rng.choice([t for t in words if len(t.sounds) == n])
     preferred: list[tuple[int, str]] = []
     if letters(answer) != n and top >= TWO_LETTER_SOUNDS:
         preferred.append((letters(answer), dx.LETTERS_COUNTED))
-    preferred += [(k, dx.NEAR_NUMBER) for k in (n + 1, n - 1) if k >= 1]
+    beside = [k for k in (n + 1, n - 1) if k >= 1]
+    rng.shuffle(beside)  # one more first every time made the smaller of two numbers always right
+    preferred += [(k, dx.NEAR_NUMBER) for k in beside]
     wrong = dx.fill(rng, min(choices, MOST) - 1, preferred, range(1, 7), {n})
     shown = [(n, ""), *wrong]
     rng.shuffle(shown)
@@ -611,16 +636,21 @@ def robot_talk(rng: random.Random, choices: int, unseen: bool = False) -> Body:
 
 def robot_bits(rng: random.Random, choices: int) -> Body:
     """Two bits the other way round: a picture, and a robot saying its first sound and then the rest; half the time the
-    robot changes the first sound (hat for cat), so "yes" is right only when the bits blend to the word."""
+    robot changes one bit, the first sound (hat for cat) or the rest (cap for cat), so "yes" is right only when both
+    bits blend to the word and the first sound alone is never enough."""
     answer = rng.choice([t for t in _things() if len(t.sounds) == 3 and _vowel(t) == 1])
     right = rng.random() < 0.5
     onset = answer.sounds[0].phoneme
-    if not right:
+    end = said_end = _rime_token(answer)
+    # Another word's end, so its clip is one Two bits already needs; no end is made up.
+    ends = sorted({_rime_token(o) for o in _start_mates(answer) if len(o.sounds) == 3 and _vowel(o) == 1} - {end})
+    if not right and ends and rng.random() < 0.5:
+        said_end = rng.choice(ends)
+    elif not right:
         inventory = sorted({g.phoneme for g in lexicon.words().gpcs} - {onset})
         near = [p for p in dx.phonological_neighbours(onset) if p in inventory]
         onset = rng.choice(near or inventory)
-    end = _rime_token(answer)
-    robot = f"{sound_token(onset)}, then {end}"
+    robot = f"{sound_token(onset)}, then {said_end}"
     bits = f"{sound_token(answer.sounds[0].phoneme)}, then {end}"
     # One line for either wrong tap: the word's own sounds to compare by, never which way to answer.
     again = f"Not yet. {answer.word.capitalize()} is {bits}. Listen to the robot again. Is it the same?"
@@ -636,7 +666,7 @@ def robot_bits(rng: random.Random, choices: int) -> Body:
     )  # fmt: skip
     del choices  # always two: yes and no
     return Body(
-        prompt=f"Is the robot right? Is it {answer.a}?",
+        prompt="Is the robot right about this picture?",  # "Is it a cat?" beside a cat asks nothing of the sounds
         say=f"The robot says {robot}. Is that {answer.a}?",
         hear=robot,
         show=answer.picture,
@@ -698,7 +728,7 @@ def robot_blend(rng: random.Random, choices: int) -> Body:
     )  # fmt: skip
     del choices  # always two: yes and no
     return Body(
-        prompt=f"Is the robot right? Is it {answer.a}?",
+        prompt="Is the robot right about this picture?",  # "Is it a cat?" beside a cat asks nothing of the sounds
         say=f"The robot says {robot}. Is that {answer.a}?",
         hear=robot,
         show=answer.picture,
@@ -796,6 +826,7 @@ def word_for_picture(rng: random.Random, choices: int, own: tuple[Thing, ...] = 
     # One that starts the same and one that rhymes, in turn, so four tiles have both
     mixed = [x for two in zip(preferred, rhymes, strict=False) for x in two]
     mixed += preferred[len(rhymes) :] + rhymes[len(preferred) :]
+    mixed += nearest(rng, answer, things)  # a word with no such neighbour still meets one spelt like it
     wrong = dx.fill(rng, min(choices, MOST) - 1, mixed, things, {answer})
     shown = [(answer, ""), *wrong]
     rng.shuffle(shown)
@@ -1108,8 +1139,8 @@ ONE_OR_TWO, UP_TO_THREE, UP_TO_FOUR = 2, 3, 4
 
 
 # Never asked: "web" is drawn as a spider web (one beat or three), "fire" in "fire engine" is one beat or two,
-# and "van" is drawn as a minibus.
-UNCLEAR_BEATS = frozenset({"web", "fire engine", "van"})
+# "van" is drawn as a minibus, "fork" as a knife and fork, "nut" as peanuts and "ten" as a button with 10 on it.
+UNCLEAR_BEATS = frozenset({"web", "fire engine", "van", "fork", "nut", "ten"})
 
 
 @cache
@@ -1162,16 +1193,29 @@ def _near_three(t: Thing, anywhere: bool) -> tuple[Thing, ...]:
     return tuple(o for o in _near(t, anywhere) if len(o.sounds) == 3)
 
 
+@cache
+def _changes() -> dict[int, tuple[tuple[Thing, Thing], ...]]:
+    """The pairs of words a sound apart, by which sound it is (0 the first, 1 the middle, 2 the last)."""
+    found: dict[int, list[tuple[Thing, Thing]]] = {}
+    for t in _three_sounds():
+        for o in _near_three(t, True):
+            at = next(i for i, (a, b) in enumerate(zip(_phonemes(t), _phonemes(o), strict=True)) if a != b)
+            found.setdefault(at, []).append((t, o))
+    return {at: tuple(pairs) for at, pairs in found.items()}
+
+
 def change_sound(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """ "Say cat. Now change the /k/ to /h/": the new word is found among pictures, one of them the word as it was
     (`literacy.phonemic.phoneme_manipulation`, substituting a sound; Letters and Sounds Phase 1 and Phase 2 sound
     games). Only the sound that changed tells the answer from the neighbours."""
     top = CHANGE_ANY if top is None else top
     anywhere = top >= CHANGE_ANY
-    start = rng.choice([t for t in _three_sounds() if _near_three(t, anywhere)])
+    # Which sound changes first, then a word for it: most near words differ in the first sound, so a word first hardly
+    # ever changed the middle or the end.
+    changes = _changes()
+    at = rng.choice(sorted(changes)) if anywhere else 0
+    start, answer = rng.choice(changes[at])
     near = list(_near_three(start, anywhere))
-    answer = rng.choice(near)
-    at = next(i for i, (a, b) in enumerate(zip(_phonemes(start), _phonemes(answer), strict=False)) if a != b)
     others = [o for o in near if o is not answer]
     rng.shuffle(others)
     given, neighbours = [(start, dx.GIVEN)], [(o, dx.PHONOLOGICAL_NEIGHBOUR) for o in others]
@@ -1426,30 +1470,33 @@ def robot_capital(rng: random.Random, choices: int) -> Body:
     )
 
 
+# Two letters that each keep their own sound, beside the doubles: without them "one" was always right.
+PAIRS = ("st", "sp", "fr", "tr", "nd", "mp")
+
+
 def double_count(rng: random.Random, choices: int) -> Body:
     """Double letters in a form that does not play the sound: two letters are shown and the learner says how many
-    sounds they make. One; the wrong answer is two, the letters counted (the skill's own slip)."""
-    letters_ = rng.choice(DOUBLES)
-    answer = _grapheme(letters_)
+    sounds they make. A double makes one (the slip is counting the letters); half the time the letters are a pair that
+    makes two (st), so the answer has to come from the letters."""
+    double = rng.random() < 0.5
+    letters_ = rng.choice(DOUBLES if double else PAIRS)
     del choices  # always two: one and two
+    made = " ".join(sound_token(_grapheme(g).phoneme) for g in ((letters_,) if double else letters_))
+    count = "one sound" if double else "two sounds"
     options = [
         Option(
-            id="n1", picture="1", word="1", correct=True,
-            feedback=f"Yes! {letters_} is one sound, {sound_token(answer.phoneme)}.",
-        ),
-        Option(
-            id="n2", picture="2", word="2", correct=False,
-            feedback=f"No, {letters_} is two letters but one sound, {sound_token(answer.phoneme)}.",
-            distractor=dx.LETTERS_COUNTED,
-        ),
+            id=f"n{k}", picture=str(k), word=str(k), correct=(k == 1) == double,
+            feedback=f"{'Yes!' if (k == 1) == double else 'No,'} {letters_} makes {count}, {made}.",
+            distractor="" if (k == 1) == double else dx.LETTERS_COUNTED if double else dx.CLUSTER_AS_ONE,
+        )
+        for k in (1, 2)
     ]  # fmt: skip
     rng.shuffle(options)
     return Body(
         prompt="How many sounds do these letters make?",
-        say=f"How many sounds do the letters {letters_} make?",
         show=letters_,
         options=options,
-        answer="n1",
+        answer="n1" if double else "n2",
     )
 
 
@@ -1483,6 +1530,10 @@ def askable(group: str) -> list[GPC]:
     ]
 
 
+# Said alike by many speakers (sure and shore), so neither is a wrong answer to the other.
+_SAID_ALIKE: dict[str, set[str]] = {"or": {"ure"}, "ure": {"or"}}
+
+
 def group_sound(
     group: str,
     rng: random.Random,
@@ -1499,6 +1550,7 @@ def group_sound(
     mine = GROUPS[group]
     answer = rng.choice([g for g in askable(group) if not only or g.grapheme in only])
     same_sound = {g.grapheme for g in _phase3_gpcs() if g.phoneme == answer.phoneme} | {answer.grapheme}
+    same_sound |= _SAID_ALIKE.get(answer.grapheme, set())
     own = [g for g in mine if g not in same_sound]
     others = [g for g in PHASE3_GRAPHEMES if g not in mine and g not in same_sound]
     by_sound: dict[str, list[str]] = {}
@@ -1507,6 +1559,10 @@ def group_sound(
     barred = same_sound if top >= GROUP_OWN else same_sound | set(mine)  # the first step: other groups' letters only
     near = [g for p in dx.phonological_neighbours(answer.phoneme) for g in by_sound.get(p, []) if g not in barred]
     preferred = [(g, dx.PHONOLOGICAL_NEIGHBOUR) for g in near]
+    if "r" in answer.grapheme:  # one wrong tile with an r too, or the only letters with an r in them are the answer
+        with_r = [g for g in PHASE3_GRAPHEMES if "r" in g and g not in barred]
+        rng.shuffle(with_r)
+        preferred = [(g, dx.CONFUSABLE_GRAPHEME) for g in with_r[:1]] + preferred
     if top >= GROUP_OWN:
         preferred += [(g, dx.RANDOM) for g in own]
     wanted = min(choices, MOST) - 1
@@ -1630,6 +1686,15 @@ def two_sounds_letters(rng: random.Random, choices: int, top: int | None = None)
     shown = [(letters_, ""), *wrong]
     rng.shuffle(shown)
     a, b = sound_token(first), sound_token(second)
+
+    def only(g: str) -> str:
+        """What the tapped letters do make, since c and s are right for one of the two sounds."""
+        if g in TWO_SOUNDS:
+            one, two = TWO_SOUNDS[g]
+            return f"No, {g} makes {sound_token(one)} then {sound_token(two)}."
+        one = next(p for p, letters in singles.items() if g in letters)
+        return f"Not yet. {g} makes only {sound_token(one)}. Find the letters that make both sounds."
+
     return Body(
         prompt="Listen, then tap the letters that make both sounds.",
         say=f"Find the letters that make the two sounds {a} then {b}. Tap the letters that make {a} {b}.",
@@ -1638,7 +1703,7 @@ def two_sounds_letters(rng: random.Random, choices: int, top: int | None = None)
         options=[
             Option(
                 id=f"g_{g}", picture=g, word=g, correct=g == letters_,
-                feedback=f"Yes! {g} makes both sounds, {a} then {b}." if g == letters_ else f"No, that's {g}.",
+                feedback=f"Yes! {g} makes both sounds, {a} then {b}." if g == letters_ else only(g),
                 distractor=why,
             )
             for g, why in shown

@@ -1,5 +1,28 @@
 # Changelog
 
+## 2027-01-01: the reading spine: causes fixed, missing letter rounds written (0.144.0)
+
+**The major findings on early English drafts are fixed by cause, and the three skills with no round have one**
+
+Asked: phase 4 of learning-research `design/flashtap-way-forward.md`. The table of causes, and what is left, is **new**
+`docs/reading-spine.md`.
+
+- **new** `src/flashtap/templates/track_b/first_letters.py`: `flashtap.letter_shapes@1` (a letter told from its
+  look-alikes, alone or in a word) and `flashtap.letters_for_sound@1` (the letters for a sound heard alone or in a
+  word, or a robot's sound to judge); registered in `track_b/__init__.py`.
+- `templates/track_b/literacy.py`: `grapheme_sound` takes `wrong` (`apart` or `near`) and never offers a sound the
+  letters also make; `cluster_decode` prefers words with another cluster.
+- `templates/seed.py`: a numbered tile's number is no missing picture, which had kept every `grapheme_sound` template
+  with `graphemes` from verifying.
+- `templates/domains/phonics.py`, `phase4.py`, `er_words.py`, `spelling.py`, `opposites.py`, `place.py`: the causes in
+  the table. `distractors.py`: **new** `SOUNDS_RIGHT`. `families/wave3_choose_literacy.py`: `spelling_choice` takes `top`.
+- `rounds.py`: the changed kinds' versions go up by one; logged rounds keep their own.
+- `templates/reviews.py`, `engine/marks.py`, `engine/made.py`: the steps a review names as negative questions are kept
+  with it and count as marked.
+- Correction: a changed `pal` is a word, so "paw" no longer has it as a misspelling (`spelling.REAL_WORDS`).
+- **new** `tests/unit/test_first_letters.py`; `tests/_synthetic.py` and the tests of each changed kind.
+- `AGENTS.md`, `docs/night-job.md`, `docs/template-controls.md`, `pyproject.toml`, `uv.lock`: as built, 0.144.0.
+
 ## 2027-01-01: "Not this round" in play, and the page of tomorrow's rounds (0.139.0)
 
 **A grown-up can see tomorrow's rounds, play one with nothing recorded, and withdraw one there or during play**

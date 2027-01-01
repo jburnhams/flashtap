@@ -1,0 +1,142 @@
+"""The reading spine's first rounds (`templates/track_b/first_letters.py`): letter shapes, letters for a sound, and the
+robot's sound for letters; and `grapheme_sound`'s wrong sounds."""
+
+from __future__ import annotations
+
+import random
+from typing import Any
+
+import pytest
+from strata_python.templates import BuiltRound, Step, VerificationContext, Wording
+
+from flashtap import distractors as dx
+from flashtap import lexicon
+from flashtap.templates.registry import default_registry
+from flashtap.templates.track_b import first_letters as fl
+
+PHASE_2 = ("s", "a", "t", "p", "i", "n", "m", "d", "g", "o", "c", "k", "ck", "e", "u", "r", "h", "b", "f", "ff", "l", "ll", "ss")  # fmt: skip
+PHASE_3 = ("j", "v", "w", "x", "y", "z", "qu", "ch", "sh", "th", "ng", "ai", "ee", "igh", "oa", "oo", "ar", "or", "ur", "ow", "oi", "ear", "air", "ure", "er")  # fmt: skip
+
+
+def _built(ref: str, params: dict[str, Any], choices: int, seed: int) -> BuiltRound:
+    generator = default_registry().get(ref, 1)
+    built = generator.generate(
+        VerificationContext(),
+        generator.ParamsModel.model_validate(params),
+        generator.DataModel(),
+        Wording(),
+        Step(label="x", scaffolding="independent", choices=choices),
+        random.Random(seed),
+    )
+    assert len(built.options) == choices
+    assert sum(o.correct for o in built.options) == 1
+    assert len({o.word for o in built.options}) == choices
+    right = next(o for o in built.options if o.correct)
+    assert built.answer == right.id
+    assert generator.check(built.key or {}, {"option_id": right.id}).correct
+    wrong = next(o for o in built.options if not o.correct)
+    assert generator.check(built.key or {}, {"option_id": wrong.id}).reason == wrong.distractor
+    return built
+
+
+def _show(built: BuiltRound) -> str:
+    return (built.stimulus or {})["show"]
+
+
+@pytest.mark.parametrize("letters", ["look_alikes", "mirrors"])
+def test_a_letter_is_found_among_ones_like_it_and_nothing_says_which_it_is(letters: str) -> None:
+    for seed in range(200):
+        built = _built("flashtap.letter_shapes", {"letters": letters}, 3, seed)
+        assert next(o.word for o in built.options if o.correct) == _show(built)
+        assert any(o.distractor not in (None, dx.RANDOM) for o in built.options)
+        # a name or a sound said would make it a round about that
+        assert built.say == "Look at the letter. Tap the same letter."
+
+
+def test_every_mirror_of_b_is_beside_it_with_four_tiles() -> None:
+    seen = {
+        _show(b): {o.word for o in b.options}
+        for b in (_built("flashtap.letter_shapes", {"letters": "mirrors"}, 4, s) for s in range(100))
+    }
+    assert seen["b"] == {"b", "d", "p", "q"}
+    assert "w" in seen["m"]
+
+
+@pytest.mark.parametrize("letters", ["look_alikes", "mirrors"])
+def test_only_one_word_has_the_letter(letters: str) -> None:
+    for seed in range(200):
+        built = _built("flashtap.letter_shapes", {"form": "in_word", "letters": letters}, 3, seed)
+        assert [_show(built) in (o.word or "") for o in built.options] == [o.correct for o in built.options]
+
+
+def test_too_many_tiles_are_refused() -> None:
+    with pytest.raises(ValueError, match="more than"):
+        _built("flashtap.letter_shapes", {"form": "in_word"}, 4, 0)
+    with pytest.raises(ValueError, match="allow beside"):
+        _built("flashtap.letters_for_sound", {"graphemes": ["sh", "ch", "th"]}, 3, 1)
+    with pytest.raises(ValueError, match="qq"):
+        _built("flashtap.letters_for_sound", {"graphemes": ["sh", "qq", "th"]}, 2, 1)
+
+
+@pytest.mark.parametrize("graphemes", [PHASE_2, PHASE_3])
+@pytest.mark.parametrize("wrong", ["apart", "near"])
+def test_every_sound_is_asked_and_no_wrong_letters_make_it(graphemes: tuple[str, ...], wrong: str) -> None:
+    asked: set[str] = set()
+    for seed in range(500):
+        built = _built("flashtap.letters_for_sound", {"graphemes": graphemes, "wrong": wrong}, 4, seed)
+        right = next(o for o in built.options if o.correct)
+        asked.add(right.word or "")
+        sound = built.hear.strip("/")
+        for o in built.options:
+            assert o.correct or sound not in fl.says(o.word or "")
+            assert o.word not in built.say.replace(".", "").replace(",", "").split()  # never read off the sentence
+    assert asked == set(graphemes)
+
+
+def test_near_wrong_letters_are_closer_in_sound_than_apart_ones() -> None:
+    def close(wrong: str) -> int:
+        rounds = [
+            _built("flashtap.letters_for_sound", {"graphemes": PHASE_2, "wrong": wrong}, 3, s) for s in range(200)
+        ]
+        return sum(o.distractor == dx.PHONOLOGICAL_NEIGHBOUR for b in rounds for o in b.options)
+
+    assert close("near") > 250
+    assert close("apart") == 0
+
+
+def test_only_the_right_letters_are_heard_in_the_word() -> None:
+    for seed in range(600):
+        built = _built("flashtap.letters_for_sound", {"graphemes": PHASE_3, "form": "in_word"}, 3, seed)
+        for o in built.options:
+            assert o.correct == ((o.word or "") in built.hear)
+        if built.hear == "sure":
+            assert not {"sh", "ch", "or"} & {o.word for o in built.options}
+
+
+@pytest.mark.parametrize("graphemes", [PHASE_2, PHASE_3])
+def test_the_robot_is_right_half_the_time_and_never_wrong_with_a_sound_the_letters_make(
+    graphemes: tuple[str, ...],
+) -> None:
+    vowels = {g.phoneme for g in lexicon.words().gpcs if g.grapheme[0] in "aeiou"}
+    right = 0
+    for seed in range(400):
+        built = _built(
+            "flashtap.letters_for_sound", {"graphemes": graphemes, "form": "robot", "wrong": "near"}, 2, seed
+        )
+        said, shown = built.hear.strip("/"), _show(built)
+        own = {g.phoneme for g in fl.correspondences((shown,))}
+        assert (built.answer == "yes") == (said in own)
+        assert said in own or said not in fl.says(shown)
+        assert (said in vowels) == (shown[0] in "aeiou")  # a vowel's letters are never taken for a consonant
+        right += built.answer == "yes"
+    assert 150 < right < 250
+
+
+def test_a_sound_card_never_has_a_sound_its_letters_also_make() -> None:
+    for wrong in ("apart", "near"):
+        for seed in range(300):
+            built = _built("flashtap.grapheme_sound", {"graphemes": PHASE_3, "wrong": wrong}, 3, seed)
+            for o in built.options:
+                assert o.correct or (o.word or "").strip("/") not in fl.says(_show(built))
+    with pytest.raises(ValueError, match="allow"):
+        _built("flashtap.grapheme_sound", {"graphemes": ["ow", "oa", "sh"], "wrong": "near"}, 3, 5)

@@ -35,6 +35,9 @@ def test_a_round_is_negative_by_its_kind_or_its_templates_mark() -> None:
     assert marks.negative("new", 3, {"negative": True})
     assert marks.negative("new", 2, {"negative": [2]})
     assert not marks.negative("new", 1, {"negative": [2]})
+    assert marks.negative("new", 1, None, marks.found_negative({"negative_steps": [1]}))  # a review said so
+    assert not marks.negative("new", 0, None, marks.found_negative({"negative_steps": [1]}))
+    assert marks.found_negative(None) == marks.found_negative({"negative_steps": [True, "1", -1]}) == frozenset()
     assert marks.negative("new", 1, {"negative": "sometimes"})  # unreadable: the careful side
 
 

@@ -62,7 +62,13 @@ def test_spelled_right_has_one_right_spelling_and_wrong_ones_that_are_not_words(
     assert len(wrong) == 3
     assert not {o.word for o in wrong} & words
     assert len({o.word for o in r.options}) == 4
-    assert {o.distractor for o in wrong} <= {dx.SWAPPED_SOUNDS, dx.LETTER_MISSING, dx.LETTER_DOUBLED, dx.WRONG_VOWEL}
+    assert {o.distractor for o in wrong} <= {
+        dx.SOUNDS_RIGHT,
+        dx.SWAPPED_SOUNDS,
+        dx.LETTER_MISSING,
+        dx.LETTER_DOUBLED,
+        dx.WRONG_VOWEL,
+    }
 
 
 def test_the_misspellings_name_their_slip() -> None:

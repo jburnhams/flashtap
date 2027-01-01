@@ -23,6 +23,7 @@ from sqlalchemy.engine import Engine
 from strata_python.templates.store import TemplateStore
 from strata_python.templates.trial import is_perfect_review
 
+from flashtap.engine import marks
 from flashtap.learners import models
 from flashtap.templates import api as templates_api
 
@@ -115,6 +116,8 @@ def record_review(engine: Engine, review: Mapping[str, Any], *, solver_model: st
         "model_families": sorted({str(run["resolved_model"]), solver_model}),
         "review_run_id": run["id"],
     }
+    if "negative_steps" in review:  # an older reviewer did not say; then what an earlier one said stays
+        summary[marks.FOUND] = sorted(marks.found_negative({marks.FOUND: review["negative_steps"]}))
     table = models.TEMPLATES.versions
     with engine.begin() as conn:
         conn.execute(
