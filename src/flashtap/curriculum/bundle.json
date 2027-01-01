@@ -1,8 +1,8 @@
 {
   "meta": {
     "schema_version": "2.0.0",
-    "source_commit": "5b892ddfca49",
-    "content_hash": "35f4a8da18993950",
+    "source_commit": "5b537d2a42b8",
+    "content_hash": "ee9bd128ddbd34c8",
     "implementation": "flashtap"
   },
   "bands": [
@@ -4858,7 +4858,8 @@
       "parent_skill": "maths.measurement.time.read_set_clocks",
       "description": "Put the hour hand at the number and the minute hand at 12 to show an o'clock time.",
       "dimensions": {
-        "precision_minutes": 60
+        "precision_minutes": 60,
+        "mode": "set"
       },
       "aliases": {
         "flashtap": "maths.measurement.time.set_oclock"
