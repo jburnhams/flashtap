@@ -48,6 +48,12 @@ Next and retry:
 - `web/play/TemplateBoard.tsx`, strata-react PR 765: a wrong answer no longer locks any board while there are tries left; the
   same wrong answer checked again is told again and is not a try. strata-react's `BalancedRow` splits a pattern evenly.
 
+The hold list (the owner: "hold all with issues now and future until fixed"):
+- `src/flashtap/engine/marks.py` **new** `held_now`, `engine/sessions.py`, `player/journey.py`, `server/app.py`: a kind in `made_hold` is
+  left out of everything the engine plays (its own rounds, the choice of two, a round kept for a reload), of Mixed and of
+  a player's journey. Corrects 0.130.0, where the list only stopped the night job, so a held kind was still played as the
+  engine's own round. One asked for by name is still served. Stories and lessons are on the list by default.
+
 - Tests: **new** `web/tests/integration/board-voice.test.tsx`, `tests/unit/test_hover_names.py`; `test_rounds.py`, `test_reviewkit.py`,
   `test_voice_templates.py`; `fit-screen`, `PlayScreen`, `watch-first`, `test_made_voice.py`,
   `test_jobs.py`. **new** route `board` in `web/strata-visual.config.ts`; baselines of every Play screen change.

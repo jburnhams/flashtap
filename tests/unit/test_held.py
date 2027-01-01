@@ -11,6 +11,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from strata_python.db.web import database
 
+from flashtap import settings
 from flashtap.engine import held, sessions
 from flashtap.engine.policy import Action, Config
 from flashtap.learners import store
@@ -175,6 +176,27 @@ def test_a_kind_taken_back_is_not_shown_again(client: TestClient) -> None:
         assert not sessions.playable(db, d["id"], live, [])
 
 
+def test_a_kind_put_on_hold_is_neither_shown_again_nor_chosen(client: TestClient) -> None:
+    """The owner, 2027-01-01: "hold all with issues now and future until fixed". The list stopped only the night job, and
+    a held kind was still played as the engine's own round."""
+    learner = _learner(client)
+    session = _start(client, learner)["id"]
+    first = _next(client, session, 0)
+    mode = first["round"]["mode"]
+    settings.SETTINGS.save({"made_hold": f"stories,{mode}"})
+    with Session(database(client.app).engine()) as db:  # pyright: ignore[reportArgumentType]
+        config = Config.model_validate(db.get_one(Sitting, session).config)
+        assert not sessions.playable(db, first["id"], config, None)  # a reload leaves it
+    for seq in range(1, 7):  # and the session already begun stops choosing it
+        d = _next(client, session, seq)
+        shown = [d["round"]] if d["round"] else [o["round"] for o in d["offers"] or []]
+        assert mode not in [r["mode"] for r in shown if r]
+    with Session(database(client.app).engine()) as db:  # pyright: ignore[reportArgumentType]
+        on_hold = db.get_one(Sitting, session).config["held"]
+        assert mode in on_hold
+        assert "story_order" in on_hold  # a group's built-in kinds
+
+
 def test_a_round_that_moves_on_while_being_checked_is_checked_again(client: TestClient, db_env: str) -> None:
     learner = _learner(client)
     session = _start(client, learner)["id"]
@@ -317,7 +339,8 @@ def test_whether_an_earlier_decision_can_still_be_played(
         assert made.mode is not None
         tid = made.template_id or split_candidate_key(made.mode)[0]
         version = made.version if version_on_trial == "same" else -1
-        template = SimpleNamespace(status=status, trial_version=version, trial_meta={"run_id": run})
+        spec = SimpleNamespace(generator=SimpleNamespace(ref="flashtap.native@1"))  # what the hold list reads
+        template = SimpleNamespace(status=status, trial_version=version, trial_meta={"run_id": run}, spec=spec)
         monkeypatch.setattr(sessions, "load_runtime_templates", lambda *_, **__: {tid: template})
         monkeypatch.setattr(sessions, "is_trial_rationale", lambda _: trial)
         monkeypatch.setattr(sessions, "_build_for", lambda *_, **__: None)

@@ -368,6 +368,9 @@ class Config(BaseModel):
     # utility@59 on: the kinds whose round could not be built or saved for this session (`sessions.next_decision` adds
     # one when a decision fails and decides again), set aside as `disabled` so the learner skips it, not the session.
     broken: list[str] = Field(default_factory=list[str])
+    # The kinds and templates on the hold list (`marks.held_now`), set aside as `disabled` too; added to at each decision
+    # (`sessions.next_decision`), so a session begun before 0.146.0, which has none, replays as it ran.
+    held: list[str] = Field(default_factory=list[str])
     # utility@63 on: WIP caps and immutable session-start snapshot of active canary trial slots (`review-and-trial.md`).
     # 0 since the two-stage trial was retired (0.143.0): nothing draws one unless a logged session says otherwise.
     trial_max_active: int = Field(default=0, ge=0, le=20)
@@ -1949,7 +1952,7 @@ def _candidate(
     if policy.version >= DISABLED_FROM and (
         held_back
         or shape.mode in (rounds.DISABLED if policy.version >= SPOKEN_FROM else SPOKEN)
-        or (policy.version >= MIX2_FROM and shape.mode.value in config.broken)
+        or (policy.version >= MIX2_FROM and shape.mode.value in {*config.broken, *config.held})
     ):
         set_aside = SetAside.DISABLED
     elif policy.version >= LIVE_FROM and config.live is not None and shape.mode.value not in config.live:

@@ -38,7 +38,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from flashtap import __version__, rounds, served, settings, soundclips, talk, voice
-from flashtap.engine import learned
+from flashtap.engine import learned, marks
 from flashtap.engine.model import Graph, Knowledge, fold
 from flashtap.engine.policy import POLICY, Candidate, Config, Past, Why, area, decide
 from flashtap.engine.replay import as_of, likes_from
@@ -121,12 +121,15 @@ class Journey(BaseModel):
 def config(live: list[str] | None = None) -> Config:
     """The settings a journey is planned with: Flashtap's choices and tries, and the learned fit a new session on
     Flashtap would take (`learned.serving`, as `server/app.py` does), so both players rank kinds the same way."""
+    hold = marks.parse_hold(settings.made_hold())
     return Config(
         choices=settings.choices(),
         tries=settings.tries(),
         fit=learned.serving(Path(settings.SETTINGS.home())),
         unvoiced=voice.unvoiced(voice.Store(voice.home()).read()),
-        live=live,  # the kinds marked live (`kindstatus.live_modes`): a draft is not put in a journey
+        # the kinds marked live (`kindstatus.live_modes`) and not on hold: a draft is not put in a journey
+        live=None if live is None else [i for i in live if not marks.held(hold, i)],
+        held=marks.held_now(hold, {}),  # the same where nothing has been marked live yet: every built-in kind is
     )
 
 

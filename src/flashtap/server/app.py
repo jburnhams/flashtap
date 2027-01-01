@@ -72,7 +72,7 @@ from flashtap import (
     voice,
     wordsource,
 )
-from flashtap.engine import appraisal, held, learned, madereview, model, outline, sessions, tomorrow
+from flashtap.engine import appraisal, held, learned, madereview, marks, model, outline, sessions, tomorrow
 from flashtap.engine.policy import Action, Config
 from flashtap.learners import db as learner_db
 from flashtap.learners import ink, store
@@ -112,6 +112,18 @@ def _offered(mode: Mode) -> None:
         raise ValueError(f"{mode.value} is no longer played")
 
 
+def _mixed(mode: Mode, make: Callable[[], Round]) -> Round:
+    """Mixed draws its own kind, so it passes over the ones on hold (`made_hold`). A kind asked for by name is still
+    served: that is how a grown-up sees whether it is mended."""
+    hold = marks.parse_hold(settings.made_hold())
+    r = make()
+    for _ in range(40 if mode is Mode.MIXED and hold else 0):
+        if not marks.held(hold, r.mode.value):
+            break
+        r = make()
+    return r
+
+
 def create_app() -> FastAPI:
     # health, settings and (last) the web app's page routes come from the shared library; the routes between are this app's own
     app = web.base_app("flashtap", __version__, settings.SETTINGS, commit=web.source_commit(__file__))
@@ -143,7 +155,13 @@ def create_app() -> FastAPI:
             elif seed is not None:  # a named round is that round
                 r = served.keep(rounds.generate(played, choices or settings.choices(), seed, version))
             else:
-                r = served.keep(drawable(lambda: rounds.generate(played, choices or settings.choices(), None, version)))
+                r = served.keep(
+                    drawable(
+                        lambda: _mixed(
+                            played, lambda: rounds.generate(played, choices or settings.choices(), None, version)
+                        )
+                    )
+                )
         r.tries = rounds.tries_allowed(settings.tries(), r)
         return r
 
@@ -160,9 +178,9 @@ def create_app() -> FastAPI:
         _offered(played)
         n = choices or settings.choices()
         with native_body.use_engine_if_unscoped(lambda: database(app).engine()):
-            out = [rounds.generate(played, n) for _ in range(count)]
+            out = [_mixed(played, lambda: rounds.generate(played, n)) for _ in range(count)]
             if not picture_ready.complete(RoundList(rounds=out)):  # one question for the lot, then only if short
-                out = [drawable(lambda: rounds.generate(played, n)) for _ in range(count)]
+                out = [drawable(lambda: _mixed(played, lambda: rounds.generate(played, n))) for _ in range(count)]
             out = [served.keep(r) for r in out]
         for r in out:
             r.tries = rounds.tries_allowed(settings.tries(), r)
