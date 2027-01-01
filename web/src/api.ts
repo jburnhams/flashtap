@@ -80,6 +80,7 @@ export type Next = Omit<Schema<'Next'>, 'round' | 'offers' | 'template_round'> &
 /** A game offered before a decision's round, and where it is up to (src/flashtap/games.py). */
 /** One round made ahead and still unplayed (src/flashtap/engine/tomorrow.py). */
 export type MadeRow = Schema<'MadeRow'>
+export type WithdrawnRow = Schema<'WithdrawnRow'>
 export type Rebuild = Schema<'RebuildOut'>
 export type GameOut = Schema<'GameOut'>
 /** `GET /api/v1/learners/{id}/games`: where a learner is in one game. */
@@ -190,6 +191,7 @@ export const keys = {
   games: (id: string) => ['learners', id, 'games'],
   talk: (id: string) => ['learners', id, 'talk'],
   madeRounds: ['made', 'rounds'],
+  withdrawnRounds: ['made', 'withdrawn'],
   rebuild: ['made', 'rebuild'],
   stories: ['stories'],
   story: (id: string) => ['stories', id],
@@ -248,6 +250,9 @@ export const api = {
       },
     }),
   madeRounds: () => http.get('/api/v1/made/rounds'),
+  /** What a review withdrew in the last three days, with why, and putting one back in the sets. */
+  withdrawnRounds: () => http.get('/api/v1/made/withdrawn'),
+  putBack: (made: string) => http.post('/api/v1/made/put-back', { json: { made } }),
   /** The latest making of rounds, by the night or by hand; null before the first. */
   lastRebuild: () => http.get('/api/v1/made/rebuild'),
   /** The night job by hand: `quick` for what changed (or one kind), `full` for all of it. */

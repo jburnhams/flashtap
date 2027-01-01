@@ -161,10 +161,10 @@ _PHASE4_STEP_BUILDERS: Mapping[str, _StepBuilder] = {
     "cluster_word_for_picture": phase4.cluster_word_for_picture,
     "count_cluster_sounds": phase4.count_cluster_sounds,
     "read_long_word": phase4.read_long_word,
+    "long_word_for_picture": phase4.long_word_for_picture,
 }
 _PHASE4_PLAIN_BUILDERS: Mapping[str, _PlainBuilder] = {
     "cluster_sounds_picture": phase4.cluster_sounds_picture,
-    "long_word_for_picture": phase4.long_word_for_picture,
 }
 
 _DIGRAPH_PAIR_MODES: Mapping[tuple[DigraphPair, bool], Mode] = {

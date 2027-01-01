@@ -103,7 +103,10 @@ def _phonics(value: object) -> dict[str, Any]:
     if not isinstance(value, dict):
         return {}
     held = cast("dict[str, object]", value)
-    segments, onset = held.get("segments"), held.get("onset")
+    # A word whose sounds are not all worked out has its first alone: 98 had lost theirs (ball, mouse) for want of the rest.
+    segments, onset = held.get("segments", []), held.get("onset")
+    if not (segments or onset):
+        return {}
     if (
         not isinstance(segments, list)
         or _texts(cast("object", segments)) != segments
