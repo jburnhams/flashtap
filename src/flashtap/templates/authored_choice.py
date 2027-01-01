@@ -222,9 +222,10 @@ class AuthoredChoiceGenerator:
             answer=answer,
             key={"option": answer, "word": p.answer},
             target_word=p.answer,
-            # `hear` is played by tapping the big picture, so a round with no picture shows the speaker to tap.
+            # `hear` is played by tapping the big picture, so a round with no picture shows the speaker to tap. The
+            # picture is in `show` as well: a template with a built-in kind's id is drawn from that alone.
             stimulus=({"mark": p.highlight} if p.highlight else {})
-            | ({"show": "noto:speaker-high-volume"} if p.hear and not picture else {})
+            | ({"show": shown} if (shown := picture or ("noto:speaker-high-volume" if p.hear else "")) else {})
             # Tiles drawn as pictures show no spelling, and need their names said.
             | (
                 {QUIET_TILES: True}

@@ -12,6 +12,7 @@ Asked: look into the findings on tonight's made rounds, and repair the English d
 - `src/flashtap/templates/domains/phase4.py`: `clusters` leaves a word with a cluster at each end ("stamp") out of the first step, and `cluster_word_for_picture` keeps one with a cluster at the end out of its first wrong words too. `long_word_for_picture` takes `top` 0, words whose every vowel is one letter (rocket, not lightning); `templates/families/wave3_phonics.py` passes it on. `read_long_word` takes `top` 2 and 3: apart and plain, with those words.
 - `src/flashtap/templates/domains/er_words.py`, `templates/families/wave3_choose_literacy.py`: `er_word_for_picture` takes `top` 0 (ladder beside lad) and 1 (father beside fat too), so the first letters are not enough.
 - `src/flashtap/templates/domains/place.py`, `templates/families/maths_early_place.py`: `colour_box` takes `top`, the most shapes to find; 1 asks for "the red shape".
+- `src/flashtap/templates/authored_choice.py`: the picture goes in `show` too. A template with a built-in kind's id ("Spelled right") is drawn from `show` alone, so its board had no picture. `tests/unit/test_authored_choice.py`: such a template shows it.
 - `tests/unit/test_er_words.py`, `test_place.py`, `test_params_used.py`, `test_start_sounds.py`, `test_phonics.py`, `test_phase4.py`: a test for each.
 - `docs/reading-spine.md`, `docs/template-controls.md`: the findings and the new step. `pyproject.toml`, `uv.lock`: 0.164.0.
 

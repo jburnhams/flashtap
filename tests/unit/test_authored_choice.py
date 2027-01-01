@@ -9,6 +9,8 @@ from pydantic import ValidationError
 from strata_python.templates import Step, Wording
 
 from flashtap.templates.registry import default_registry
+from flashtap.templates.runtime import build_template_round, built_round_to_api
+from tests._synthetic import synthetic_template
 
 POOL = [
     {"question": "Which day is written correctly?", "answer": "Monday", "others": ["monday", "Munday"]},
@@ -248,3 +250,13 @@ def test_only_the_tiles_drawn_decide_whether_they_are_read() -> None:
         built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(seed))
         quiet[next(o.label for o in built.options if not o.correct)] = bool(built.stimulus.get("quiet_tiles"))
     assert quiet == {"cot": True, "pig": False}
+
+
+def test_a_built_in_kind_written_on_it_still_shows_its_picture() -> None:
+    template = synthetic_template(
+        "spelled_right",  # a built-in kind's id: the board draws that kind's picture from `show`, which this never sets
+        "flashtap.authored_choice",
+        params={"question": "Which one says cat?", "answer": "cat", "others": ["kat", "cot"], "picture": "noto:cat"},
+    )
+    shown = built_round_to_api(build_template_round(None, template.id, level=0, seed=3, spec_override=template))
+    assert (shown.stimulus or {})["show"] == "noto:cat"
