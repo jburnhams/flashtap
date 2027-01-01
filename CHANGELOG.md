@@ -15,9 +15,11 @@ store happened to have a version of that number, the reviewer was shown another 
   made are put right too, since it reads the round and changes no row.
 - `engine/madereview.py`: `due` and `record` go by it. A kind no longer stored is not asked for.
 - `engine/tomorrow.py`: the page of tomorrow's rounds opens a round at it (the same fault).
+- `templates/seed.py`: `sound_word_assets`. `rhyme` failed the save check at every stored version: it may show the sound word
+  "man", whose picture left the list of known pictures when "father" got its own drawing.
 - `engine/weekly.py`, `cli.py`: `MAX_DAYS` (3660) and `check_days`; `rounds report --days 1000000` said OverflowError and now
   says what `--days` may be and exits 2, before the database is opened.
-- `tests/unit/test_madereview.py`, `test_tomorrow.py`, `test_weekly.py`; `docs/night-job.md`.
+- `tests/unit/test_madereview.py`, `test_tomorrow.py`, `test_weekly.py`, `test_library_picture_refs.py`; `docs/night-job.md`.
 
 ## 2027-01-01: a round waits for its review (0.141.0)
 
