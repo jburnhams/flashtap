@@ -8,6 +8,7 @@ import pytest
 
 from flashtap import distractors as dx
 from flashtap import lexicon, mistakes, rounds, voice
+from flashtap.content.model import GPC
 from flashtap.mechanics import Mode
 from flashtap.templates.domains import early, phase4
 from flashtap.templates.domains import phonics as ph
@@ -726,3 +727,19 @@ def test_the_later_steps_of_cluster_counting_ask_endings_half_the_time():
     asked = [phase4.count_cluster_sounds(random.Random(seed), 3, phase4.AT_START_OR_END).hear for seed in range(300)]
     ends = {t.word for t in phase4.clusters(phase4.AT_START_OR_END) if phase4._run(t, True)}
     assert 120 < sum(w in ends for w in asked) < 220
+
+
+def test_a_word_to_count_has_two_sounds_or_more_and_the_first_ones_are_short(monkeypatch: pytest.MonkeyPatch) -> None:
+    def word(w: str, *parts: str) -> lexicon.Thing:
+        sounds = tuple(GPC(grapheme=p, phoneme=p, example=w) for p in parts)
+        return lexicon.Thing(id=w, picture=w, word=w, category="things", article="a", onset=sounds[0], sounds=sounds)
+
+    words = (word("ear", "ear"), word("hair", "h", "air"), word("cow", "c", "ow"), word("cat", "c", "a", "t"))
+    monkeypatch.setattr(ph, "_heard", lambda _top: words)
+    monkeypatch.setattr(ph, "_things", lambda _top=None: words)
+    ph._countable.cache_clear()
+    try:
+        assert [t.word for t in ph._countable(ph.ONE_LETTER_EACH)] == ["cow", "cat"]
+        assert [t.word for t in ph._countable(ph.TWO_LETTER_SOUNDS)] == ["hair", "cow"]
+    finally:
+        ph._countable.cache_clear()

@@ -8,8 +8,8 @@ Asked: look into the findings on tonight's made rounds, and repair the English d
 
 - `src/flashtap/wordsource.py`: `_phonics` keeps a first sound given without `segments`. `tests/unit/test_wordsource.py`: a word that has only that.
 - `src/flashtap/lexicon.py`: **new** `Thing.start_unsure`, a word confusable with one whose first sound is not known; `ambiguous` counts it.
-- `src/flashtap/templates/domains/phonics.py`: `word_for_picture` takes `top` 1, words with no cluster (**new** `_plain_words`).
-- `src/flashtap/templates/domains/phase4.py`: `clusters` leaves a word with a cluster at each end ("stamp") out of the first step, and `cluster_word_for_picture` keeps one with a cluster at the end out of its first wrong words too. `long_word_for_picture` takes `top` 0, words whose every vowel is one letter (rocket, not lightning); `templates/families/wave3_phonics.py` passes it on.
+- `src/flashtap/templates/domains/phonics.py`: `word_for_picture` takes `top` 1, words with no cluster (**new** `_plain_words`). `count_sounds` asks no word of one sound (it said "1 sounds") and keeps hair and bear out of its first step.
+- `src/flashtap/templates/domains/phase4.py`: `clusters` leaves a word with a cluster at each end ("stamp") out of the first step, and `cluster_word_for_picture` keeps one with a cluster at the end out of its first wrong words too. `long_word_for_picture` takes `top` 0, words whose every vowel is one letter (rocket, not lightning); `templates/families/wave3_phonics.py` passes it on. `read_long_word` takes `top` 2 and 3: apart and plain, with those words.
 - `tests/unit/test_start_sounds.py`, `test_phonics.py`, `test_phase4.py`: a test for each.
 - `docs/reading-spine.md`, `docs/template-controls.md`: the findings and the new step. `pyproject.toml`, `uv.lock`: 0.161.0.
 

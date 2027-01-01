@@ -461,12 +461,15 @@ def _start_traps(t: Thing) -> tuple[Thing, ...]:
 
 @cache
 def _countable(top: int) -> tuple[Thing, ...]:
-    things = tuple(t for t in _heard(top) if not any(g.grapheme == "x" for g in t.sounds))  # x is two sounds
+    # x is two sounds, and a word of one (ear, eye) leaves nothing to count
+    things = tuple(t for t in _heard(top) if len(t.sounds) > 1 and not any(g.grapheme == "x" for g in t.sounds))
     if top == ONE_LETTER_EACH:
         return tuple(
             t
             for t in things
-            if len(t.sounds) <= 3 and (letters(t) == len(t.sounds) or (len(t.sounds) == 2 and t in _things(top)))
+            # two sounds may take three letters (cow, bee), or hardly a word has two; not four (hair, bear)
+            if len(t.sounds) <= 3
+            and (letters(t) == len(t.sounds) or (len(t.sounds) == 2 and letters(t) <= 3 and t in _things(top)))
         )
     if top == TWO_LETTER_SOUNDS:
         return tuple(t for t in things if _two_letters(t) and len(t.sounds) <= 3)

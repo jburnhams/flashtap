@@ -229,3 +229,13 @@ def test_the_first_long_words_to_find_have_one_letter_for_each_vowel() -> None:
         for seed in range(80)
     }
     assert every & {"feather", "tractor", "scooter"}  # the later steps have the rest
+
+
+def test_a_first_long_word_to_read_can_keep_to_one_letter_for_each_vowel() -> None:
+    by_word = {t.word: t for t in lexicon.words().segmented}
+    for seed in range(40):
+        for top, dotted in ((phase4.APART_EASY, True), (phase4.PLAIN_EASY, False)):
+            shown = phase4.read_long_word(random.Random(seed), 3, top).show
+            assert ("·" in shown) == dotted
+            sounds = by_word[shown.replace("·", "")].sounds
+            assert all(len(g.grapheme) == 1 for g in sounds if g.grapheme[0] in "aeiou")

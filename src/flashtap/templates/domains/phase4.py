@@ -39,8 +39,9 @@ from flashtap.templates.domains.phonics import (
 
 # `top` for the cluster kinds: 0 a cluster at the start of the word (frog, star); 1 at the end too (nest, milk).
 AT_START, AT_START_OR_END = 0, 1
-# `top` for Read a long word: 0 the syllables are shown apart; 1 the word is plain.
-APART, PLAIN = 0, 1
+# `top` for Read a long word: 0 the syllables are shown apart; 1 the word is plain. 2 and 3 are the same two with words
+# whose every vowel is one letter (rocket, sunset), for the steps before 0 and 1.
+APART, PLAIN, APART_EASY, PLAIN_EASY = 0, 1, 2, 3
 # `top` for Long word for the picture: 0 words whose every vowel is one letter (rocket, sunset); 1 any (lightning, artist).
 ONE_LETTER_VOWELS, ANY_VOWELS = 0, 1
 
@@ -299,11 +300,12 @@ def _long_choices(
 def read_long_word(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """A word of two syllables, written and never said: first with a dot between its syllables, then plain."""
     top = PLAIN if top is None else top
-    answer = rng.choice(long_words())
-    shown = _long_choices(rng, answer, choices)
+    easy = top in (APART_EASY, PLAIN_EASY)
+    answer = rng.choice([t for t in long_words() if not easy or _one_letter_vowels(t)])
+    shown = _long_choices(rng, answer, choices)  # pictures, which are not read
     return Body(
         prompt="Read the word, then tap its picture.",
-        show=apart(answer) if top == APART else answer.word,
+        show=apart(answer) if top in (APART, APART_EASY) else answer.word,
         options=picture_options(shown, answer, f"Yes! {answer.word}."),
         answer=answer.id,
     )
