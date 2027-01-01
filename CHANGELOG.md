@@ -1,5 +1,15 @@
 # Changelog
 
+## 2027-01-01: two wrong answers the story review found (0.160.0)
+
+**"Which has more" after one was eaten, and a cause keyed as what came next**
+
+Asked: look into the findings of the round review of the repaired story drafts. Two were real, each a cause in the generator.
+
+- `src/flashtap/templates/families/overlays.py`: `_compare` refuses a counted thing that a later sentence names beside a word of losing or gaining (`COUNT_CHANGES`, `_stem`): three buns, one fell and was eaten, and the key still said buns. `_next` asks "what happened right after" only of two events told in that order in two sentences with no "because", "before" or "after" in them: the reading lists a sentence's events as told, so a cause was keyed as the next event. The same seed can now build a different "what happened next" round; no story round has been played.
+- `tests/unit/test_story_repairs.py`: one test for each.
+- `docs/story-rounds.md`: **new** section "After the second review". `pyproject.toml`, `uv.lock`: 0.160.0.
+
 ## 2027-01-01: a story step with nothing to tell takes the next place up (0.156.0)
 
 **A story template whose first step found no story could not be saved**

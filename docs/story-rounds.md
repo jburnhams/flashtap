@@ -51,6 +51,13 @@ Not mended by this: a part told from the middle of a story can still lean on wha
 
 A library may hold no story that can be told at an early place: "which came first" needs two events inside the part, and of the 69 stories only three can give that in two sentences. A step then takes the next place up (`_build_story_built`), so a small library still gets a round wherever some place above can build one (a library with no story for the kind at any place still has none) and a stored template can be saved (one could not, 1 January: the deployed library had none for its first step).
 
+## After the second review (1 January)
+
+The repaired drafts were reviewed again on the deployed machine. Two causes, each fixed in the generator:
+
+- **A count the story goes on to change.** Three buns in the basket, then one fell and an ant ate it, and "which are there more of" still keyed buns against two apples. `_compare` refuses a counted thing that a later sentence names beside a word of losing or gaining (`COUNT_CHANGES`); of the 69 stories measured, five are cut and eight kept. The list errs towards refusing ("one hat was dusty" cuts a story it need not).
+- **"Right after" across a "because".** The reading lists a sentence's events as they are told, so in "she cried because it sank" the cause was keyed as what happened next. `_next` asks only of two events told in that order in two sentences, neither holding "because", "before" or "after".
+
 ## Two kinds retired
 
 The reviews say of **Fix the story** (hear it twice, tap the changed sentence) that it is a memory test of two tellings and not following a story, and of **Which sentence said it** that it is answered by reading three printed sentences. Both are what the kind is, not a fault in how it is made. The owner retired them on 1 January 2027: they are in `rounds.DISABLED` (never offered or served, and gone from the web app's list; logged answers still read), and a live stored template of either is set aside (`engine/template_policy.py`). Their two stored drafts are still to be marked retired on the deployed machine.

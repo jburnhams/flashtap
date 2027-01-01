@@ -171,6 +171,32 @@ def test_more_of_is_not_asked_of_a_thing_counted_twice() -> None:
     assert story_overlays._compare(shared, random.Random(1), 2).round == "compare"
 
 
+def test_more_of_is_not_asked_of_a_thing_the_story_goes_on_to_lose() -> None:
+    """Three buns, then one fell and an ant ate it: the key still said buns (the round review, 1 January)."""
+    story_overlays._compare(POND, random.Random(0), 4)
+    lost = dataclasses.replace(POND, sentences=(*POND.sentences, sm.Sentence(id="s9", text="An oar fell in the pond.")))
+    with pytest.raises(CannotBuild, match="goes on to change"):
+        story_overlays._compare(lost, random.Random(0), 4)
+
+
+def test_right_after_is_asked_only_of_events_told_in_that_order() -> None:
+    """In "Bram crossed the bridge because Pip pushed the boat" the second event is the cause, not what came next."""
+    for seed in range(20):
+        item = story_overlays._next(POND, random.Random(seed), 4)
+        now, after = item.evidence
+        assert now < after
+    turned = tuple(
+        dataclasses.replace(s, text="Pip pushed a green boat because it was wet.") if s.id == "s3" else s
+        for s in POND.sentences
+    )
+    for seed in range(20):
+        item = story_overlays._next(dataclasses.replace(POND, sentences=turned), random.Random(seed), 4)
+        assert "s3" not in item.evidence
+    one = tuple(dataclasses.replace(e, sentence="s1") for e in POND.events)
+    with pytest.raises(CannotBuild, match="one after the other"):
+        story_overlays._next(dataclasses.replace(POND, events=one), random.Random(0), 4)
+
+
 def test_second_or_third_counts_what_a_listener_hears() -> None:
     assert story_overlays._ordinal(POND, random.Random(1), 2).round == "ordinal"
     aside = sm.Sentence(id="s5", text="The sun was warm all day long.", paragraph="p1")

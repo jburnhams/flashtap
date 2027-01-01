@@ -30,6 +30,7 @@ from pydantic import BaseModel, ConfigDict
 from strata_python import lessons as sl
 from strata_python.exercises import Verdict
 from strata_python.stories import Story
+from strata_python.stories.model import Event
 from strata_python.stories.rounds import (
     CannotBuild,
     Card,
@@ -406,7 +407,84 @@ def _compare(story: Story, rng: random.Random, n: int) -> Item:
     counted = Counter(q.entity for q in story.quantities if q.kind == "count")
     if any(counted[c.id] != 1 for c in item.cards):
         raise CannotBuild("one of the two things is counted more than once, so which there are more of changes")
+    # Three buns, then "a bun fell" and "the ant ate the bun": the count the story gave is no longer how many there
+    # are, and the key still said buns (the round review, 1 January). A thing the story goes on to lose or gain is
+    # not compared.
+    order = [s.id for s in story.sentences]
+    for q in story.quantities:
+        if q.kind != "count" or q.entity not in {c.id for c in item.cards} or q.sentence not in order:
+            continue
+        name = next((e.name for e in story.entities if e.id == q.entity), q.entity)
+        stem = _stem(re.split(r"[\s-]+", name.strip())[-1])
+        for later in story.sentences[order.index(q.sentence) + 1 :]:
+            said = set(re.findall(r"[a-z']+", later.text.lower()))
+            stems = {_stem(w) for w in said}
+            if stem in stems and COUNT_CHANGES.intersection(said | stems):
+                raise CannotBuild("the story goes on to change how many of one of the two things there are")
     return item
+
+
+# Words that, said of a counted thing later in the story, mean its number is no longer the one that was told.
+COUNT_CHANGES = frozenset(
+    [
+        "ate",
+        "eat",
+        "eaten",
+        "fell",
+        "fall",
+        "lost",
+        "lose",
+        "gave",
+        "give",
+        "took",
+        "take",
+        "broke",
+        "break",
+        "popped",
+        "pop",
+        "burst",
+        "gone",
+        "left",
+        "more",
+        "another",
+        "found",
+        "find",
+        "bought",
+        "buy",
+        "picked",
+        "pick",
+        "dropped",
+        "drop",
+        "flew",
+        "fly",
+        "ran",
+        "away",
+        "hid",
+        "hide",
+        "added",
+        "add",
+        "one",
+        "only",
+        "last",
+        "melt",
+        "melted",
+        "sold",
+        "sell",
+        "spilled",
+        "spill",
+        "cracked",
+        "crack",
+    ]
+)
+
+
+def _stem(word: str) -> str:
+    """A counted thing's word with its plural taken off, so "buns" and "bun" are the same thing."""
+    word = word.lower()
+    for end, keep in (("ies", "y"), ("es", ""), ("s", "")):
+        if word.endswith(end) and len(word) > len(end) + 2:
+            return word[: -len(end)] + keep
+    return word
 
 
 def _who(story: Story, rng: random.Random, n: int) -> Item:
@@ -630,7 +708,21 @@ def _next(story: Story, rng: random.Random, n: int) -> Item:
     events = [e for e in story.events if (e.caption or "").strip()]
     if len({(e.caption or "").strip().lower() for e in events}) < len(events) or len(events) < 3:
         raise CannotBuild("needs three different events")
-    k = rng.randrange(len(events) - 1)
+    # "Right after" is asked only of two events told in that order in two sentences: in "Pip cried because the boat
+    # sank" the reading lists the crying first and the key called the cause what happened next (the round review,
+    # 1 January), and "before" and "after" turn the order round the same way.
+    told = {s.id: (i, s.text.lower()) for i, s in enumerate(story.sentences)}
+
+    def in_order(a: Event, b: Event) -> bool:
+        first, second = told.get(a.sentence or ""), told.get(b.sentence or "")
+        if not first or not second or first[0] >= second[0]:
+            return False
+        return not any(re.search(r"\b(because|before|after)\b", text) for _, text in (first, second))
+
+    pairs = [k for k in range(len(events) - 1) if in_order(events[k], events[k + 1])]
+    if not pairs:
+        raise CannotBuild("needs two events told one after the other in two sentences")
+    k = rng.choice(pairs)
     now, after = events[k], events[k + 1]
     others = [
         e
