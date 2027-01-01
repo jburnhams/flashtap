@@ -738,12 +738,22 @@ def test_quick_makes_again_only_what_no_longer_builds_as_it_was_made(
     def build(s: Session, mode: str, *rest: Any) -> Any:
         r, tr = real(s, mode, *rest)
         if mode == kind and r is not None:
-            r = r.model_copy(update={"prompt": f"{r.prompt} Look closely."})  # the template's line was fixed
+            r = r.model_copy(update={"prompt": f"{r.prompt} {added[0]}"})  # the template's line was fixed
         return r, tr
 
+    added = ["Look closely."]
+    heard: list[Any] = []
+
+    def voiced(payload: Any) -> list[str]:
+        heard.append(payload)
+        return []
+
     monkeypatch.setattr(sessions, "build_round", build)
-    out = _quick(db, learner)
+    out = _quick(db, learner, voiced=voiced)
     assert out.status == made.GOOD
+    # Only the rounds that came out changed have their clips checked, each once.
+    assert len(heard) == len(shapes) - 1
+    assert all(p["round"]["prompt"].endswith("Look closely.") for p in heard)
     assert out.made == len(shapes) - 1
     assert out.carried == len(before) - len(shapes)
     rows = made.rounds_of(db, first.set_id)  # the same set: play carries on through it
@@ -762,6 +772,12 @@ def test_quick_makes_again_only_what_no_longer_builds_as_it_was_made(
     night = _make(db, learner, now=NOW + timedelta(days=1))
     assert night.carried > 0
     assert not any(r.quick for r in made.rounds_of(db, night.set_id))
+    # The line changes again and its clips cannot be checked: its unplayed rounds go, and the result says why.
+    added[0] = "Look again."
+    gone = _quick(db, learner, voiced=lambda _p: [str(1 / 0)])
+    assert gone.made == 0
+    assert "Its voice could not be checked: ZeroDivisionError" in gone.dropped[kind][0]
+    assert [r.id for r in made.rounds_of(db, first.set_id) if r.mode == kind] == [shown]
 
 
 def test_quick_for_named_kinds_makes_rounds_of_one_the_set_has_none_of(db: Session) -> None:

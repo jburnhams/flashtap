@@ -836,9 +836,12 @@ def quick(
     fresh: list[tuple[MadeRound | None, MadeRound]] = []  # (the round it takes the place of, the new round)
     gone: list[MadeRound] = []
 
-    def again(slot: Slot, first: int | None, was: dict[str, Any] | None = None) -> tuple[int, dict[str, Any]] | None:
+    def again(
+        slot: Slot, first: int | None, was: dict[str, Any] | None = None, negative: bool = False
+    ) -> tuple[int, dict[str, Any]] | None:
         """A round of `slot` that passes: with seed `first` where it has one, then with fresh ones. `was` is the
-        round it takes the place of: only a round that comes out as it was may be one the set already holds."""
+        round it takes the place of: only a round that comes out as it was may be one the set already holds. A
+        `negative` round needs its three tiles."""
         why: list[str] = []
         for seed in [*([first] if first is not None else []), *(rng.randrange(SEED_LIMIT) for _ in range(AGAIN_TRIES))]:
             try:
@@ -847,17 +850,26 @@ def quick(
                 why = [f"{type(e).__name__}: {e}"]
                 continue
             shown = f"{slot.cand.mode}|{slot.level}|{payload!r}"
-            if not wrong and voiced is not None and payload != was:
-                # A round that comes out as it was keeps the clips the night checked; a new one has its own checked.
+            if wrong:
+                why = wrong
+                continue
+            if negative and _tiles(payload) < marks.NEGATIVE_TILES:
+                why = ["A negative round needs three tiles or more."]
+                continue
+            if shown in seen and payload != was:
+                continue
+            if voiced is not None and payload != was:
+                # Last, as in `make`, since it costs the most: no clip is made for a round that is not kept. A round
+                # that comes out as it was keeps the clips the night checked; a new one has its own checked.
                 try:
                     wrong = voiced(payload)
                 except Exception as e:
                     wrong = [f"Its voice could not be checked: {type(e).__name__}: {e}"]
-            if wrong:
-                why = wrong
-            elif shown not in seen or (was is not None and payload == was):
-                seen.add(shown)
-                return seed, payload
+                if wrong:
+                    why = wrong
+                    continue
+            seen.add(shown)
+            return seed, payload
         if why:
             out.dropped.setdefault(slot.cand.mode, []).extend(why)
         return None
@@ -871,11 +883,8 @@ def quick(
             gone.append(row)
             continue
         slot = Slot(c, row.level, row.spread, row.area)
-        got = again(slot, row.seed, row.payload)
+        got = again(slot, row.seed, row.payload, row.negative)
         if got is None:
-            gone.append(row)
-        elif row.negative and _tiles(got[1]) < marks.NEGATIVE_TILES:
-            out.dropped.setdefault(row.mode, []).append("A negative round needs three tiles or more.")
             gone.append(row)
         elif got[1] == row.payload:
             out.carried += 1
@@ -892,9 +901,7 @@ def quick(
         for slot in [Slot(c, c.level, 0, area_of(c.skill)) for c in wanted_ for _ in range(PER_STEP)]:
             c = slot.cand
             negative = night.negative_at(c, slot.level)
-            if (negative and not night.steady(c)) or (got := again(slot, None)) is None:
-                continue
-            if negative and _tiles(got[1]) < marks.NEGATIVE_TILES:
+            if (negative and not night.steady(c)) or (got := again(slot, None, None, negative)) is None:
                 continue
             watch = night.tid_of(c) in night.on_watch
             made_ = night.row(slot, got[0], got[1], cur.id, learner_id, quick=True, watch=watch, negative=negative)
