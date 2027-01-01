@@ -38,13 +38,14 @@ from sqlalchemy.orm import Session
 
 from flashtap.engine import correction, made, marks
 from flashtap.learners import taps
+from flashtap.learners.evidence import rushed_miss
 from flashtap.learners.models import Attempt, Decision, MadeRound, Tombstone, utc
 from flashtap.learners.store import Event
 from flashtap.settings import PICKER_WEIGHTS
 
 POLICY = "picker@3"  # 3 (0.133.0): a missed round comes back, a round seen before counts for less, one session a day
 TARGET = 0.75  # the share of right first answers a day should come to
-RUSHED_WEIGHT = 0.3  # what a rushed miss counts for, beside a considered answer's 1
+RUSHED_WEIGHT = taps.RUSHED_WEIGHT  # what a rushed miss counts for, beside a considered answer's 1
 DECAY = 0.7  # each answer back counts this much of the one after it
 OTHER_STEP = 0.5  # what an answer at another step of the kind counts for
 PRIOR = 3.0  # answers' worth of the starting guess
@@ -166,10 +167,6 @@ def due_back(log: Sequence[Event], showings: Sequence[Shown], now: datetime) -> 
     return out
 
 
-def _rushed(e: Event) -> bool:
-    return not e.first_correct and taps.rushed(taps.read(e.taps), e.first_correct)
-
-
 def answers(
     log: Sequence[Event],
     negative: frozenset[tuple[str, int | None]] = frozenset(),
@@ -185,10 +182,10 @@ def answers(
             level=e.level,
             right=e.first_correct,
             at=utc(e.answered_at),
-            weight=(RUSHED_WEIGHT if _rushed(e) else 1.0) * (REPEAT_WEIGHT if e.decision_id in repeats else 1.0),
+            weight=(RUSHED_WEIGHT if rushed_miss(e) else 1.0) * (REPEAT_WEIGHT if e.decision_id in repeats else 1.0),
             area=made.area_of(next((s.skill for s in e.skills if s.role == "primary"), "")),
             options=e.options,
-            rushed=_rushed(e),
+            rushed=rushed_miss(e),
             negative=(e.mode, e.level) in negative or marks.negative(e.mode, e.level),
         )
         for e in log

@@ -28,6 +28,8 @@ from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, Field
 
+from flashtap.learners import taps
+
 
 class SkillUse(BaseModel):
     skill: str
@@ -70,7 +72,8 @@ class Event(BaseModel):
     distractor: str | None = None
     traps: dict[str, list[str]] | None = None
     trial: bool = False  # canary trial round (review-and-trial.md): isolated from BKT, stairs, and pathway bands
-    # How the round was tapped (learners/taps.py), as stored; None where the board kept none. No estimate reads it.
+    # How the round was tapped (learners/taps.py), as stored; None where the board kept none. Read for the rushed mark:
+    # `rushed_miss`, which makes a miss count for less, and the appraisal's rushed sittings (`taps.rushed_days`).
     taps: dict[str, object] | None = None
 
     @property
@@ -127,6 +130,8 @@ class Observation:
     # A right answer after one already counted right on the same kind at the same step in the same sitting. Such answers
     # are not independent evidence (learning-research `learning-assessment-design.md`), so BKT moves less on them.
     repeat: bool = False
+    # A miss tapped in a rush (`rushed_miss`): it says more about hurry than about the skill, so BKT moves less on it.
+    rushed: bool = False
 
 
 @dataclass(frozen=True)
@@ -138,6 +143,12 @@ class Use:
     role: str
     counted: bool
     why: str  # empty when counted
+
+
+def rushed_miss(e: Event) -> bool:
+    """Whether the first answer missed in a rush (learners/taps.py): the one reading of the mark for the picker, the
+    skill estimate and the engine's model, so the three cannot disagree about an answer."""
+    return not e.first_correct and taps.rushed(taps.read(e.taps), e.first_correct)
 
 
 def ordered(events: Iterable[Event]) -> list[Event]:
@@ -202,6 +213,7 @@ def observations(skill_uses: Iterable[Use]) -> list[Observation]:
                 e.mechanic,
                 u.role,
                 same in got and e.first_correct,
+                rushed_miss(e),
             )
         )
         if e.first_correct:
