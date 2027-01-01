@@ -1,5 +1,22 @@
 # Changelog
 
+## 2027-01-01: make rounds again from the Rounds page (0.147.0)
+
+**A button for the rebuild by hand, and how the last night went (branch `claude/project-thread-m78tkp`)**
+
+Asked for in learning-research `design/flashtap-way-forward.md`, phase 2, night job step 12: the rebuild had only its
+command, and a night that failed was said only in the job's record.
+
+- `src/flashtap/engine/tomorrow.py`: `rebuild` queues a quick or full run (one kind, for a quick one), `latest` reads the
+  newest run's state, counts and reasons. Neither names a learner.
+- `src/flashtap/server/app.py`: `GET` and `POST /api/v1/made/rebuild`. `web/openapi.json`, `web/src/api.generated.ts`: made again.
+- `web/src/Rebuild.tsx`: **new**. The dialog, and the status line (strata-react's `useJob` and `JobStatus`).
+- `web/src/screens/RoundsScreen.tsx`: "Make again" above the list and on each row; "Make rounds now" when there are none.
+- `web/src/api.ts`, `web/src/mocks/handlers.ts`, `web/stories/rounds.stories.tsx`, `web/strata-visual.config.ts`: the two
+  requests, their mocks, three stories and a route state. New and changed visual baselines: the Rounds page.
+- `tests/unit/test_tomorrow.py`, `web/tests/integration/RoundsScreen.test.tsx`: both sides.
+- `docs/night-job.md`: a section for it, and "Not built yet".
+
 ## 2027-01-01: each area at its own level, and ten rounds to open with (0.146.0)
 
 **The night job works out a band for each area, takes new rounds in the plan's waves, and keeps ten easy rounds for opening a sitting (branch `claude/project-thread-m78tkp`)**

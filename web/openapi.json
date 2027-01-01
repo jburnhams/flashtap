@@ -7782,6 +7782,103 @@
     "title": "RatingIn",
     "type": "object"
    },
+   "RebuildIn": {
+    "description": "The night job by hand (the plan, night job step 12): `quick` makes again what no longer builds as it was made,\nfor every kind or for the one named; `full` is the whole night job. The third size, withdraw, is \"Not this\".",
+    "properties": {
+     "size": {
+      "default": "quick",
+      "enum": [
+       "quick",
+       "full"
+      ],
+      "title": "Size",
+      "type": "string"
+     },
+     "template": {
+      "anyOf": [
+       {
+        "maxLength": 300,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Template"
+     }
+    },
+    "title": "RebuildIn",
+    "type": "object"
+   },
+   "RebuildOut": {
+    "description": "The latest making of rounds, by the night or by hand: how far it is, and how it went.",
+    "properties": {
+     "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+     },
+     "carried": {
+      "default": 0,
+      "title": "Carried",
+      "type": "integer"
+     },
+     "dropped": {
+      "default": 0,
+      "title": "Dropped",
+      "type": "integer"
+     },
+     "failed": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Failed",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "learners": {
+      "default": 0,
+      "title": "Learners",
+      "type": "integer"
+     },
+     "made": {
+      "default": 0,
+      "title": "Made",
+      "type": "integer"
+     },
+     "size": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Size"
+     },
+     "state": {
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "state",
+     "at",
+     "size",
+     "learners",
+     "made",
+     "carried",
+     "dropped",
+     "failed"
+    ],
+    "title": "RebuildOut",
+    "type": "object"
+   },
    "RecordedOut": {
     "properties": {
      "clean": {
@@ -14302,6 +14399,68 @@
      }
     },
     "summary": "Made Not This"
+   }
+  },
+  "/api/v1/made/rebuild": {
+   "get": {
+    "operationId": "made_rebuild_latest_api_v1_made_rebuild_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/RebuildOut"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "Response Made Rebuild Latest Api V1 Made Rebuild Get"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Made Rebuild Latest"
+   },
+   "post": {
+    "operationId": "made_rebuild_api_v1_made_rebuild_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RebuildIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RebuildOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Made Rebuild"
    }
   },
   "/api/v1/made/reviews": {

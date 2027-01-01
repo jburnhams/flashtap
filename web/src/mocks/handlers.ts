@@ -7,7 +7,7 @@
 // state: `server.use(roundError)` in a test, `msw.use(roundError)` in a story's beforeEach,
 // `states: { error: [roundError] }` in the visual config.
 import { delay, http, HttpResponse } from 'msw'
-import { isMode, paths, type AttemptIn, type GameOut, type Made, type TalkOut, type LearnerRow, type MadeRow, type Next, type OfferOut, type OverrideIn, type Round, type Score, type Settings, type TemplateRoundOut, type TemplateSummary, type TemplateVersionOut, type Told, type TrialQueueOut, type VerificationReport } from '../api'
+import { isMode, paths, type AttemptIn, type GameOut, type Made, type TalkOut, type LearnerRow, type MadeRow, Rebuild, type Next, type OfferOut, type OverrideIn, type Round, type Score, type Settings, type TemplateRoundOut, type TemplateSummary, type TemplateVersionOut, type Told, type TrialQueueOut, type VerificationReport } from '../api'
 import { content } from './content'
 import { kindDetails, kindList } from './kinds'
 import { appraisals, outline, overlayOf } from './pathway'
@@ -52,6 +52,9 @@ export const talkWritten: TalkOut = {
     'intro.matching': ['Let’s find some pairs.'],
   },
 }
+
+/** A night that went well, as its job tells it. */
+export const lastNight: Rebuild = { id: 1, state: 'done', at: '2026-11-23T03:04:00Z', size: 'full', learners: 2, made: 31, carried: 49, dropped: 3, failed: [] }
 
 /** What the mock server holds. Writes change it, so a test can save a setting and see it used. */
 export const mock = {
@@ -112,6 +115,9 @@ export const mock = {
   talk: structuredClone(talkFixed) as TalkOut,
   /** The rounds made ahead and unplayed. "Not this" takes a template's or a kind's out. */
   madeRounds: structuredClone(madeRounds) as MadeRow[],
+  /** The latest making of rounds (`GET /api/v1/made/rebuild`), and each one asked for. A poll moves one on a state. */
+  rebuild: null as Rebuild | null,
+  rebuilds: [] as { size: string; template?: string }[],
   /** How many times the list of made rounds was read. */
   madeRequests: 0,
   /** Each "Not this" sent, in order. */
@@ -139,6 +145,8 @@ export function resetMock() {
   mock.madeRounds = structuredClone(madeRounds)
   mock.notThis = []
   mock.madeRequests = 0
+  mock.rebuild = null
+  mock.rebuilds = []
   mock.scores = { ...scores }
   mock.attempts = []
   mock.struck = []
@@ -217,6 +225,18 @@ export const handlers = [
   http.get(at(`${paths.made}/rounds`), () => {
     mock.madeRequests += 1
     return HttpResponse.json(mock.madeRounds)
+  }),
+  http.get(at(`${paths.made}/rebuild`), () => {
+    const now = mock.rebuild
+    if (now?.state === 'queued') mock.rebuild = { ...now, state: 'running' }
+    if (now?.state === 'running') mock.rebuild = { ...lastNight, id: now.id, size: mock.rebuilds.at(-1)?.size ?? 'full' }
+    return HttpResponse.json(now)
+  }),
+  http.post(at(`${paths.made}/rebuild`), async ({ request }) => {
+    const body = (await request.json()) as { size: string; template?: string }
+    mock.rebuilds.push(body)
+    mock.rebuild = { ...lastNight, id: 2, state: 'queued', size: null, learners: 0, made: 0, carried: 0, dropped: 0 }
+    return HttpResponse.json(mock.rebuild, { status: 202 })
   }),
   http.post(at(`${paths.made}/not-this`), async ({ request }) => {
     const body = (await request.json()) as { made?: string; decision?: string; note: string }
@@ -881,6 +901,10 @@ export const nextMadeHeld = (gate: Promise<void>) => http.post(at(`${paths.sessi
 export const madeRoundsEmpty = http.get(at(`${paths.made}/rounds`), () => HttpResponse.json([]))
 export const madeRoundsLoading = http.get(at(`${paths.made}/rounds`), async () => { await delay('infinite'); return HttpResponse.json(null) })
 export const madeRoundsError = http.get(at(`${paths.made}/rounds`), down)
+export const rebuildGoing = http.get(at(`${paths.made}/rebuild`), () => HttpResponse.json({ ...lastNight, state: 'running', size: null }))
+export const nightDone = http.get(at(`${paths.made}/rebuild`), () => HttpResponse.json(lastNight))
+export const nightFailed = http.get(at(`${paths.made}/rebuild`), () => HttpResponse.json({ ...lastNight, made: 40, carried: 0, failed: ['Only 12 of 40 rounds could be made; the set before stays in play.'] }))
+export const rebuildError = http.post(at(`${paths.made}/rebuild`), down)
 export const notThisError = http.post(at(`${paths.made}/not-this`), down)
 /** A withdrawal whose reply takes a while: the dialog is not to be closed under it. */
 export const notThisSlow = http.post(at(`${paths.made}/not-this`), async () => { await delay(150); return HttpResponse.json({ template_id: null, mode: 'counting', pulled: false, withdrawn: 2, version: null }) })

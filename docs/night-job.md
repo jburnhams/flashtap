@@ -182,8 +182,7 @@ uv run flashtap rounds rebuild full --learner Fox                       # as `ro
 `--template` takes a kind or a template id and may be given more than once. The same runs as a job: `rounds_make`
 with `{"size": "quick", "templates": [...], "learners": [...]}`.
 
-Not in this part: the button on the grown-up's page (there is no route for a rebuild yet), and the agent review a
-quick round waits for (no round is reviewed by an agent yet, so the mark only stops the round being carried).
+The button is on the Rounds page (0.147.0, below). Not in this part: the agent review a quick round waits for (no round is reviewed by an agent yet, so the mark only stops the round being carried).
 Withdraw lasts for the set in play: the next night makes the kind again unless its template was fixed or taken back.
 
 ## Built (0.134.0): the weekly report
@@ -267,6 +266,17 @@ Code: `engine/aim.py` (the bands, the soft edge, the waves and the order); `made
 
 The chances of the soft edge (1, 0.5, 0.1, 0.02) and the quarter are first guesses, not from play.
 
+## Built (0.147.0): the rebuild's button, and how the last run went
+
+Code: `engine/tomorrow.py` (`rebuild`, `latest`); `GET` and `POST /api/v1/made/rebuild`; `web/src/Rebuild.tsx` on the
+Rounds page.
+
+| Part | Now | The plan |
+|---|---|---|
+| The sizes | "Make again" asks for quick or the whole night job; on a row it makes that one kind again (quick). Withdraw stays "Not this" | 12, "from a button on the grown-up's page" |
+| Asked twice | The same rebuild asked for while one like it waits or runs is that one, not a second | |
+| How it goes | The latest `rounds_make` job, the night's own included: waiting, making, made, or not all made with the reason each set was not. It names no learner, and a job that stopped says only that, since its error may hold a path (the job's record has it) | "a failure shown to the grown-up" |
+
 ## Not built yet
 
 In the plan's order. Each is a later change.
@@ -283,8 +293,6 @@ In the plan's order. Each is a later change.
   are no stored template; rounds made for one skill of a story or lesson overlay (the kit takes no target skill).
   strata-agent runs the review (`strata-agent round-review --made`); its nightly run is set up where it is deployed.
   Rounds a quick rebuild makes are not drawn for a review until the next night carries them.
-- **The rebuild's button** on the grown-up's page, "Not this round" during play (which is the withdraw size), and a
-  failure shown to the grown-up beyond the job's result.
 - **Coming off the shared recommender** for the engine's own decisions (the picker's are not copied to it), the
   learned fit, and the tap measures beyond the summary of 0.128.0.
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HOLD_MS } from '../../src/NotThis'
-import { madeRoundsEmpty, madeRoundsError, madeRoundsLoading, nextMade, nextMadeHeld, notThisError, notThisSlow } from '../../src/mocks/handlers'
+import { madeRoundsEmpty, madeRoundsError, madeRoundsLoading, nightFailed, nextMade, nextMadeHeld, notThisError, notThisSlow, rebuildError } from '../../src/mocks/handlers'
 import { roundLink } from '../../src/screens/RoundsScreen'
 import { openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
@@ -171,5 +171,54 @@ describe('Not this round, in Play', () => {
     arrive() // the second Counting round lands only now, after the withdrawal
     expect(await screen.findByRole('heading', { level: 1, name: 'Put 3 ducks in the basket.' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { level: 1, name: 'How many apples are there?' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Making rounds again', () => {
+  it('starts a quick rebuild, shows how it goes, and reads the list again when it ends', async () => {
+    const { user } = openApp('/rounds')
+    await user.click(await screen.findByRole('button', { name: 'Make again' }))
+    const dialog = screen.getByRole('dialog', { name: 'Make rounds again?' })
+    expect(within(dialog).getByRole('radio', { name: /^Quick/ })).toBeChecked()
+    const read = mock.madeRequests
+    await user.click(within(dialog).getByRole('button', { name: 'Make again' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(mock.rebuilds).toEqual([{ size: 'quick' }])
+    expect(await within(await screen.findByRole('region', { name: 'Making rounds' })).findByText('Waiting')).toBeInTheDocument()
+    expect(await screen.findByText(/^31\srounds made, 49 as they were and 3 dropped by a check, for 2\slearners/, {}, { timeout: 8000 })).toBeInTheDocument()
+    await waitFor(() => expect(mock.madeRequests).toBeGreaterThan(read))
+  }, 12000)
+
+  it('runs the whole night job when asked, and one kind from its row', async () => {
+    const { user } = openApp('/rounds')
+    await user.click(await screen.findByRole('button', { name: 'Make again' }))
+    await user.click(screen.getByRole('radio', { name: /^The whole night job/ }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Make again' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: 'Make again counting, step 2' }))
+    const one = screen.getByRole('dialog', { name: 'Make counting again?' })
+    expect(within(one).queryByRole('radio')).not.toBeInTheDocument()
+    await user.click(within(one).getByRole('button', { name: 'Make again' }))
+    await waitFor(() => expect(mock.rebuilds).toEqual([{ size: 'full' }, { size: 'quick', template: 'counting' }]))
+  })
+
+  it('says why a set was not made, and that nothing started when the server fails', async () => {
+    server.use(nightFailed, rebuildError)
+    const { user } = openApp('/rounds')
+    expect(await screen.findByText('Not all made')).toBeInTheDocument()
+    expect(screen.getByText(/Only 12 of 40 rounds could be made; the set before stays in play\./)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Make again' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Make again' }))
+    expect(await screen.findByText(/Nothing was started\./)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('can make rounds when there are none', async () => {
+    server.use(madeRoundsEmpty)
+    const { user } = openApp('/rounds')
+    await user.click(await screen.findByRole('button', { name: 'Make rounds now' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Make again' }))
+    await waitFor(() => expect(mock.rebuilds).toEqual([{ size: 'quick' }]))
   })
 })

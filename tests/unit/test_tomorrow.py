@@ -3,9 +3,11 @@
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from flashtap import jobs
 from flashtap.engine import made, watch
 from flashtap.learners import store
 from flashtap.learners.models import MadeRound
+from flashtap.server.app import job_queue
 from tests.unit.test_picker import _db, _learner, _next, _session, _watch_set
 from tests.unit.test_picker import watched as watched  # the four live kinds and a ready draft, `colours_new`
 from tests.unit.test_watch import NEW, _engine, _status
@@ -83,3 +85,44 @@ def test_not_this_on_a_round_of_an_earlier_version_pulls_no_later_one(watched: T
         assert not [e for e in watch.events(db) if e.event == watch.PULLED]
     left = [r for r in watched.get("/api/v1/made/rounds").json() if r["template_id"] == NEW]
     assert len(left) == len(rows) - 1  # the later version's rounds stay in the sets
+
+
+def test_a_rebuild_is_queued_once_and_its_end_is_told_without_naming_a_learner(watched: TestClient) -> None:
+    q = job_queue(watched.app)  # pyright: ignore[reportArgumentType]
+    assert watched.get("/api/v1/made/rebuild").json() is None
+    asked = watched.post("/api/v1/made/rebuild", json={"size": "quick", "template": "counting"})
+    assert asked.status_code == 202
+    first = asked.json()
+    assert (first["state"], first["size"], first["failed"]) == ("queued", None, [])
+    assert (
+        watched.post("/api/v1/made/rebuild", json={"size": "quick", "template": "counting"}).json()["id"] == first["id"]
+    )
+    waiting = q.get(first["id"])
+    assert waiting is not None
+    assert waiting.options == {"size": "quick", "templates": ["counting"]}
+    assert watched.post("/api/v1/made/rebuild", json={"size": "full"}).json()["id"] != first["id"]
+    refused = watched.post("/api/v1/made/rebuild", json={"size": "full", "template": "counting"})
+    assert refused.status_code == 400
+    assert watched.post("/api/v1/made/rebuild", json={"size": "withdraw"}).status_code == 422  # that is "Not this"
+
+
+def test_how_the_last_rebuild_went_is_read_from_its_job(watched: TestClient) -> None:
+    _watch_set(watched, _learner(watched, "Fox"))
+    q = job_queue(watched.app)  # pyright: ignore[reportArgumentType]
+    watched.post("/api/v1/made/rebuild", json={"size": "quick"})
+    for _ in range(2):  # adding the learner queued their first set
+        assert q.step({jobs.ROUNDS_MAKE: jobs.rounds_make}) is not None
+    last = watched.get("/api/v1/made/rebuild").json()
+    assert (last["state"], last["size"], last["learners"], last["failed"]) == ("done", "quick", 1, [])
+    assert last["made"] + last["carried"] + last["dropped"] > 0
+    assert "Fox" not in str(last)
+
+    def stop(_: object) -> None:
+        raise RuntimeError("/home/ada/secret went missing")
+
+    watched.post("/api/v1/made/rebuild", json={"size": "quick"})
+    for _ in range(5):
+        if (job := q.step({jobs.ROUNDS_MAKE: stop})) is None or job.state == "failed":
+            break
+    last = watched.get("/api/v1/made/rebuild").json()
+    assert "ada" not in str(last)  # the error itself is for the log
