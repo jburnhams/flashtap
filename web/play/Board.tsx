@@ -104,7 +104,6 @@ export const FACE_WAIT = 5
  * the usual count and FACE_WAIT more (0 seconds in the settings waits for a tap).
  */
 export function HowWasIt({ onRated, onDone }: { onRated: (v: Face) => Promise<unknown>; onDone: () => void }) {
-  const voice = useVoice()
   useSaidOnce(HOW, v => { v.say(HOW) })
   const [said, setSaid] = useState(false)
   const after = useContext(NextAfter)

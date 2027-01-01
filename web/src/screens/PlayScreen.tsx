@@ -806,7 +806,6 @@ function AwayRounds({ session, picked, seq, learner, kinds, onBack, onPlayed }: 
 
 /** A choice of two: the learner taps the one they want to play next, and it is played at once. */
 function PickOne({ decision, offers, onPick }: { decision: Next; offers: OfferOut[]; onPick: (offer: number) => void }) {
-  const voice = useVoice()
   const talk = useTalk()
   const [asked] = useState(() => talk.pick()) // one line per offer, kept across re-renders
   const question = `${asked} ${offers.map(o => o.title).join(' or ')}?`
@@ -827,7 +826,6 @@ function PickOne({ decision, offers, onPick }: { decision: Next; offers: OfferOu
 /** An offered break: keeping on is the filled button (a break is offered, never forced), stopping ends the session here. */
 function BreakOffer({ decision, onContinue }: { decision: Next; onContinue: () => void }) {
   const [stopped, setStopped] = useState(false)
-  const voice = useVoice()
   const talk = useTalk()
   const [offer] = useState(() => talk.break())
   useSaidOnce(offer, v => { v.say(offer) })
