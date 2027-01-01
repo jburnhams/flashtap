@@ -57,6 +57,7 @@ BASE: dict[str, dict[str, Any]] = {
     "flashtap.fraction_give": {"parts": 4},
     "flashtap.fraction_shape": {"parts": 4},
     "flashtap.robot_grid": {"drawn": True},
+    "flashtap.letters_for_sound": {"graphemes": ["j", "v", "w", "sh", "ch", "ee"]},
     "flashtap.pool_pick": {"pool": "odd_start"},
     "flashtap.digraph_pair": {"digraph": "oo"},
     "flashtap.phonics_group": {"group": "diphthong"},
@@ -334,6 +335,8 @@ _cases("flashtap.spelling_pattern", _SPELL, group="gpc_alt_oa", spellings=["ur"]
 _cases("flashtap.cluster_decode", {"position": "initial"}, highlight_cluster=True)
 _cases("flashtap.clock_read", {"mode": "clock_hours", "time_set": "hours", "direction": "read"}, own_minutes=True)
 _cases("flashtap.grapheme_sound", {}, graphemes=["sh", "ch", "th"])
+_cases("flashtap.grapheme_sound", {"graphemes": ["m", "n", "s", "f", "t", "d"]}, wrong="near")
+_cases("flashtap.letters_for_sound", {"graphemes": ["j", "v", "w", "x", "y"]}, graphemes=["sh", "ch", "ng", "ee", "oa"])
 _cases("flashtap.lesson_overlay", {"round_kind": "detail"}, round_kind="truefalse", choices=2)
 _cases("flashtap.story_overlay", {"round_kind": "answer"}, round_kind="who", choices=2)
 _cases("flashtap.pool_pick", {"pool": "letters"}, pool="same_start")

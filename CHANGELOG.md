@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: number rounds that cannot be tapped without the maths (0.144.0)
+## 2027-01-01: number rounds that cannot be tapped without the maths (0.147.0)
 
 **A template can ask for bonds, pairs and counting in steps whose wrong tiles are not ruled out on sight**
 
@@ -18,7 +18,7 @@ they did and live rounds do not change until a template asks for it.
   board printed the names ("llama llama") for a template that is no built-in kind, such as bonds to 20.
 - **new** `tests/unit/test_fair_numbers.py`; `tests/unit/test_params_used.py`; `docs/template-controls.md`.
 
-## 2027-01-01: built-in kinds on watch, at the version that was reviewed (0.144.0)
+## 2027-01-01: built-in kinds on watch, at the version that was reviewed (0.147.0)
 
 **A reviewed draft of a built-in kind can reach play, and a draft nobody has played no longer closes other rounds**
 
@@ -40,6 +40,33 @@ road builds only a kind's first version, so a repaired one was not played even w
   `docs/night-job.md`.
 - After review: a misconception probe is not searched for at a step only a stored revision has (it raised, and could
   have stopped a night's set); the taste rule is tested on what is chosen, not only on the argument passed.
+
+## 2027-01-01: the reading spine: causes fixed, missing letter rounds written (0.144.0)
+
+**The major findings on early English drafts are fixed by cause, and the three skills with no round have one**
+
+Asked: phase 4 of learning-research `design/flashtap-way-forward.md`. The table of causes, and what is left, is **new**
+`docs/reading-spine.md`.
+
+- **new** `src/flashtap/templates/track_b/first_letters.py`: `flashtap.letter_shapes@1` (a letter told from its
+  look-alikes, alone or in a word) and `flashtap.letters_for_sound@1` (the letters for a sound heard alone or in a
+  word, or a robot's sound to judge); registered in `track_b/__init__.py`.
+- `templates/track_b/literacy.py`: `grapheme_sound` takes `wrong` (`apart` or `near`) and never offers a sound the
+  letters also make; `cluster_decode` prefers words with another cluster.
+- `templates/wanted.py`: a numbered tile's number is no missing picture, which had kept every `grapheme_sound` template
+  with `graphemes` from verifying.
+- `templates/domains/phonics.py`, `phase4.py`, `er_words.py`, `spelling.py`, `opposites.py`, `place.py`: the causes in
+  the table. `distractors.py`: **new** `SOUNDS_RIGHT`. `families/wave3_choose_literacy.py`: `spelling_choice` takes `top`.
+- `rounds.py`: the changed kinds' versions go up by one; logged rounds keep their own.
+- `templates/reviews.py`, `engine/marks.py`, `engine/made.py`: the steps a review names as negative questions are kept
+  with it and count as marked.
+- `templates/export.py`: a release import checks a live template as publishing by hand does (numbered tiles and
+  `picture:` names known, the app's own extensions aside), so numbered tiles or a `negative` mark no longer stage it.
+- After review: a template's own `wrong_graphemes` cannot put ure beside or; a wrong tap on th or oo is told both its
+  sounds; `double_count` is checked for having two answers.
+- Correction: `pal` is a word, so "paw" no longer has it as a misspelling (`spelling.REAL_WORDS`).
+- **new** `tests/unit/test_first_letters.py`; `tests/_synthetic.py` and the tests of each changed kind.
+- `AGENTS.md`, `docs/night-job.md`, `docs/template-controls.md`, `pyproject.toml`, `uv.lock`: as built, 0.144.0.
 
 ## 2027-01-01: The trial machinery retired (0.143.0)
 

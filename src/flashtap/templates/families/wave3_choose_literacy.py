@@ -623,6 +623,13 @@ class SpellingBuildGenerator:
         )
 
 
+class SpellingChoiceParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    top: Literal[3, 4, 5] | None = Field(
+        default=None, description="How many sounds the word has (5: five or more); empty draws from every word."
+    )
+
+
 class SpellingChoiceGenerator:
     """Native generator for `spelled_right` (`select_one`, `option_match`) in `flashtap.kinds.spelling`."""
 
@@ -631,7 +638,7 @@ class SpellingChoiceGenerator:
 
     @property
     def ParamsModel(self) -> type[BaseModel]:
-        return EmptyModel
+        return SpellingChoiceParams
 
     @property
     def DataModel(self) -> type[BaseModel]:
@@ -662,9 +669,9 @@ class SpellingChoiceGenerator:
         step: Step,
         rng: random.Random,
     ) -> BuiltRound:
-        del ctx, params, data, wording
+        del ctx, data, wording
         choices = step.choices or rounds.MIN_CHOICES
-        body = spelling.spelled_right(rng, choices)
+        body = spelling.spelled_right(rng, choices, cast("SpellingChoiceParams", params).top)
         return _build_option_round(Mode.SPELLED_RIGHT.value, Mechanic.SELECT_ONE.value, body)
 
     def every(self, params: BaseModel, wording: Wording, step: Step) -> Iterator[BuiltRound]:

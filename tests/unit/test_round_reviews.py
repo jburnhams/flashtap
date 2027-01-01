@@ -60,6 +60,12 @@ def test_a_clean_round_review_is_saved_on_the_version_it_saw(
         assert version is not None
         assert version.review_summary is not None
         assert marks.ready("draft", None, version.review_summary)  # so the night job may make it, on watch
+        assert "negative_steps" not in version.review_summary  # that reviewer did not say
+        assert record({**clean, "negative_steps": [2, 1]}) == record(clean) == "clean"
+        version = store.get_version("kind", 1)
+        assert version is not None
+        assert version.review_summary is not None
+        assert version.review_summary["negative_steps"] == [1, 2]
 
         opened = learner_db.open_engine
         monkeypatch.setattr(learner_db, "open_engine", lambda *a, **k: opened(f"sqlite:///{tmp_path / 'trials.db'}"))

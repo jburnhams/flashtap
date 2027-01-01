@@ -80,6 +80,9 @@ DROPPED_SOUND = "dropped_sound"  # the written word with one letter of its clust
 SWAPPED_SOUNDS = "swapped_sounds"  # a spelling with two sounds the wrong way round (forg for frog)
 LETTER_MISSING = "letter_missing"  # a spelling with one letter left out (tnt for tent)
 LETTER_DOUBLED = "letter_doubled"  # a spelling with a letter written twice (catt for cat)
+SOUNDS_RIGHT = (
+    "sounds_right"  # a spelling that says the word with other letters for a sound (kat for cat, duk for duck)
+)
 WRONG_VOWEL = "wrong_vowel"  # a spelling with another vowel in the place of the right one (tont for tent)
 CLUSTER_AS_ONE = "cluster_as_one"  # a cluster counted as one sound (3 for frog: fr, o, g)
 SPELT_ALIKE = "spelt_alike"  # a tricky word that starts or ends with the same two letters (she for the)
