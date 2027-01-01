@@ -20,17 +20,20 @@ template can read why. `settle` is run by the night job before it makes the sets
 
 import logging
 import uuid
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Generator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from math import exp, lgamma, log
+from pathlib import Path
 from typing import Any, cast
 
 from sqlalchemy import CursorResult, Engine, select, update
 from sqlalchemy.orm import Session
+from strata_python import oslib
 from strata_python.templates.store import TemplateStore
 
-from flashtap import voice
+from flashtap import settings, voice
 from flashtap.engine import marks
 from flashtap.learners import models, taps
 from flashtap.learners.models import Attempt, Decision, MadeRound, Tombstone, WatchEvent, utc
@@ -271,6 +274,17 @@ def _keep(db: Session, add: Callable[[], None]) -> None:
         db.commit()
 
 
+@contextmanager
+def _deciding() -> Generator[None]:
+    """One at a time, across processes: a pull and the last look before a publish. The store's publish compares
+    nothing, so without this a grown-up's "Not this" landing between that look and the write would be published
+    over. Both run on the machine that holds Flashtap's home, so a file lock there is enough."""
+    home = Path(settings.SETTINGS.home())
+    home.mkdir(parents=True, exist_ok=True)
+    with (home / ".watch.lock").open("a+") as lock, oslib.file_lock(lock):
+        yield
+
+
 def pull(
     engine: Engine,
     db: Session,
@@ -286,20 +300,22 @@ def pull(
     rounds. False when it is not such a template (live, retired or unknown), or is no longer at `version`, the one
     the answers were about (a repaired version saved meanwhile is not blocked by them): nothing is changed."""
     store = TemplateStore(engine, models.TEMPLATES)
-    row = store.get_template(template_id)
-    if row is None or row.status not in marks.NEVER_LIVE or row.live_version is not None:
-        return False
-    if version is not None and row.latest_version != version:
-        return False
-    if row.status != "draft":
-        # Raises ValueError when it changed meanwhile: whoever changed it decides, and tomorrow night looks again.
-        store.set_status(template_id, "draft", note=f"pulled from watch ({reason})")
+    with _deciding():
+        row = store.get_template(template_id)
+        if row is None or row.status not in marks.NEVER_LIVE or row.live_version is not None:
+            return False
+        if version is not None and row.latest_version != version:
+            return False
+        if row.status != "draft":
+            # Raises ValueError when it changed meanwhile: whoever changed it decides, and tomorrow night looks again.
+            store.set_status(template_id, "draft", note=f"pulled from watch ({reason})")
+        at = row.latest_version
 
-    def add() -> None:
-        _note(db, template_id, row.latest_version, PULLED, now, reason=reason, note=note, counts=counts)
-        withdraw(db, template_id)
+        def add() -> None:
+            _note(db, template_id, at, PULLED, now, reason=reason, note=note, counts=counts)
+            withdraw(db, template_id)
 
-    _keep(db, add)
+        _keep(db, add)
     log_.warning("pulled from watch: template=%s version=%d reason=%s", template_id, row.latest_version, reason)
     return True
 
@@ -324,21 +340,22 @@ def _go_live(engine: Engine, db: Session, s: Standing, now: datetime, voice_stor
     version = store.get_version(s.template_id, s.version)
     summary = {**((version.review_summary if version is not None else None) or {}), **templates_api.summary_of(report)}
     # Read again, the checks having taken a while: a version saved or a publish by hand meanwhile wins, and the
-    # answers to the older version make nothing live. (The store's own publish compares nothing, so a change in the
-    # moment between this read and its write is not caught.)
-    row = store.get_template(s.template_id)
-    if (
-        row is None
-        or row.status not in marks.NEVER_LIVE
-        or row.live_version is not None
-        or row.latest_version != s.version
-        or pulled_at(db).get(s.template_id, 0) >= s.version  # a grown-up's "Not this" while it was being checked
-    ):
-        return None
-    # No built-in kind is ever on watch (`made.watching`), so there is no kind status to keep in step.
-    store.publish(
-        s.template_id, s.version, review_summary=summary, note=f"made live by play ({s.right} of {s.answers} right)"
-    )
+    # answers to the older version make nothing live. Under the lock a pull takes, so a grown-up's "Not this" is
+    # either seen here or finds the template live. (A version saved or a publish by hand takes no lock: one in the
+    # moment between this read and the store's write is not caught.)
+    with _deciding():
+        row = store.get_template(s.template_id)
+        if (
+            row is None
+            or row.status not in marks.NEVER_LIVE
+            or row.live_version is not None
+            or row.latest_version != s.version
+            or pulled_at(db).get(s.template_id, 0) >= s.version
+        ):
+            return None
+        # No built-in kind is ever on watch (`made.watching`), so there is no kind status to keep in step.
+        note = f"made live by play ({s.right} of {s.answers} right)"
+        store.publish(s.template_id, s.version, review_summary=summary, note=note)
 
     def add() -> None:
         _note(db, s.template_id, s.version, LIVE, now, counts=s.counts())

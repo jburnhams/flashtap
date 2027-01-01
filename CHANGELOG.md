@@ -29,7 +29,8 @@ change: retiring the trial machinery.
   (`sessions._pulled_since`); `watch.mend` clears the watch mark of a template that is live, at the start of every
   settling; an over-long `--note` is refused before anything changes; in Play the control is keyed by its decision,
   steps past a round of the same kind already fetched, and the dialog cannot be closed while its request is out
-  and no longer says nothing was withdrawn when the reply was lost. **new** `web/tests/unit/notthis.test.ts`.
+  and no longer says nothing was withdrawn when the reply was lost. A pull and the night job's last look before
+  it publishes take one file lock in Flashtap's home (`watch._deciding`), so neither can land inside the other. **new** `web/tests/unit/notthis.test.ts`.
 - `docs/night-job.md`, `docs/implementation-plan.md`, `AGENTS.md`, `pyproject.toml`, `uv.lock`: as built, 0.139.0.
 
 ## 2027-01-01: play makes a template live or pulls it (0.139.0)
