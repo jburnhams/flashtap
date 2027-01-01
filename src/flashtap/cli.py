@@ -301,7 +301,7 @@ def cmd_rounds_made(args: argparse.Namespace) -> int:
             rows = made.rounds_of(s, cur.id, made.UNPLAYED)
             left = Counter(r.area for r in rows)
             areas = ", ".join(f"{a} {n}" for a, n in sorted(left.items())) or "none"
-            read = Counter(r.review for r in rows if r.review)
+            read = Counter(r.review for r in made.rounds_of(s, cur.id) if r.review)
             reviews = "; review: " + ", ".join(f"{k} {n}" for k, n in sorted(read.items())) if read else ""
             marked = f"; {sum(r.watch for r in rows)} on watch, {sum(r.negative for r in rows)} negative"
             print(
@@ -391,7 +391,7 @@ def cmd_kinds_kit(args: argparse.Namespace) -> int:
             return 2
         eng = learner_db.open_engine()
         try:
-            folder = reviewkit.make_template(spec, out, seeds=args.seeds, engine=eng)
+            folder = reviewkit.make_template(spec, out, seeds=args.seeds, engine=eng, exact=args.rounds)
         except (OSError, ValueError, KeyError) as e:
             print(f"flashtap kinds: {e}", file=sys.stderr)
             return 2
