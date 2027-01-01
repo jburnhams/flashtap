@@ -202,6 +202,31 @@ def test_a_round_that_could_not_be_played_is_not_put_back(watched: TestClient, m
         assert not back.watch
 
 
+def test_a_copy_made_on_watch_does_not_bring_back_one_that_was_not(watched: TestClient) -> None:
+    fox, owl = _learner(watched, "Fox"), _learner(watched, "Owl")
+    for x in (fox, owl):
+        _watch_set(watched, x)
+    with _db(watched) as db:
+        (gone,) = _withdraw(db, NEW)
+        mine = db.get(MadeRound, gone)
+        assert mine is not None
+        other = fox if mine.learner_id == owl else owl
+        twin = made.rounds_of(db, _current(db, other).id)[0]
+        kept = ("mode", "template_id", "version", "level", "seed", "payload", "state", "review", "reviewed_at")
+        for k in (*kept, "review_notes"):
+            setattr(twin, k, getattr(mine, k))
+        mine.watch, twin.watch = (
+            True,
+            False,
+        )  # the template was live when the other learner's was made, and is a draft now
+        ordinary = twin.id
+        db.commit()
+    listed = {r["made"]: r["barred"] for r in watched.get(WITHDRAWN).json()}
+    assert listed == {gone: None, ordinary: "Its template is not live now."}
+    assert watched.post(BACK, json={"made": gone}).json()["restored"] == 1
+    assert [r["made"] for r in watched.get(WITHDRAWN).json()] == [ordinary]
+
+
 def test_a_round_of_a_kind_or_template_that_is_no_longer_there(watched: TestClient) -> None:
     _watch_set(watched, _learner(watched))
     with _db(watched) as db:

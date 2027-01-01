@@ -30,7 +30,7 @@ from flashtap.mechanics import Mode
 RECENT = timedelta(days=3)
 PUT_BACK = "put_back"  # in `review_notes`: when a person put it back
 
-Key = tuple[str, str | None, int, int | None, int]
+Key = tuple[str, str | None, int, int | None, int, bool]
 
 
 class FindingOut(ApiModel):
@@ -67,7 +67,8 @@ class PutBackOut(ApiModel):
 
 
 def _key(r: MadeRound) -> Key:
-    return (r.mode, r.template_id, r.version, r.level, r.seed)
+    # `watch` is part of it: whether a round can go back depends on it (`_bars`), so the answer for one holds for all.
+    return (r.mode, r.template_id, r.version, r.level, r.seed, r.watch)
 
 
 def _withdrawn(db: Session, now: datetime) -> list[MadeRound]:
