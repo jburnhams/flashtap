@@ -99,6 +99,9 @@ The job's result gains `voice`: `checked`, `lines` (said by the night's rounds),
 night, and is tried the next time a night's round says its line). The recogniser is given two minutes a clip, and after
 three clips in a row with no answer no more are played back that night, so a stuck recogniser cannot hold the job.
 
+No database transaction is open while a round is voiced (0.142.0): the first night of new lines takes half an hour, and
+Postgres ends a session idle in a transaction after two minutes. The set is still written in one commit at the end.
+
 When strata-models does not answer as the job starts, `voice` is `{"checked": false}`: the rounds are still made and
 are said as they are today (a head and a noun joined, or the browser's voice). A set is not failed for it, so one
 night without the GPU does not leave a learner on yesterday's rounds.
