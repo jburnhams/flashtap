@@ -318,6 +318,11 @@ def rounds_make(job: Job) -> dict[str, Any]:
         with Session(engine) as s:
             live = templates_api.live_ids(engine)
             config = journey.config(live if live is not None else kindstatus.live_modes(s))
+            voiced = voice.made_voice()
+            if voiced is None:
+                logging.getLogger(__name__).error(
+                    "strata-models does not answer: tonight's rounds keep the clips they have"
+                )
             done = made.make_all(
                 s,
                 model.graph(),
@@ -328,6 +333,7 @@ def rounds_make(job: Job) -> dict[str, Any]:
                 shares=made.parse_shares(settings.made_shares()),
                 hold=marks.parse_hold(settings.made_hold()),
                 only=only,
+                voiced=voiced,
             )
     finally:
         engine.dispose()
@@ -346,6 +352,7 @@ def rounds_make(job: Job) -> dict[str, Any]:
         "carried": sum(d.carried for d in done),
         "dropped": sum(d.counts()["dropped"] for d in done),
         "failed": failed,
+        "voice": voiced.result() if voiced is not None else {"checked": False},
     }
 
 
