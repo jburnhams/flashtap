@@ -260,3 +260,15 @@ def test_a_built_in_kind_written_on_it_still_shows_its_picture() -> None:
     )
     shown = built_round_to_api(build_template_round(None, template.id, level=0, seed=3, spec_override=template))
     assert (shown.stimulus or {})["show"] == "noto:cat"
+
+
+def test_a_picture_with_no_artwork_yet_is_left_out_and_not_printed() -> None:
+    template = synthetic_template(
+        "syn_no_art",
+        "flashtap.authored_choice",
+        params={"question": "Where does rain come from?", "answer": "clouds", "others": ["soil"]}
+        | {"picture": "diagram:nobody-has-drawn-this"},
+    )
+    shown = built_round_to_api(build_template_round(None, template.id, level=0, seed=3, spec_override=template))
+    assert not (shown.stimulus or {}).get("show")
+    assert shown.pictures == []

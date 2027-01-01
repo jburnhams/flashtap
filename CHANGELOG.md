@@ -13,6 +13,7 @@ Asked: look into the findings on tonight's made rounds, and repair the English d
 - `src/flashtap/templates/domains/er_words.py`, `templates/families/wave3_choose_literacy.py`: `er_word_for_picture` takes `top` 0 (ladder beside lad) and 1 (father beside fat too), so the first letters are not enough.
 - `src/flashtap/templates/domains/place.py`, `templates/families/maths_early_place.py`: `colour_box` takes `top`, the most shapes to find; 1 asks for "the red shape".
 - `src/flashtap/templates/authored_choice.py`: the picture goes in `show` too. A template with a built-in kind's id ("Spelled right") is drawn from `show` alone, so its board had no picture. `tests/unit/test_authored_choice.py`: such a template shows it.
+- `src/flashtap/templates/runtime.py`: a round's diagram or scene with no artwork yet is left out of `show`, as a picture is.
 - `tests/unit/test_er_words.py`, `test_place.py`, `test_params_used.py`, `test_start_sounds.py`, `test_phonics.py`, `test_phase4.py`: a test for each.
 - `docs/reading-spine.md`, `docs/template-controls.md`: the findings and the new step. `pyproject.toml`, `uv.lock`: 0.164.0.
 
