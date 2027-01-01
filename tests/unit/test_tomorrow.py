@@ -27,6 +27,7 @@ def test_the_rounds_made_are_listed_once_each_with_the_newest_templates_first(wa
     assert len(rows) < 40  # two sets of twenty
     assert sum(r["sets"] for r in rows) == 40
     new = [r for r in rows if r["template_id"] == NEW]
+    assert new  # the sets do hold some, or the next lines would say nothing
     assert rows[: len(new)] == new  # on watch since tonight: first
     assert all(r["watch"] and r["new_since"] for r in new)
     assert all(r["new_since"] is None for r in rows[len(new) :])
