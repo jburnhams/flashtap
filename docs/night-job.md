@@ -128,7 +128,7 @@ Until the trial machinery is retired (the plan's phase 3 step 7) the engine's ca
 a trial slot at a session start. Such a template stays on watch in the night's set too: its canary rounds are logged
 as trials and kept out of the estimates, its made rounds are not.
 
-## Built (0.131.0): some rounds are reviewed before play
+## Built (0.131.0): some rounds are marked for a review
 
 The reviewer is strata-agent's round review (its `docs/round-review.md`), the one that reviews drafts: it sees the
 board as drawn, tries each round before it is shown the key, and puts rounds to a second model blind. Flashtap
@@ -145,7 +145,7 @@ and `POST /api/v1/made/reviews`, with `flashtap rounds due` and `rounds reviewed
 | The kit | `flashtap kinds kit --template ID@V --rounds 0:123,1:456` writes a review kit holding exactly those rounds in place of a sample, so the reviewer sees what a learner will | 8 |
 | What comes back | For each round the kit held: `clean`, `minor` or `major`, with the findings, the reviewer's run and whether the blind solver disagreed. A blocker, a major or a doubt about the keyed answer withdraws the round for every learner it was made for; such a finding on the whole kind withdraws every waiting round of the template. Nits are kept and the round is clean | 8 |
 | The next night | A template with a withdrawn round is not made the next night, one night only | 8 |
-| Until it comes back | The rounds stay `due` and stay in play. A round played before it was reviewed keeps `due`, which is how the weekly report will count it | |
+| Until it comes back | The rounds stay `due` and stay in play. A round played before it was reviewed keeps `due`, which is how the weekly report counts it | |
 
 ```
 uv run flashtap rounds due [--json]        # the rounds waiting, by template
@@ -153,7 +153,7 @@ uv run flashtap rounds reviewed FILE       # take in a JSON list of reviews
 uv run flashtap rounds made                # also says how each set's reviews stand
 ```
 
-## Built (0.134.0): the stuck rule at night, a first set, and the rebuild by hand
+## Built (0.137.0): the stuck rule at night, a first set, and the rebuild by hand
 
 Code: `engine/made.py` (`without_stuck`, `withdraw`, `quick`, `rebuild`); the column `made_rounds.quick`; the job
 `rounds_make` with the options `size` and `templates`; `flashtap rounds rebuild`.
@@ -183,14 +183,33 @@ Not in this part: the button on the grown-up's page (there is no route for a reb
 quick round waits for (no round is reviewed by an agent yet, so the mark only stops the round being carried).
 Withdraw lasts for the set in play: the next night makes the kind again unless its template was fixed or taken back.
 
+## Built (0.134.0): the weekly report
+
+`uv run flashtap rounds report [--days 7] [--json]` (`src/flashtap/engine/weekly.py`) prints the report where
+Flashtap runs. It names learners by nickname, so its output is never committed or pasted into a pull request. Nothing
+is stored for it: every figure is counted from the sets, the made rounds, the picker's log and the answers, so any
+week can be printed again.
+
+| Figure | How it is counted |
+| --- | --- |
+| The night job | Sets made in the week, good and failed with the reason; rounds wanted, made, carried over and dropped by a check (each set's counts); rounds withdrawn by a review; rounds played, and of them how many were still `due` a review (shown unreviewed) |
+| Predicted chance against the result | Each answer to a round the picker chose, in five bands of the chance it logged: how many, the mean prediction, the share right first time |
+| The day's rate | For each learner, each play day of five answers or more against the 75% target, and how many came within 10 points |
+| Stuck and known | The share of the week's answers on a kind that was stuck when asked, and on one already known, by the picker's own rules read from the answers before it |
+| The next sitting | Of kinds met again in a later session than the last one they were met in, the share right first time at that meeting |
+| New skills | Skills a learner first answered a round of in the week |
+| On watch | Answers to made rounds on watch |
+
+Not in it, because nothing produces the figure yet: templates made live and pulled by play, and first-answer rates
+by time to first tap. The report prints the first as not built.
+
 ## Not built yet
 
 In the plan's order. Each is a later change.
 
 - **The rest of the picker**: a rushed miss weighing less in the skill estimates (it does in the picker's own chance
-  and the day's rate; the estimates the appraisal shows are unchanged); known kinds made only when a review is due;
-  the next-sitting first answer and the weekly report that scores the
-  predicted chance against what happened. The engine's own choice is still worked out for every decision, so the
+  and the day's rate; the estimates the appraisal shows are unchanged); known kinds made only when a review is due.
+  The engine's own choice is still worked out for every decision, so the
   time a choice takes has not fallen yet.
 - **Which rounds, in full**: bands by area with a soft edge, the waves' order, ten rounds fit to open with.
 - **On watch, the rest of phase 3**: a template made live by play (15 first answers clearly above chance) or pulled
@@ -209,3 +228,11 @@ In the plan's order. Each is a later change.
   failure shown to the grown-up beyond the job's result.
 - **Coming off the shared recommender** for the engine's own decisions (the picker's are not copied to it), the
   learned fit, and the tap measures beyond the summary of 0.128.0.
+
+## Phase 1 beside it: guessing pays less (0.135.0)
+
+Built: a break that ends on right first answers (`/break?right=3`, six rounds at most), `tries` 2 by default (one tap
+at two tiles), the board open after 4 seconds at most, and `settle_ms` after a wrong tap. Not built yet, in the plan's
+order: the same-kind question straight after a miss, the three layers of instruction with the rules for when a board
+opens, the ready light, two right in a row to leave a two-tile step, the Letters repair and
+holding Clock quarters. The `negative` mark is built (0.130.0, above).

@@ -307,6 +307,20 @@ def cmd_rounds_reviewed(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_rounds_report(args: argparse.Namespace) -> int:
+    """The weekly report (`engine/weekly.py`): printed here and never committed, since it names learners."""
+    from sqlalchemy.orm import Session
+
+    from flashtap.engine import weekly
+    from flashtap.learners import db, store
+
+    _utf8()
+    with Session(db.open_engine()) as s:
+        found = weekly.report(s, store.now(), days=args.days)
+    print(found.model_dump_json(indent=2) if args.json else "\n".join(weekly.lines(found)))
+    return 0
+
+
 def cmd_rounds_made(args: argparse.Namespace) -> int:
     """Each learner's set in play: when it was made and what is left of it, by area."""
     from collections import Counter
@@ -1528,6 +1542,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     rv = rdsub.add_parser("reviewed", help="take in reviews of made rounds from a JSON file")
     rv.add_argument("file", help="a JSON list of reviews (engine/madereview.py `Review`)")
     rv.set_defaults(fn=cmd_rounds_reviewed)
+    rp = rdsub.add_parser("report", help="the weekly report: the night job's counts and how the picker's guesses held")
+    rp.add_argument("--days", type=int, default=7, help="how many days back from now (default 7)")
+    rp.add_argument("--json", action="store_true")
+    rp.set_defaults(fn=cmd_rounds_report)
     rl = rdsub.add_parser("made", help="each learner's set in play and what is left of it")
     rl.set_defaults(fn=cmd_rounds_made)
     en = sub.add_parser("engine", help="the adaptive engine")

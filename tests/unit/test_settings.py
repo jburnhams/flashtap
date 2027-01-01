@@ -10,7 +10,8 @@ def test_defaults_and_env_overrides(monkeypatch):
     assert settings.SETTINGS.home() == os.environ["FLASHTAP_HOME"]  # the plugin's isolated folder
     assert settings.mode() is Mode.MIXED
     assert settings.choices() == 4
-    assert settings.tries() == 0
+    assert settings.tries() == 2  # no second try at two tiles, one at three or more
+    assert settings.settle_ms() == 700
     monkeypatch.setenv("FLASHTAP_MODE", " Counting ")
     monkeypatch.setenv("FLASHTAP_CHOICES", "6")
     assert settings.mode() is Mode.COUNTING
@@ -63,3 +64,10 @@ def test_session_settings_have_defaults_ranges_and_an_off_switch(monkeypatch):
         settings.SETTINGS.save({"session_minutes": "121"})
     monkeypatch.setenv("FLASHTAP_SESSION_MINUTES", "30")
     assert settings.session_minutes() == 30
+
+
+def test_the_settle_after_a_miss_can_be_set_or_switched_off():
+    settings.SETTINGS.save({"settle_ms": "0"})
+    assert settings.settle_ms() == 0
+    with pytest.raises(ValueError, match="3000"):
+        settings.SETTINGS.save({"settle_ms": "3001"})

@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: the stuck rule at night, a first set, and the rebuild by hand (0.134.0)
+## 2027-01-01: the stuck rule at night, a first set, and the rebuild by hand (0.137.0)
 
 **The night job leaves a stuck kind out and makes what it rests on; adding a learner queues their first set; a rebuild runs in three sizes**
 
@@ -20,10 +20,10 @@ is no route for it yet.
 - `server/app.py`: adding a learner queues their first set.
 - `cli.py`: **new** `flashtap rounds rebuild withdraw|quick|full [--template T] [--learner NAME]`; `rounds make`
   names stuck kinds.
-- `docs/night-job.md`: a "Built (0.134.0)" section for the three parts with the commands, and the three items taken
+- `docs/night-job.md`: a "Built (0.137.0)" section for the three parts with the commands, and the three items taken
   out of "Not built yet"; `docs/implementation-plan.md`: the way-forward paragraph names them; `AGENTS.md`: the
   engine's description and the `rounds rebuild` command.
-- `pyproject.toml`, `uv.lock`: 0.134.0.
+- `pyproject.toml`, `uv.lock`: 0.137.0.
 - `tests/integration/test_cli_end_to_end.py`: the first set queued over HTTP and run, and `rounds rebuild` as a
   process.
 - Review (CodeRabbit, PR 425): `withdraw` removes a round only while it is still unplayed and marks it withdrawn
@@ -33,10 +33,53 @@ is no route for it yet.
 - `tests/unit/test_made.py`: the night job's once-a-night test asked again an hour after the real clock's stamp, which is the next night when the tests run between 02:00 and 03:00 (it failed so on the macOS runner); it asks at the stamp's own instant.
 - The first-set tests (`tests/unit/test_made.py`, `tests/integration/test_cli_end_to_end.py`) run only the `rounds_make` jobs: stepping every job a server start queues took the test worker down on the Windows runner.
 - Merged with the made-round review (0.131.0): a template a review holds back for a night is held in the rebuild too (`_Night.review_out`); rounds a quick rebuild makes are not drawn for a review; this is 0.132.0 and its migration follows `7e0655679608`.
-- Merged with whole voice clips (0.132.0): a quick rebuild and a first set check the clips of each round they make (`voiced` through `rebuild` and `quick`; a round that comes out as it was keeps its clips unchecked); the withdraw size asks strata-models nothing. 0.133.0 is left for the picker's change, so this is 0.134.0. In a quick rebuild the clip check comes last, after the tiles and the repeat checks, as in the night's (strata-agent's review).
+- Merged with whole voice clips (0.132.0): a quick rebuild and a first set check the clips of each round they make (`voiced` through `rebuild` and `quick`; a round that comes out as it was keeps its clips unchecked); the withdraw size asks strata-models nothing. Main took 0.133.0 to 0.135.0 while this waited, and 0.136.0 is left for the next change, so this is 0.137.0. In a quick rebuild the clip check comes last, after the tiles and the repeat checks, as in the night's (strata-agent's review).
 - Review (strata-agent, PR 425): a kind on the hold list leaves before the stuck rule is read, so a held kind is not named as stuck and nothing is made in its place; `withdraw` fails for an unknown learner as the other sizes do; a quick rebuild takes a round the set already holds only where the round came out as it was, and drops a negative round that comes out with fewer than three tiles, saying so in `dropped`; the job's answer for a size it cannot run has `withdrawn` and `stuck` too (`engine/made.py`, `jobs.py`, `tests/unit/test_made.py`).
 - `tests/unit/test_made.py`: the stuck rule on candidates and on stored answers, each size, the first set through
   the route and the job, the command.
+
+## 2027-01-01: guessing pays less (0.135.0)
+
+**A break ends on right first answers, no spare try at two tiles, a shorter wait for the board and a settle after a miss**
+
+The rest of phase 1 of learning-research `design/flashtap-way-forward.md` ("Stop rewarding guessing"), first part:
+steps 1 and 2 and, from "Taps, speech and the ready light", the 4 second escape and the settle after a miss. Not in
+this change: the question that follows a miss at the same kind and step (step 2's engine rule), the three layers of
+instruction and the rules for when a board opens (they need a short cue stored on each template), the ready light
+(strata-react's `ReadyLight`, once released), and steps 5, 7 and 8 (step 6, the `negative` mark, is 0.130.0's).
+
+- `web/src/screens/BreakScreen.tsx`: `/break?...&right=3` ends the break once that many first answers this visit were
+  right, read on Next, with a ceiling of `rounds` when the link gives it and `RIGHT_CEILING` (6) when it does not. A
+  link with no `right` ends on rounds as before. The link itself is set in the app that shows the break, which has to
+  add `right=3`. `web/src/score.tsx`: `useRightThisVisit`.
+- `src/flashtap/settings.py`: `tries` defaults to 2 (was 0, no limit), which `rounds.tries_allowed` already turns into
+  one tap at two tiles and two at three or more. **A deployment that saved `tries` keeps its value**: run
+  `flashtap set tries 2` there. **New** setting `settle_ms` (0 to 3000, default 700).
+- `web/play/Board.tsx`: `PROMPT_AT_MOST` is 4 seconds (was 20); a tap on a tile within the settle after a wrong tap is
+  not an answer and is counted as a press on a shut board (`Settle` context, `SETTLE_MS`); `web/play/index.ts` exports
+  them, and Play and Break give the setting.
+- `web/openapi.json`, `web/src/api.generated.ts`: regenerated for `settle_ms`. `web/src/mocks/fixtures.ts`: `settle_ms`
+  0, as `next_after` is, so a test need not wait it out.
+- Tests: `web/tests/integration/BreakScreen.test.tsx` (ends on rights, a miss is not counted, the ceiling),
+  `PlayScreen.test.tsx` (the settle), `tests/unit/test_settings.py`, `tests/unit/test_server.py` (the defaults, one
+  try at two tiles).
+- `README.md`, `docs/overview.md`, `docs/night-job.md`.
+
+## 2027-01-01: the weekly report (0.134.0)
+
+**`flashtap rounds report` prints the night job's counts and how the picker's guesses held up**
+
+Learning-research `design/flashtap-way-forward.md`, "The choice" step 6: a weekly report, printed where Flashtap runs
+and never committed. Not counted, since nothing produces them yet: templates made live and pulled by play, and
+first-answer rates by time to first tap.
+
+- **New** `engine/weekly.py`: `report` counts the week from the sets, the made rounds, the picker's log and the
+  answers (the night job, predicted chance against the result in bands, each day's rate against the target, the share
+  of answers on stuck and on known kinds, the next sitting, new skills, rounds on watch played); `lines` words it.
+- `cli.py`: **new** `rounds report [--days N] [--json]`.
+- **New** `tests/unit/test_weekly.py`.
+- `docs/night-job.md`, `AGENTS.md`, `README.md`, `pyproject.toml` (0.134.0).
+- **Correction** to the 0.131.0 entry's title below, `docs/night-job.md` and `AGENTS.md`: a round marked for a review is not kept from play until the review comes; it can be played first, and is then counted as shown unreviewed.
 
 ## 2027-01-01: a missed round comes back, and one session a day (0.133.0)
 
@@ -64,7 +107,6 @@ and known kinds made only when a review is due.
   still due; `shown` reads three values from each log, once per decision; the rate factor aims a half-counting
   round at the chance that brings the day to the target.
 - `docs/night-job.md`, `pyproject.toml`, `uv.lock`.
-
 
 ## 2027-01-01: whole voice clips for the rounds made overnight (0.132.0)
 
@@ -99,7 +141,7 @@ drop its round yet (`voice.HEARD_DROPS`), until real nights show how often the r
 - `docs/night-job.md`: what is built, and what is left of the voice; `README.md`, `AGENTS.md`.
 - `pyproject.toml`, `uv.lock`: 0.132.0.
 
-## 2027-01-01: some made rounds are reviewed before play (0.131.0)
+## 2027-01-01: some made rounds are marked for a review, which can withdraw them if it comes before play (0.131.0)
 
 **Every made round of a template nobody has answered, and one in ten of the rest, waits for strata-agent's round review**
 
@@ -124,6 +166,7 @@ listed once; `--rounds` without a template is refused.
 - `learners/models.py` and **new** migration `7e0655679608`: `made_rounds.review`, `review_notes`, `reviewed_at`.
 - `docs/night-job.md`, `docs/round-review.md`, `docs/data-protection.md`, `README.md`, `AGENTS.md`.
 - **New** `tests/unit/test_madereview.py`.
+
 ## 2026-12-31: ready drafts on watch, the hold list and negative rounds (0.130.0)
 
 **The night job makes ready drafts on watch and limits negative rounds; the picker keeps both from opening a sitting (branch `claude/project-thread-xphr86`)**

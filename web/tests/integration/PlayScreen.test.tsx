@@ -30,6 +30,18 @@ describe('Play', () => {
     expect(screen.getByRole('combobox', { name: 'Kind of round' })).toHaveValue('mixed')
   })
 
+  it('ignores taps for a moment after a wrong one, so a burst cannot run through the tiles', async () => {
+    mock.settings = { ...mock.settings, settle_ms: 300 }
+    const { user } = openApp('/')
+    await user.click(await screen.findByRole('row', { name: tile('duck') }))
+    await user.click(screen.getByRole('row', { name: tile('cow') })) // inside the settle: not an answer
+    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument()
+    expect(screen.getByRole('row', { name: tile('cow') })).not.toHaveAttribute('aria-disabled')
+    await new Promise(r => setTimeout(r, 320))
+    await user.click(screen.getByRole('row', { name: tile('cow') }))
+    expect(within(screen.getByRole('row', { name: tile('cow') })).getByText('Right')).toBeInTheDocument()
+  })
+
   it('greys out a wrong tile and keeps playing, then marks the right one and offers Next', async () => {
     const { user } = openApp('/')
     await user.click(await screen.findByRole('row', { name: tile('duck') }))
@@ -135,7 +147,7 @@ describe('Play', () => {
 
     it('takes taps after a while even if the prompt never ends', async () => {
       speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
-      // the clock is the one true external here: only the 20 s wait is shortened, every other timer runs as it does
+      // the clock is the one true external here: only the wait for the prompt (`PROMPT_AT_MOST`) is shortened, every other timer runs as it does
       const real = globalThis.setTimeout
       const spy = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void, ms?: number, ...args: unknown[]) => real(fn, ms === PROMPT_AT_MOST ? 10 : ms, ...args)) as typeof setTimeout)
       try {

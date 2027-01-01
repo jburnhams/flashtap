@@ -54,8 +54,16 @@ import { dropQueued, LANG, useVoice } from './voice'
 export const PLAY_AREA = 'mx-auto grid w-full max-w-7xl gap-6 sm:px-6 lg:px-12'
 
 /** The longest the board waits for the prompt to be said before it takes taps anyway (ms): a stuck voice must never
- * leave a learner with a board that cannot be pressed. */
-export const PROMPT_AT_MOST = 20_000
+ * leave a learner with a board that cannot be pressed, and a long sentence must not be a wait for nothing (4 seconds,
+ * down from 20: the owner's plan of 2026-12-31, learning-research `design/flashtap-way-forward.md`, "When the board
+ * opens": a child who taps through a long wait learns to tap until something happens). */
+export const PROMPT_AT_MOST = 4_000
+
+/** After a wrong tap, taps on the tiles are ignored for this long (ms), so a burst of taps cannot run through the tiles
+ * (the same plan, "A settle after a miss"). A tap in the settle is counted as a press on a shut board. */
+export const SETTLE_MS = 700
+/** The settle in use (Settings, `settle_ms`); the plan's 700 ms where nothing sets it, as in the Flashtap player. */
+export const Settle = createContext(SETTLE_MS)
 
 /** Seconds Next counts down before the next round comes by itself (Settings, `next_after`); 0 waits for a tap. */
 export const NextAfter = createContext(0)
@@ -337,8 +345,12 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
   const voice = useVoice()
   const talk = useTalk()
   const reading = useReading(round, round.options, prompted, done)
+  const missedAt = useRef(-Infinity) // when the last wrong tap landed, for the settle after a miss
+  const settle = useContext(Settle)
   const tap = (id: string) => { // only an open tile reaches here: ChoiceGrid closes tapped tiles and, once answered, every tile
     if (!seen) return attempt.shut() // a guess at pictures not yet seen: counted as a press on a shut board
+    if (performance.now() - missedAt.current < settle) return attempt.shut() // a burst after a miss: not an answer
+    if (!round.options.some(o => o.id === id && o.correct)) missedAt.current = performance.now()
     reading.stop()
     const next = { tapped: [...turn.tapped, id] }
     setTurn(next)

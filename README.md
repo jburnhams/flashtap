@@ -16,7 +16,7 @@ uv run flashtap round --mode counting     # one round in the terminal; --seed N 
 uv run flashtap templates capabilities    # registered generators, schemas, and pinned snapshots (also verify, parity, seed, export, import)
 uv run flashtap content check            # the content packs: no dangling edges, no prerequisite cycles, every skill in the research
 uv run flashtap taxonomy missing          # key concepts with no picture (--level 1, --group body, --json; needs strata-taxonomy, STRATA_TAXONOMY_URL)
-uv run flashtap rounds make               # make each learner's next day of rounds now (`rounds made` lists the sets, `rounds due` lists those waiting for a review; with strata-models running, every line is made as one whole clip and checked; docs/night-job.md)
+uv run flashtap rounds make               # make each learner's next day of rounds now (`rounds made` lists the sets, `rounds due` lists those waiting for a review, `rounds report` prints the weekly report; with strata-models running, every line is made as one whole clip and checked; docs/night-job.md)
 uv run flashtap learners list             # the learners; `learners rebuild export.json` checks an export's estimates and engine decisions against its events
 uv run flashtap player import activity.json  # log the Flashtap player's answers and moves (docs/player.md); a file twice lands once
 uv run flashtap player journey <learner-id> --out journey.json  # a learner's next journey for the player; exit 1 while a clip is missing
@@ -31,7 +31,7 @@ uv run flashtap engine learn              # the same on simulated learners, and 
 uv run flashtap voice status             # the recorded voice: sentences and sounds with a clip, what is not made yet
 uv run flashtap talk write               # fill the pools of varied lines (serve also queues this at every start); talk list, talk strike "<line>"
 uv run flashtap voice build              # make the missing clips now (serve also queues this at every start) (STRATA_MODELS_URL; --voice bf_emma, --limit N for a first listen)
-uv run flashtap set choices 6             # settings: mode, choices (2-8), tries (0 = no limit), next_after (seconds Next counts down, 0 = wait for a tap), session_rounds, session_minutes, break_every, choice_every, rate_every, games_every (sessions between offers of a game, 0 = never)
+uv run flashtap set choices 6             # settings: mode, choices (2-8), tries (taps before a round is missed, default 2: none spare at two tiles, one at three or more; 0 = no limit), settle_ms (taps ignored for this long after a wrong one, default 700), next_after (seconds Next counts down, 0 = wait for a tap), session_rounds, session_minutes, break_every, choice_every, rate_every, games_every (sessions between offers of a game, 0 = never)
 uv run flashtap doctor                    # check the environment
 ```
 
