@@ -6,7 +6,7 @@
 
 Asked: look into the findings of the round review of the repaired story drafts. Two were real, each a cause in the generator.
 
-- `src/flashtap/templates/families/overlays.py`: `_compare` refuses a counted thing that a later sentence names beside a word of losing or gaining (`COUNT_CHANGES`, `_stem`): three buns, one fell and was eaten, and the key still said buns. `_next` asks "what happened right after" only of two events told in that order in two sentences with no "because", "before" or "after" in them: the reading lists a sentence's events as told, so a cause was keyed as the next event. The same seed can now build a different "what happened next" round; no story round has been played.
+- `src/flashtap/templates/families/overlays.py`: `_compare` refuses a counted thing that a later sentence names beside a word of losing or gaining (`COUNT_CHANGES`, `_stems`): three buns, one fell and was eaten, and the key still said buns. `_next` asks "what happened right after" only of two events told in that order in two sentences with no "because", "before" or "after" in them: the reading lists a sentence's events as told, so a cause was keyed as the next event. The same seed can now build a different "what happened next" round; no story round has been played.
 - `tests/unit/test_story_repairs.py`: one test for each.
 - `docs/story-rounds.md`: **new** section "After the second review". `pyproject.toml`, `uv.lock`: 0.160.0.
 
@@ -19,6 +19,7 @@ Asked: the "Which came first" draft did not save on the deployed machine ("no st
 - `src/flashtap/templates/families/overlays.py`: `_build_story_built` tries the step's place and then each place above it (`_build_at`, the body it had), so a step with no story at its own place tells a little more where a place above can build one; only a library with no story for the kind at any place still has no round. A step that can build at its place builds what it did.
 - `tests/unit/test_story_repairs.py`: a first step that cannot be told in two sentences is told in up to four.
 - `docs/story-rounds.md`: says so under "From a sentence to a story". `pyproject.toml`, `uv.lock`: 0.156.0.
+
 ## 2027-01-01: review plays each round, and the rules for how a round climbs (0.154.0)
 
 **A board that could not be tried again after a miss passed every review, because review only saw it before an answer**
