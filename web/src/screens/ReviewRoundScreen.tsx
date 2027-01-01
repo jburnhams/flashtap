@@ -8,7 +8,7 @@
 import { useMemo } from 'react'
 import { DataView, EmptyState, useLoad, useSearchParam } from 'strata-react'
 import { hearTake, playStep, api, keys, type PlayChoice } from '../api'
-import { Board, PLAY_AREA, RoundSkeleton, TemplateBoard } from '../../play'
+import { Board, RoundSkeleton, TemplateBoard } from '../../play'
 import type { Mode, Round } from '../../play'
 
 // A review draws any kind, the held-out ones a grown-up cannot pick included (isPlayChoice would refuse them); the server refuses a name it does not know.
@@ -48,7 +48,7 @@ export function ReviewRoundScreen() {
     return (
       <DataView state={tplRound} isEmpty={() => false} skeleton={<RoundSkeleton />} empty={<EmptyState title="No round">The server made none.</EmptyState>}>
         {r => (
-          <div className={PLAY_AREA} data-testid="review-round">
+          <div className="mx-auto grid w-full max-w-7xl gap-6 sm:px-6 lg:px-12" data-testid="review-round">
             <TemplateBoard
               key={`${r.template_id}-${r.template_version}-${r.level}-${r.seed}`}
               round={r}
@@ -67,7 +67,7 @@ export function ReviewRoundScreen() {
   return (
     <DataView state={round} isEmpty={() => false} skeleton={<RoundSkeleton />} empty={<EmptyState title="No round">The server made none.</EmptyState>}>
       {r => (
-        <div className={PLAY_AREA} data-testid="review-round">
+        <div className="mx-auto grid w-full max-w-7xl gap-6 sm:px-6 lg:px-12" data-testid="review-round">
           <StillBoard key={`${r.mode}-${r.seed}`} round={r} />
         </div>
       )}

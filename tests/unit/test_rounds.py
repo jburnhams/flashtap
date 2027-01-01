@@ -1147,6 +1147,83 @@ CALCULATION = (
 SAID_WORDS = {Mode.ODD_EVEN, Mode.MORE_OR_SAME}  # "odd", "even", "more apples", "the same": words, read aloud
 
 
+# A name would answer these: what is asked for by name, what is to be read, and what a picture shows how much of.
+# A kind that joins this list needs its reason; the rule is `quiet.names_said`.
+NAME_IS_THE_ANSWER = {
+    Mode.SAME_LETTER,
+    Mode.SAME_NUMBER,
+    Mode.MATCHING,
+    Mode.COLOURS,
+    Mode.FIND_NUMBER,
+    Mode.LISTEN,
+    Mode.CAPITALS,
+    Mode.SOUNDS,
+    Mode.CLOCK_HOURS,
+    Mode.CLOCK_QUARTERS,
+    Mode.CLOCK_FIVES,
+    Mode.CLOCK_DIGITS,
+    Mode.CLOCK_MINUTES,
+    Mode.LATER,
+    Mode.TWENTY_FOUR,
+    Mode.ROMAN_CLOCK,
+    Mode.HEAR_NUMBER,
+    Mode.HEAR_FIND,
+    Mode.COLOUR_BOX,
+    Mode.SHAPE_BOX,
+    Mode.WHICH_GROUP,
+    Mode.SMALL_LETTERS,
+    Mode.LETTER_TWINS,
+    Mode.NUMBER_TWINS,
+    Mode.DIGITS_FOR_CLOCK,
+    Mode.EARLIER,
+    Mode.HALVES,
+    Mode.QUARTERS,
+    Mode.FAIR_SHARE,
+    Mode.MORE_FEWER,
+    Mode.NUMBER_WORDS,
+    Mode.WORD_TO_NUMBER,
+    Mode.WHICH_WORD,
+    Mode.CAPITAL_SOUND,
+    Mode.DOUBLE_LETTERS,
+    Mode.LETTER_NAME,
+    Mode.CLUSTER_WORD_FOR_PICTURE,
+    Mode.LONG_WORD_FOR_PICTURE,
+    Mode.SPELL_WORD,
+    Mode.SPELLED_RIGHT,
+    Mode.DIGRAPH_SOUNDS,
+    Mode.LONG_VOWEL_SOUNDS,
+    Mode.R_VOWEL_SOUNDS,
+    Mode.DIPHTHONG_SOUNDS,
+    Mode.CENTRING_SOUNDS,
+    Mode.TWO_SOUNDS_LETTERS,
+    Mode.TRICKY_WORDS,
+    Mode.WORD_FOR_PICTURE,
+    Mode.MISSING_WORD,
+    Mode.LONGER,
+    Mode.FULLER,
+    Mode.FIND_COIN,
+    Mode.WORTH_MORE,
+    Mode.SHAPES_3D,
+    Mode.WHICH_BALANCE,
+    Mode.SAME_NUMBER_GROUP,
+    Mode.EMPTY_FRAME,
+    Mode.WHICH_BOND,
+    Mode.FIVE_FRAME,
+    Mode.FRAMES_AND_NUMBERS,
+    Mode.FRAME_FOR_NUMBER,
+    Mode.FRAME_NEEDS,
+    Mode.ER_WORD_FOR_PICTURE,
+    Mode.FIND_COUNTRY,
+    Mode.FIND_CONTINENT,
+    Mode.PAY_EXACTLY,
+    Mode.ORDER_SIZES,
+    Mode.SORT_IN_TWO,
+    Mode.NEXT_LONGER,
+}
+# The same once the step takes the aid away: the picture, the word, the turn or the amount is then known by itself.
+AT_THE_TOP = {Mode.MATCHING, Mode.SHAPES, Mode.SPELL_WORD, Mode.TURNS, Mode.MATCH_NUMBER}
+
+
 def test_only_word_and_first_sound_tiles_are_read_aloud():
     """Hearing a tile must never give the answer away: Listen and Sounds tiles are the skill, so they are never read."""
     for mode in (m for m in rounds.PLAYABLE if m not in rounds.DISABLED and not m.value.startswith("lesson_")):
@@ -1196,12 +1273,15 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
             }
         )
         assert r.read_aloud == words, mode
-        story = mode.value.startswith(
-            ("story_", "lesson_")
-        )  # 0.88.0: the phrases say themselves on hover, never read in turn (lessons, 0.106.0, likewise)
-        assert r.say_on_hover == (r.read_aloud or TEMPLATES[mode].hover or story), (
-            mode
-        )  # 0.64.0: a hover-only kind says on hover
+        # 0.147.0: every other kind says its names on hover (the owner: "should be exception not to have it")
+        if mode not in {
+            Mode.SHAPES,
+            Mode.LETTER_BOX,
+            Mode.LIFE_RING,
+            Mode.STEER_ROBOT,
+            Mode.ROBOT_COMMANDS,
+        }:  # by the round
+            assert r.say_on_hover == (mode not in NAME_IS_THE_ANSWER), mode
 
 
 def test_a_missed_day_says_where_the_answer_was_by_its_name():
@@ -1301,7 +1381,7 @@ def test_a_round_played_by_hand_keeps_its_picture():
 HOVER = [m for m, t in TEMPLATES.items() if t.hover]
 
 
-def test_the_kinds_with_a_hover_aid_lose_it_at_their_top_steps():
+def test_a_top_step_takes_reading_in_turn_away_but_a_name_only_where_it_answers():
     assert {
         Mode.LETTERS,
         Mode.TURNS,
@@ -1322,7 +1402,8 @@ def test_the_kinds_with_a_hover_aid_lose_it_at_their_top_steps():
         assert flags == sorted(flags), mode  # an aid never comes back once it has gone
         for level, lv in enumerate(steps):
             r = rounds.at_level(mode, level, 3)
-            assert r.say_on_hover == (not lv.unaided), (mode, level)
+            assert not (r.read_aloud and lv.unaided), (mode, level)
+            assert r.say_on_hover == (not lv.unaided or mode not in AT_THE_TOP), (mode, level)
         assert rounds.generate(mode, 4, 3).say_on_hover  # by hand, the aid is on
 
 

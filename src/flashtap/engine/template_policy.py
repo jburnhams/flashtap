@@ -383,13 +383,16 @@ def decide_from_templates(
         return unvoiced(t, unvoiced_lines)
 
     live_cfg = config.live
-    broken_cfg = config.broken
+    broken_cfg = frozenset((*config.broken, *config.held))
 
     # Store raw candidate fields in lightweight slotted dataclasses until final Candidate construction to avoid
     # repeated Pydantic validations/copies during pacing passes.
-    playable = frozenset(
-        t.id for t in active if t.status == "live" and (live_cfg is None or t.id in live_cfg or t.key in live_cfg)
-    ) - frozenset(broken_cfg)
+    playable = (
+        frozenset(
+            t.id for t in active if t.status == "live" and (live_cfg is None or t.id in live_cfg or t.key in live_cfg)
+        )
+        - broken_cfg
+    )
     drafts: list[_Draft] = []
     for tpl in active:
         tkey = tpl.key

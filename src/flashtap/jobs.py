@@ -23,10 +23,10 @@ The queue's table is in the learner records' schema (`learners.models.JOBS`); th
 
 import json
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import UTC, date, datetime, timedelta, tzinfo
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy.engine import Engine
 from strata_python import files
@@ -48,6 +48,7 @@ TALK_WRITE = "talk_write"
 STORY_RUN = "story_run"
 STORY_EDIT = "story_edit"
 ROUNDS_MAKE = "rounds_make"
+VOICE_LINES = "voice_lines"
 RETRY_S = 15 * 60.0  # strata-models restarts, or finishes a long batch, in minutes; no need to ask every few seconds
 RETRIES = 8  # about two hours of trying, then the next start
 
@@ -439,9 +440,20 @@ def agent_verdict(job: Job) -> dict[str, Any]:
         engine.dispose()
 
 
+def voice_lines(job: Job) -> dict[str, Any]:
+    """Make clips for the lines in `lines`: what a marked board answered with, which depends on the answer given and so
+    is in no round to be found beforehand (`queue_lines`)."""
+    wanted = [str(x) for x in cast("list[object]", job.options.get("lines") or [])]
+    r = voice.build(voice.Store(voice.home()), wanted, now=voice.speak_settings(), stop=lambda: job.stopping)
+    if r.failed or r.left:
+        raise RetryLater(f"{len(r.failed) + len(r.left)} of {len(wanted)} lines not made yet", after_s=RETRY_S)
+    return {"made": len(r.made), "kept": len(r.kept)}
+
+
 HANDLERS: dict[str, Callable[[Job], Any]] = {
     SOUNDS_FETCH: sounds_fetch,
     VOICE_BUILD: voice_build,
+    VOICE_LINES: voice_lines,
     TALK_WRITE: talk_write,
     ENGINE_FIT: engine_fit,
     STORY_RUN: story_run,
@@ -471,3 +483,11 @@ def queue_learner_build(q: Queue) -> None:
     """One more voice build after any running now (a learner added, or new talk written): its own dedupe key, so it
     waits behind a build already running, which read the nicknames when it started, instead of being folded into it."""
     q.enqueue(VOICE_BUILD, {"after": "learners"}, dedupe=True, resources=["voice"])
+
+
+def queue_lines(q: Queue, texts: Iterable[str]) -> None:
+    """Have clips made for what was just said with none, so that the next learner told it hears the recorded voice. The
+    browser says it meanwhile."""
+    lines = voice.unmade(voice.Store(voice.home()), texts)
+    if lines:
+        q.enqueue(VOICE_LINES, {"lines": sorted(lines)}, dedupe=True, resources=["voice"])

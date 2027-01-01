@@ -42,11 +42,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { Button, ButtonLink, ChoiceGrid, DataView, Done, EmptyState, Field, format, isRefusal, NativeSelect, PageHeader, useLoad, useSearchParam, type Delivery, type Load } from 'strata-react'
-import { Board, Demonstrate, FitScreen, ForCue, NextAfter, Settle, pickMarks, PLAY_AREA, pictureNode, RoundSkeleton, Rounds, Say, TemplateBoard, type Answered, type Played, type RoundSource, type TemplateRoundOut } from '../../play'
+import { Board, Demonstrate, FitArea, FitScreen, ForCue, NextAfter, Settle, pickMarks, pictureNode, RoundSkeleton, Rounds, Say, TemplateBoard, type Answered, type Played, type RoundSource, type TemplateRoundOut } from '../../play'
 import { answers, hearTake, playStep, activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepPick, keepInk, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Listed, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { canDraw, GameOffer } from '../games'
 import { fromSame, NotThisHold } from '../NotThis'
-import { useVoice } from '../voice'
+import { useSaidOnce, useVoice } from '../voice'
 import { refresh, take } from '../reserve'
 import { RunningScore, ScoreRead, Scored, useTally, type Tally } from '../score'
 // Around each round the learner hears varied lines with their name (../talk.ts): a cheer in place of "Yes!", another
@@ -381,17 +381,16 @@ function Choices({ settings, learners, session }: { settings: Settings; learners
     <NextAfter.Provider value={settings.next_after}>
     <Settle.Provider value={settings.settle_ms}>
     <Scored learner={playing}>
-    <FitScreen>
-    <div className={PLAY_AREA}>
-      <div className="flex flex-wrap gap-4">
-        <Field label="Kind of round" className="w-full max-w-xs">
-          <NativeSelect param="mode" paramDefault={fallback}>
+    <FitArea>
+      {/* One short row, so the round has the screen (the owner, 2027-01-01): each choice says what it is, and is named for a
+        screen reader. */}
+      <div className="flex flex-wrap items-center gap-3">
+          <NativeSelect aria-label="Kind of round" className="max-w-56 min-w-32 flex-1" param="mode" paramDefault={fallback}>
             <option value="next">Chosen for them</option>
             {PLAYABLE_MODES.map(m => <option key={m} value={m}>{modeLabel(m)}</option>)}
           </NativeSelect>
-        </Field>
-        <WhoPlays learners={known} recording={playing !== null} failed={learners.status === 'error'} />
-        <RunningScore className="ms-auto self-end" />
+        <WhoPlays learners={known} failed={learners.status === 'error'} />
+        <RunningScore className="ms-auto" />
       </div>
       {mode !== 'next' ? (
         <ScoreRead skeleton={<RoundSkeleton />}><Game key={`${mode}-${playing?.id ?? ''}`} mode={mode} learner={playing} session={playing ? session(playing.id) : ''} rateEvery={settings.rate_every} /></ScoreRead>
@@ -400,8 +399,7 @@ function Choices({ settings, learners, session }: { settings: Settings; learners
       ) : (
         <EmptyState title="Choose who is playing">Rounds chosen for a learner come from what they have shown, so pick who is playing first, or pick a kind of round.</EmptyState>
       )}
-    </div>
-    </FitScreen>
+    </FitArea>
     </Scored>
     </Settle.Provider>
     </NextAfter.Provider>
@@ -410,14 +408,15 @@ function Choices({ settings, learners, session }: { settings: Settings; learners
 
 
 /** Who the rounds are recorded for; Nobody records nothing. A failed list still lets the child play, unrecorded. */
-function WhoPlays({ learners, recording, failed }: { learners: LearnerRow[]; recording: boolean; failed: boolean }) {
+function WhoPlays({ learners, failed }: { learners: LearnerRow[]; failed: boolean }) {
   return (
-    <Field label="Who is playing" className="w-full max-w-xs" hint={failed ? 'The learners could not be loaded, so these rounds are not recorded.' : recording ? undefined : 'Nobody: rounds are not recorded.'}>
-      <NativeSelect param="learner" paramDefault="">
-        <option value="">Nobody</option>
+    <>
+      <NativeSelect aria-label="Who is playing" className="max-w-56 min-w-32 flex-1" param="learner" paramDefault="">
+        <option value="">Nobody (not recorded)</option>
         {learners.map(x => <option key={x.id} value={x.id}>{x.nickname}</option>)}
       </NativeSelect>
-    </Field>
+      {failed && <p className="type-caption text-muted-foreground">The learners could not be loaded, so these rounds are not recorded.</p>}
+    </>
   )
 }
 
@@ -807,18 +806,19 @@ function AwayRounds({ session, picked, seq, learner, kinds, onBack, onPlayed }: 
 
 /** A choice of two: the learner taps the one they want to play next, and it is played at once. */
 function PickOne({ decision, offers, onPick }: { decision: Next; offers: OfferOut[]; onPick: (offer: number) => void }) {
-  const voice = useVoice()
   const talk = useTalk()
   const [asked] = useState(() => talk.pick()) // one line per offer, kept across re-renders
   const question = `${asked} ${offers.map(o => o.title).join(' or ')}?`
-  useEffect(() => { if (voice.ready) voice.say(question) }, [question, voice])
+  useSaidOnce(question, v => { v.say(question) })
   return (
+    <FitScreen>
     <section aria-labelledby="pick" className="grid gap-6">
       <PageHeader title="Which one next?" actions={<Say text={question} verb="Say again" />} />
       <p id="pick" className="sr-only">{question}</p>
       <ChoiceGrid label="Which one next?" items={offers} itemKey={o => o.mode} itemLabel={o => o.title} renderPicture={o => pictureNode(o.picture)} state={() => 'open'} marks={pickMarks} onChoose={o => onPick(offers.indexOf(o))} size="lg" stretch />
       <p className="type-caption text-muted-foreground">Why two: {decision.why} {offers.map(o => `${o.title}: ${o.why}`).join(' ')}</p>
     </section>
+    </FitScreen>
   )
 }
 
@@ -826,10 +826,9 @@ function PickOne({ decision, offers, onPick }: { decision: Next; offers: OfferOu
 /** An offered break: keeping on is the filled button (a break is offered, never forced), stopping ends the session here. */
 function BreakOffer({ decision, onContinue }: { decision: Next; onContinue: () => void }) {
   const [stopped, setStopped] = useState(false)
-  const voice = useVoice()
   const talk = useTalk()
   const [offer] = useState(() => talk.break())
-  useEffect(() => { if (voice.ready) voice.say(offer) }, [offer, voice])
+  useSaidOnce(offer, v => { v.say(offer) })
   if (stopped) return <Done title={`Played ${format.count(decision.rounds_played, 'round')}`} next="Come back later: the next session picks up from these rounds." />
   return (
     <PageHeader

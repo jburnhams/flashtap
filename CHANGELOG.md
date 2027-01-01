@@ -77,6 +77,72 @@ set was partly filled with kinds the learner gets right every time.
 - `tests/unit/test_made.py`: what counts as known, and nights that leave a known kind out, need it, or are asked for it.
 - `docs/night-job.md`: a row for it, and "Not built yet".
 
+## 2027-01-01: rounds fill the screen, every board speaks, and a miss can be tried again (0.147.0)
+
+**Play drew rounds too small, the exercise boards were silent, Next cut off the ending and a wrong pattern was a dead end
+(branch `claude/project-thread-3but6d`)**
+
+The owner: "everything should be as big as possible to fill screen / viewable area. no voice over on buttons. voice clips
+missing"; "the next button countdown cut off the round finishing speech / animation"; "a wrong answer on the pattern
+round wouldn't let me click anything to try again"; and a pattern that overflowed by one item "should split so multiple on
+each line never single". `FitScreen` only ever shrank a round, and the boards drawn by strata-react had never been
+given Flashtap's voice.
+
+Size:
+- `web/play/FitScreen.tsx`: a round is laid out at a range of widths and the one that fills the window best is kept, scaled up
+  as well as down; a layout with one thing alone on a line, or a pattern broken over lines, is kept only where nothing else
+  comes near it in size. **new** `FitArea` marks the screen it fills. Once a round is pressed it only shrinks.
+  A layout that leaves the question tiny beside two big answers, or runs a tile's words over its edge, scores less.
+  Every Play screen's baseline is drawn again; **new** baselines for a comparison and a pattern board.
+- `web/package.json`, `web/package-lock.json`: strata-react `^3.26.2` (was `^3.26.1`).
+- `web/src/screens/PlayScreen.tsx`, `Layout.tsx`, `web/src/styles/theme.css`: the choices above a round are one row, and the
+  round's heading is one line with its result and Next, so the height goes to the round. `BreakScreen.tsx`,
+  `ReviewRoundScreen.tsx`, `web/player/PlayerScreen.tsx` use the same area.
+
+Voice:
+- `web/play/TemplateBoard.tsx`: a board's question is said as it opens, and each result after it is checked; a reason that is
+  a code (`wrong_item`) is neither shown nor said. **new** `web/play/SaidButtons.tsx` says everything on a board, a
+  picture nobody picks included, as a mouse comes over it. A press only chooses and says nothing; a finger, which has no
+  mouse-over, still hears what it presses.
+- The names of a round's own tiles, by one rule for every kind (the owner: "Every component should have name read on mouse
+  over not click. Click is to choose", "should be universal", "should be exception not to have it"):
+  `src/flashtap/templates/quiet.py` `names_said`, used by `rounds.py`, `templates/runtime.py`, `templates/native_body.py`,
+  `voice.py` and `reviewkit.py`. They are said at every step unless the name is the answer: the thing asked for by name, a
+  letter or word to be read, or how many or how long a picture shows. Corrects 0.64.0, which took them away at the top
+  steps, and the templates that never turned them on (203 of 250 rounds made one night).
+- `web/play/voice.ts`: strata-react's own boards say their words from Flashtap's clips (`ClipsProvider`); a line with no clip
+  takes one of the same words in another case. `web/src/voice.ts` reads the clips list again when a line is missing.
+- `src/flashtap/voice.py`: **new** `board_lines` (a board's instruction, tiles and labels, in the sweep and in a made round's
+  lines) and `BOARD_LINES` (its fixed buttons); **new** `unmade`. `src/flashtap/jobs.py`: **new** job `voice_lines`, queued by
+  `POST /api/v1/templates/{id}/check` for what a board says of an answer, which no build can know beforehand.
+
+By mouse alone (the owner: "all rounds should be able to be done fully by mouse"; "Buttons should be a last resort if images
+or other round parts can be clicked"):
+- `web/play/TemplateBoard.tsx`: strata-react's `TypingPad` round every board and the plain answer box: a number line while
+  the question's numbers are small, else a pad of digits, and letters for a word.
+- `web/play/TemplateBoard.tsx`: a round that tells a story or talks first is let finish before its question is asked; the
+  story used to cut the question off.
+- strata-react PR 765: a compared picture or a drawn route is pressed itself, not through a button about it.
+
+Next and retry:
+- `web/play/Board.tsx`: Next counts down only when nothing is being said, waiting to be said or still being shown
+  (strata-react `useShowing`); it used to start in the gap before the cheer.
+- `web/play/TemplateBoard.tsx`, strata-react PR 765: a wrong answer no longer locks any board while there are tries left; the
+  same wrong answer checked again is told again and is not a try. strata-react's `BalancedRow` splits a pattern evenly.
+
+The hold list (the owner: "hold all with issues now and future until fixed"):
+- `src/flashtap/engine/marks.py` **new** `held_now`, `engine/sessions.py`, `player/journey.py`, `server/app.py`: a kind in `made_hold` is
+  left out of everything the engine plays (its own rounds, the choice of two, a round kept for a reload), of Mixed and of
+  a player's journey. Corrects 0.130.0, where the list only stopped the night job, so a held kind was still played as the
+  engine's own round. One asked for by name is still served. Stories and lessons are on the list by default.
+  One skill of a template (`template:skill`) can be named too. `engine/policy.py` `Config.held` keeps the decision each was held
+  from (`as_at`), so the ones before it replay as they ran.
+
+- Tests: **new** `web/tests/integration/board-voice.test.tsx`, `tests/unit/test_hover_names.py`; `test_rounds.py`, `test_reviewkit.py`,
+  `test_voice_templates.py`; `fit-screen`, `PlayScreen`, `watch-first`, `test_made_voice.py`,
+  `test_jobs.py`. **new** route `board` in `web/strata-visual.config.ts`; baselines of every Play screen change.
+- Not done: what a board says of a wrong answer is in the browser's voice the first time, until its clip is made.
+
 ## 2027-01-01: a draft waits for the skills before its own (0.146.0)
 
 **A draft on watch is made only for a learner who has shown what the curriculum puts first**

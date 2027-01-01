@@ -1,5 +1,6 @@
 import { createElement } from 'react'
 import { act, render, screen, waitFor } from '@testing-library/react'
+import { renderWithStrata } from 'strata-react/testing'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Board, Demonstrate, EXAMPLES, NEEDS_DEMO, ProvideVoice, STEP_MS } from '../../play'
@@ -62,7 +63,7 @@ describe('Watch first', () => {
     })
 
     it('waits for the clips list before saying anything', () => {
-      render(createElement(ProvideVoice, { clips: undefined, ready: false, children: createElement(Demonstrate.Provider, { value: 'elk' }, createElement(Board, { round: give, onNext: () => undefined })) }))
+      renderWithStrata(createElement(ProvideVoice, { clips: undefined, ready: false, children: createElement(Demonstrate.Provider, { value: 'elk' }, createElement(Board, { round: give, onNext: () => undefined })) }))
       expect(screen.getByRole('heading', { name: 'Watch first' })).toBeInTheDocument()
     })
 
