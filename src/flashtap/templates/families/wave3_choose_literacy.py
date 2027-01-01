@@ -73,8 +73,8 @@ _CHOOSE_BUILDERS: Mapping[ChooseVariant, Callable[[random.Random, int, int | Non
     "biggest": choose.biggest,
     "small_letters": lambda rng, choices, _top: choose.small_letters(rng, choices),
 }
-_ER_WORDS_BUILDERS: Mapping[ErWordsVariant, Callable[[random.Random, int], Body]] = {
-    "read_er": er_words.read_er_word,
+_ER_WORDS_BUILDERS: Mapping[ErWordsVariant, Callable[[random.Random, int, int | None], Body]] = {
+    "read_er": lambda rng, choices, _top: er_words.read_er_word(rng, choices),
     "er_word_for_picture": er_words.er_word_for_picture,
 }
 _OPPOSITES_BUILDERS: Mapping[OppositesVariant, Callable[[random.Random, int], Body]] = {
@@ -275,6 +275,11 @@ class ErWordsParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     variant: ErWordsVariant
+    top: int | None = Field(
+        default=None,
+        ge=0,
+        description="For er_word_for_picture: 0 an er word beside the word inside it (ladder, lad); 1 any er word.",
+    )
 
 
 class ErWordsGenerator:
@@ -319,7 +324,7 @@ class ErWordsGenerator:
         del ctx, data, wording
         p = cast("ErWordsParams", params)
         choices = step.choices or rounds.MIN_CHOICES
-        body = _ER_WORDS_BUILDERS[p.variant](rng, choices)
+        body = _ER_WORDS_BUILDERS[p.variant](rng, choices, p.top)
         return _build_option_round(p.variant, Mechanic.SELECT_ONE.value, body)
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:

@@ -112,5 +112,6 @@ Not here: wording or aids that differ by step, which need the step's shape in st
 `grapheme_sound`'s `wrong` (with `graphemes`) and `letters_for_sound`'s take `apart` or `near`: how close in sound the
 wrong answers are. `word_for_picture` takes `top` 0 for three-letter words and 1 for words with no cluster. `first_sounds` takes `top` 0 for sounds of one letter only (no sh, ch), and
 `cluster_word_for_picture` takes `top` 0 for clusters at the start of the word only. `long_word_for_picture` takes `top` 0 for words whose
-every vowel is one letter (rocket, not lightning); `read_long_word` takes 2 (syllables apart) and 3 (plain) for the same words. `spelling_choice`'s `top` on
+every vowel is one letter (rocket, not lightning); `read_long_word` takes 2 (syllables apart) and 3 (plain) for the same words. `er_word_for_picture` takes `top` 0 for
+ladder beside lad and 1 for any er word beside one like it with no er. `colour_box`'s `top` is the most shapes to find. `spelling_choice`'s `top` on
 `spelled_right` is how many sounds the word has (3, 4, or 5 for five to seven).

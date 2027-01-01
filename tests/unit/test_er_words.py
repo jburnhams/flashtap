@@ -1,5 +1,7 @@
 """Read the er word and Er word for the picture (kinds/er_words.py)."""
 
+import random
+
 import pytest
 
 from flashtap import rounds
@@ -52,6 +54,20 @@ def test_the_kinds_are_new_at_utility_42_and_banded():
     assert Mode.ER_WORD_FOR_PICTURE not in banded
     assert rounds.TEMPLATES[Mode.ER_WORD_FOR_PICTURE].held_out
     assert {Mode.READ_ER, Mode.ER_WORD_FOR_PICTURE} == policy.ER_KINDS
+
+
+@pytest.mark.parametrize(("choices", "top"), [(2, 0), (3, 0), (2, 1), (4, 1)])
+def test_the_er_has_to_be_read_when_a_step_says_so(choices, top):
+    for seed in range(60):
+        body = er_words.er_word_for_picture(random.Random(seed), choices, top)
+        right = next(o.word for o in body.options if o.correct)
+        plain = [o.word for o in body.options if not o.word.endswith("er")]
+        assert len(body.options) == choices
+        assert len({o.word for o in body.options}) == choices
+        assert len(plain) == 1
+        assert plain[0][0] == right[0]  # the first letter settles nothing
+        if top == er_words.WORD_INSIDE:
+            assert plain == [er_words.INSIDE[right]]
 
 
 @pytest.fixture(scope="module", autouse=True)

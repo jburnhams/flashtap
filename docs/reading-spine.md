@@ -46,7 +46,7 @@ A third review (2027-01-01, the eight drafts the second had passed, by a stronge
 Not taken: that a picture saying its name on `initial_cluster_read` gives the word away. The word is only printed, so it
 still has to be read to know which of the names it is.
 
-A fourth review (2027-01-01, the repaired drafts on the live word list, 0.161.0) left these for the code:
+A fourth review (2027-01-01, the repaired drafts on the live word list, 0.164.0) left these for the code:
 
 | Round | What was wrong | Fixed by |
 |---|---|---|
