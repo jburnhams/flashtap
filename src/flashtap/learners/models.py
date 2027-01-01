@@ -150,7 +150,11 @@ class MadeRound(Base):
 
 class Attempt(Base):
     __tablename__ = "attempts"
-    __table_args__ = (Index("ix_attempts_learner_id_presented_at", "learner_id", "presented_at"),)
+    __table_args__ = (
+        Index("ix_attempts_learner_id_presented_at", "learner_id", "presented_at"),
+        # A kind's record at a step across all play, which the picker reads for each decision (`engine/picker.py`).
+        Index("ix_attempts_mode_level", "mode", "level"),
+    )
 
     event_id: Mapped[str] = mapped_column(String(ID_LENGTH), primary_key=True)
     learner_id: Mapped[str] = mapped_column(ForeignKey("learners.id", ondelete="CASCADE"))
@@ -231,6 +235,9 @@ class Decision(Base):
     level: Mapped[int | None] = mapped_column(default=None)  # a round's step of difficulty (policy utility@4 on)
     probe: Mapped[str | None] = mapped_column(String(80), default=None)  # a misconception its round checks (utility@5)
     snapshots: Mapped[dict[str, str] | None] = mapped_column(JSON, default=None)
+    # The picker's log of a round it chose from the made set (`engine/picker.py`): the set and round, the predicted
+    # chance, the day's rate, each factor and the other candidates. None on the engine's own decisions.
+    picker: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
 
 
 class GamePlay(Base):

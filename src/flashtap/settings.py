@@ -34,6 +34,12 @@ The rounds made overnight for the next day (`engine/made.py`, `docs/night-job.md
   made_shares  each area's share of a set, as area=number pairs (default: reading=35,number=30,measures=10,stories=10,
                world=10,other=5). An area short of rounds passes the rest of its share to the others.
 
+The picker that plays from those rounds (`engine/picker.py`):
+
+  picker          on or off (default: on). Off, the engine chooses and builds every round as it did before.
+  picker_weights  how much each factor of a round's score counts, as factor=number pairs (default: learning=1,rate=1,
+                  area=0.5,variety=2,miss=1). A factor not named keeps its default.
+
 FLASHTAP_<KEY> (FLASHTAP_MODE, FLASHTAP_SESSION_ROUNDS ...) overrides the file. The file handling, precedence and validation are
 [strata_python.settings](https://github.com/jburnhams/strata-python); this module only declares the app's settings."""
 
@@ -63,6 +69,21 @@ def _shares(text: str) -> str:
     return ",".join(f"{k}={v:g}" for k, v in seen.items())
 
 
+# What each of the picker's factors counts for unless set: the one list, which `engine/picker.py` also fills a part
+# setting from. Here because the engine imports this module.
+PICKER_WEIGHTS = "learning=1,rate=1,area=0.5,variety=2,miss=1"
+
+
+def _weights(text: str) -> str:
+    """`factor=number` pairs with commas between; `engine/picker.py` `parse_weights` reads them and names the factors."""
+    from flashtap.engine.picker import _pairs  # pyright: ignore[reportPrivateUsage]  # here: the engine imports this
+
+    try:
+        return ",".join(f"{k}={v:g}" for k, v in _pairs(text).items())
+    except ValueError as e:
+        raise ValueError(str(e)[0].lower() + str(e)[1:].rstrip(".")) from None
+
+
 SETTINGS = Settings(
     "flashtap",
     [
@@ -86,6 +107,8 @@ SETTINGS = Settings(
         Setting(
             "made_shares", default="reading=35,number=30,measures=10,stories=10,world=10,other=5", normalise=_shares
         ),
+        Setting("picker", default="on", choices=["on", "off"]),
+        Setting("picker_weights", default=PICKER_WEIGHTS, normalise=_weights),
     ],
     numbers=True,
 )
@@ -151,6 +174,14 @@ def made_floor() -> int:
 
 def made_factor() -> int:
     return SETTINGS.get_int("made_factor")
+
+
+def picker() -> bool:
+    return SETTINGS.get("picker") == "on"
+
+
+def picker_weights() -> str:
+    return SETTINGS.get("picker_weights")
 
 
 def made_shares() -> str:

@@ -168,6 +168,10 @@ def replay(
     same, out = 0, list[str]()
     for d in sorted(decisions, key=lambda d: (d.at, d.session_id, d.seq)):
         where = f"decision {d.seq} of session {d.session_id}"
+        if not d.policy.startswith("utility@"):
+            # The picker's choice (`picker.py`) is not remade: it was drawn from the learner's made set, which an
+            # export does not carry. It is neither the same nor a difference, and its log is on the decision.
+            continue
         if d.policy not in REPLAYS:
             out.append(
                 f"{where}: made by {d.policy}, which is not kept (now {', '.join(sorted(REPLAYS, key=_version))})"

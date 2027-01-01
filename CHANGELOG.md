@@ -26,6 +26,45 @@ instruction and the rules for when a board opens (they need a short cue stored o
   `PlayScreen.test.tsx` (the settle), `tests/unit/test_settings.py`, `tests/unit/test_server.py` (the defaults, one
   try at two tiles).
 - `README.md`, `docs/overview.md`, `docs/night-job.md`.
+## 2026-12-31: play from the rounds made overnight (0.129.0)
+
+**Flashtap's own picker chooses each round from the learner's made set, and logs what it weighed**
+
+The next part of learning-research `design/flashtap-way-forward.md`, phase 2, "The picker". A learner with a good set
+is now shown rounds from it; one without is served by the engine as before. `docs/night-job.md` lists what of the
+picker is built and what is not (coming back after a miss, repeats counting for less, negative and on-watch rounds,
+the stuck rule in the night job, one session a day, the weekly report).
+
+- **New** `engine/picker.py`: the predicted chance of a right first answer (`predicted`, `guess`), the five factors
+  and their weighted score (`score`), the draw among the best three (`choose`), the gentle opener, the stuck rule,
+  going round a set that has been played through, and the log each choice keeps (`pick`). A rushed miss
+  (`learners/taps.py`) counts 0.3 of a considered answer.
+- `engine/sessions.py`: `next_decision` asks the picker where the engine would play a round (`_from_set`); a made
+  round is played only if it builds now as it was stored (`_as_made`), else it is withdrawn; a picker that fails is
+  logged and the engine's round is played. The round is marked played with its decision.
+- `engine/policy.py`: reasons `made_ahead`, `gentle_opener`, `seen_again`, with their sentences.
+- `engine/shared.py`: the picker's decisions and their answers are not copied to the shared recommender's log
+  (`engines`); `form_at` gives the picker the kept correction.
+- `learners/models.py` and **new** migration `6f9d59d01f52`: `decisions.picker`.
+- `settings.py`: `picker` (on, off) and `picker_weights`; `web/openapi.json`, `web/src/api.generated.ts`,
+  `web/src/mocks/fixtures.ts` and `tests/unit/test_server.py` follow.
+- `docs/night-job.md`, `docs/data-protection.md`, `docs/implementation-plan.md`, `AGENTS.md`.
+- **New** `tests/unit/test_picker.py`.
+
+- Review (CodeRabbit, PR 419): a made round is refused when the engine has its kind set aside as closed
+  (`policy.CLOSED`), not only when the kind is missing from its candidates, so a kind taken back since the night is
+  not played; `replay.replay` passes over a decision that is not the engine's, so `flashtap learners rebuild` does
+  not fail on a picked round; `correction.answers` reads the engine's own decisions only; the picker runs in a
+  savepoint, so a failure no longer rolls back the caller's lock; `picker.stuck` counts its fortnight back from the
+  answer that made twelve and rests the kind a week from it, at step 0 whatever is left in the set; a set going
+  round again takes the first round that may be played, in order, and is never called a gentle opener. Tests for
+  each in `tests/unit/test_picker.py`, the taken-back one now by taking the real template back to draft.
+- Review (strata-agent, PR 419): a kind's record across all play is read once for a decision, not once for each
+  made round tried, over a new index on `attempts (mode, level)` (`learners/models.py`, **new** migration
+  `20261231_282e1517eadd`); the default weights are one list, `settings.PICKER_WEIGHTS`; the `seen_again` sentence
+  no longer says every round was played, since some may have been withdrawn (`engine/policy.py`); `picker.py`'s
+  opening says the chosen round is still built again to check and to serve it; the record's test has two learners.
+- `flashtap learners rebuild` (`cli.py`) says how many picked rounds it did not remake, with a test on an export.
 
 ## 2026-12-31: how a round was tapped, and the rushed mark (0.128.0)
 

@@ -150,9 +150,20 @@ def stamp(db: Session, policy: str, at: datetime) -> str | None:
         return None
 
 
+def engines(policy: str) -> bool:
+    """Whether a decision was the engine's own. The picker's (`picker.py`) keep their log on the decision itself and
+    have no copy here: the shared log's candidates and draw are not what chose them."""
+    return policy.startswith("utility@")
+
+
+form_at = _form  # the picker starts its chance from the same corrected number
+
+
 def log_decision(
     db: Session, c: Choice, session_id: str, seq: int, learner_id: str, at: datetime, snapshot: str | None
 ) -> None:
+    if not engines(c.policy):
+        return
     try:
         try:
             form = _form(db, learner_id, at) if c.action in (Action.ROUND, Action.CHOICE) else None
@@ -182,6 +193,8 @@ def forget(db: Session, learner_id: str) -> None:
 def _observe(db: Session, row: Decision, name: str, activity: str, value: float, key: str, at: datetime) -> None:
     """One event on a decision's copy, made first if it is not there yet; failures are logged and never raised."""
     decision = f"{row.session_id}:{row.seq}"
+    if not engines(row.policy):
+        return
     try:
         for attempt in range(2):
             try:
