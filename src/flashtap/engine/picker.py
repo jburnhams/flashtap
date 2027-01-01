@@ -36,14 +36,14 @@ from typing import Any
 from sqlalchemy import Integer, func, select
 from sqlalchemy.orm import Session
 
-from flashtap.engine import correction, made, marks
+from flashtap.engine import correction, made, madereview, marks
 from flashtap.learners import taps
 from flashtap.learners.evidence import rushed_miss
 from flashtap.learners.models import Attempt, Decision, MadeRound, Tombstone, utc
 from flashtap.learners.store import Event
 from flashtap.settings import PICKER_WEIGHTS
 
-POLICY = "picker@3"  # 3 (0.133.0): a missed round comes back, a round seen before counts for less, one session a day
+POLICY = "picker@4"  # 4 (0.137.0): a round waiting for its review is kept back; 3 (0.133.0): a missed round comes back, a round seen before counts for less, one session a day
 TARGET = 0.75  # the share of right first answers a day should come to
 RUSHED_WEIGHT = taps.RUSHED_WEIGHT  # what a rushed miss counts for, beside a considered answer's 1
 DECAY = 0.7  # each answer back counts this much of the one after it
@@ -297,6 +297,7 @@ class Scored:
     score: float
     watch: bool = False
     negative: bool = False
+    waiting: bool = False  # drawn for the agent review, which has not come back (`madereview.DUE`)
 
 
 def score(
@@ -342,6 +343,7 @@ def score(
         score=sum(weights.get(k, 0.0) * v for k, v in factors.items()),
         watch=bool(row.watch),
         negative=bool(row.negative),
+        waiting=row.review == madereview.DUE,
     )
 
 
@@ -387,12 +389,14 @@ def choose(
     form: tuple[correction.Correction, Mapping[str, Sequence[bool]], Sequence[bool]] | None = None,
     again: bool = False,
     back: frozenset[str] = frozenset(),
+    hold: bool = False,
 ) -> tuple[Scored, float, bool, list[Scored]] | None:
     """The round to play among `rows`, as (the pick, its chance of being drawn, whether it is a gentle opener, every
     candidate scored, best first); None when no round may be played. `key` seeds the draw, so a choice can be made
     again from its log. With `again` the set has been played through and `rows` are in the order to go round in: the
     first that may be played is the pick, by its place and not as a gentle opener. `back` names the rows that have
-    come back after a miss.
+    come back after a miss. With `hold` a round still waiting for its review is kept back while any other may be
+    played.
     The gentle opener is by time away alone, not by where a sitting starts: a sitting within two hours of the last
     answer carries on the day's session, so the gentle question comes once or twice a day and not at every break. A
     round made ahead for the next sitting cannot know how long the learner will be away; `held.resume` makes it again
@@ -421,8 +425,12 @@ def choose(
     # a negative round nor one on watch is ever the first question. Each rule gives way only when it would leave
     # nothing to play, since nothing is built during play.
     crowded = any(a.negative for a in history[-APART:]) or (bool(history) and not history[-1].right)
-    may = [s for s in scored if not (s.negative and (crowded or first)) and not (s.watch and first)]
-    may = may or [s for s in scored if not (s.negative and crowded)] or scored
+    # A round drawn for the agent review waits for it (the plan, night job step 8), while a reviewer is at work
+    # (`hold`): with none, a night's reviews never come and the rounds would wait for ever. It gives way like the
+    # rules above, and the weekly report counts a round shown that way (`weekly.shown_unreviewed`).
+    ready = [s for s in scored if not (hold and s.waiting)] or scored
+    may = [s for s in ready if not (s.negative and (crowded or first)) and not (s.watch and first)]
+    may = may or [s for s in ready if not (s.negative and crowded)] or ready
     if again:
         ranked = may  # in the order given: least recently played first
     elif opener:
@@ -469,6 +477,7 @@ def pick(
     due = set(due_back(log, showings, now)) - skip
     rows += [r for r in made.rounds_of(db, current.id, made.PLAYED) if r.id in due] if due else []
     record = records(db, {(r.mode, r.level) for r in made.rounds_of(db, current.id)}) if record is None else record
+    hold = madereview.at_work(db, now)
 
     def among(rows: Sequence[MadeRound], again: bool) -> tuple[Scored, float, bool, list[Scored]] | None:
         return choose(
@@ -482,6 +491,7 @@ def pick(
             form=form,
             again=again,
             back=frozenset(due),
+            hold=hold,
         )
 
     again = False
@@ -522,6 +532,9 @@ def pick(
             "before": None if row.played_at is None else utc(row.played_at).isoformat(),
             "watch": chosen.watch,
             "negative": chosen.negative,
+            # Shown while its review was still due, and whether rounds were being kept back for theirs.
+            "waiting": chosen.waiting,
+            "hold": hold,
             "weights": dict(weights),
             "factors": {k: round(v, 4) for k, v in chosen.factors.items()},
             "score": round(chosen.score, 4),

@@ -1,5 +1,23 @@
 # Changelog
 
+## 2027-01-01: a round waits for its review (0.137.0)
+
+**The picker keeps back a round whose agent review has not come back (branch `claude/project-thread-m78tkp`)**
+
+Asked for in learning-research `design/flashtap-way-forward.md`, phase 2, night job step 8: a made round drawn for the
+agent review is reviewed before a learner sees it. Until now a `due` round stayed in play.
+
+- `src/flashtap/engine/picker.py`: policy `picker@4`. `Scored.waiting`; `choose(hold=)` keeps a waiting round back
+  while any other may be played, and gives way when none may, since nothing is built during play. The log gains
+  `waiting` and `hold`.
+- `src/flashtap/engine/madereview.py`: `at_work`, whether any review came back in the last 36 hours. The picker
+  holds only then: where no reviewer runs, `due` never clears and holding would keep every round on watch out of play.
+  Corrects the module's note that `due` rounds always stay in play.
+- `tests/unit/test_picker.py`: the hold in `choose`, and through play with and without a reviewer at work.
+- `docs/night-job.md`: the review table's row and "Not built yet".
+- Not in it: the plan's exception for a round from a quick rebuild, which may be played before its review. The
+  rebuild is not on main yet.
+
 ## 2027-01-01: a rushed miss counts for less in the skill estimates (0.136.0)
 
 **The picker's rules, second part begun: a rushed miss in the estimates (branch `claude/project-thread-m78tkp`)**

@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from strata_python.db.web import database
 
 from flashtap import cli, settings
-from flashtap.engine import correction, held, made, model, picker, sessions
+from flashtap.engine import correction, held, made, madereview, model, picker, sessions
 from flashtap.engine.picker import Answer, Day
 from flashtap.engine.policy import Config
 from flashtap.learners import store
@@ -629,6 +629,56 @@ def test_neither_a_round_on_watch_nor_a_negative_one_is_the_first_question() -> 
     only = picker.choose(rows[:2], [], NOW, "k", shares=SHARES, weights=WEIGHTS)
     assert only is not None
     assert only[0].id == "watch"
+
+
+def test_a_round_waiting_for_its_review_is_kept_back_while_another_may_be_played() -> None:
+    waiting = _row("waiting", "counting", p=0.97)
+    waiting.review = madereview.DUE
+    rows = [waiting, _row("plain", "shapes", p=0.3)]
+    for i in range(20):
+        found = picker.choose(rows, [], NOW, f"k{i}", shares=SHARES, weights=WEIGHTS, hold=True)
+        assert found is not None
+        assert (found[0].id, found[0].waiting) == ("plain", False)
+        assert {s.id for s in found[3]} == {"waiting", "plain"}  # still logged as weighed
+    # With nothing else to play it is shown, since nothing is built during play; and with no reviewer at work it
+    # was never kept back.
+    only = picker.choose(rows[:1], [], NOW, "k", shares=SHARES, weights=WEIGHTS, hold=True)
+    assert only is not None
+    assert (only[0].id, only[0].waiting) == ("waiting", True)
+    free = picker.choose(rows, [], NOW, "k", shares=SHARES, weights=WEIGHTS)
+    assert free is not None
+    assert free[0].id == "waiting"  # the likelier opener
+
+
+def test_rounds_wait_for_their_review_only_while_a_reviewer_is_at_work(client: TestClient) -> None:
+    learner = _learner(client)
+    ids = _set(client, learner)
+    session = _session(client, learner)
+    with _db(client) as db:
+        for r in (db.get_one(MadeRound, i) for i in ids[:-1]):
+            r.review = madereview.DUE
+        db.commit()
+        assert not madereview.at_work(db, store.now())
+    first = _play_one(client, learner, session, 0, right=True)
+    kept = _decision(client, first["id"]).picker
+    assert kept is not None
+    assert kept["hold"] is False  # no review has ever come back, so nothing waits for one
+    with _db(client) as db:
+        clean = db.get_one(MadeRound, ids[-1])
+        clean.review, clean.reviewed_at = madereview.CLEAN, store.now()
+        db.commit()
+        assert madereview.at_work(db, store.now())
+        assert not madereview.at_work(db, store.now() + madereview.HOLD + timedelta(hours=1))
+    seq = 1
+    if kept["made"] != ids[-1]:
+        second = _decision(client, _play_one(client, learner, session, seq, right=True)["id"]).picker
+        assert second is not None
+        assert (second["made"], second["waiting"], second["hold"]) == (ids[-1], False, True)
+        seq += 1
+    # Only rounds waiting for a review are left: one is shown, and logged as shown before its review.
+    last = _decision(client, _play_one(client, learner, session, seq, right=True)["id"]).picker
+    assert last is not None
+    assert (last["waiting"], last["hold"]) == (True, True)
 
 
 def test_negative_rounds_are_kept_apart_and_not_straight_after_a_miss() -> None:
