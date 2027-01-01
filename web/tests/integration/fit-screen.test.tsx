@@ -142,6 +142,14 @@ describe('a round on the play screen', () => {
     expect(parseFloat(drawn.style.width)).toBeGreaterThanOrEqual(900)
   })
 
+  it('leaves no box of an arrangement alone on a line', () => {
+    heightAt = () => 760
+    tops((i, width) => (i === 2 && width < 900 ? 110 : 0))
+    shown(<div><div data-place="open" data-i="0" /><div data-place="open" data-i="1" /><div data-place="open" data-i="2" /></div>)
+    const drawn = document.querySelector<HTMLElement>('[data-fit]')!
+    expect(parseFloat(drawn.style.width)).toBeGreaterThanOrEqual(900)
+  })
+
   it('keeps a pattern on one line where that is not much smaller', () => {
     heightAt = width => (width < 700 ? 420 : 360)
     tops((i, width) => (i === 1 && width < 700 ? 110 : 0))

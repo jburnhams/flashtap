@@ -1,5 +1,22 @@
 # Changelog
 
+## 2027-01-01: day cards show their numbers, and review sees the board Play draws (0.156.0)
+
+**Reviews of the gentler number drafts found day cards with no numbers, one box alone on a line, and "how many between"
+that was always one**
+
+- `src/flashtap/templates/runtime.py`: a round made from a stored template keeps each piece's caption. The days and
+  months to put in order had lost the number their first steps give, in play too.
+- `web/src/screens/ReviewRoundScreen.tsx`, `web/play/FitScreen.tsx`: the review page fills a `FitArea` as Play does. It
+  did not, so a reviewer saw tiles wrap as no learner does. Play's layout now also counts the boxes of an arrangement,
+  which it had missed, when it looks for one left alone on a line.
+- `src/flashtap/templates/domains/position.py` `how_many_between`: each number between is as likely as the next (one was
+  two rounds in three of a queue of four). A stored seed builds another queue than it did.
+- `uv.lock`: strata-python 1.18.6, which lets a picture map of two roads be saved.
+- `tests/unit/test_first_steps.py`, `tests/unit/test_template_pictures.py`, `web/tests/integration/fit-screen.test.tsx`,
+  `web/tests/integration/ReviewRoundScreen.test.tsx`, `web/tests/integration/early.test.tsx` (the plate of 0.155.0 had a
+  story and no test).
+
 ## 2027-01-01: number rounds that grow gently, and no winning tile (0.155.0)
 
 **A stricter review of 29 gentler number drafts failed most of them: numbers grew too fast, a picture was left alone on a
