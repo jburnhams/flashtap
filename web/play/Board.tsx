@@ -845,7 +845,9 @@ export function PicturedBalance({ left, right, down, label, className }: { left:
   const at = (side: -1 | 1, name: string) => {
     const { x, y } = pan(side)
     return (
-      <span key={side} aria-hidden className="absolute" style={{ left: `${((x - 17) / 200) * 100}%`, top: `${((y - 17) / 200) * 100}%`, width: '17%', height: '17%' }}>
+      // Its own layer: sized in shares of the balance it lands on a fraction of a pixel, where a picture was drawn a
+      // shade differently from one load to the next (two screenshots of the balance round kept changing).
+      <span key={side} aria-hidden className="absolute will-change-transform" style={{ left: `${((x - 17) / 200) * 100}%`, top: `${((y - 17) / 200) * 100}%`, width: '17%', height: '17%' }}>
         <Picture name={name} label="" className="h-full w-full object-contain" />
       </span>
     )
