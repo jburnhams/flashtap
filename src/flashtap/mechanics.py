@@ -745,7 +745,7 @@ class SentenceDisplay(ApiModel):
 class ArrangedDisplay(ApiModel):
     """Things to count, each placed: a line, an array, a circle or scattered (`flashtap.laidout`), which is how hard
     they are to count. `points` are the middle of each item as shares of the picture, x across and y down. A round made
-    before 0.157.0 says neither `aspect` nor `size`: a square, its things an eighth of it."""
+    before 0.163.0 says neither `aspect` nor `size`: a square, its things an eighth of it."""
 
     kind: Literal["arranged"] = "arranged"
     items: list[str]

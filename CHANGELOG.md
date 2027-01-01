@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: things to count drawn large, and pictures kept in their tiles (0.157.0)
+## 2027-01-01: things to count drawn large, and pictures kept in their tiles (0.163.0)
 
 **Quick look and Counting drew each thing 48px wide in a small square**
 
@@ -42,6 +42,21 @@ down, 8 to 35px past the tile's edge at the four window sizes measured. It is no
 - `tests/unit/test_laidout.py` **new**, `tests/unit/test_rounds.py`, `web/tests/integration/counting.test.tsx`,
   `tests/fixtures/player-journey.json` (a counting picture's new layout).
 
+
+## 2027-01-01: the night job no longer plays its clips back to a recogniser (0.159.0)
+
+**A made clip is trusted to say its words; the night still checks it is there and of a sensible length**
+
+One night named 335 lines as "heard back as other words". The owner: the voice is trusted, and is more accurate than the
+recogniser. The check never dropped a round, and it cost a `transcribe` call for every new clip.
+
+- `src/flashtap/voice.py`: gone are the play-back in `check_whole` and `MadeVoice`, `misheard`, `HEARD_DROPS`, the
+  waits for a stuck recogniser, `Store.note_heard` and `Clip.heard`. A voice manifest that has `heard` still reads, and
+  its clips are kept.
+- The job's `voice` result loses `misheard`, `misheard_first` and `unheard`; `src/flashtap/cli.py`: `rounds make` prints
+  the lines and the clips made.
+- `src/flashtap/engine/made.py` (a comment), `docs/night-job.md`, `tests/unit/test_made_voice.py`.
+- `pyproject.toml`, `uv.lock`: 0.159.0.
 
 ## 2027-01-01: a story step with nothing to tell takes the next place up (0.156.0)
 
