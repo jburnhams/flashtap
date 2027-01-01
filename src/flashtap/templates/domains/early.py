@@ -26,7 +26,7 @@ import random
 from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.kinds import Body
-from flashtap.mechanics import BondDrawing, Option, RowsDisplay, TenFrameDrawing, TileGroup
+from flashtap.mechanics import BondDrawing, Option, PlateDisplay, RowsDisplay, TenFrameDrawing, TileGroup
 from flashtap.templates.domains.counting import word
 from flashtap.templates.domains.structured import numeral_tiles
 
@@ -68,14 +68,22 @@ def frame_tiles(
 # How many, even none
 
 
-def count_none(rng: random.Random, choices: int, top: int | None = None, *, none_share: float = 0.5) -> Body:
-    """`none_share` is how often the frame is empty."""
+# What goes on a plate: food a learner knows at a glance, one thing to a picture (no grapes, no pair of cherries).
+PLATED = ("noto:strawberry", "noto:red-apple", "noto:banana", "noto:cookie", "noto:carrot", "noto:egg", "noto:pear")
+
+
+def count_none(
+    rng: random.Random, choices: int, top: int | None = None, *, none_share: float = 0.5, plate: bool = False
+) -> Body:
+    """`none_share` is how often the frame is empty. `plate`: things on a plate, or an empty plate, in place of the
+    frame, whose empty rings look like something to count to someone who has not met one."""
     high = NONE_TO_10 if top is None else top
     n = 0 if rng.random() < none_share else rng.randint(1, high)
     right = "There are none." if n == 0 else f"There {'is' if n == 1 else 'are'} {word(n)}."
     return Body(
-        prompt="How many counters are on the frame?",
-        drawing=TenFrameDrawing(count=n),
+        prompt="How many are on the plate?" if plate else "How many counters are on the frame?",
+        drawing=None if plate else TenFrameDrawing(count=n),
+        display=PlateDisplay(items=[rng.choice(PLATED)] * n) if plate else None,
         # "none" is always on offer, so a frame with counters on it asks "some or none?" too
         options=numeral_tiles(
             n,

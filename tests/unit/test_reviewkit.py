@@ -262,6 +262,6 @@ def test_a_kind_that_follows_another_says_so() -> None:
     summary = content.summarise(content.load(), {m.value: ids for m, ids in rounds.MODE_SKILLS.items()})
     assert reviewkit.template_dossier(spec, 1, summary)["follows"] is None
     after = spec.model_copy(update={"extensions": {"follows": "number_grid_choice"}})
-    assert reviewkit.template_dossier(after, 1, summary)["follows"] == "number_grid_choice"
+    assert reviewkit.template_dossier(after, 1, summary)["follows"]["id"] == "number_grid_choice"
     known = spec.model_copy(update={"id": "classification"})  # known from the start, with nothing in its extensions
-    assert reviewkit.template_dossier(known, 1, summary)["follows"] == "odd_even"
+    assert reviewkit.template_dossier(known, 1, summary)["follows"]["id"] == "odd_even"

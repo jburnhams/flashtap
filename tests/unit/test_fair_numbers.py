@@ -146,10 +146,10 @@ def test_none_share_sets_how_often_the_frame_is_empty() -> None:
 @pytest.mark.parametrize(
     ("model", "params"),
     [
-        (family.CalculationParams, {"variant": "doubles", "fair": True}),
+        (family.CalculationParams, {"variant": "odd_even", "fair": True}),
         (family.CalculationParams, {"variant": "bonds_5", "only_ten": True}),
-        (family.CountingSequenceParams, {"variant": "count_on", "fair": True}),
-        (family.StructuredMathsParams, {"variant": "ten_frame", "fair": True}),
+        (family.CountingSequenceParams, {"variant": "number_words", "fair": True}),
+        (family.StructuredMathsParams, {"variant": "rekenrek", "fair": True}),
         (MoneyPickParams, {"kind": "find_coin", "add_coins": True}),
         (family.EarlyQuantityParams, {"variant": "two_parts", "none_share": 0.5}),
     ],

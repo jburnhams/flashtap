@@ -1,5 +1,51 @@
 # Changelog
 
+## 2027-01-01: number rounds that grow gently, no winning tile, and review sees the board Play draws (0.165.0)
+
+**Reviews of the gentler number drafts found day cards with no numbers, one box alone on a line, and "how many between"
+that was always one**
+
+- `src/flashtap/templates/runtime.py`: a round made from a stored template keeps each piece's caption. The days and
+  months to put in order had lost the number their first steps give, in play too.
+- `web/src/screens/ReviewRoundScreen.tsx`, `web/play/FitScreen.tsx`: the review page fills a `FitArea` as Play does. It
+  did not, so a reviewer saw tiles wrap as no learner does. Play's layout now also counts the boxes of an arrangement,
+  which it had missed, when it looks for one left alone on a line.
+- `src/flashtap/templates/domains/position.py` `how_many_between`: each number between is as likely as the next (one was
+  two rounds in three of a queue of four). A stored seed builds another queue than it did.
+- `src/flashtap/templates/domains/place.py`, `families/maths_early_place.py`, `docs/template-controls.md`,
+  `tests/unit/test_params_used.py`: `least` for `give`, the smallest number asked for, so "up to 10" can mean 8 to 10. `plate` refuses a `top` below 1,
+  which crashed the round.
+- `src/flashtap/templates/unused_params.py`: compares 60 rounds and not 20, which said `top: 6` changed nothing.
+- `src/flashtap/templates/families/charts_dates_timekeeping.py`, `src/flashtap/rounds.py`, `docs/content.md`,
+  `tests/unit/test_rounds.py`, `web/src/mocks/fixtures.ts`: Missing day and Missing month show no numbers (the owner,
+  2027-01-01), since the gap was found by counting to it; a month keeps its picture. Their numbered step is now a run
+  from anywhere inside the week or year. Missing day is version 5 and Missing month 4.
+- `tests/unit/test_tomorrow.py`: a round copied into a second set takes its payload too. Without it the test failed
+  whenever the random ids listed the copy first.
+- `uv.lock`: strata-python 1.18.6, which lets a picture map of two roads be saved.
+- `tests/unit/test_first_steps.py`, `tests/unit/test_template_pictures.py`, `web/tests/integration/fit-screen.test.tsx`,
+  `web/tests/integration/ReviewRoundScreen.test.tsx`, `web/tests/integration/early.test.tsx` (the plate below had a
+  story and no test).
+
+**A stricter review of 29 gentler number drafts failed most of them: numbers grew too fast, a picture was left alone on a
+second line, and the middle of three tiles was usually right**
+
+- `src/flashtap/templates/domains/calculation.py`, `counting.py`, `structured.py`, `early.py`,
+  `families/maths_early_place.py`: params, off by default: `most` and `most_second` (`add`, `take_away`), `most` and
+  `back` (`count_steps`), `most` and `at_end` (`count_on`: what comes next, to 20, as a first step), `most_part` (`number_bond`), and `plate` (`count_none`: things on a plate or an empty one,
+  since a frame's empty rings look like counters).
+- `src/flashtap/distractors.py` **new** `either_side`: with `fair`, the answer of `number_bond`, `bonds_5`, `bonds_10`,
+  and now `ten_frame` and `doubles` is as likely an end tile as the middle one. Correction: `fair` on the bonds still let
+  the middle tile win about 7 rounds in 10. A stored seed with `fair` builds other tiles than it did.
+- `src/flashtap/mechanics.py` `PlateDisplay`, `templates/helpers.py`, `web/play/Board.tsx` `PlateView`,
+  `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/handlers.ts`, `web/stories/play.stories.tsx` and four
+  new baselines: the plate.
+- `web/play/FitScreen.tsx`: a row of pictures in a sum is laid out so that none is left alone on a line.
+- `src/flashtap/reviewkit.py`: the kit says which easier kind a kind follows, and that a name on hover is no fault.
+- `src/flashtap/templates/reviews.py`: one screenshot the second model could not be asked about is no finding.
+- `docs/template-controls.md`, `docs/round-review.md`; `tests/unit/test_small_steps.py` (**new**),
+  `tests/unit/test_round_reviews.py`, `web/tests/integration/fit-screen.test.tsx`.
+
 ## 2027-01-01: stories copied with their version numbers (0.164.0)
 
 **A review of a story round found no story: the copy it was drawn from had numbered them again**
