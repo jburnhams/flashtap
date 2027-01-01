@@ -49,7 +49,8 @@ settings `picker` (on or off) and `picker_weights`.
 
 The engine still decides when a session breaks, ends or offers a choice of two, and still plays its own canary
 trials. Where it would play a round and the learner has a good set, the picker's round is played in its place, with
-the policy `picker@4` (`picker@3` in 0.133.0, `picker@2` in 0.130.0, `picker@1` before) and the reason `made_ahead`.
+the policy `picker@5` (`picker@4` in 0.141.0, `picker@3` in 0.133.0, `picker@2` in 0.130.0, `picker@1` before) and the reason `made_ahead`, with
+`same_after_miss` beside it where the round follows a miss of its kind and step.
 
 | Part | What happens | Plan |
 | --- | --- | --- |
@@ -117,7 +118,7 @@ Code: `src/flashtap/engine/marks.py`; the columns `made_rounds.watch` and `made_
 | Part | What happens |
 | --- | --- |
 | Ready | A template that has never been live, is no built-in kind, and whose latest version has a clean review: nothing found, or minor points only on a version revised since an earlier review (`templates/reviews.py` applies that rule when it keeps a review). No trial slot and no approval |
-| On watch | The night job weighs a ready draft as it weighs a live kind, so the pathway, its prerequisites and its voice decide whether this learner may meet it. Since 0.145.0 it also waits for every skill the curriculum puts before its own (`engine/waits.py`), one that only another draft teaches included: the engine passes over a prerequisite no live kind teaches, which let a hard spelling round reach a learner on first letters. Its rounds are marked on watch: at most a fifth of the set, and three rounds of one template until it has six answers from anyone |
+| On watch | The night job weighs a ready draft as it weighs a live kind, so the pathway, its prerequisites and its voice decide whether this learner may meet it. Since 0.146.0 it also waits for every skill the curriculum puts before its own (`engine/waits.py`), one that only another draft teaches included: the engine passes over a prerequisite no live kind teaches, which let a hard spelling round reach a learner on first letters. Its rounds are marked on watch: at most a fifth of the set, and three rounds of one template until it has six answers from anyone |
 | The hold list | `made_hold` (default `stories,lessons`): templates, kinds and groups the night job never makes, live or draft, whatever their review says. A name may use `*`; the groups are `stories` (kinds named `story_...`, and templates of the story overlay generator) and `lessons` (`lesson_...`, the lesson overlay generator); `none` holds nothing. A held area's share passes to the others |
 | The negative mark | A template carries `extensions.negative`: `true` for every step, or the list of steps, counted from 0, that ask for the one that is not, is different or is wrong. Verify refuses any other value (`NEGATIVE_MARK_INVALID`). The built-in kinds Odd start, Odd rhyme, Fix the story and Not in the story carry it in code (`marks.NATIVE_NEGATIVE`). Since 0.144.0 the steps a review named (`negative_steps`) count too, when the writer left the mark out |
 | Negative rounds in a set | At most a tenth. One is made only with three tiles or more, and only once the learner is steady (five answers, 80% of them right, the latest counting most) on a kind that asks the same skill as a positive question, where there is one |
@@ -278,12 +279,19 @@ In the plan's order. Each is a later change.
 - **Coming off the shared recommender** for the engine's own decisions (the picker's are not copied to it), the
   learned fit, and the tap measures beyond the summary of 0.128.0.
 
-## Phase 1 beside it: guessing pays less (0.135.0, 0.140.0)
+## Phase 1 beside it: guessing pays less (0.135.0, 0.140.0, 0.145.0)
 
 Built: a break that ends on right first answers (`/break?right=3`, six rounds at most), `tries` 2 by default (one tap
 at two tiles), the board open after 4 seconds at most, `settle_ms` after a wrong tap, and the ready light on a choice
 board (0.140.0: red "Wait" while a tap cannot count, green "Go" once it can, a pulse for each press it could not
-take, the settle after a miss included; the arrangement boards have none yet). Not built yet, in the
-plan's order: the same-kind question straight after a miss, the three layers of instruction with the rules for when a
-board opens, two right in a row to leave a two-tile step, the Letters repair and
-holding Clock quarters. The `negative` mark is built (0.130.0, above).
+take, the settle after a miss included; the arrangement boards have none yet).
+Built in 0.145.0: the three layers of instruction (`src/flashtap/cues.py`: a sign beside every question, a short cue of
+a few words where the board shows the rest, the whole sentence on a kind's first three rounds and after a miss) and
+when a board opens: at once on a known kind (five rounds, the last two right), once the short cue is said on any other,
+and once the whole sentence is said where the answer is in the words or a sound. Rounds from a player journey and
+rounds played by hand carry no cue and play as before. Not built: review refusing a template with no cue (few have one
+yet), and the pause for a burst of taps on red, which waits for two weeks of counts.
+Also in 0.145.0: another round of the same kind and step straight after a miss, where the set has one (the night job
+does not make one on purpose yet); two right in a row to leave a two-tile step (`utility@65`); Letters' names read and
+its wrong pictures far from the answer until its third step; quarter past and to held until O'clock and half past has
+been steady at its top step. The `negative` mark is built (0.130.0, above).
