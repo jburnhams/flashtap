@@ -562,6 +562,8 @@ def fingerprint() -> str:
         h.update(f"tpl:{tid}@{rt.version}:{rt.content_hash}".encode())
         if tid not in rounds.Mode._value2member_map_:  # swept only once learners can be offered it (`template_only`)
             h.update(f":{rt.status}:{rt.trial_version}".encode())
+        elif rt.trial_version is not None:  # a built-in kind's trial may bring a short cue of its own (`_add_cues`)
+            h.update(f":trial:{rt.trial_version}".encode())
     try:
         active_overlays = (
             *ov_fam._active_story_cache().overlays,  # pyright: ignore[reportPrivateUsage]

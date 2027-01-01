@@ -233,8 +233,8 @@ engine_of = _engine_of
 def _first_answers(db: Session, d: Logged, mode: str) -> list[bool]:
     """Whether the learner's latest first answers to this kind before decision `d` were right, oldest first: as many as
     `cues` asks about. Read up to the decision's own time and never its own answer (a device's clock can put that
-    first), so the decision built again later says the same. Struck answers and trial rounds are left out, as they are
-    of everything else that says what a learner knows."""
+    first), so the decision built again later says the same. Answers struck by then and trial rounds are left out, as
+    they are of everything else that says what a learner knows."""
     learner = select(Sitting.learner_id).where(Sitting.id == d.session_id).scalar_subquery()
     latest = db.scalars(
         select(Attempt.first_correct)
@@ -244,7 +244,7 @@ def _first_answers(db: Session, d: Logged, mode: str) -> list[bool]:
             Attempt.answered_at <= d.at,
             Attempt.trial.is_(False),
             or_(Attempt.decision_id.is_(None), Attempt.decision_id != d.id),
-            ~exists().where(Tombstone.event_id == Attempt.event_id),
+            ~exists().where(Tombstone.event_id == Attempt.event_id, Tombstone.at <= d.at),
         )
         .order_by(Attempt.answered_at.desc(), Attempt.event_id)
         .limit(cues.KNOWN_ROUNDS)

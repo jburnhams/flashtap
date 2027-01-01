@@ -115,9 +115,13 @@ def test_struck_answers_trials_and_the_decision_s_own_answer_say_nothing_of_what
         firsts = sessions._first_answers  # pyright: ignore[reportPrivateUsage]
         assert firsts(db, last, "counting") == [True] * 3  # its own answer is not one it was made from
         attempts[0].trial = True
-        db.add(Tombstone(event_id=attempts[1].event_id, reason="test", at=store.now()))
+        db.add(Tombstone(event_id=attempts[1].event_id, reason="test", at=last.at))
         db.flush()
         assert firsts(db, last, "counting") == [True]
+        struck = db.get_one(Tombstone, attempts[1].event_id)
+        struck.at = last.at + timedelta(seconds=1)  # struck after the decision: its cue was made with the answer
+        db.flush()
+        assert firsts(db, last, "counting") == [True, True]
 
 
 def test_a_round_of_a_version_on_trial_has_that_version_s_cue_and_it_is_voiced(client: TestClient) -> None:  # noqa: F811
@@ -126,7 +130,9 @@ def test_a_round_of_a_version_on_trial_has_that_version_s_cue_and_it_is_voiced(c
     with _db(client) as db:
         eng = db.get_bind()
         kept = TemplateStore(eng, models.TEMPLATES)  # pyright: ignore[reportArgumentType]
-        live = next(t for t in runtime.load_runtime_templates(eng).values() if t.status == "live")  # pyright: ignore[reportArgumentType]
+        live = next(
+            t for t in runtime.load_runtime_templates(eng).values() if t.status == "live" and t.id in rounds.Mode
+        )  # pyright: ignore[reportArgumentType]
         new = live.spec.model_copy(update={"extensions": {"cue": {"sign": "most", "say": "Which has most?"}}})
         version = kept.save_version(new, author="human").version
         kept.start_trial(live.id, version, meta={"stage": "ramp"})
@@ -141,6 +147,9 @@ def test_a_round_of_a_version_on_trial_has_that_version_s_cue_and_it_is_voiced(c
         try:
             with native_body.use_template_store(eng):  # pyright: ignore[reportArgumentType]
                 voice._add_cues(kinds)  # pyright: ignore[reportPrivateUsage]
+                on_trial = voice.fingerprint()
+                kept.quarantine_trial(live.id, reason="over")
+                assert voice.fingerprint() != on_trial  # the kept lines are worked out again when a trial changes
         finally:
             native_body._SPECS_VAR.reset(scoped)  # pyright: ignore[reportPrivateUsage]
         assert "Which has most?" in kinds[live.id]
