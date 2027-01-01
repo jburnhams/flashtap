@@ -301,10 +301,7 @@ def doubles(rng: random.Random, choices: int, top: int | None = None, *, fair: b
     show = f"{' '.join([thing.picture] * n)}{PAIR * 2}{' '.join([thing.picture] * n)}" if pictures else f"{n} + {n}"
     preferred = [(n, dx.NOT_DOUBLED), (2 * n + 1, dx.NEAR_NUMBER), (2 * n - 1, dx.NEAR_NUMBER)]
     if fair:
-        wrong = min(choices, MOST) - 1
-        slips = preferred if wrong > 1 else ()  # one wrong tile is above as often as below, so it is the nearest
-        shown = [(2 * n, ""), *dx.either_side(rng, 2 * n, wrong, slips, 1, 2 * n + MOST, ())]
-        rng.shuffle(shown)
+        shown = _either_side(rng, 2 * n, choices, preferred, 1)
     else:
         shown = _numerals(rng, 2 * n, choices, preferred, 1, 2 * n + 2)
     return _pick_number(
@@ -409,12 +406,7 @@ def _either_side(
     slips of adding are all under the total and those of taking away mostly over it, so "the biggest" or "the smallest"
     won with no sum done. The slips lead on their side only past two tiles, where one is not the whole choice."""
     wrong = min(choices, MOST) - 1
-    under = min(rng.randint(0, wrong), n - low)
-    near = [(k, dx.NEAR_NUMBER) for k in dx.near_numbers(n, low, n + MOST, rng)]
-    ranked = [*(slips if wrong > 1 else ()), *near]
-    below = dx.fill(rng, under, [(k, why) for k, why in ranked if low <= k < n], (), {n})
-    above = dx.fill(rng, wrong - under, [(k, why) for k, why in ranked if k > n], (), {n})
-    shown = [(n, ""), *below, *above]
+    shown = [(n, ""), *dx.either_side(rng, n, wrong, slips if wrong > 1 else (), low, n + MOST, ())]
     rng.shuffle(shown)
     return shown
 

@@ -1,5 +1,7 @@
 """The params that keep a number round's steps small (docs/template-controls.md, "Number rounds that grow gently")."""
 
+import hashlib
+import json
 import random
 from typing import Any
 
@@ -10,7 +12,7 @@ from strata_python.templates import Step, VerificationContext, Wording
 from flashtap import content, reviewkit, rounds
 from flashtap.engine import marks
 from flashtap.mechanics import PLATE_HOLDS, Mode
-from flashtap.templates.domains import calculation, counting, early, structured
+from flashtap.templates.domains import calculation, counting, structured
 from flashtap.templates.families.maths_early_place import (
     CalculationParams,
     CountingSequenceParams,
@@ -30,6 +32,11 @@ def _built(ref: str, params: dict[str, Any], choices: int = 3) -> list[Any]:
     return [
         gen.generate(VerificationContext(), p, gen.DataModel(), Wording(), step, random.Random(seed)) for seed in SEEDS
     ]
+
+
+def _digest(made: list[Any]) -> str:
+    seen = [[r.prompt, r.stimulus, [[o.id, o.correct, o.distractor, o.feedback] for o in r.options]] for r in made]
+    return hashlib.sha256(json.dumps(seen, sort_keys=True).encode()).hexdigest()[:16]
 
 
 @pytest.mark.parametrize("variant", ["add", "take_away"])
@@ -95,7 +102,7 @@ def test_no_place_among_the_tiles_wins(ref: str, params: dict[str, Any]) -> None
     places = [0, 0, 0]
     for r in _built(f"flashtap.{ref}", {**params, "fair": True}):
         places[sorted(r.options, key=lambda o: int(o.label)).index(next(o for o in r.options if o.correct))] += 1
-    assert all(n < len(SEEDS) * 0.5 for n in places), places
+    assert max(places) < len(SEEDS) * 0.43, places  # a third each, and room for 300 draws to stray
 
 
 def test_none_at_all_is_an_empty_plate() -> None:
@@ -111,12 +118,28 @@ def test_none_at_all_is_an_empty_plate() -> None:
     assert seen == {0, 1, 2, 3}
 
 
-def test_left_out_every_seed_builds_as_it_did() -> None:
-    for s in SEEDS:
-        assert early.count_none(random.Random(s), 3, 5).drawing is not None
-        assert structured.number_bond(random.Random(s), 3, 10) == structured.number_bond(
-            random.Random(s), 3, 10, most_part=10
-        )
+# The first rounds of each changed builder with no new param, as they were before the params came (0.149.0).
+BEFORE: dict[tuple[str, str, int | None], str] = {
+    ("flashtap.calculation", "add", 0): "05e8f5fb534d675a",
+    ("flashtap.calculation", "add", 1): "21c1e4e763b02535",
+    ("flashtap.calculation", "add", 3): "f61dff047bb9408e",
+    ("flashtap.calculation", "take_away", 0): "37b2cecd87a06caf",
+    ("flashtap.calculation", "take_away", 1): "2db76dc5856d8b8a",
+    ("flashtap.calculation", "take_away", 3): "fdedeefc53c07327",
+    ("flashtap.calculation", "doubles", None): "2e290f5abefe619c",
+    ("flashtap.calculation", "bonds_10", None): "5d54bc6790cef6d6",
+    ("flashtap.counting_sequence", "count_steps", 1): "10ce9b9160ddb7a0",
+    ("flashtap.counting_sequence", "count_steps", None): "1230c9ddc5b3a9c5",
+    ("flashtap.structured_maths", "number_bond", 10): "89948b5e4a88d1d5",
+    ("flashtap.structured_maths", "ten_frame", 10): "c7ee7e6bf7bdfe34",
+    ("flashtap.early_quantity", "count_none", 5): "86a030a301de582e",
+}
+
+
+@pytest.mark.parametrize(("ref", "variant", "top"), list(BEFORE))
+def test_with_no_new_param_every_seed_builds_as_it_did(ref: str, variant: str, top: int | None) -> None:
+    rounds_made = _built(ref, {"variant": variant, "top": top})
+    assert _digest(rounds_made) == BEFORE[ref, variant, top]
 
 
 @pytest.mark.parametrize(
