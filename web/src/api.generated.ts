@@ -3777,6 +3777,19 @@ export interface components {
             };
         };
         /**
+         * PlateDisplay
+         * @description Things on one round plate, or an empty plate, which is how none at all is drawn.
+         */
+        PlateDisplay: {
+            /** Items */
+            items: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "plate";
+        };
+        /**
          * PlayerAttempt
          * @description One round answered on the player: the browser's attempt, with what the player judged it at the time.
          */
@@ -4213,7 +4226,7 @@ export interface components {
                 [key: string]: number;
             };
             /** Display */
-            display: (components["schemas"]["ArrangedDisplay"] | components["schemas"]["TakeAwayDisplay"] | components["schemas"]["RowsDisplay"] | components["schemas"]["PictureRowDisplay"] | components["schemas"]["GroupsDisplay"] | components["schemas"]["SentenceDisplay"]) | null;
+            display: (components["schemas"]["ArrangedDisplay"] | components["schemas"]["TakeAwayDisplay"] | components["schemas"]["RowsDisplay"] | components["schemas"]["PictureRowDisplay"] | components["schemas"]["PlateDisplay"] | components["schemas"]["GroupsDisplay"] | components["schemas"]["SentenceDisplay"]) | null;
             /**
              * Done Feedback
              * @default

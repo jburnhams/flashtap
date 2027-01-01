@@ -15,7 +15,8 @@ describe('Review round, one exact round for the review kit', () => {
 
   it('draws a kind a grown-up cannot pick, a held-out one', async () => {
     openApp('/review/round?mode=same_start&seed=5&level=0')
-    expect(await screen.findByTestId('review-round')).toBeInTheDocument()
+    // laid out as Play lays it out, or a reviewer sees tiles wrap as no learner does
+    expect(await screen.findByTestId('review-round')).toHaveAttribute('data-fit-area')
     expect(mock.examples).toContainEqual({ mode: 'same_start', level: 0, seed: 5 })
   })
 

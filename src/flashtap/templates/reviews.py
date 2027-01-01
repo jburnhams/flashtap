@@ -73,6 +73,16 @@ def _fixed_once(store: TemplateStore, kind: str, latest: int, run_id: object) ->
     return False
 
 
+def _unchecked(review: Mapping[str, Any]) -> list[object]:
+    """What only says the second model could not be asked about a screenshot (its provider was busy), which is
+    nothing about the round. One is excused, as the reviewer saw every screenshot itself; more, and the second look did
+    not really happen, so they hold the kind back until it is reviewed again. A newer
+    reviewer lists them in `not_looked`, an older one among its notes."""
+    older = [n for n in review.get("notes", []) if "could not look at" in str(n)]
+    missed = [*older, *review.get("not_looked", [])]
+    return missed if len(missed) <= 1 else []
+
+
 def record_review(engine: Engine, review: Mapping[str, Any], *, solver_model: str, kits: Path) -> str:
     """Save `review` on its kind's latest version and say what happened: `clean`, `findings` or why it was skipped."""
     kind = str(review["kind"])
@@ -92,12 +102,14 @@ def record_review(engine: Engine, review: Mapping[str, Any], *, solver_model: st
         return "skipped: does not verify"
     checked = templates_api.summary_of(report)
     found = list(review.get("findings", []))
+    notes = [*review.get("notes", []), *review.get("not_looked", [])]
+    unchecked = _unchecked(review)
     fixed = _fixed_once(store, kind, row.latest_version, run["id"])
     # A nit is polish a learner is not harmed by: kept to be read, and it holds nothing back. A minor joins it once the
     # kind has had a fix.
     nits = [f for f in found if f.get("severity") == "nit"]
     minors = [f for f in found if fixed and f.get("severity") == "minor" and not _holds_back(f)]
-    findings = [*(f for f in found if f not in nits and f not in minors), *review.get("notes", [])]
+    findings = [*(f for f in found if f not in nits and f not in minors), *(n for n in notes if n not in unchecked)]
     disagreed = list(review.get("solver_disagreed") or [])
     defects = _render_defects(kits, kind)
     if defects is None:
@@ -110,6 +122,7 @@ def record_review(engine: Engine, review: Mapping[str, Any], *, solver_model: st
         "review_findings": findings,
         "review_nits": nits,
         "review_minors": minors,
+        "review_unchecked": unchecked,
         "solver_disagreed": disagreed,
         "render_defects": defects,
         "sanity_ok": not disagreed or (fixed and not any(_holds_back(f) for f in found)),

@@ -243,12 +243,16 @@ def _date_with(
     return shown
 
 
-def _date_cue_for(names: Sequence[str], tile_id: str, level: int | None) -> tuple[str | None, str]:
+def _date_cue_for(
+    names: Sequence[str], tile_id: str, level: int | None, *, numbered: bool = True
+) -> tuple[str | None, str]:
+    """What a tile shows besides its name. Without `numbered` a month keeps its picture and nothing is numbered: with the
+    numbers up, the gap in a run was found by counting and not by the order of the names (the owner, 2027-01-01)."""
     shown = dates.CUE_PICTURE if level is None else level
     idx = next(j for j, name in enumerate(names) if name.lower() == tile_id[2:])
     if names is dates.MONTHS and shown >= dates.CUE_PICTURE:
-        return strip_icon_prefix(dates.MONTH_PICTURES[idx]), f"{idx + 1} {names[idx]}"
-    return None, str(idx + 1) if shown >= dates.CUE_NUMBER else ""
+        return strip_icon_prefix(dates.MONTH_PICTURES[idx]), f"{idx + 1} {names[idx]}" if numbered else names[idx]
+    return None, str(idx + 1) if numbered and shown >= dates.CUE_NUMBER else ""
 
 
 def _body_to_option_round(mode_value: str, body: Body) -> BuiltRound:
@@ -723,7 +727,7 @@ class DatesGenerator:
             level = dates.CUE_NONE if start + dates.RUN > n else p.cue
             prompt = f"Which {word_noun} is missing?"
             built_opts, distractors, captions = self._build_options(
-                names, prefix, shown, answer, success, level, prompt
+                names, prefix, shown, answer, success, level, prompt, numbered=False
             )
             stimulus = {
                 "mode": p.mode,
@@ -786,13 +790,15 @@ class DatesGenerator:
         success: str,
         cue_level: int | None,
         question: str,
+        *,
+        numbered: bool = True,
     ) -> tuple[tuple[BuiltOption, ...], dict[str, str], dict[str, str]]:
         built_opts: list[BuiltOption] = []
         distractors: dict[str, str] = {}
         captions: dict[str, str] = {}
         for idx, why in shown:
             opt_id = f"{prefix}_{names[idx].lower()}"
-            pic, caption = _date_cue_for(names, opt_id, cue_level)
+            pic, caption = _date_cue_for(names, opt_id, cue_level, numbered=numbered)
             if caption:
                 captions[opt_id] = caption
             is_right = idx == answer

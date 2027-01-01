@@ -15,7 +15,8 @@ from flashtap.templates.own_wording import CONTROLS
 from flashtap.templates.registry import default_registry
 
 WARNING = "PARAM_CHANGES_NOTHING"
-_SEEDS = 20
+# Twenty missed `top: 6` beside a default of 5, which shows only in a round that asks for the 6.
+_SEEDS = 60
 # `choices` follows the step's own, and the controls change a round only when it holds what they name.
 _SKIPPED = CONTROLS | {"choices"}
 

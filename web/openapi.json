@@ -7012,6 +7012,31 @@
     "title": "Placed",
     "type": "object"
    },
+   "PlateDisplay": {
+    "description": "Things on one round plate, or an empty plate, which is how none at all is drawn.",
+    "properties": {
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 5,
+      "title": "Items",
+      "type": "array"
+     },
+     "kind": {
+      "const": "plate",
+      "default": "plate",
+      "title": "Kind",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "items"
+    ],
+    "title": "PlateDisplay",
+    "type": "object"
+   },
    "PlayerAttempt": {
     "description": "One round answered on the player: the browser's attempt, with what the player judged it at the time.",
     "properties": {
@@ -8083,6 +8108,7 @@
           "arranged": "#/components/schemas/ArrangedDisplay",
           "groups": "#/components/schemas/GroupsDisplay",
           "picture_row": "#/components/schemas/PictureRowDisplay",
+          "plate": "#/components/schemas/PlateDisplay",
           "rows": "#/components/schemas/RowsDisplay",
           "sentence": "#/components/schemas/SentenceDisplay",
           "take_away": "#/components/schemas/TakeAwayDisplay"
@@ -8101,6 +8127,9 @@
          },
          {
           "$ref": "#/components/schemas/PictureRowDisplay"
+         },
+         {
+          "$ref": "#/components/schemas/PlateDisplay"
          },
          {
           "$ref": "#/components/schemas/GroupsDisplay"
