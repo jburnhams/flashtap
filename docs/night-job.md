@@ -49,7 +49,8 @@ settings `picker` (on or off) and `picker_weights`.
 
 The engine still decides when a session breaks, ends or offers a choice of two, and still plays its own canary
 trials. Where it would play a round and the learner has a good set, the picker's round is played in its place, with
-the policy `picker@4` (`picker@3` in 0.133.0, `picker@2` in 0.130.0, `picker@1` before) and the reason `made_ahead`.
+the policy `picker@5` (`picker@4` in 0.141.0, `picker@3` in 0.133.0, `picker@2` in 0.130.0, `picker@1` before) and the reason `made_ahead`, with
+`same_after_miss` beside it where the round follows a miss of its kind and step.
 
 | Part | What happens | Plan |
 | --- | --- | --- |
@@ -278,12 +279,19 @@ In the plan's order. Each is a later change.
 - **Coming off the shared recommender** for the engine's own decisions (the picker's are not copied to it), the
   learned fit, and the tap measures beyond the summary of 0.128.0.
 
-## Phase 1 beside it: guessing pays less (0.135.0, 0.140.0)
+## Phase 1 beside it: guessing pays less (0.135.0, 0.140.0, 0.145.0)
 
 Built: a break that ends on right first answers (`/break?right=3`, six rounds at most), `tries` 2 by default (one tap
 at two tiles), the board open after 4 seconds at most, `settle_ms` after a wrong tap, and the ready light on a choice
 board (0.140.0: red "Wait" while a tap cannot count, green "Go" once it can, a pulse for each press it could not
-take, the settle after a miss included; the arrangement boards have none yet). Not built yet, in the
-plan's order: the same-kind question straight after a miss, the three layers of instruction with the rules for when a
-board opens, two right in a row to leave a two-tile step, the Letters repair and
-holding Clock quarters. The `negative` mark is built (0.130.0, above).
+take, the settle after a miss included; the arrangement boards have none yet).
+Built in 0.145.0: the three layers of instruction (`src/flashtap/cues.py`: a sign beside every question, a short cue of
+a few words where the board shows the rest, the whole sentence on a kind's first three rounds and after a miss) and
+when a board opens: at once on a known kind (five rounds, the last two right), once the short cue is said on any other,
+and once the whole sentence is said where the answer is in the words or a sound. Rounds from a player journey and
+rounds played by hand carry no cue and play as before. Not built: review refusing a template with no cue (few have one
+yet), and the pause for a burst of taps on red, which waits for two weeks of counts.
+Also in 0.145.0: another round of the same kind and step straight after a miss, where the set has one (the night job
+does not make one on purpose yet); two right in a row to leave a two-tile step (`utility@65`); Letters' names read and
+its wrong pictures far from the answer until its third step; quarter past and to held until O'clock and half past has
+been steady at its top step. The `negative` mark is built (0.130.0, above).

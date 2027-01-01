@@ -42,7 +42,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { Button, ButtonLink, ChoiceGrid, DataView, Done, EmptyState, Field, format, isRefusal, NativeSelect, PageHeader, useLoad, useSearchParam, type Delivery, type Load } from 'strata-react'
-import { Board, Demonstrate, FitArea, FitScreen, NextAfter, Settle, pickMarks, pictureNode, RoundSkeleton, Rounds, Say, TemplateBoard, type Answered, type Played, type RoundSource, type TemplateRoundOut } from '../../play'
+import { Board, Demonstrate, FitArea, FitScreen, ForCue, NextAfter, Settle, pickMarks, pictureNode, RoundSkeleton, Rounds, Say, TemplateBoard, type Answered, type Played, type RoundSource, type TemplateRoundOut } from '../../play'
 import { answers, hearTake, playStep, activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepPick, keepInk, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Listed, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { canDraw, GameOffer } from '../games'
 import { fromSame, NotThisHold } from '../NotThis'
@@ -692,7 +692,9 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
         ) : (d.action === 'round' || d.action === 'choice') && d.round ? (
           <div className="grid gap-4">
             <Chosen round={d.round} onChosen={m => setChosen(k => [m, ...k.filter(x => x !== m)])} />
-            <Board key={`${d.id}-${d.picked}`} round={d.round} onNext={next} onAnswered={(a, right) => record(d, d.round as Round, a, right)} onRated={d.rate ? rated : undefined} />
+            <ForCue.Provider value={d.cue ?? null}>
+              <Board key={`${d.id}-${d.picked}`} round={d.round} onNext={next} onAnswered={(a, right) => record(d, d.round as Round, a, right)} onRated={d.rate ? rated : undefined} />
+            </ForCue.Provider>
             <div className="flex items-start justify-between gap-4">
               <p className="type-caption text-muted-foreground">Why this round: {d.why}</p>
               {d.rationale.includes('made_ahead') && notThis(d, modeLabel(d.round.mode))}
@@ -700,16 +702,18 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
           </div>
         ) : (d.action === 'round' || d.action === 'choice') && d.template_round ? (
           <div className="grid gap-4">
-            <TemplateBoard
-              key={`${d.id}-${d.picked}`}
-              round={d.template_round}
-              onCheck={(response, attempt) => api.templateCheck(d.template_round!.template_id, { version: d.template_round!.template_version, level: d.template_round!.level, seed: d.template_round!.seed, response, attempt })}
-              onPlay={playStep(d.template_round!)}
-              onHear={hearTake(d.template_round!)}
-              onNext={next}
-              onAnswered={(a, right) => recordTemplate(d, d.template_round!, a, right)}
-              onRated={d.rate ? rated : undefined}
-            />
+            <ForCue.Provider value={d.cue ?? null}>
+              <TemplateBoard
+                key={`${d.id}-${d.picked}`}
+                round={d.template_round}
+                onCheck={(response, attempt) => api.templateCheck(d.template_round!.template_id, { version: d.template_round!.template_version, level: d.template_round!.level, seed: d.template_round!.seed, response, attempt })}
+                onPlay={playStep(d.template_round!)}
+                onHear={hearTake(d.template_round!)}
+                onNext={next}
+                onAnswered={(a, right) => recordTemplate(d, d.template_round!, a, right)}
+                onRated={d.rate ? rated : undefined}
+              />
+            </ForCue.Provider>
             <div className="flex items-start justify-between gap-4">
               <p className="type-caption text-muted-foreground">Why this round: {d.why}</p>
               {d.rationale.includes('made_ahead') && notThis(d, d.template_round.template_id.replaceAll("_", " "))}

@@ -148,7 +148,7 @@ class Level:
     # The aids a step takes away (0.64.0, the owner 2026-12-09: "each round's aids must match the skill level it is
     # credited to"). `heard`: the target is only said, never shown (a speaker where the picture was), so a right tap
     # is the word understood and not a picture copied. `unaided`: no tile is read out, so a tile read
-    # is a tile the learner can read; one still says its name on hover where that is not the answer (`quiet.py`, 0.145.0). Both off keeps the first steps as they were; a round played by hand has the aids.
+    # is a tile the learner can read; one still says its name on hover where that is not the answer (`quiet.py`, 0.146.0). Both off keeps the first steps as they were; a round played by hand has the aids.
     heard: bool = False
     unaided: bool = False
 
@@ -290,7 +290,7 @@ class Template:
     # (`Round.read_aloud`).
     read_aloud: bool = False
     # The tiles say their word when a mouse comes over them at the steps that are not `Level.unaided`, even where
-    # `quiet.names_said` would call that the answer (0.64.0). Every other kind's tiles say theirs anyway (0.145.0).
+    # `quiet.names_said` would call that the answer (0.64.0). Every other kind's tiles say theirs anyway (0.146.0).
     hover: bool = False
 
 
@@ -377,7 +377,7 @@ TEMPLATES: dict[Mode, Template] = {
             _aided(_picks(2, 3, 4, 6, 8), until=99, heard_from=2),
         ),
         Template(
-            Mode.LETTERS, 3, Mechanic.SELECT_ONE, "Letters", "Find the picture whose word starts with the letter",
+            Mode.LETTERS, 4, Mechanic.SELECT_ONE, "Letters", "Find the picture whose word starts with the letter",
             (("literacy.gpc.initial_letter", P), ("literacy.phonemic.initial_sound", S), ("language.vocabulary.receptive", C)),
             _native_build, _aided(_picks(2, 3, 4, 6), until=3), hover=True,
         ),

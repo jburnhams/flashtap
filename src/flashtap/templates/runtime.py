@@ -54,7 +54,7 @@ from flashtap.mechanics import PLACE, SEED_LIMIT, Heading, QRole, SkillRole
 from flashtap.templates import nudges, wanted
 from flashtap.templates.feedback import board_feedback
 from flashtap.templates.helpers import catalogue_prefix_map, restore_display_prefixes, restore_icon_prefix
-from flashtap.templates.quiet import QUIET_TILES, names_said, tiles_of
+from flashtap.templates.quiet import QUIET_TILES, READ_TILES, names_said, tiles_of
 from flashtap.templates.registry import default_registry
 from flashtap.templates.seed import (
     build_verification_context,
@@ -737,7 +737,7 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
         places=places,
         done_feedback=shared_out.done_feedback,
         stimulus=stimulus,
-        read_aloud=shared_out.read_aloud and not stimulus.get(QUIET_TILES),
+        read_aloud=(shared_out.read_aloud or bool(stimulus.get(READ_TILES))) and not stimulus.get(QUIET_TILES),
         say_on_hover=says_names(b, shared_out.say_on_hover),
         tries=shared_out.tries,
     )

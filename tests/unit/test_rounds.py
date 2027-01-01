@@ -1273,7 +1273,7 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
             }
         )
         assert r.read_aloud == words, mode
-        # 0.145.0: every other kind says its names on hover (the owner: "should be exception not to have it")
+        # 0.146.0: every other kind says its names on hover (the owner: "should be exception not to have it")
         if mode not in {
             Mode.SHAPES,
             Mode.LETTER_BOX,

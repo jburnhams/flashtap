@@ -58,7 +58,7 @@ from strata_python.contracts import ApiModel
 from strata_python.wav import read_wav
 from strata_python.wer import word_errors
 
-from flashtap import blend, lexicon, rounds, settings, talk, wordsource
+from flashtap import blend, cues, lexicon, rounds, settings, talk, wordsource
 from flashtap.mechanics import InvalidRound, Mechanic
 from flashtap.templates.domains import dates, timekeeping
 from flashtap.templates.quiet import QUIET_TILES
@@ -635,6 +635,8 @@ def fingerprint() -> str:
         h.update(f"tpl:{tid}@{rt.version}:{rt.content_hash}".encode())
         if tid not in rounds.Mode._value2member_map_:  # swept only once learners can be offered it (`template_only`)
             h.update(f":{rt.status}:{rt.trial_version}".encode())
+        elif rt.trial_version is not None:  # a built-in kind's trial may bring a short cue of its own (`_add_cues`)
+            h.update(f":trial:{rt.trial_version}".encode())
     try:
         active_overlays = (
             *ov_fam._active_story_cache().overlays,  # pyright: ignore[reportPrivateUsage]
@@ -658,12 +660,33 @@ def choices_of_two(modes: Iterable[str]) -> set[str]:
     return {f"{a} or {b}?" for a in titles for b in titles if a != b}
 
 
+def _add_cues(kinds: dict[str, set[str]]) -> None:
+    """Each kind's short cue among its lines (`cues.py`), a version on trial's too: the round does not carry it, so its
+    sweep never meets it."""
+    from flashtap.templates import native_body
+    from flashtap.templates.runtime import resolve_template_spec
+
+    try:
+        templates = native_body.load_active_runtime_templates()
+    except Exception:  # as `fingerprint`: with no database there are no templates, and the built-in cues still stand
+        templates = {}
+    for kind, said in kinds.items():
+        tpl = templates.get(kind)
+        declared = [tpl.spec.extensions if tpl is not None else None]
+        if tpl is not None and tpl.trial_version is not None and tpl.trial_version != tpl.version:
+            declared.append(
+                resolve_template_spec(native_body.active_db_engine(), kind, tpl.trial_version)[0].extensions
+            )
+        said.update(found[1] for x in declared if (found := cues.of(kind, x)) is not None and found[1])
+
+
 def swept(seeds: int = SWEEP_SEEDS, step_seeds: int = STEP_SEEDS) -> Swept:
     """`kept()` worked out afresh, with no cache: the sweep, the app's own sentences, a choice of two and the sounds,
     with each kind's own sentences. Fewer seeds make a small sweep with the same shape, which is how the tests check
     everything but its reach."""
     kinds: dict[str, set[str]] = {m.value: said for m, said in sweep_kinds(range(seeds), range(step_seeds)).items()}
     kinds |= sweep_templates(step_seeds)
+    _add_cues(kinds)
     said = (
         set[str]().union(*kinds.values())
         | set(APP_LINES)
@@ -1110,7 +1133,7 @@ def _sent_lines(tr: Mapping[str, Any]) -> Iterable[str]:
 
 def made_lines(payload: Mapping[str, Any]) -> list[str]:
     """Every line a made round can say, once each, in order: `payload` is a made round as stored
-    (`{"round": ...}` or `{"template_round": ...}`). More than the sweep's `round_lines`: a run is also said as one
+    (`{"round": ...}` or `{"template_round": ...}`), with its short cue as `cue` where it has one. More than the sweep's `round_lines`: a run is also said as one
     line when its replay is tapped, and a sentence's words as they are picked up, and a made round must have a clip
     for both; so must what a give-a-number round says of the count. The words around every round alike ("Not yet.",
     "Try again.", the cheers: `APP_LINES`, talk.py) are the voice build's, not a made round's."""
@@ -1125,7 +1148,13 @@ def made_lines(payload: Mapping[str, Any]) -> list[str]:
         given = tr.get("interaction") == Mechanic.GIVE_N
     # a give-a-number round says one of these after its count (web/play/turns.ts `placeFeedback`)
     counted = GIVE_N_SAID if given else ()
-    return list(dict.fromkeys(x for x in (*said, *([_run_again(run)] if run else []), *counted) if x.strip()))
+    return list(
+        dict.fromkeys(
+            x
+            for x in (*said, *([_run_again(run)] if run else []), *counted, str(payload.get("cue") or ""))
+            if x.strip()
+        )
+    )
 
 
 def _hearable(line: str, c: Clip) -> bool:
