@@ -92,6 +92,7 @@ export function FitScreen({ children }: { children: ReactNode }) {
     /* v8 ignore next -- the refs are set by now, and every browser that runs the app has ResizeObserver */
     if (!inside || !el || !box || typeof ResizeObserver === 'undefined') return
     let pressed = false
+    let left = 0
     let drawn = '' // what the last fit was for: our own change of size is no reason to fit again
     const sizeAt = (width: number): Room => {
       el.style.width = `${width}px`
@@ -114,9 +115,13 @@ export function FitScreen({ children }: { children: ReactNode }) {
       const size = sizeAt(best)
       const before = parseFloat(el.dataset.scale ?? '') || MOST
       const scale = again || !drawn ? fitScale(room, size) : Math.min(before, fitScale(room, size))
+      // Once pressed, a round drawn at the same size stays where it is for as long as it fits there: what has grown
+      // narrower is not centred again, which would slide an answer out from under the finger.
+      const spare = Math.max(0, room.width - size.width * scale)
+      left = !again && drawn && scale === before ? Math.min(left, spare) : spare / 2
       el.dataset.scale = String(scale)
       el.style.transformOrigin = 'top left'
-      el.style.transform = `translateX(${Math.max(0, (room.width - size.width * scale) / 2)}px) scale(${scale})`
+      el.style.transform = `translateX(${left}px) scale(${scale})`
       box.style.height = `${size.height * scale}px`
       drawn = [room.width, Math.round(roomFor(box).height), el.offsetHeight].join()
     }

@@ -9,8 +9,9 @@ again when its height or the room changes; a font that arrives late can change o
 fallback face stayed: a first visit on a slow line could show a round smaller than it need be.
 
 - `web/play/FitScreen.tsx`: fits again when a font or a picture arrives (until the round is pressed, after which it only
-  shrinks), and measures with no scale applied.
-- `web/tests/integration/fit-screen.test.tsx`: a face, then a picture, that changes only widths.
+  shrinks, and is not centred again under the finger while it fits where it is), and measures with no scale applied.
+- `web/tests/integration/fit-screen.test.tsx`: a face, then a picture, that changes only widths; one that arrives after
+  the press; and a round measured again once it has been scaled.
 
 ## 2027-01-01: first steps that start small (0.148.0)
 
