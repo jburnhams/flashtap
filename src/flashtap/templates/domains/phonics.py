@@ -808,17 +808,25 @@ def _own_draw(rng: random.Random, choices: int, own: tuple[Thing, ...]) -> tuple
     return answer, [o for o in own if o is not answer and o.word[0] == answer.word[0]]
 
 
-def word_for_picture(rng: random.Random, choices: int, own: tuple[Thing, ...] = ()) -> Body:
+@cache
+def _short_words() -> tuple[Thing, ...]:
+    """Three letters, three sounds (cat, pen): the first words a learner reads. Not box: its x is two sounds."""
+    return tuple(t for t in _things() if len(t.sounds) == len(t.word) == 3 and "x" not in t.word)
+
+
+def word_for_picture(rng: random.Random, choices: int, own: tuple[Thing, ...] = (), top: int | None = None) -> Body:
     """Read the word the other way round: the picture is given, and its word is found among written ones that start
-    the same or rhyme with it."""
+    the same or rhyme with it. `top` 0 keeps to three-letter words, right and wrong: a first step that asked "picnic"
+    beside "paint" was not one. Anything else is every word, as before."""
     if own:
         things = own
         answer, mates = _own_draw(rng, choices, own)
         alike = tuple(o for o in own if o is not answer and o.word[-2:] == answer.word[-2:] and o not in mates)
     else:
-        things = _things()
+        things = _short_words() if top == 0 else _things()
         answer = rng.choice(things)
-        mates, alike = list(_letter_mates(answer)), _rhymes(answer)
+        mates = [t for t in _letter_mates(answer) if t in things]
+        alike = tuple(t for t in _rhymes(answer) if t in things)
     preferred = [(t, dx.SAME_START) for t in mates]
     rng.shuffle(preferred)
     rhymes = [(t, dx.SPELT_ALIKE if own else dx.SAME_RIME) for t in alike]
@@ -1303,6 +1311,8 @@ def beats_picture(rng: random.Random, choices: int) -> Body:
             lambda t: f"No, {t.word} has {BEATS[t.word]} {'beat' if BEATS[t.word] == 1 else 'beats'}.",
         ),
         answer=answer.id,
+        read_aloud=True,  # the words are named: a cap someone calls a baseball cap has another number of beats
+        say_on_hover=True,
     )
 
 
@@ -1551,6 +1561,9 @@ def group_sound(
     answer = rng.choice([g for g in askable(group) if not only or g.grapheme in only])
     same_sound = {g.grapheme for g in _phase3_gpcs() if g.phoneme == answer.phoneme} | {answer.grapheme}
     same_sound |= _SAID_ALIKE.get(answer.grapheme, set())
+    # or and ear make the sound of ur too, in word and learn: a right answer to a learner who has met them.
+    also = {g for g, sounds in dx.ALSO_SAYS.items() if answer.phoneme in sounds}
+    same_sound |= also
     own = [g for g in mine if g not in same_sound]
     others = [g for g in PHASE3_GRAPHEMES if g not in mine and g not in same_sound]
     by_sound: dict[str, list[str]] = {}
@@ -1570,7 +1583,7 @@ def group_sound(
     if wrong_from:
         # Any letter of the inventory may be listed, so one that makes the sound is looked for in all of it.
         same_sound = {g.grapheme for g in lexicon.words().gpcs if g.phoneme == answer.phoneme} | {answer.grapheme}
-        same_sound |= _SAID_ALIKE.get(answer.grapheme, set())
+        same_sound |= _SAID_ALIKE.get(answer.grapheme, set()) | also
         pool = [g for g in dict.fromkeys(wrong_from) if g not in same_sound]
         if len(pool) < wanted:
             raise ValueError(

@@ -1,5 +1,44 @@
 # Changelog
 
+## 2027-01-01: no wrong picture also shows the answer (0.150.0)
+
+**The picture for "dig" is a dog, so it is never beside the dog**
+
+Asked: "which pic is d o g but the pic for dig also showed a dog. Need to know from metadata what is pictured somehow
+and spot the clash."
+
+- **new** `src/flashtap/pictured.py`: what a word's picture shows besides the word, and whether two words of a round
+  clash. From strata-etch's record (`shows.things`), from two words having the very same drawing, and from ten pictures
+  looked at by hand.
+- `src/flashtap/wordsource.py`: keeps both with the word, for every picture word, asked for in the look a browser
+  is sent (`child-vivid`, else `noto`). Until strata-etch records `things`, the ten by hand and the shared drawings are
+  what is known.
+- `src/flashtap/templates/own_wording.py`: a round from any generator is drawn again while a wrong tile clashes with the
+  right one, a template's own `pictures` laid first. Only pictures on the board count: a tile that reads "dig" may stand
+  beside the picture of the dog. A seed whose round had no clash gives the round it always gave.
+  `templates/authored_choice.py` refuses such a question; `lexicon.py` `Thing.confusable` counts it, for the kinds that
+  pick by that.
+- `tests/unit/test_pictured.py` (**new**), `test_wordsource.py`. `AGENTS.md`, `docs/template-controls.md`.
+- From the second review of the English drafts (`docs/reading-spine.md` has the table): a sound card no longer asks the
+  learner to say anything (`track_b/literacy.py`); wrong sounds "close together" now exist for sounds of two and three
+  letters (`distractors.close_sounds`, used by `track_b/first_letters.py`); or and ear are never wrong for the sound of
+  ur (`phonics.group_sound`; `ALSO_SAYS` moved to `distractors.py`); `beats_picture` names its pictures (`phonics.py`,
+  `native_body.py`); `word_for_picture` takes `top` 0 for three-letter words only (`families/wave3_phonics.py` passes
+  it); the later steps of `count_cluster_sounds` ask words that end in a cluster (`phase4.py`). Tests in
+  `test_first_letters.py` and `test_phonics.py`; `test_params_used.py` lists `top`. `pyproject.toml`, `uv.lock`: the
+  version.
+- `src/flashtap/templates/seed.py` `catalogue_assets`: the pictures rounds may use always include boy, man, woman and
+  tooth (`helpers.EXTRA_NOTO`). They were there only while the live word list happened to name them, so when it stopped,
+  drafts that use them could be neither saved nor reviewed. Test in `test_upstream_snapshots.py`.
+- From a third review, of the eight drafts the second had passed: a template's written words are no longer read out
+  before the tap (`templates/quiet.py` knew a skill by the packs' name alone, so no template of `english.word_reading`
+  kept its words quiet; a picture with a bare name is now told from print). `domains/phase4.py`:
+  `cluster_word_for_picture` lays the nearest spellings beside the word and takes `top`; a shelf and "stand" are not
+  asked there or in `track_b/literacy.py`. `domains/place.py`: `first_sounds` takes `top` 0 for sounds of one letter;
+  `colour_box` has no white shapes, which are drawn grey. `pictured.py`: a lamp is a light. `templates/nudges.py`: a
+  word spelt like the answer is met with "Look at each letter in turn." Tests in `test_hover_names.py`,
+  `test_phase4.py`, `test_rounds.py`.
+
 ## 2027-01-01: The repaired skill graph, and a count that can close (0.149.0)
 
 **The curriculum bundle is re-synced after the graph repairs, and the skills no round can ask are listed**

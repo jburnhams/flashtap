@@ -11,7 +11,7 @@ same kind of judgement), to be checked with the phonics pack by someone who teac
 """
 
 import random
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import TypeVar
 
 T = TypeVar("T")
@@ -211,6 +211,44 @@ def phonological_neighbours(phoneme: str) -> list[str]:
     if me is None:
         return []
     return [p for p, f in _CONSONANTS.items() if p != phoneme and sum(a != b for a, b in zip(f, me, strict=True)) == 1]
+
+
+# Sounds of two and three letters (and the letters with two sounds) that are heard as each other, for a round that lays
+# close sounds side by side. Kept apart from `phonological_neighbours`, which built-in kinds and stored clips draw from.
+_CLOSE_PAIRS = (
+    "tʃ ʃ", "tʃ dʒ", "tʃ t", "dʒ j", "ʃ s", "ʃ θ", "θ f", "θ s", "ð v", "ð z", "ð d", "ŋ n", "ŋ m", "kw k", "kw w", "ks k", "ks s", "ks kw",
+    "eɪ aɪ", "eɪ e", "eɪ eə", "iː ɪ", "iː ɪə", "aɪ ɔɪ", "əʊ aʊ", "əʊ ɔː", "uː ʊ", "uː ʊə", "ʊ ʌ", "ʊ əʊ", "ʊ ə", "ɑː ɔː", "ɑː ʌ", "ɑː ɜː", "ɑː aʊ",
+    "ɔː ɔɪ", "ɔː ɜː", "ɜː eə", "ɪə eə", "ʊə ɪə", "ə ʌ", "ə ɑː", "ə eə",
+)  # fmt: skip
+
+
+def close_sounds(phoneme: str) -> list[str]:
+    """`phonological_neighbours`, and for the sounds of more than one letter (sh, ai, ear) those heard as each other."""
+    pairs = [pair.split() for pair in _CLOSE_PAIRS]
+    close = [b if a == phoneme else a for a, b in pairs if phoneme in (a, b)]
+    return list(dict.fromkeys([*phonological_neighbours(phoneme), *close]))
+
+
+# Sounds these letters also make, or nearly make, in words a learner will meet (snow, fly, bear, chef): never the wrong
+# answer for them, though the packs teach only the first.
+ALSO_SAYS: Mapping[str, frozenset[str]] = {
+    "a": frozenset({"ɑː", "eɪ"}),
+    "c": frozenset({"s"}),
+    "ch": frozenset({"ʃ", "k"}),
+    "e": frozenset({"iː", "ɪ"}),
+    "ear": frozenset({"eə", "ɜː"}),
+    "er": frozenset({"ɜː", "ʊə"}),
+    "g": frozenset({"dʒ"}),
+    "i": frozenset({"aɪ"}),
+    "o": frozenset({"ʌ", "uː", "əʊ"}),
+    "or": frozenset({"ɜː", "ʊə"}),
+    "ow": frozenset({"əʊ"}),
+    "s": frozenset({"z"}),
+    "u": frozenset({"uː", "ʊ"}),
+    "ur": frozenset({"ə", "ʊə"}),
+    "ure": frozenset({"ɔː", "ə", "ɜː"}),
+    "y": frozenset({"aɪ", "iː", "ɪ"}),
+}
 
 
 def fill[T](

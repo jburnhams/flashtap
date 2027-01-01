@@ -126,6 +126,7 @@ SLIPS: dict[str, str] = {
     dx.MIRROR_COPIED: "A mirror turns the picture the other way round.",
     dx.SAME_RIME: "Listen to the first sound.",
     dx.SAME_START: "Listen to the end of the word.",
+    dx.SPELT_ALIKE: "Look at each letter in turn.",
 }
 
 
