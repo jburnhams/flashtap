@@ -17,7 +17,7 @@ For each learner who has played in the last 14 days, or who has no set yet:
 | Step | What happens | Plan step |
 | --- | --- | --- |
 | How many | `made_factor` (2) times the most rounds answered in one day of the last 30, never under `made_floor` (40). A day runs 04:00 to 04:00 local time | 1 |
-| Which rounds | The kinds and steps the present engine would weigh for the learner now (its candidates that are not set aside) | 2, in part |
+| Which rounds | The kinds and steps the present engine would weigh for the learner now (its candidates that are not set aside), less those far from the band of their own area: see "which rounds, in what order" (0.146.0) | 2 |
 | Shares | `made_shares`: reading 35, number 30, measures 10, stories 10, world 10, other 5. An area short of rounds passes the rest of its share on; an area with no share is used only when the others run out. Areas are read from the skill id (`made.AREAS`) | 3 |
 | Spread | Each kind at the learner's step, one below and one above, where it has them (until 0.145.0 the whole set was a step low: the engine's warm-up for a session's first round was read as the learner's step). Two rounds of a kind at a step, or more when few kinds are open | 4 |
 | Fixed | Each round is built once and stored as it will be sent, with what rebuilds it | 5 |
@@ -49,7 +49,7 @@ settings `picker` (on or off) and `picker_weights`.
 
 The engine still decides when a session breaks, ends or offers a choice of two, and still plays its own canary
 trials. Where it would play a round and the learner has a good set, the picker's round is played in its place, with
-the policy `picker@4` (`picker@3` in 0.133.0, `picker@2` in 0.130.0, `picker@1` before) and the reason `made_ahead`.
+the policy `picker@5` (`picker@4` in 0.141.0, `picker@3` in 0.133.0, `picker@2` in 0.130.0, `picker@1` before) and the reason `made_ahead`.
 
 | Part | What happens | Plan |
 | --- | --- | --- |
@@ -163,7 +163,7 @@ Code: `engine/made.py` (`without_stuck`, `withdraw`, `quick`, `rebuild`); the co
 | Part | What happens | Plan |
 | --- | --- | --- |
 | Stuck at night | A kind the picker's rule calls stuck is not made. The kinds on the skills it rests on (the skill graph's prerequisites) are made in its place: one the engine had only spaced out joins the plan, and each is weighed at least as the stuck kind was. A kind the engine has closed, or one on the hold list, stays out. The set's counts keep how many kinds were stuck, and the job's result and the command name them | "A stuck rule" |
-| Known at night | A kind the engine would play at its top step, with 19 of its last 20 first answers right, is made only when the engine says its review is due (`spaced_review`: the skill is mastered and its recall has faded). Fewer than 20 answers is not known. A known kind that a stuck kind rests on is still made, one named in a quick rebuild is made, and when the other kinds cannot fill the set the known ones do. The set's counts keep how many were left out, and the job's result and the command name them (`made.without_known`) | "Known rounds go to spaced review only" |
+| Known at night | A kind the engine would play at its top step, with 19 of its last 20 first answers right, is made only when the engine says its review is due, or to open a sitting with (0.146.0) (`spaced_review`: the skill is mastered and its recall has faded). Fewer than 20 answers is not known. A known kind that a stuck kind rests on is still made, one named in a quick rebuild is made, and when the other kinds cannot fill the set the known ones do. The set's counts keep how many were left out, and the job's result and the command name them (`made.without_known`) | "Known rounds go to spaced review only" |
 | A first set | Adding a learner queues the quick size for them, which for a learner with no set makes a whole one at the step their record starts at, so there is something checked to play before the first night. If it fails the engine serves them and the night tries again | 1 |
 | Withdraw | The named kinds leave the set in play at once: unplayed rounds are removed; a played round keeps its row and is marked withdrawn, so it is never picked again, even when the set goes round. Nothing is made | 12 |
 | Quick | Every unplayed round of the set in play (or only the named kinds') is built again from what it stores. One that builds the same and passes the checks stays. One that does not (its template, a picture or a line changed) is made again with a fresh seed, up to three, checked, and put in its place in the same set; with none that passes, it goes. A round of a kind no longer played, held or stuck goes. A round keeps its on-watch and negative marks. A named kind the set has no unplayed round of gets two at the learner's step. A round it makes is marked `quick`, and the next night makes it again and does not carry it | 12 |
@@ -252,13 +252,27 @@ long.
 The hold is a stand-in for strata-react's `HoldToConfirmButton`, which is exported only from `strata-react/game`
 (strata-react issue 763).
 
+## Built (0.146.0): which rounds, in what order, and rounds to open with
+
+Code: `engine/aim.py` (the bands, the soft edge, the waves and the order); `made._Night.openers` and the column
+`made_rounds.opener`; `picker@5`.
+
+| Part | What happens | Plan |
+| --- | --- | --- |
+| A band for each area | Reading, number and each other area has a band of its own: a band opens once two thirds of the skills practised in the one before are shown, counting that area's skills only. A kind the engine set aside only for its band (`later_on_path`) is made when its own area has got near, and is then played: its prerequisites have been shown, which the engine asks first. An area whose first round sits high up waits until the learner has got that far over every area | "The level is worked out for each area" |
+| The soft edge | Each night a kind in its area's band is taken, one a band away has an even chance, one two bands below one in ten, and one further below one in fifty. Nothing more than one band above is made, so a short area passes its share on. When the kinds taken are too few to fill the set at two rounds each, the nearest of the rest join. A kind due for review or for its transfer check, and one made in a stuck kind's place, is taken whatever its band | "the edge is soft" |
+| The order | Inside an area: the waves (`aim.WAVES`, by template id), then new before unsteady before known, then the engine's weight. A kind in no wave comes after the waves, and so does one the learner knows. What a stuck kind rests on comes before all | 3 |
+| Rounds to open with | Ten of the set (a quarter of it, when a smaller set is asked for by hand) are on kinds the learner knows (`picker.known`), the likeliest right first, at the step last played or below, made even when no review is due. Never on watch, never negative, never a held or stuck kind. Fewer when no kind is known yet. They are made first and marked `opener`; the counts keep how many | "every set holds at least ten rounds fit to open with" |
+| The picker keeps them | The first question after two hours away is one of them while any is left. At other times they are left alone while another unplayed round may be played, and are played before the set goes round. The log marks them `kept` | The same |
+
+The chances of the soft edge (1, 0.5, 0.1, 0.02) and the quarter are first guesses, not from play.
+
 ## Not built yet
 
 In the plan's order. Each is a later change.
 
 - **The rest of the picker**: the engine's own choice is still worked out for every decision, so the time a choice
   takes has not fallen yet.
-- **Which rounds, in full**: bands by area with a soft edge, the waves' order, ten rounds fit to open with.
 - **On watch, the rest of phase 3**: retiring the trial machinery;
   a voice build for a draft when it first goes on watch (its lines are spoken by the browser's voice until one runs).
   The built-in negative kinds keep their two-tile steps in play by the engine; in a made set those steps are left out.

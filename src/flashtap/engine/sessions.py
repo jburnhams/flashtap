@@ -37,6 +37,7 @@ from flashtap.engine.policy import (
     Choice,
     Config,
     Logged,
+    SetAside,
     Why,
     decide,
     explain,
@@ -491,8 +492,9 @@ def _from_set(
         return None
     # What the engine could play now is what may be played now: a kind taken back since the night is not among its
     # candidates, or is there set aside as closed. One only spaced out (its area or kind has had its share) may be
-    # played: the picker does its own spacing.
-    allowed = {x.mode for x in c.candidates if x.set_aside not in CLOSED} - set(config.broken)
+    # played: the picker does its own spacing. So may one set aside for its band alone: the night works a band out for
+    # each area (`engine/aim.py`), and a round of it is in the set only when its own area had got there.
+    allowed = {x.mode for x in c.candidates if x.set_aside not in CLOSED - {SetAside.LATER}} - set(config.broken)
     try:
         # A savepoint: a failure undoes only what the picker did. The caller's transaction holds the learner's lock
         # and what it has read, and rolling all of it back would let another request take this decision's number.

@@ -969,7 +969,7 @@ def test_a_night_leaves_out_a_known_kind_and_says_so(db: Session) -> None:
     cur = made.current(db, learner)
     assert cur is not None
     assert (out.status, out.known, cur.counts["known"]) == (made.GOOD, [kind], 1)
-    assert kind not in {r.mode for r in made.rounds_of(db, out.set_id)}
+    assert all(r.opener for r in made.rounds_of(db, out.set_id) if r.mode == kind)  # only to open a sitting with
     # Asked for by name, it is made.
     named = _quick(db, learner, names=[kind])
     assert (named.status, named.made) == (made.GOOD, made.PER_STEP)
@@ -1009,3 +1009,23 @@ def test_a_known_kind_a_stuck_one_rests_on_is_still_made(db: Session, monkeypatc
     out = made.make(db, learner, under, _config(), NOW + timedelta(days=1, hours=1), factor=2, floor=6, shares=SHARES)
     assert out.known == []
     assert kind in {r.mode for r in made.rounds_of(db, out.set_id)}
+
+
+def test_a_set_holds_rounds_to_open_with_on_what_the_learner_knows(db: Session) -> None:
+    learner = _learner(db)
+    first = _make(db, learner)
+    assert first.openers == 0  # a new learner knows nothing yet
+    kind = _most(db, first.set_id)
+    _answer(db, next(r for r in made.rounds_of(db, first.set_id) if r.mode == kind), 20, right=True)
+    out = _make(db, learner, now=NOW + timedelta(days=1), floor=40)
+    rows = [r for r in made.rounds_of(db, out.set_id) if r.opener]
+    assert out.openers == out.counts()["openers"] == len(rows) == made.OPENERS
+    assert {(r.mode, r.level) for r in rows} == {(kind, 0)}  # the step last played, not the harder one next
+    assert not any(r.watch or r.negative for r in rows)
+    # Carried to the next night they are still the ones to open with, and a small set keeps room for the rest.
+    later = _make(db, learner, now=NOW + timedelta(days=2), floor=8, factor=1)
+    kept = [r for r in made.rounds_of(db, later.set_id) if r.opener]
+    assert len(kept) == later.openers == later.wanted // made.OPENERS_MOST
+    assert {r.id for r in kept} <= {r.id for r in rows}
+    held = _make(db, learner, now=NOW + timedelta(days=2, hours=1), hold=(kind,))
+    assert held.openers == 0

@@ -1,5 +1,24 @@
 # Changelog
 
+## 2027-01-01: each area at its own level, and ten rounds to open with (0.146.0)
+
+**The night job works out a band for each area, takes new rounds in the plan's waves, and keeps ten easy rounds for opening a sitting (branch `claude/project-thread-m78tkp`)**
+
+Asked for in learning-research `design/flashtap-way-forward.md`, phase 2, night job steps 2 and 3 and "The choice".
+
+- `src/flashtap/engine/aim.py`: **new**. `area_bands`, `placed` (opens what the engine closed only for its band, closes
+  what sits too far above), `near` (the soft edge), `rank` and `WAVES` (the order inside an area).
+- `src/flashtap/engine/made.py`: uses them; `plan` takes an `order`; `_Night.openers` and the rounds made from it
+  first; a carried round made to open with stays one. The counts gain `openers`.
+- `src/flashtap/engine/picker.py`: policy `picker@5`. A round made to open with opens a sitting, and is otherwise kept
+  while another unplayed round may be played. Logged as `kept`.
+- `src/flashtap/engine/sessions.py`: a made round whose kind the engine sets aside only for its band may be played.
+- `src/flashtap/engine/template_policy.py`: `bands` and `unvoiced` are functions other modules can ask; no choice changes.
+- `src/flashtap/learners/models.py`, `migrations/20270101_17785d2de0fe_*`: **new** column `made_rounds.opener`.
+- `tests/unit/test_aim.py`: **new**. `tests/unit/test_made.py`, `tests/unit/test_picker.py`: the openers, and playing a
+  round of a band only its own area has reached.
+- `docs/night-job.md`: a section for it, and "Not built yet".
+
 ## 2027-01-01: what is known through and through waits for its review (0.145.0)
 
 **The night job makes a known kind only when the engine says its review is due (branch `claude/project-thread-m78tkp`)**
@@ -10,8 +29,8 @@ set was partly filled with kinds the learner gets right every time.
 - `src/flashtap/engine/made.py`: `fully_known` (the top step, 95% of the last 20 first answers right; fewer than 20
   answers is not known) and `without_known`, run after the stuck rule. A known kind still comes when its review is due
   (`spaced_review`), when a stuck kind rests on it, when a quick rebuild names it, and when the other kinds cannot fill
-  the set. `Made.known` and the set's counts say which were left out. Not built: the ten rounds fit to open a sitting
-  with, which the plan wants on known kinds even when no review is due; `docs/night-job.md` lists it.
+  the set. `Made.known` and the set's counts say which were left out. The ten rounds fit to open a sitting with,
+  which the plan wants on known kinds even when no review is due, come in 0.146.0.
   Fixed here too: since 0.127.0 every set was made a step too low, because the engine lays a session's first round out
   a step easier to warm up and the night job read that as the learner's step. A carried round's place beside the
   learner's step (`spread`) is brought up to date.

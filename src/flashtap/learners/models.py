@@ -152,6 +152,9 @@ class MadeRound(Base):
     # that asks a negative question. Neither is ever the first question, and negative rounds are kept apart.
     watch: Mapped[bool] = mapped_column(default=False, server_default=false())
     negative: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # Made to open a sitting with (`made.OPENERS`): on a kind the learner knows, kept by the picker for the first
+    # question after time away while there is anything else to play.
+    opener: Mapped[bool] = mapped_column(default=False, server_default=false())
     # The agent review of made rounds (`engine/madereview.py`): None when the round was not drawn for one, else "due",
     # "clean", "minor" or "major". A major finding also withdraws the round. `review_notes` keeps what was found and
     # the model that read it, for the weekly report and for whoever repairs the template.

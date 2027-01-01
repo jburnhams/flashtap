@@ -91,6 +91,22 @@ def band_of_template(tpl: RuntimeTemplate) -> int:
     return skill_idx.get(tpl.primary_skill, 0)
 
 
+def bands() -> int:
+    """How many bands the pathway has."""
+    return _bundle_band_index()[2]
+
+
+def unvoiced(tpl: RuntimeTemplate, lines: Sequence[str]) -> bool:
+    """Whether a template waits for sounds nobody has recorded (`lines`, those still missing): a blend by any of them,
+    another kind by a sound on its own."""
+    if not tpl.requires_audio_clips or not lines:
+        return False
+    from flashtap.engine.policy import BLENDS
+
+    blends = bool(tpl.spec.generator.params.get("requires_blends")) or tpl.id in {m.value for m in BLENDS}
+    return blends or any("@" not in line for line in lines)
+
+
 def step_counts_of(templates: Sequence[RuntimeTemplate]) -> dict[str, int]:
     """Map each `(template_id, target_skill)` candidate key to its step ladder length."""
     return {tpl.key: tpl.steps_count for tpl in templates}
@@ -347,17 +363,9 @@ def decide_from_templates(
     recent_keys = played[-4:]
     recent_pair = played[-2:]
     unvoiced_lines = config.unvoiced
-    from flashtap.engine.policy import BLENDS
-
-    blend_ids = frozenset(m.value for m in BLENDS)
-    has_unvoiced_sound = any("@" not in line for line in unvoiced_lines)
-    has_unvoiced_any = bool(unvoiced_lines)
 
     def _template_unvoiced(t: RuntimeTemplate) -> bool:
-        if not t.requires_audio_clips or not has_unvoiced_any:
-            return False
-        needs_blends = bool(t.spec.generator.params.get("requires_blends")) or t.id in blend_ids
-        return has_unvoiced_any if needs_blends else has_unvoiced_sound
+        return unvoiced(t, unvoiced_lines)
 
     live_cfg = config.live
     broken_cfg = config.broken
@@ -877,6 +885,8 @@ __all__ = [
     "TEMPLATES_FROM",
     "TRIALS_FROM",
     "band_of_template",
+    "bands",
     "decide_from_templates",
     "step_counts_of",
+    "unvoiced",
 ]

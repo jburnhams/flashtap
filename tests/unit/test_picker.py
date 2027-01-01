@@ -16,7 +16,7 @@ from strata_python.db.web import database
 from flashtap import cli, settings
 from flashtap.engine import correction, held, made, madereview, model, picker, sessions
 from flashtap.engine.picker import Answer, Day
-from flashtap.engine.policy import Config
+from flashtap.engine.policy import Config, SetAside
 from flashtap.learners import store
 from flashtap.learners.models import TEMPLATES, Attempt, Decision, MadeRound
 from flashtap.mechanics import Mode
@@ -207,6 +207,22 @@ def test_the_first_question_after_time_away_is_a_likely_one_on_a_known_kind() ->
     assert found[1] == pytest.approx(1 / 3)
 
 
+def test_a_round_made_to_open_with_is_kept_for_it() -> None:
+    kept = _row("kept", "counting", p=0.5)
+    kept.opener = True
+    rows = [kept, _row("known", "counting", p=0.9), _row("new", "colours", p=0.3)]
+    away, here = [_a(ago=timedelta(hours=3))] * 6, [_a()] * 6
+
+    def picked(rows: list[MadeRound], history: list[Answer], **kw: Any) -> tuple[set[str], bool]:
+        found = [picker.choose(rows, history, NOW, f"k{i}", shares=SHARES, weights=WEIGHTS, **kw) for i in range(20)]
+        return {f[0].id for f in found if f is not None}, any(f is not None and f[2] for f in found)
+
+    assert picked(rows, away) == ({"kept"}, True)
+    assert picked(rows, here) == ({"known", "new"}, False)
+    assert picked([kept], here) == ({"kept"}, False)  # with nothing else new, it is played before the set goes round
+    assert picked(rows, here, again=True) == ({"kept"}, False)  # going round is by the order played, kept or not
+
+
 def test_the_draw_is_among_the_best_few_and_can_be_made_again() -> None:
     rows = [_row(f"r{i}", f"kind{i}", p=0.3 + i / 20) for i in range(8)]
     history = [_a(mode="other", ago=timedelta(minutes=3))]
@@ -373,6 +389,25 @@ def test_a_round_is_played_from_the_made_set_and_its_choice_is_logged(client: Te
     assert kept["made"] not in {c["made"] for c in second["candidates"]}  # shown once
     assert second["day_rate"] == 0
     _answer(client, learner, e, right=True)
+
+
+def test_a_made_round_the_engine_sets_aside_only_for_its_band_is_still_played(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    learner = _learner(client)
+    _set(client, learner)
+    session, decide, why = _session(client, learner), sessions.decide, SetAside.LATER
+
+    def closed(*a: Any, **kw: Any) -> Any:
+        c = decide(*a, **kw)
+        return c.model_copy(update={"candidates": [x.model_copy(update={"set_aside": why}) for x in c.candidates]})
+
+    monkeypatch.setattr(sessions, "decide", closed)
+    d = _next(client, session, 0)
+    assert d["policy"] == picker.POLICY  # the night worked its band out for its own area
+    _answer(client, learner, d, right=True)
+    why = SetAside.PREREQUISITE
+    assert _next(client, session, 1)["policy"].startswith("utility@")  # a gap found since the night still stops it
 
 
 def test_with_no_set_or_the_picker_off_the_engine_chooses(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
