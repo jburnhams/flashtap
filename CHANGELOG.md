@@ -25,6 +25,8 @@ missing part of a bond to 5 is mostly 1 or 2. No stored template in play uses a 
   A `fair` ten frame of one says "There is one counter.".
 - `web/play/Board.tsx`: the right number goes in a number bond's empty box once the round is over, and things given to a
   basket sit in it (strata-react's `basket`) and not on the page under a picture of one.
+- Boards with one thing to a place (days in order, numbers in order, capitals): what is placed is large and in the middle
+  of its box, where it was small in a corner, and all words are one size. From strata-react, with the baselines.
 - `web/tests/integration/TemplateBoard.test.tsx`: where a press is the answer, another press after a miss is the next try.
 - `uv.lock`: strata-python 1.18.8, whose shortest of three roads is not always the middle one.
 - `tests/unit/test_small_steps.py`, `tests/unit/test_first_steps.py`, `docs/template-controls.md`.
