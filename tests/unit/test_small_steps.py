@@ -267,5 +267,5 @@ def test_a_fair_number_bond_says_the_part_it_shows_and_the_whole_fact_at_the_end
 def test_a_fair_ten_frame_of_one_says_there_is_one_counter() -> None:
     made = [structured.ten_frame_count(random.Random(s), 3, 3, fair=True) for s in range(60)]
     assert {next(o.feedback for o in r.options if o.correct) for r in made if r.answer == "1"} == {
-        "There is one counter."
+        "Yes! There is one counter."
     }
