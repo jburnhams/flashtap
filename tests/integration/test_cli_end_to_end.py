@@ -315,8 +315,11 @@ def test_a_new_learners_first_set_is_queued_and_the_rebuild_runs_as_a_process(cl
     monkeypatch.setenv("FLASHTAP_MADE_FLOOR", "4")
     fox = client.post("/api/learners", json={"nickname": "Fox"}).json()["id"]
     q = job_queue(client.app)
+    # Only this kind is run: the other jobs a server start queues (the voice build, the sync) are not this test's,
+    # and run in the test's own process they took its worker down on Windows.
+    only = {jobs.ROUNDS_MAKE: jobs.HANDLERS[jobs.ROUNDS_MAKE]}
     first = None
-    while first is None and (step := q.step(jobs.HANDLERS)) is not None:
+    while first is None and (step := q.step(only)) is not None:
         job = q.get(step.id)
         if job is not None and job.kind == jobs.ROUNDS_MAKE and job.options.get("learners") == [fox]:
             first = job

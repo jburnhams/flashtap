@@ -846,8 +846,11 @@ def test_adding_a_learner_queues_their_first_set_and_the_rebuild_runs_by_hand(
     with TestClient(app) as client:
         fox = client.post("/api/learners", json={"nickname": "Fox"}).json()["id"]
     q = job_queue(app)
+    # Only this kind is run: the other jobs a server start queues (the voice build, the sync) are not this test's,
+    # and run in the test's own process they took its worker down on Windows.
+    only = {jobs.ROUNDS_MAKE: jobs.HANDLERS[jobs.ROUNDS_MAKE]}
     done = None
-    while (step := q.step(jobs.HANDLERS)) is not None:  # the voice build and the night job are queued beside it
+    while (step := q.step(only)) is not None:  # the night job is queued beside it
         job = q.get(step.id)
         if job is not None and job.kind == jobs.ROUNDS_MAKE and job.options.get("learners") == [fox]:
             assert job.options["size"] == made.QUICK
@@ -872,7 +875,7 @@ def test_adding_a_learner_queues_their_first_set_and_the_rebuild_runs_by_hand(
     assert "carried" in capsys.readouterr().out
 
     q.enqueue(jobs.ROUNDS_MAKE, {"size": "huge"})
-    step = q.step(jobs.HANDLERS)
+    step = q.step(only)
     assert step is not None
     bad = q.get(step.id)
     assert bad is not None
