@@ -1570,6 +1570,7 @@ def group_sound(
     if wrong_from:
         # Any letter of the inventory may be listed, so one that makes the sound is looked for in all of it.
         same_sound = {g.grapheme for g in lexicon.words().gpcs if g.phoneme == answer.phoneme} | {answer.grapheme}
+        same_sound |= _SAID_ALIKE.get(answer.grapheme, set())
         pool = [g for g in dict.fromkeys(wrong_from) if g not in same_sound]
         if len(pool) < wanted:
             raise ValueError(

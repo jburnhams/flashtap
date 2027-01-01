@@ -363,7 +363,10 @@ def _pick(rng: random.Random, answer: GPC, known: list[GPC], n: int, p: LettersF
     shown = [answer.grapheme, *others]
     rng.shuffle(shown)
     token = sound_token(answer.phoneme)
-    spoken = {g.grapheme: sound_token(g.phoneme) for g in reversed(known)}
+    spoken: dict[str, str] = {}
+    for g in known:  # th and oo are taught with two sounds, and a wrong tap is told both
+        token_ = sound_token(g.phoneme)
+        spoken[g.grapheme] = f"{spoken[g.grapheme]} or {token_}" if g.grapheme in spoken else token_
     if word:
         prompt = "Listen to the word, then tap letters you can hear in it."
         say = f"Listen. {word}. Which letters make a sound in {word}?"

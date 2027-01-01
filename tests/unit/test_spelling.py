@@ -71,6 +71,24 @@ def test_spelled_right_has_one_right_spelling_and_wrong_ones_that_are_not_words(
     }
 
 
+@pytest.mark.parametrize("top", [3, 4, 5])
+def test_spelled_right_keeps_to_words_of_so_many_sounds_and_one_wrong_tile_sounds_right(top: int) -> None:
+    sounds = {t.word: t.sounds for t in spelling.words_to_recognise()}
+    seen = 0
+    for seed in range(60):
+        r = spelling.spelled_right(random.Random(seed), 2, top)
+        answer = next(o.word for o in r.options if o.correct)
+        assert len(sounds[answer]) == top or (top == 5 and len(sounds[answer]) > 5)
+        wrong = next(o for o in r.options if not o.correct)
+        slips = spelling._misspellings(answer, [g.grapheme for g in sounds[answer]])  # pyright: ignore[reportPrivateUsage]
+        fair = [w for w, why in slips if why == dx.SOUNDS_RIGHT and w not in spelling._known_words()]  # pyright: ignore[reportPrivateUsage]
+        assert (wrong.distractor == dx.SOUNDS_RIGHT) == bool(fair)  # first whenever the word has one
+        if fair:
+            seen += 1
+            assert "sounds right" in wrong.feedback
+    assert seen > 10
+
+
 def test_the_misspellings_name_their_slip() -> None:
     got = dict(spelling._misspellings("frog", ["f", "r", "o", "g"]))  # pyright: ignore[reportPrivateUsage]
     assert got["rfog"] == dx.SWAPPED_SOUNDS

@@ -675,3 +675,9 @@ def test_even_none_always_offers_zero_and_never_says_to_count_an_empty_frame():
         wrong = "No, not that one." if empty else "No, count them again."
         assert {o.feedback for o in r.options if not o.correct} == {wrong}
     assert seen == {True, False}
+
+
+def test_or_and_ure_are_never_wrong_for_each_other_even_when_a_template_lists_the_wrong_letters():
+    for seed in range(60):
+        r = ph.group_sound("r_vowel", random.Random(seed), 3, wrong_from=("ear", "air", "ure", "ar", "ur"))
+        assert {"or", "ure"} - {o.word for o in r.options}

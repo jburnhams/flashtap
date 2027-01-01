@@ -140,3 +140,31 @@ def test_a_sound_card_never_has_a_sound_its_letters_also_make() -> None:
                 assert o.correct or (o.word or "").strip("/") not in fl.says(_show(built))
     with pytest.raises(ValueError, match="allow"):
         _built("flashtap.grapheme_sound", {"graphemes": ["ow", "oa", "sh"], "wrong": "near"}, 3, 5)
+
+
+def test_near_sounds_are_closer_than_apart_ones_on_a_card_and_from_the_robot() -> None:
+    def close(ref: str, params: dict[str, Any], wrong: str, choices: int) -> int:
+        n = 0
+        for seed in range(200):
+            b = _built(ref, {"graphemes": PHASE_2, "wrong": wrong, **params}, choices, seed)
+            mine = {p for g in fl.correspondences((_show(b),)) for p in dx.phonological_neighbours(g.phoneme)}
+            heard = [b.hear] if params else [o.word or "" for o in b.options if not o.correct]
+            n += sum(w.strip("/") in mine for w in heard)
+        return n
+
+    for ref, params, choices in (
+        ("flashtap.grapheme_sound", {}, 3),
+        ("flashtap.letters_for_sound", {"form": "robot"}, 2),
+    ):
+        assert close(ref, params, "near", choices) > 2 * close(ref, params, "apart", choices) + 30
+
+
+def test_a_wrong_tap_on_th_is_told_both_its_sounds() -> None:
+    told = {
+        o.feedback
+        for s in range(200)
+        for o in _built("flashtap.letters_for_sound", {"graphemes": ["th", "sh", "ch", "ng"]}, 3, s).options
+        if o.word == "th" and not o.correct
+    }
+    assert told
+    assert all("th makes /θ/ or /ð/" in t for t in told)

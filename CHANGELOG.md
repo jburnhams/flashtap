@@ -19,6 +19,8 @@ Asked: phase 4 of learning-research `design/flashtap-way-forward.md`. The table 
 - `rounds.py`: the changed kinds' versions go up by one; logged rounds keep their own.
 - `templates/reviews.py`, `engine/marks.py`, `engine/made.py`: the steps a review names as negative questions are kept
   with it and count as marked.
+- After review: a template's own `wrong_graphemes` cannot put ure beside or; a wrong tap on th or oo is told both its
+  sounds; `double_count` is checked for having two answers.
 - Correction: `pal` is a word, so "paw" no longer has it as a misspelling (`spelling.REAL_WORDS`).
 - **new** `tests/unit/test_first_letters.py`; `tests/_synthetic.py` and the tests of each changed kind.
 - `AGENTS.md`, `docs/night-job.md`, `docs/template-controls.md`, `pyproject.toml`, `uv.lock`: as built, 0.144.0.
