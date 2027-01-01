@@ -4393,6 +4393,104 @@
     "title": "Logged",
     "type": "object"
    },
+   "MadeRow": {
+    "description": "One round waiting in a set. `made` is the id \"Not this\" takes; the rest is what draws the round again\n(`/review/round`), where it can be played with nothing recorded.",
+    "properties": {
+     "area": {
+      "title": "Area",
+      "type": "string"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "made": {
+      "title": "Made",
+      "type": "string"
+     },
+     "mode": {
+      "title": "Mode",
+      "type": "string"
+     },
+     "negative": {
+      "title": "Negative",
+      "type": "boolean"
+     },
+     "new_since": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "New Since"
+     },
+     "review": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review"
+     },
+     "seed": {
+      "title": "Seed",
+      "type": "integer"
+     },
+     "sets": {
+      "title": "Sets",
+      "type": "integer"
+     },
+     "template_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Template Id"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "watch": {
+      "title": "Watch",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "made",
+     "mode",
+     "template_id",
+     "version",
+     "level",
+     "seed",
+     "area",
+     "watch",
+     "negative",
+     "review",
+     "sets",
+     "new_since"
+    ],
+    "title": "MadeRow",
+    "type": "object"
+   },
    "ManualIn": {
     "properties": {
      "parent": {
@@ -5357,6 +5455,88 @@
      "nickname"
     ],
     "title": "NicknameIn",
+    "type": "object"
+   },
+   "NotThisIn": {
+    "description": "Which round: by its made id, or by the decision that showed it (what the play screen knows).",
+    "properties": {
+     "decision": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision"
+     },
+     "made": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Made"
+     },
+     "note": {
+      "default": "",
+      "maxLength": 500,
+      "title": "Note",
+      "type": "string"
+     }
+    },
+    "title": "NotThisIn",
+    "type": "object"
+   },
+   "NotThisOut": {
+    "properties": {
+     "mode": {
+      "title": "Mode",
+      "type": "string"
+     },
+     "pulled": {
+      "title": "Pulled",
+      "type": "boolean"
+     },
+     "template_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Template Id"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     },
+     "withdrawn": {
+      "title": "Withdrawn",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "template_id",
+     "mode",
+     "pulled",
+     "withdrawn",
+     "version"
+    ],
+    "title": "NotThisOut",
     "type": "object"
    },
    "NumberLineDrawing": {
@@ -7743,7 +7923,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@63",
+      "default": "utility@64",
       "title": "Policy",
       "type": "string"
      },
@@ -14086,6 +14266,44 @@
     "summary": "Get Talk"
    }
   },
+  "/api/v1/made/not-this": {
+   "post": {
+    "operationId": "made_not_this_api_v1_made_not_this_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NotThisIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NotThisOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Made Not This"
+   }
+  },
   "/api/v1/made/reviews": {
    "post": {
     "operationId": "made_reviews_api_v1_made_reviews_post",
@@ -14148,6 +14366,28 @@
      }
     },
     "summary": "Made Reviews Due"
+   }
+  },
+  "/api/v1/made/rounds": {
+   "get": {
+    "operationId": "made_rounds_api_v1_made_rounds_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/MadeRow"
+         },
+         "title": "Response Made Rounds Api V1 Made Rounds Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Made Rounds"
    }
   },
   "/api/v1/overlays": {

@@ -32,7 +32,7 @@ from strata_python.templates import (
 from strata_python.templates import (
     content_hash as template_hash,
 )
-from strata_python.templates.store import TemplateStore
+from strata_python.templates.store import StoredVersion, TemplateStore
 
 from flashtap import distractors as dx
 from flashtap import storypictures
@@ -189,7 +189,9 @@ def use_template_specs(specs: Mapping[str, RoundTemplate]) -> PyGenerator[None]:
         _SPECS_VAR.reset(tok)
 
 
-def _lookup_in_store(eng: Engine, template_id: str) -> RoundTemplate | None:
+def stored_version(eng: Engine, template_id: str) -> StoredVersion | None:
+    """The stored version a built-in kind's round is built from. It is not the version such a round carries: that is the
+    kind's own in the code (`rounds.Template.version`), and the two are counted apart."""
     from flashtap.learners import models
 
     try:
@@ -198,13 +200,17 @@ def _lookup_in_store(eng: Engine, template_id: str) -> RoundTemplate | None:
         if row is None:
             return None
         # Prefer immutable v1 for historical `utility@1..61` replay, else live_version or latest_version.
-        stored = store.get_version(template_id, 1)
-        if stored is None:
-            chosen = row.live_version if row.live_version is not None else row.latest_version
-            stored = store.get_version(template_id, chosen)
-        return None if stored is None else stored.spec
+        first = store.get_version(template_id, 1)
+        if first is not None:
+            return first
+        return store.get_version(template_id, row.live_version if row.live_version is not None else row.latest_version)
     except (OperationalError, ProgrammingError):
         return None
+
+
+def _lookup_in_store(eng: Engine, template_id: str) -> RoundTemplate | None:
+    stored = stored_version(eng, template_id)
+    return None if stored is None else stored.spec
 
 
 def native_template(mode: Mode) -> RoundTemplate | None:

@@ -220,6 +220,7 @@ RUN_GAP_SAID = "missing"  # how a run's gap ("?") is said as Play reads the run 
 # Sentences the web app says that no round carries, or builds from a round's own (web/play/turns.ts feedback and
 # placeFeedback, PlayScreen's pick, break and faces). Kept in step by hand: a sentence missing here is said by the
 # browser, which still works, and tests/unit/test_voice.py pins these against play.ts's wording.
+GIVE_N_SAID = ("That’s too many.", "That’s not enough.")  # after the count in a give-a-number round (turns.ts)
 APP_LINES = (
     # the worked examples shown before a first placing round (web/play/WatchFirst.tsx)
     "Watch. Tap a picture, then tap where it goes.",
@@ -229,8 +230,7 @@ APP_LINES = (
     "Try again.",
     "Not yet.",
     "Here is the answer.",
-    "That’s too many.",
-    "That’s not enough.",
+    *GIVE_N_SAID,
     "Which one next?",
     "How was the last round?",
     "Time for a break?",
@@ -1036,15 +1036,20 @@ def made_lines(payload: Mapping[str, Any]) -> list[str]:
     """Every line a made round can say, once each, in order: `payload` is a made round as stored
     (`{"round": ...}` or `{"template_round": ...}`). More than the sweep's `round_lines`: a run is also said as one
     line when its replay is tapped, and a sentence's words as they are picked up, and a made round must have a clip
-    for both."""
+    for both; so must what a give-a-number round says of the count. The words around every round alike ("Not yet.",
+    "Try again.", the cheers: `APP_LINES`, talk.py) are the voice build's, not a made round's."""
     if (r := payload.get("round")) is not None:
         native = rounds.Round.model_validate(r)
         said, run = round_lines(native), native.run
+        given = native.mechanic == Mechanic.GIVE_N
     else:
         tr: Mapping[str, Any] = payload["template_round"]
         stim: Mapping[str, Any] = tr.get("stimulus") or {}
         said, run = _sent_lines(tr), [str(p) for p in stim.get("run") or ()]
-    return list(dict.fromkeys(x for x in (*said, *([_run_again(run)] if run else [])) if x.strip()))
+        given = tr.get("interaction") == Mechanic.GIVE_N
+    # a give-a-number round says one of these after its count (web/play/turns.ts `placeFeedback`)
+    counted = GIVE_N_SAID if given else ()
+    return list(dict.fromkeys(x for x in (*said, *([_run_again(run)] if run else []), *counted) if x.strip()))
 
 
 def _hearable(line: str, c: Clip) -> bool:

@@ -303,41 +303,72 @@ MAKE_FROM = 3  # local hour the night job is due from: after the nightly redeplo
 def rounds_make(job: Job) -> dict[str, Any]:
     """The night job (`engine/made.py`): tomorrow's rounds for every learner who is due a set, or for the learner ids
     in the option `learners`. A learner whose set failed keeps the one before, and the job's result
-    (`GET /api/jobs`) gives the reason."""
+    (`GET /api/jobs`) gives the reason. The options `size` (`made.SIZES`: withdraw, quick, or full, which is the
+    night job and the default) and `templates` (the kinds a withdraw or a quick rebuild is for) make it a rebuild
+    by hand."""
     from sqlalchemy.orm import Session
 
     from flashtap import kindstatus, settings
-    from flashtap.engine import made, marks, model
+    from flashtap.engine import made, marks, model, watch
     from flashtap.player import journey
     from flashtap.templates import api as templates_api
 
     asked: Any = job.options.get("learners")
     only: list[str] | None = [str(x) for x in asked] if isinstance(asked, list) else None  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType]
+    size = str(job.options.get("size") or made.FULL)
+    named: Any = job.options.get("templates")
+    names: list[str] = [str(x) for x in named] if isinstance(named, list) else []  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType]
     engine = learner_db.open_engine()
     try:
         with Session(engine) as s:
+            # What play has decided about the templates on watch comes first, so tonight's sets are made without
+            # a pulled template and a template made live is weighed as a live one. Never for named learners only.
+            settled = (
+                watch.settle(engine, s, datetime.now(UTC), voice_store=voice.Store(voice.home()))
+                if only is None
+                else {}
+            )
             live = templates_api.live_ids(engine)
             config = journey.config(live if live is not None else kindstatus.live_modes(s))
-            voiced = voice.made_voice()
-            if voiced is None:
+            # Taking rounds out makes no clip, so strata-models is not asked.
+            voiced = voice.made_voice() if size != made.WITHDRAW else None
+            if voiced is None and size != made.WITHDRAW:
                 logging.getLogger(__name__).error(
                     "strata-models does not answer: tonight's rounds keep the clips they have"
                 )
-            done = made.make_all(
-                s,
-                model.graph(),
-                config,
-                datetime.now(UTC),
-                factor=settings.made_factor(),
-                floor=settings.made_floor(),
-                shares=made.parse_shares(settings.made_shares()),
-                hold=marks.parse_hold(settings.made_hold()),
-                only=only,
-                voiced=voiced,
-            )
+            try:
+                done = made.rebuild(
+                    s,
+                    model.graph(),
+                    config,
+                    datetime.now(UTC),
+                    size,
+                    names=names,
+                    only=only,
+                    factor=settings.made_factor(),
+                    floor=settings.made_floor(),
+                    shares=made.parse_shares(settings.made_shares()),
+                    hold=marks.parse_hold(settings.made_hold()),
+                    voiced=voiced,
+                )
+            except ValueError as e:
+                # A size or a list of templates that cannot be run is the same at every retry: say so and stop.
+                return {
+                    "learners": 0,
+                    "made": 0,
+                    "carried": 0,
+                    "dropped": 0,
+                    "failed": [str(e)],
+                    "size": size,
+                    "withdrawn": 0,
+                    "stuck": [],
+                    "voice": {"checked": False},
+                }
     finally:
         engine.dispose()
-    if only is None:  # a job for named learners is not the night's run, and must not stand in for it
+    if (
+        only is None and size == made.FULL
+    ):  # a job for named learners is not the night's run, and must not stand in for it
         stamp = Path(_stamp_path().parent) / MADE_STAMP
         stamp.parent.mkdir(parents=True, exist_ok=True)
         files.write_text_atomic(stamp, json.dumps({"at": datetime.now(UTC).isoformat()}))
@@ -352,6 +383,10 @@ def rounds_make(job: Job) -> dict[str, Any]:
         "carried": sum(d.carried for d in done),
         "dropped": sum(d.counts()["dropped"] for d in done),
         "failed": failed,
+        "watch": settled,
+        "size": size,
+        "withdrawn": sum(d.withdrawn for d in done),
+        "stuck": sorted({k for d in done for k in d.stuck}),
         "voice": voiced.result() if voiced is not None else {"checked": False},
     }
 
@@ -384,6 +419,13 @@ def queue_rounds_make(q: Queue, now: datetime | None = None) -> None:
     waiting, and the `rounds` resource keeps a rebuild by hand from running beside it."""
     if make_due(now or datetime.now(UTC), last_made()):
         q.enqueue(ROUNDS_MAKE, dedupe=True, resources=["rounds"])
+
+
+def queue_first_set(q: Queue, learner_id: str) -> None:
+    """A new learner's first set, so there is something checked to play before the first night: the quick size of the
+    rebuild, which for a learner with no set makes a whole one at the step their record starts at. If it fails, the
+    engine serves them as before and the night tries again."""
+    q.enqueue(ROUNDS_MAKE, {"learners": [learner_id], "size": "quick"}, resources=["rounds"])
 
 
 def agent_verdict(job: Job) -> dict[str, Any]:

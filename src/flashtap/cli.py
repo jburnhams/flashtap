@@ -173,7 +173,8 @@ def cmd_learners_list(args: argparse.Namespace) -> int:
 
 
 def cmd_rounds_make(args: argparse.Namespace) -> int:
-    """The night job by hand (`engine/made.py`): a set for one learner, or for everyone who is due one."""
+    """The night job by hand (`engine/made.py`): a set for one learner, or for everyone who is due one. As
+    `rounds rebuild SIZE` it is the rebuild in one of its three sizes (`made.rebuild`)."""
     from datetime import UTC, datetime
 
     from sqlalchemy.orm import Session
@@ -196,22 +197,32 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
                     print(f"no learner {args.learner}: `flashtap learners list` names them", file=sys.stderr)
                     return 1
             live = templates_api.live_ids(engine)
-            voiced = voice.made_voice()
-            done = made.make_all(
-                s,
-                model.graph(),
-                journey.config(live if live is not None else kindstatus.live_modes(s)),
-                datetime.now(UTC),
-                factor=settings.made_factor(),
-                floor=settings.made_floor(),
-                shares=made.parse_shares(settings.made_shares()),
-                hold=marks.parse_hold(settings.made_hold()),
-                only=only,
-                voiced=voiced,
-            )
+            size: str = getattr(args, "size", made.FULL)
+            # Taking rounds out makes no clip, so strata-models is not asked.
+            voiced = voice.made_voice() if size != made.WITHDRAW else None
+            try:
+                done = made.rebuild(
+                    s,
+                    model.graph(),
+                    journey.config(live if live is not None else kindstatus.live_modes(s)),
+                    datetime.now(UTC),
+                    size,
+                    names=list(getattr(args, "template", None) or []),
+                    only=only,
+                    factor=settings.made_factor(),
+                    floor=settings.made_floor(),
+                    shares=made.parse_shares(settings.made_shares()),
+                    hold=marks.parse_hold(settings.made_hold()),
+                    voiced=voiced,
+                )
+            except ValueError as e:
+                print(str(e), file=sys.stderr)
+                return 1
     finally:
         engine.dispose()
-    if voiced is None:
+    if size == made.WITHDRAW:
+        pass
+    elif voiced is None:
         print("strata-models does not answer: no clip was made or checked")
     else:
         v = voiced.result()
@@ -220,13 +231,19 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
             print(f"  “{line}” was heard as “{heard}”")
     for d in done:
         c = d.counts()
-        print(f"{names[d.learner_id]}: {d.status}, {c['made']} made, {c['carried']} carried, {c['dropped']} dropped")
+        if d.size == made.WITHDRAW:
+            print(f"{names[d.learner_id]}: {d.status}, {d.withdrawn} withdrawn")
+        else:
+            kept = "kept" if d.size == made.QUICK and d.wanted == 0 else "carried"  # a quick rebuild stays in its set
+            print(f"{names[d.learner_id]}: {d.status}, {c['made']} made, {c['carried']} {kept}, {c['dropped']} dropped")
+        for kind in d.stuck:
+            print(f"  stuck {kind}: not made; the kinds it rests on are made in its place")
         for kind, why in sorted(d.dropped.items()):
             print(f"  dropped {kind}: {why[0]}")
         if d.reason:
             print(f"  {d.reason}")
     if not done:
-        print("no learner is due a set")
+        print("no learner is due a set" if size == made.FULL else "no learners yet")
     return 1 if any(d.status == made.FAILED for d in done) else 0
 
 
@@ -306,6 +323,58 @@ def cmd_rounds_report(args: argparse.Namespace) -> int:
     with Session(db.open_engine()) as s:
         found = weekly.report(s, store.now(), days=args.days)
     print(found.model_dump_json(indent=2) if args.json else "\n".join(weekly.lines(found)))
+    return 0
+
+
+def cmd_rounds_watch(args: argparse.Namespace) -> int:
+    """The templates on watch (`engine/watch.py`): each one's counted answers and when it entered. With `--settle`,
+    first make live or pull those whose answers say so, as the night job does."""
+    from sqlalchemy.orm import Session
+
+    from flashtap import voice
+    from flashtap.engine import watch
+    from flashtap.learners import db, store
+
+    _utf8()
+    engine = db.open_engine()
+    with Session(engine) as s:
+        if args.settle:
+            for what, ids in watch.settle(engine, s, store.now(), voice_store=voice.Store(voice.home())).items():
+                print(f"{what}: {', '.join(ids) or 'none'}")
+        rows = watch.rows(s, engine, store.now())
+        for st, since, late in rows:
+            print(
+                f"{st.template_id}@{st.version}: {st.right} of {st.answers} right (chance {st.chance:.0%}, "
+                f"{st.left_out} left out), on watch since {since.date().isoformat() if since else 'tonight'}"
+                + (", over three weeks" if late else "")
+            )
+        if not rows:
+            print("Nothing is on watch.")
+    engine.dispose()
+    return 0
+
+
+def cmd_rounds_not_this(args: argparse.Namespace) -> int:
+    """A grown-up's "Not this" for a template (`watch.not_this`): its unplayed rounds leave every set, and one on
+    watch is pulled back to draft."""
+    from sqlalchemy.orm import Session
+
+    from flashtap.engine import watch
+    from flashtap.learners import db, store
+
+    if args.note is not None and len(args.note) > watch.NOTE_MAX:
+        print(f"flashtap rounds: A note is at most {watch.NOTE_MAX} characters.", file=sys.stderr)
+        return 1
+    engine = db.open_engine()
+    try:
+        with Session(engine) as s:
+            done = watch.not_this(engine, s, args.template, store.now(), note=args.note)
+    except KeyError as e:
+        print(f"flashtap rounds: {e.args[0]}", file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
+    print(f"{args.template}: " + ("pulled from watch" if done["pulled"] else f"{done['withdrawn']} rounds withdrawn"))
     return 0
 
 
@@ -1512,6 +1581,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     rm = rdsub.add_parser("make", help="make the next set now; exit 1 if a learner's set failed")
     rm.add_argument("--learner", help="a nickname or id; without it, every learner who is due a set")
     rm.set_defaults(fn=cmd_rounds_make)
+    rr = rdsub.add_parser(
+        "rebuild",
+        help="withdraw: take templates out of the set in play; quick: make again what changed; full: the night job",
+    )
+    rr.add_argument("size", choices=("withdraw", "quick", "full"))
+    rr.add_argument(
+        "--template",
+        action="append",
+        help="a kind or template id, repeatable: needed by withdraw; quick without it checks every unplayed round",
+    )
+    rr.add_argument("--learner", help="a nickname or id; without it, every learner (full: every learner who is due)")
+    rr.set_defaults(fn=cmd_rounds_make)
     ru = rdsub.add_parser("due", help="the made rounds waiting for a review, by template")
     ru.add_argument("--json", action="store_true", help="as JSON, for strata-agent's round review")
     ru.set_defaults(fn=cmd_rounds_due)
@@ -1522,6 +1603,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     rp.add_argument("--days", type=int, default=7, help="how many days back from now (default 7)")
     rp.add_argument("--json", action="store_true")
     rp.set_defaults(fn=cmd_rounds_report)
+    rw = rdsub.add_parser("watch", help="the templates on watch and their answers so far")
+    rw.add_argument("--settle", action="store_true", help="first make live or pull those whose answers say so")
+    rw.set_defaults(fn=cmd_rounds_watch)
+    rn = rdsub.add_parser("not-this", help="withdraw a template's unplayed rounds; pull it if it is on watch")
+    rn.add_argument("template")
+    rn.add_argument("--note", help="why, for whoever repairs it")
+    rn.set_defaults(fn=cmd_rounds_not_this)
     rl = rdsub.add_parser("made", help="each learner's set in play and what is left of it")
     rl.set_defaults(fn=cmd_rounds_made)
     en = sub.add_parser("engine", help="the adaptive engine")

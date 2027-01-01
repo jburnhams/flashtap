@@ -70,7 +70,7 @@ def test_a_week_of_play_is_counted(client: TestClient, capsys: pytest.CaptureFix
     assert fox.on_stuck == 0
     assert 0 <= fox.next_sitting_right <= fox.next_sitting <= 1
     assert w.share("on_stuck") == 0
-    assert w.not_built
+    assert not w.not_built
     text = "\n".join(weekly.lines(w))
     assert f"made {len(ids)}" in text
     assert "Fox: " in text

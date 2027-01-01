@@ -18,7 +18,8 @@ board as drawn, tries each round before it is shown the key, and puts rounds to 
   round of a template with such a finding on the kind; `held` then keeps that template out of the next night's set
   (`made.make`), one night only. Anything less is kept on the round to be read and holds nothing back.
 
-Until a review comes back the rounds stay `due` and stay in play: a night with no reviewer is not a failed night.
+Until a review comes back the rounds stay `due`. The picker keeps them back while another round may be played, but
+only while a reviewer is at work (`at_work`): a night with no reviewer is not a failed night.
 """
 
 import math
@@ -93,22 +94,24 @@ class Wanted(BaseModel):
     rounds_arg: str
 
 
-def _waiting(db: Session) -> list[MadeRound]:
-    return list(
-        db.scalars(
-            select(MadeRound)
-            .join(MadeSet, MadeSet.id == MadeRound.set_id)
-            .where(
-                MadeRound.review == DUE,
-                MadeRound.state == made.UNPLAYED,
-                MadeSet.status == made.GOOD,
-                MadeRound.template_id.is_not(None),
-                MadeRound.level.is_not(None),
-                MadeRound.target_skill.is_(None),
-            )
-            .order_by(MadeRound.template_id, MadeRound.version, MadeRound.level, MadeRound.seed, MadeRound.id)
+def _waiting(db: Session) -> list[tuple[str, int, MadeRound]]:
+    """The rounds waiting, each with its template and the stored version it was built from. A kind no longer stored
+    has no kit to be read in, so its rounds are left out: asked for, they would fail every night."""
+    version = made.template_versions(db)
+    found = db.scalars(
+        select(MadeRound)
+        .join(MadeSet, MadeSet.id == MadeRound.set_id)
+        .where(
+            MadeRound.review == DUE,
+            MadeRound.state == made.UNPLAYED,
+            MadeSet.status == made.GOOD,
+            MadeRound.template_id.is_not(None),
+            MadeRound.level.is_not(None),
+            MadeRound.target_skill.is_(None),
         )
-    )
+        .order_by(MadeRound.template_id, MadeRound.version, MadeRound.level, MadeRound.seed, MadeRound.id)
+    ).all()
+    return [(r.template_id, v, r) for r in found if r.template_id is not None and (v := version(r)) is not None]
 
 
 def _ref(r: MadeRound) -> RoundRef:
@@ -119,9 +122,9 @@ def due(db: Session) -> list[Wanted]:
     """Every round waiting for a review in the sets in play, by template and version. A round played before its turn
     is no longer asked for: `due` left on a played round is what the weekly report counts as shown unreviewed."""
     by: defaultdict[tuple[str, int], list[RoundRef]] = defaultdict(list)
-    for r in _waiting(db):
-        if r.template_id is not None and _ref(r) not in by[(r.template_id, r.version)]:
-            by[(r.template_id, r.version)].append(_ref(r))
+    for tid, version, r in _waiting(db):
+        if _ref(r) not in by[(tid, version)]:
+            by[(tid, version)].append(_ref(r))
     return [
         Wanted(
             template_id=t,
@@ -188,8 +191,8 @@ def record(db: Session, now: datetime, reviews: Sequence[Review]) -> Recorded:
     learner should meet."""
     out = Recorded()
     waiting: defaultdict[tuple[str, int, RoundRef], list[MadeRound]] = defaultdict(list)
-    for r in _waiting(db):
-        waiting[(r.template_id or "", r.version, _ref(r))].append(r)
+    for tid, version, r in _waiting(db):
+        waiting[(tid, version, _ref(r))].append(r)
     for rv in reviews:
         on_kind = [f for f in rv.findings if f.round == "kind"]
         whole = [f for f in on_kind if f.withdraws]  # a fault of the template itself: no round of it is fit to meet
@@ -228,6 +231,13 @@ def record(db: Session, now: datetime, reviews: Sequence[Review]) -> Recorded:
             reasons.extend(w for w in dict.fromkeys(why) if w not in reasons)
     db.commit()
     return out
+
+
+def at_work(db: Session, now: datetime) -> bool:
+    """Whether a reviewer has sent anything back since the night before. The picker keeps a round back for its review
+    only then (`picker.choose`): where no reviewer runs, `due` never clears, and holding would keep every round on
+    watch out of play for good."""
+    return db.scalar(select(MadeRound.id).where(MadeRound.reviewed_at >= now - HOLD).limit(1)) is not None
 
 
 def held(db: Session, now: datetime) -> set[str]:

@@ -146,6 +146,8 @@ class MadeRound(Base):
     payload: Mapped[dict[str, Any]]  # {"round": ...} or {"template_round": ...}, as `sessions.Next` sends them
     state: Mapped[str] = mapped_column(String(16), default="unplayed")  # unplayed, played or withdrawn
     played_at: Mapped[datetime | None] = mapped_column(default=None)
+    # Made by a quick rebuild (`made.quick`): it may be played before any review, and the next night makes it again.
+    quick: Mapped[bool] = mapped_column(default=False, server_default=false())
     # The marks the picker reads (`engine/marks.py`): made from a ready draft that has never been live, and a round
     # that asks a negative question. Neither is ever the first question, and negative rounds are kept apart.
     watch: Mapped[bool] = mapped_column(default=False, server_default=false())
@@ -308,6 +310,22 @@ class Override(Base):
     note: Mapped[str] = mapped_column(String(200))
     at: Mapped[datetime]
     withdrawn_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
+class WatchEvent(Base):
+    """One step of a template on watch (`engine/watch.py`): the night it first entered a set, made live by play,
+    pulled (with the reason), or a grown-up's "Not this". Names a template, never a learner; `counts` keeps the
+    answers it was decided on."""
+
+    __tablename__ = "watch_events"
+    id: Mapped[str] = mapped_column(String(ID_LENGTH), primary_key=True)
+    template_id: Mapped[str] = mapped_column(String(MODE_LENGTH), index=True)
+    version: Mapped[int]
+    event: Mapped[str] = mapped_column(String(16))  # entered, live, pulled or not_this
+    at: Mapped[datetime]
+    reason: Mapped[str | None] = mapped_column(String(64), default=None)
+    note: Mapped[str | None] = mapped_column(String(500), default=None)
+    counts: Mapped[dict[str, Any] | None] = mapped_column(default=None)
 
 
 class Tombstone(Base):

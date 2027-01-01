@@ -1,15 +1,196 @@
 # Changelog
 
-## 2027-01-01: the weekly report refuses a span it cannot count (0.138.0)
+## 2027-01-01: a made round of a built-in kind is reviewed at its stored version (0.141.1)
 
-**`flashtap rounds report --days 1000000` said OverflowError; it now says what `--days` may be**
+**The nightly review asked for template versions that do not exist, and `rounds report --days` took any number**
 
-A review of another change found it. **Correction** to 0.134.0: `--days` was taken as any whole number.
+The first real nightly review could not read four kinds ("no spec for" `fair_share@3`, `same_letter@3` and `sort_sounds@4`;
+`rhyme@2` was read but did not save). **Correction** to 0.131.0 and 0.139.0: a built-in kind is stored as a template too, but
+its round carries the kind's own version in the code, and that number was sent as the template's version. Where the
+store happened to have a version of that number, the reviewer was shown another version's round.
 
-- `engine/weekly.py`: `MAX_DAYS` (3660) and `check_days`, the one place the rule is written; `report` raises its `ValueError`.
-- `cli.py`: `rounds report` says so and exits 2, before the database is opened.
-- `tests/unit/test_weekly.py`: both, and the longest span worked out.
-- `docs/night-job.md`; `pyproject.toml`, `uv.lock`: 0.138.0.
+- `templates/native_body.py`: `stored_version`, the stored version a built-in kind is built from (the first, or the one in
+  use where there is no first), taken out of `_lookup_in_store`, which now reads it.
+- `engine/made.py`: `template_versions`, which gives a made round the template version it was built from. Rounds already
+  made are put right too, since it reads the round and changes no row.
+- `engine/madereview.py`: `due` and `record` go by it. A kind no longer stored is not asked for.
+- `engine/tomorrow.py`: the page of tomorrow's rounds opens a round at it (the same fault).
+- `engine/weekly.py`, `cli.py`: `MAX_DAYS` (3660) and `check_days`; `rounds report --days 1000000` said OverflowError and now
+  says what `--days` may be and exits 2, before the database is opened.
+- `tests/unit/test_madereview.py`, `test_tomorrow.py`, `test_weekly.py`; `docs/night-job.md`.
+
+## 2027-01-01: a round waits for its review (0.141.0)
+
+**The picker keeps back a round whose agent review has not come back (branch `claude/project-thread-m78tkp`)**
+
+Asked for in learning-research `design/flashtap-way-forward.md`, phase 2, night job step 8: a made round drawn for the
+agent review is reviewed before a learner sees it. Until now a `due` round stayed in play.
+
+- `src/flashtap/engine/picker.py`: policy `picker@4`. `Scored.waiting`; with `choose(hold=)` a waiting round is no candidate, and `pick`
+  tries the new rounds, then the set going round, and only then the waiting ones, since nothing is built during
+  play. The log gains `waiting` and `hold`, and each candidate kept back is marked `waiting` (after review: the
+  first version showed a waiting round before a reviewed one seen before).
+  A repeat played in place of waiting new rounds logs them as `held`. A quick rebuild's round (`made_rounds.quick`,
+  0.138.0) is never waiting: the plan lets it be played before its review.
+- `src/flashtap/engine/madereview.py`: `at_work`, whether any review came back in the last 36 hours. The picker
+  holds only then: where no reviewer runs, `due` never clears and holding would keep every round on watch out of play.
+  Corrects the module's note that `due` rounds always stay in play.
+- `tests/unit/test_picker.py`: the hold in `choose`, and through play with and without a reviewer at work.
+- `tests/unit/test_tomorrow.py`: a test from 0.139.0 failed for some random ids (seen on Windows). It made one round a
+  copy of another but left out the `watch` mark, so the copy listed could be one not on watch. It copies the mark now.
+- `docs/night-job.md`: the review table's row and "Not built yet".
+
+## 2027-01-01: a ready light on the choice board (0.140.0)
+
+**The board says when a tap can count: red "Wait", then green "Go"**
+
+Asked for by learning-research `design/flashtap-way-forward.md`, phase 1 ("Open the board as soon as the aim is clear": a ready light, red then green, and a press on the shut board counted). strata-react 3.26.1 has the light (`ReadyLight`, strata-react#761); this puts it on the board.
+
+- `web/play/Board.tsx`: `Choose` draws `ReadyLight` between what the round shows and its tiles: shut while the prompt is said and until a quick look has shown once, open after, its room kept (hidden) once the round is over so the board does not move. Each press the board could not take (on the shut board, before a quick look, in the settle after a miss) is one pulse of the light as well as one on the tap summary's `shut`. The settle after a miss turns it red for as long as it lasts. Not done: the arrangement boards (give, order, match, sort, set a clock) have no light.
+- `web/package.json`, `web/package-lock.json`: strata-react `^3.26.1` (was `^3.24.6`).
+- `web/tests/integration/PlayScreen.test.tsx`: the shut-board test reads the light before and after the board opens; the quick look's test finds its own status beside the light's.
+- `web/tests/visual/baselines/`: every shot of a choice board changed (the light is on it; 376 of 696, play, break, counting, the pathway's example and the `screens-play` stories), written with the container's Chromium 159 and then rewritten on the CI runner with the pinned Chromium (the Update visual baselines workflow), since two `which-balance` shots differed by 21 pixels between the two browsers.
+- `web/play/Board.tsx` `PicturedBalance`: each pan's picture is on its own layer (`will-change-transform`). Sized in shares of the balance, it lands on a fraction of a pixel and was drawn a shade differently from one load to the next, which failed CI twice on `screens-play--which-balance` (20 pixels); its two baselines rewritten.
+- `pyproject.toml`, `uv.lock`: 0.140.0. `docs/night-job.md`.
+
+## 2027-01-01: "Not this round" in play, and the page of tomorrow's rounds (0.139.0)
+
+**A grown-up can see tomorrow's rounds, play one with nothing recorded, and withdraw one there or during play**
+
+The rest of phase 3 of learning-research `design/flashtap-way-forward.md`, second part: steps 4 and 5. Not in this
+change: retiring the trial machinery.
+
+- **new** `src/flashtap/engine/tomorrow.py`: `rows` lists every learner's unplayed made rounds as one row a distinct
+  round, newest templates on watch first, naming no learner; `not_this` finds the round by its made id or by the
+  decision that showed it and hands it to `watch.not_this`.
+- `src/flashtap/engine/watch.py`: `withdraw` and `not_this` take a built-in kind (`mode`) as well as a template; the
+  logged use carries what was withdrawn.
+- `src/flashtap/server/app.py`: `GET /api/v1/made/rounds`, `POST /api/v1/made/not-this` (a pulled strata-agent draft
+  is told to its authoring run); `web/openapi.json`, `web/src/api.generated.ts`, `web/src/api.ts`.
+- **new** `web/src/NotThis.tsx`: the dialog (note, and in Play a sum to type) and the press-and-hold control, a
+  stand-in for strata-react's `HoldToConfirmButton` (strata-react issue 763).
+- **new** `web/src/screens/RoundsScreen.tsx`, route `/rounds` and the "Rounds" item in `Layout.tsx`;
+  `web/src/screens/PlayScreen.tsx` shows the hold beside "Why this round" on a round from a made set.
+- `web/src/mocks/handlers.ts`, **new** `web/stories/rounds.stories.tsx`, `web/strata-visual.config.ts`: the page's
+  states. Baselines: the two new route states and stories are new; every route shot changed by the new "Rounds"
+  item in the navigation.
+- **new** `tests/unit/test_tomorrow.py`, **new** `web/tests/integration/RoundsScreen.test.tsx`;
+  `web/tests/integration/TemplateBoard.test.tsx`, `web/tests/README.md`.
+- After review: "Not this" acts at the refused round's own version (a later version on watch is not pulled for it,
+  and the verdict sent back names the version pulled); a pull by a grown-up while the night job is checking a
+  template keeps it from going live; a round kept for a reload is not shown again once its template is pulled
+  (`sessions._pulled_since`); `watch.mend` clears the watch mark of a template that is live, at the start of every
+  settling; an over-long `--note` is refused before anything changes; in Play the control is keyed by its decision,
+  steps past a round of the same kind already fetched, and the dialog cannot be closed while its request is out
+  and no longer says nothing was withdrawn when the reply was lost. Play waits for a round after the withdrawn
+  one that is still on its way before it steps on. A pull and the night job's last look before
+  it publishes take one file lock in Flashtap's home (`watch._deciding`), so neither can land inside the other. **new** `web/tests/unit/notthis.test.ts`.
+- `docs/night-job.md`, `docs/implementation-plan.md`, `AGENTS.md`, `pyproject.toml`, `uv.lock`: as built, 0.139.0.
+
+## 2027-01-01: play makes a template live or pulls it (0.139.0)
+
+**A template on watch goes live, or back to draft, by its first answers; three weeks lifts its nightly limit**
+
+The rest of phase 3 of learning-research `design/flashtap-way-forward.md`, first part: steps 2 and 3, the check's
+three-week limit and the counts the weekly report was missing. Not in this change: "Not this round" on the play
+screen (the command is here), the page of tomorrow's rounds, and retiring the trial machinery.
+
+- **new** `src/flashtap/engine/watch.py`: `standings` counts a template's first answers on watch (rushed, struck,
+  repeat showings and unanswered rounds left out); `verdict` is live at 15 with a share right clearly above chance
+  (`clearly_above`, the binomial tail under one in twenty) and pulled at 6 with no better than chance; `settle` does
+  it, publishing by the same checks a grown-up's publish passes; `pull` sets draft, keeps the reason and withdraws
+  the unplayed rounds; `not_this` is a grown-up's withdrawal; `note_entered` and `overdue` keep the three weeks.
+- `src/flashtap/learners/models.py`, **new** `src/flashtap/migrations/20270101_c3a9f0d4e512_what_play_decides_on_watch.py`:
+  table `watch_events` (template, version, event, time, reason, note, counts). No learner is named in it.
+- `src/flashtap/engine/made.py`: `watching` leaves out a template pulled at its latest version; the limit of three
+  rounds a night does not hold for a template over three weeks on watch.
+- `src/flashtap/jobs.py`: the night job settles the templates on watch before it makes the sets and records those
+  that entered one for the first time; its result has `watch`.
+- `src/flashtap/engine/weekly.py`: `made_live`, `pulled`, `not_this`, `watch_overdue`, printed under the rounds on
+  watch. Correction: the report no longer says these are not built.
+- `src/flashtap/cli.py`: `flashtap rounds watch [--settle]` and `flashtap rounds not-this TEMPLATE [--note]`.
+- `src/flashtap/engine/sessions.py`: a round on watch is not played, or shown again, once its template is pulled.
+- After review: the three weeks count only for a template still on watch; a set made by hand starts them too
+  (`made.make`); going live checks the clips as a publish does, and a template short only of clips waits; answers to
+  one version decide nothing about a later one; rounds waiting when their template goes live lose the watch mark;
+  the tail is worked in logarithms (a long tally overflowed); exactly at chance is pulled; "Not this" does not block
+  a draft that was never made.
+- **new** `tests/unit/test_watch.py`; `tests/unit/test_weekly.py`.
+- `docs/night-job.md`, `AGENTS.md`, `pyproject.toml`, `uv.lock`: the rules as built, the commands, 0.139.0.
+
+## 2027-01-01: the stuck rule at night, a first set, and the rebuild by hand (0.138.0)
+
+**The night job leaves a stuck kind out and makes what it rests on; adding a learner queues their first set; a rebuild runs in three sizes**
+
+Three items of `docs/night-job.md` "Not built yet", from learning-research `design/flashtap-way-forward.md` phase 2
+(the night job's steps 1 and 12, and "A stuck rule"). The rebuild's button on the grown-up's page is not built: there
+is no route for it yet.
+
+- `engine/made.py`: **new** `without_stuck` (a kind `picker.stuck` names is not made; kinds on its prerequisite skills
+  that the engine had only spaced out join the plan, weighed at least as the stuck kind was), `withdraw`, `quick`,
+  `rebuild` and `named`; building and checking one round moved out of `make` into `_Night.build`, which `quick`
+  shares with the hold list and the on-watch and negative marks of 0.130.0; `make` no longer carries a round marked `quick`, and takes `quick=True` for a first set; `Made` gains
+  `stuck`, `withdrawn` and `size`, and its counts `stuck`.
+- `learners/models.py` and **new** migration `7d113162be41` (after `b7c41d2e9a10`): `made_rounds.quick`.
+- `jobs.py`: `rounds_make` reads `size` and `templates`, names stuck kinds and withdrawn rounds in its result, and
+  answers a size it cannot run in its result (a retry would not mend it); only a full run for everyone counts as the
+  night's; **new** `queue_first_set`.
+- `server/app.py`: adding a learner queues their first set.
+- `cli.py`: **new** `flashtap rounds rebuild withdraw|quick|full [--template T] [--learner NAME]`; `rounds make`
+  names stuck kinds.
+- `docs/night-job.md`: a "Built (0.138.0)" section for the three parts with the commands, and the three items taken
+  out of "Not built yet"; `docs/implementation-plan.md`: the way-forward paragraph names them; `AGENTS.md`: the
+  engine's description and the `rounds rebuild` command.
+- `pyproject.toml`, `uv.lock`: 0.138.0.
+- `tests/integration/test_cli_end_to_end.py`: the first set queued over HTTP and run, and `rounds rebuild` as a
+  process.
+- Review (CodeRabbit, PR 425): `withdraw` removes a round only while it is still unplayed and marks it withdrawn
+  otherwise, so a round picked meanwhile keeps the row its decision points to; a quick rebuild removes a round only
+  from the set it read it in; a named kind gets its rounds whatever its area's share; this entry said a new learner
+  "gets a set at once", which is a queued job (a correction).
+- `tests/unit/test_made.py`: the night job's once-a-night test asked again an hour after the real clock's stamp, which is the next night when the tests run between 02:00 and 03:00 (it failed so on the macOS runner); it asks at the stamp's own instant.
+- The first-set tests (`tests/unit/test_made.py`, `tests/integration/test_cli_end_to_end.py`) run only the `rounds_make` jobs: stepping every job a server start queues took the test worker down on the Windows runner.
+- Merged with the made-round review (0.131.0): a template a review holds back for a night is held in the rebuild too (`_Night.review_out`); rounds a quick rebuild makes are not drawn for a review; this is 0.132.0 and its migration follows `7e0655679608`.
+- Merged with whole voice clips (0.132.0): a quick rebuild and a first set check the clips of each round they make (`voiced` through `rebuild` and `quick`; a round that comes out as it was keeps its clips unchecked); the withdraw size asks strata-models nothing. Main took 0.133.0 to 0.137.0 while this waited, so this is 0.138.0. In a quick rebuild the clip check comes last, after the tiles and the repeat checks, as in the night's (strata-agent's review).
+- Review (strata-agent, PR 425): a kind on the hold list leaves before the stuck rule is read, so a held kind is not named as stuck and nothing is made in its place; `withdraw` fails for an unknown learner as the other sizes do; a quick rebuild takes a round the set already holds only where the round came out as it was, and drops a negative round that comes out with fewer than three tiles, saying so in `dropped`; the job's answer for a size it cannot run has `withdrawn` and `stuck` too (`engine/made.py`, `jobs.py`, `tests/unit/test_made.py`).
+- `tests/unit/test_made.py`: the stuck rule on candidates and on stored answers, each size, the first set through
+  the route and the job, the command.
+
+## 2027-01-01: a give-a-number round's count lines are checked with its voice (0.137.0)
+
+**A made give-a-number round needs clips for "That’s too many." and "That’s not enough."**
+
+A reviewer of a later change found that 0.132.0's doc said every line a made round can say is checked, while these two,
+said after the count, came only from the voice build's sweep, so a missing clip did not drop the round.
+
+- `voice.py`: `GIVE_N_SAID`, in `APP_LINES` as before and now in `made_lines` for a give-a-number round.
+- `docs/night-job.md`: correction to 0.132.0's text: the words around every round alike ("Not yet.", "Try again.",
+  the talk) are the voice build's and drop no round.
+- `tests/unit/test_made_voice.py`; `pyproject.toml`, `uv.lock`: 0.137.0.
+
+## 2027-01-01: a rushed miss counts for less in the skill estimates (0.136.0)
+
+**The picker's rules, second part begun: a rushed miss in the estimates (branch `claude/project-thread-m78tkp`)**
+
+Asked for in learning-research `design/flashtap-way-forward.md` ("a rushed miss counts less in the estimate"). The
+picker's own chance and day already weighed it (0.129.0); the skill estimates did not. Still to come: known kinds
+made only when a review is due.
+
+- `src/flashtap/learners/taps.py`: `RUSHED_WEIGHT` (0.3) lives here, one number for the picker and both estimates.
+- `src/flashtap/learners/evidence.py`: `rushed_miss(event)`, the one reading of the mark, and `Observation.rushed`.
+  Corrects the comment on `Event.taps`, which said no estimate reads it.
+- `src/flashtap/learners/estimators.py`: `bkt@3` moves three tenths as far on a rushed miss. The learner page's
+  numbers are computed on every read, so they change for past rushed misses too.
+- `src/flashtap/engine/model.py`: `Params.rushed`; the engine's estimate moves less on a rushed miss. The stairs and
+  the half-life still take the miss whole.
+- `src/flashtap/engine/policy.py`: `utility@64`; 63 and before fold every miss whole (`WHOLE_MISS`), so they replay.
+- `src/flashtap/engine/picker.py`: reads the mark through `rushed_miss`; no change in what it does.
+- `web/src/screens/LearnerScreen.tsx`, `web/src/api.ts`, `web/src/mocks/learners.ts`: the Known column reads
+  `bkt@3`. The learner page's visual baselines change by that one character and the longer description.
+- Tests: `tests/unit/test_learners.py`, `test_engine.py` (new cases), `test_server.py`, `test_teacher.py`,
+  `test_template_trials.py` (ids), `tests/fixtures/player-journey.json` (policy id), `web/openapi.json`,
+  `web/src/api.generated.ts`.
+- `docs/night-job.md`: the row for a rushed miss and "Not built yet".
 
 ## 2027-01-01: guessing pays less (0.135.0)
 

@@ -323,7 +323,8 @@ def test_a_session_with_slow_answers_and_breathers_replays_exactly(db_session: S
 def test_each_version_folds_with_its_own_staircase() -> None:
     """Replay and the simulation take the same numbers, so an older version is remade and scored as it ran (Codex
     on #75: the simulation had scored utility@11 with timing on)."""
-    assert Policy(version=13).params == Params()
+    assert Policy(version=64).params == Params()
+    assert Policy(version=63).params == Policy(version=13).params == Params(**model.WHOLE_MISS)
     assert Policy(version=11).params == Params(**CALM_STAIR)
     assert Policy(version=9).params == Params(**model.QUICK_STAIR)
     assert Policy(version=8).params == Params(**model.SLOW_STAIR)
