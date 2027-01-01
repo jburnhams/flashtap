@@ -66,7 +66,8 @@ function watched(who: string, mode: string) {
   }
 }
 
-export function WatchFirst({ who, mechanic, mode = mechanic, onDone }: { who: string; mode?: string; mechanic: Mechanic; onDone: () => void }) {
+/** `stepMs`: how long between moves; a screenshot holds the board still with a long one. */
+export function WatchFirst({ who, mechanic, mode = mechanic, stepMs = STEP_MS, onDone }: { who: string; mode?: string; mechanic: Mechanic; stepMs?: number; onDone: () => void }) {
   const example = EXAMPLES[mechanic] as Example
   const moves = example.pieces.flatMap(p => {
     const place = example.places.find(x => x.takes.split(' ').includes(p.id))
@@ -76,9 +77,9 @@ export function WatchFirst({ who, mechanic, mode = mechanic, onDone }: { who: st
   useSaidOnce(example.say, v => { v.say(example.say) })
   useEffect(() => {
     if (made >= moves.length) return
-    const timer = setTimeout(() => setMade(n => n + 1), STEP_MS)
+    const timer = setTimeout(() => setMade(n => n + 1), stepMs)
     return () => clearTimeout(timer)
-  }, [made, moves.length])
+  }, [made, moves.length, stepMs])
   const done = () => {
     watched(who, mode)
     onDone()

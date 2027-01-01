@@ -18,6 +18,7 @@ version and every decision replays.
   Deleting a learner still deletes their copies.
 - `tests/unit/test_engine.py`: the copy's tests go; one that nothing is copied and a deleted learner's old copies leave.
 - `docs/night-job.md`, `docs/learned-policy.md`.
+- `web/play/WatchFirst.tsx` (`stepMs`), `web/stories/play.stories.tsx`: the watch-first screenshot holds the board before its first move. It raced the example's own 1.5 s timer and failed a CI run.
 
 ## 2027-01-01: make rounds again from the Rounds page (0.152.0)
 
