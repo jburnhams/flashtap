@@ -118,8 +118,6 @@ def with_stand_ins(spec: Mapping[str, Any], ctx: VerificationContext, *, stand_i
     """`ctx` knowing what `spec` names: a `picture:` that is there under its bare name, and, with `stand_in` (a draft),
     every one that is not there yet."""
     assets = dict(ctx.etch_assets or {})
-    for n in map(str, range(1, 7)):  # a numbered tile (`grapheme_sound`'s sounds to hear) is the board's own text
-        assets.setdefault(n, EtchAsset(name=n))
     for w in wanted(spec):
         there = next((assets[k] for k in w.keys if k in assets), None)
         if there is None and artwork.there(w.ref):
@@ -128,6 +126,10 @@ def with_stand_ins(spec: Mapping[str, Any], ctx: VerificationContext, *, stand_i
             continue
         for key in w.keys:
             assets.setdefault(key, there or EtchAsset(name=key))
+    # A numbered tile (`grapheme_sound`'s sounds to hear) is the board's own text. Last, so that it never stands in for
+    # a `picture:1` that is not drawn yet.
+    for n in map(str, range(1, 7)):
+        assets.setdefault(n, EtchAsset(name=n))
     return replace(ctx, etch_assets=assets)
 
 

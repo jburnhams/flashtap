@@ -116,11 +116,12 @@ def import_release_bundle(
             )
         ov_stories, ov_lessons = cached_overlays
         with use_overlay_pool(stories=ov_stories, lessons=ov_lessons):
+            # As publishing by hand does it (`api.py`): the app's own extensions aside, and numbered tiles known.
+            raw = spec.model_dump(mode="json")
             return verify_template(
-                spec,
+                RoundTemplate.model_validate(wanted.for_verifier(raw)),
                 registry,
-                # What publishing by hand knows too: a picture there under its `picture:` name, and numbered tiles.
-                wanted.with_stand_ins(spec.model_dump(mode="json"), ctx, stand_in=False),
+                wanted.with_stand_ins(raw, ctx, stand_in=False),
                 mode="publish",
                 seeds=verify_seeds,
                 overlays=(*ov_stories, *ov_lessons),

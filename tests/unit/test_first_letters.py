@@ -194,6 +194,7 @@ def test_a_live_template_of_numbered_sound_tiles_imports_live(db_env: str) -> No
     spec = next(t for t in syn.synthetic_templates_for_all_generators() if t.id == "syn_grapheme_sound")
     raw = spec.model_dump(mode="json")
     raw["generator"]["params"] = {"graphemes": ["p", "t", "s", "a"]}
+    raw["extensions"] = {**raw.get("extensions", {}), "negative": [0]}
     with scratch_database(False) as src_url:
         src, dst = scratch_engine(src_url), create_engine(db_env)
         try:
@@ -205,3 +206,12 @@ def test_a_live_template_of_numbered_sound_tiles_imports_live(db_env: str) -> No
             dst.dispose()
     assert out["failed"] == []
     assert out["published"] == 1
+
+
+def test_a_tiles_number_is_no_stand_in_for_a_picture_of_that_name() -> None:
+    from flashtap.templates.wanted import with_stand_ins
+
+    known = with_stand_ins({"icon": {"picture": "picture:1"}}, VerificationContext(), stand_in=False).etch_assets
+    assert known is not None
+    assert "1" in known
+    assert "picture:1" not in known
