@@ -131,7 +131,7 @@ def event(
 def test_graph_closes_strong_prerequisites_over_the_skills_the_rounds_assess() -> None:
     assert FORWARDS in G.before[COUNT]
     assert G.before[GIVE] >= G.before[COUNT] | {COUNT}
-    assert not {ONE_TO_ONE, LAST} & G.before[GIVE]  # parts of counting, not steps on the way to it (0.141.0)
+    assert not {ONE_TO_ONE, LAST} & G.before[GIVE]  # parts of counting, not steps on the way to it
     assert GIVE in G.after[COUNT]
     assert G.depth(FORWARDS) == 0
     assert G.depth(GIVE) == 2

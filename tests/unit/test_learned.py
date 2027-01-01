@@ -203,7 +203,7 @@ def test_the_play_off_refuses_a_fit_that_teaches_simulated_learners_less():
     worse = good.model_copy(update={"weights": {**HAND_W, "learning": -100.0}})
     out = simulate.guard(
         worse, learners=10, sessions=8
-    )  # 3 or more from utility@17; six from Hear a story (0.88.0); ten from utility@62 (recommend draw and hotspot_tap on maps shift the 6-learner sample); eight sessions from the repaired skill graph (0.141.0)
+    )  # 3 or more from utility@17; six from Hear a story (0.88.0); ten from utility@62 (recommend draw and hotspot_tap on maps shift the 6-learner sample); eight sessions from the repaired skill graph
     assert out.playoff is not None
     assert out.playoff.learned < out.playoff.hand
     assert not out.passed
