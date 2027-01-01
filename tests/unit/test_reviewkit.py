@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from flashtap import reviewkit, rounds, voice
+from flashtap import content, reviewkit, rounds, voice
+from flashtap.content import bundle
 from flashtap.mechanics import Mechanic, Mode
 from tests import _synthetic as syn
 
@@ -239,3 +240,28 @@ def test_a_built_in_rounds_replayed_line_is_said_before_the_tap() -> None:
     [first] = reviewkit.sample(Mode.COUNTING, (1,), (0,))
     r = first.model_copy(update={"hear": "Drip drop."})
     assert "Drip drop." in reviewkit._asked(r)  # pyright: ignore[reportPrivateUsage]
+
+
+def test_a_bundle_skill_says_what_comes_before_it() -> None:
+    (skill,) = reviewkit.skills_dossier(["english.word_reading.read_tch_dge_ge"])["skills"]
+    assert [n["relation"] for n in skill["needs"]] == ["prerequisite-strong"]
+    assert all("." not in n["skill"] for n in skill["needs"])  # titles a reviewer can judge by, not ids
+
+
+def test_a_skill_a_wider_one_is_made_of_is_not_said_to_come_before_it() -> None:
+    b = bundle.load()
+    strong = {e.to for e in b.edges if e.relation == "prerequisite-strong"}
+    part = next(e.to for e in b.edges if e.relation == "part-of" and e.to not in strong)
+    assert reviewkit.skills_dossier([part])["skills"][0]["needs"] == []
+
+
+def test_a_kind_that_follows_another_says_so() -> None:
+    spec = syn.synthetic_template(
+        "number_grid_typed", "strata.maths.number_grid", mechanic="encode_compose", scoring="verifier_check"
+    )
+    summary = content.summarise(content.load(), {m.value: ids for m, ids in rounds.MODE_SKILLS.items()})
+    assert reviewkit.template_dossier(spec, 1, summary)["follows"] is None
+    after = spec.model_copy(update={"extensions": {"follows": "number_grid_choice"}})
+    assert reviewkit.template_dossier(after, 1, summary)["follows"]["id"] == "number_grid_choice"
+    known = spec.model_copy(update={"id": "classification"})  # known from the start, with nothing in its extensions
+    assert reviewkit.template_dossier(known, 1, summary)["follows"]["id"] == "odd_even"

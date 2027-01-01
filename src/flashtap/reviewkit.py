@@ -508,7 +508,7 @@ def _bundle_card(b: bundle.Bundle, s: bundle.BundleSkill) -> dict[str, Any]:
         "domain": domain,
         "strand": s.strand or ".".join(s.id.split(".")[:2]),
         "stages": [s.band],
-        "needs": [],
+        "needs": _before(b, s.id),
         "leads_to": [],
         "misconceptions": [
             {"id": m.id, "title": m.title, "description": m.description} for m in b.misconceptions if s.id in m.skills
@@ -519,6 +519,18 @@ def _bundle_card(b: bundle.Bundle, s: bundle.BundleSkill) -> dict[str, Any]:
             if s.id in o.skills
         ][:12],
     }
+
+
+def _before(b: bundle.Bundle, skill_id: str) -> list[dict[str, Any]]:
+    """The skills a learner has before this one. With none named, a reviewer had nothing to measure a step against, and a
+    choice between two spellings of one sound passed as a small first step (the owner, 2027-01-01). A `part-of` edge is
+    taxonomy, not order (`docs/content.md`), so it is left out."""
+    titles = {s.id: s.title for s in b.skills}
+    return [
+        {"skill": titles.get(e.from_, e.from_), "relation": e.relation}
+        for e in b.edges
+        if e.to == skill_id and e.relation == "prerequisite-strong"
+    ]
 
 
 def skills_dossier(skill_ids: "Sequence[str]") -> dict[str, Any]:
@@ -600,6 +612,7 @@ def template_dossier(
             for eff in ({**spec.generator.params, **lv.params},)
         ],
         "needs": [{"skill": s} for s in spec.scheduling.wait_on_skills],
+        # A kind that waits for another which asks its skill by multiple choice may start with an entry (`AGENTS.md`).
         "follows": _follows(spec.id, spec.extensions),
         "transfer_check": None,
     }
