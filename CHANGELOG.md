@@ -1,5 +1,20 @@
 # Changelog
 
+## 2027-01-01: the weekly report (0.134.0)
+
+**`flashtap rounds report` prints the night job's counts and how the picker's guesses held up**
+
+Learning-research `design/flashtap-way-forward.md`, "The choice" step 6: a weekly report, printed where Flashtap runs
+and never committed. Not counted, since nothing produces them yet: templates made live and pulled by play, and
+first-answer rates by time to first tap.
+
+- **New** `engine/weekly.py`: `report` counts the week from the sets, the made rounds, the picker's log and the
+  answers (the night job, predicted chance against the result in bands, each day's rate against the target, the share
+  of answers on stuck and on known kinds, the next sitting, new skills, rounds on watch played); `lines` words it.
+- `cli.py`: **new** `rounds report [--days N] [--json]`.
+- **New** `tests/unit/test_weekly.py`.
+- `docs/night-job.md`, `AGENTS.md`, `README.md`, `pyproject.toml` (0.134.0).
+- **Correction** to the 0.131.0 entry's title below, `docs/night-job.md` and `AGENTS.md`: a round marked for a review is not kept from play until the review comes; it can be played first, and is then counted as shown unreviewed.
 ## 2027-01-01: a missed round comes back, and one session a day (0.133.0)
 
 **The picker's rules, first part: a missed round back once, a round seen before counting for less, a gentle opener by time away alone (branch `claude/project-thread-m78tkp`)**
@@ -61,7 +76,7 @@ drop its round yet (`voice.HEARD_DROPS`), until real nights show how often the r
 - `docs/night-job.md`: what is built, and what is left of the voice; `README.md`, `AGENTS.md`.
 - `pyproject.toml`, `uv.lock`: 0.132.0.
 
-## 2027-01-01: some made rounds are reviewed before play (0.131.0)
+## 2027-01-01: some made rounds are marked for a review, which can withdraw them if it comes before play (0.131.0)
 
 **Every made round of a template nobody has answered, and one in ten of the rest, waits for strata-agent's round review**
 
