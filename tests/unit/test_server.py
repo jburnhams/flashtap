@@ -330,6 +330,7 @@ def test_engine_sessions_next_and_replay(client):
 
     assert set(s["config"].pop("live")) == set(syn.synthetic_legacy_mode_templates())
     assert s["config"].pop("broken") == []  # no kind has failed in a new session
+    assert s["config"].pop("held") == []  # nothing is on hold until a grown-up puts it there
     assert s["config"] == {
         "choices": 3,
         "tries": 1,

@@ -1812,6 +1812,8 @@ export interface components {
             fit?: components["schemas"]["Learned"] | null;
             /** Games */
             games?: components["schemas"]["GameSlot"][];
+            /** Held */
+            held?: string[];
             /** Live */
             live?: string[] | null;
             /**
