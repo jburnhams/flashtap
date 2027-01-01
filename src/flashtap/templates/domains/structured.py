@@ -75,7 +75,7 @@ def numeral_tiles(
     ]
     wanted = min(choices, MOST) - 1
     shown = (
-        dx.either_side(rng, answer, wanted, slips, low, high, skip)
+        dx.either_side(rng, answer, wanted, [x for x in slips if x[0] <= high], low, high, skip)
         if spread
         else dx.fill(rng, wanted, kept, pool, {answer, *skip})
     )

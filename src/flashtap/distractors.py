@@ -159,10 +159,11 @@ def either_side(
 ) -> list[tuple[int, str]]:
     """`wanted` wrong numbers in [low, high] with `n` as likely the smallest or the largest tile as one between, where
     there is room on both sides. The nearest on both sides (`near_numbers`) put the answer in the middle of three tiles
-    in 7 rounds of 10, so the middle tile won with no sum done. `slips` lead on their own side."""
+    in 7 rounds of 10, so the middle tile won with no sum done. `slips` lead on their own side, and may be past `high`:
+    the answer of adding for taking away is often far over the near numbers, and is the mistake worth catching."""
     out = {n, *skip}
     near = [(k, NEAR_NUMBER) for k in near_numbers(n, low, high, rng)]
-    ranked = [(k, why) for k, why in [*slips, *near] if low <= k <= high and k not in out]
+    ranked = [(k, why) for k, why in [*slips, *near] if k >= low and k not in out]
     below, above = [x for x in ranked if x[0] < n], [x for x in ranked if x[0] > n]
     under = max(wanted - len({k for k, _ in above}), min(rng.randint(0, wanted), len({k for k, _ in below})))
     return [*fill(rng, under, below, (), out), *fill(rng, wanted - under, above, (), out)]

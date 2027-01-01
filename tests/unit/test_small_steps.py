@@ -10,6 +10,7 @@ from pydantic import ValidationError
 from strata_python.templates import Step, VerificationContext, Wording
 
 from flashtap import content, reviewkit, rounds
+from flashtap import distractors as dx
 from flashtap.engine import marks
 from flashtap.mechanics import PLATE_HOLDS, Mode
 from flashtap.templates.domains import calculation, counting, structured
@@ -54,6 +55,13 @@ def test_a_sum_is_kept_as_small_as_its_step_says(variant: str, top: int) -> None
         assert len(r.options) == 3
         wholes.add(whole)
     assert max(wholes) == 7
+
+
+def test_adding_in_place_of_taking_away_is_still_a_tile() -> None:
+    """The sum is often far over what is left, past the near numbers, and is the mistake the round is there to see."""
+    found = [calculation.take_away(random.Random(s), 3, calculation.NUMERALS_TO_20, fair=True) for s in SEEDS]
+    sums = [(b, o) for b in found for o in b.options if o.distractor == dx.WRONG_OPERATION]
+    assert any(int(o.picture) - int(next(x.picture for x in b.options if x.correct)) > 5 for b, o in sums)
 
 
 def test_a_step_is_never_made_bigger_than_its_own_limit() -> None:
