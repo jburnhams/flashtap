@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-31: the stuck rule at night, a first set, and the rebuild by hand (0.131.0)
+## 2027-01-01: the stuck rule at night, a first set, and the rebuild by hand (0.132.0)
 
 **The night job leaves a stuck kind out and makes what it rests on; adding a learner queues their first set; a rebuild runs in three sizes**
 
@@ -20,10 +20,10 @@ is no route for it yet.
 - `server/app.py`: adding a learner queues their first set.
 - `cli.py`: **new** `flashtap rounds rebuild withdraw|quick|full [--template T] [--learner NAME]`; `rounds make`
   names stuck kinds.
-- `docs/night-job.md`: a "Built (0.131.0)" section for the three parts with the commands, and the three items taken
+- `docs/night-job.md`: a "Built (0.132.0)" section for the three parts with the commands, and the three items taken
   out of "Not built yet"; `docs/implementation-plan.md`: the way-forward paragraph names them; `AGENTS.md`: the
   engine's description and the `rounds rebuild` command.
-- `pyproject.toml`, `uv.lock`: 0.131.0.
+- `pyproject.toml`, `uv.lock`: 0.132.0.
 - `tests/integration/test_cli_end_to_end.py`: the first set queued over HTTP and run, and `rounds rebuild` as a
   process.
 - Review (CodeRabbit, PR 425): `withdraw` removes a round only while it is still unplayed and marks it withdrawn
@@ -32,10 +32,36 @@ is no route for it yet.
   "gets a set at once", which is a queued job (a correction).
 - `tests/unit/test_made.py`: the night job's once-a-night test asked again an hour after the real clock's stamp, which is the next night when the tests run between 02:00 and 03:00 (it failed so on the macOS runner); it asks at the stamp's own instant.
 - The first-set tests (`tests/unit/test_made.py`, `tests/integration/test_cli_end_to_end.py`) run only the `rounds_make` jobs: stepping every job a server start queues took the test worker down on the Windows runner.
+- Merged with the made-round review (0.131.0): a template a review holds back for a night is held in the rebuild too (`_Night.review_out`); rounds a quick rebuild makes are not drawn for a review; this is 0.132.0 and its migration follows `7e0655679608`.
 - Review (strata-agent, PR 425): a kind on the hold list leaves before the stuck rule is read, so a held kind is not named as stuck and nothing is made in its place; `withdraw` fails for an unknown learner as the other sizes do; a quick rebuild takes a round the set already holds only where the round came out as it was, and drops a negative round that comes out with fewer than three tiles, saying so in `dropped`; the job's answer for a size it cannot run has `withdrawn` and `stuck` too (`engine/made.py`, `jobs.py`, `tests/unit/test_made.py`).
 - `tests/unit/test_made.py`: the stuck rule on candidates and on stored answers, each size, the first set through
   the route and the job, the command.
 
+## 2027-01-01: some made rounds are reviewed before play (0.131.0)
+
+**Every made round of a template nobody has answered, and one in ten of the rest, waits for strata-agent's round review**
+
+Learning-research `design/flashtap-way-forward.md`, phase 2, night job step 8, "An agent review of some". The
+reviewer is strata-agent's round review, which sees the board; a first version of this change read rounds as words
+with a model of Flashtap's own, and the owner had it taken out the same day ("don't duplicate it with a worse
+version"). Rounds on watch are reviewed in full, as are rounds of a template nobody has answered. `docs/night-job.md` says what
+is left. strata-agent's review of the first push found seven points, all taken: a withdrawing finding past the
+twelfth was cut before it counted; a finding on the whole kind now withdraws every waiting round of the template, not
+only those the kit held; rounds made for one target skill are not drawn, since a kit cannot rebuild them; reasons are
+listed once; `--rounds` without a template is refused.
+
+- **New** `engine/madereview.py`: `choose` draws the rounds when a set is made; `due` lists the rounds waiting by
+  template and version, with nothing of a learner; `record` keeps a review's findings on each round it covered and
+  withdraws a round with a blocker, a major or a doubted key; `held` names the templates kept out of the next night.
+- `engine/made.py`: `make` leaves out what `held` names and calls `choose` on the new set.
+- `reviewkit.py`: `make_template(exact=)` puts the named rounds (step and seed) in a kit in place of a sample.
+- `cli.py`: `kinds kit --rounds`; **new** `rounds due [--json]` and `rounds reviewed FILE`; `rounds made` says how a
+  set's reviews stand.
+- `server/app.py`: **new** `GET /api/v1/made/reviews/due` and `POST /api/v1/made/reviews`; `web/openapi.json` and
+  `web/src/api.generated.ts` follow.
+- `learners/models.py` and **new** migration `7e0655679608`: `made_rounds.review`, `review_notes`, `reviewed_at`.
+- `docs/night-job.md`, `docs/round-review.md`, `docs/data-protection.md`, `README.md`, `AGENTS.md`.
+- **New** `tests/unit/test_madereview.py`.
 ## 2026-12-31: ready drafts on watch, the hold list and negative rounds (0.130.0)
 
 **The night job makes ready drafts on watch and limits negative rounds; the picker keeps both from opening a sitting (branch `claude/project-thread-xphr86`)**

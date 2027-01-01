@@ -25,8 +25,10 @@ What a night does for one learner (`make`):
    it builds exactly as it did; otherwise it goes.
 8. **When the night fails**: fewer rounds than the floor is a failed set, kept only as a record. The last good set
    stays as it was.
-9. **Stuck** (`without_stuck`): a kind the picker's rule calls stuck is not made, and the kinds on the skills it
-   rests on are made in its place.
+9. **Some wait for a review** (`engine/madereview.py`): the rounds are marked `due` here, for strata-agent's round
+   review to ask for and answer. A template with a major finding is not made the next night.
+10. **Stuck** (`without_stuck`): a kind the picker's rule calls stuck is not made, and the kinds on the skills it
+    rests on are made in its place.
 
 The same work by hand, in three sizes (`rebuild`): **withdraw** takes named kinds out of the set in play, **quick**
 makes again only the rounds that no longer build as they were stored (or the named kinds'), and **full** is the night
@@ -418,12 +420,15 @@ class _Night:
     on_watch: set[str]
     history: "Sequence[Answer]"
     positive_of: Mapping[str, set[str]]  # skill -> the kinds that ask it as a positive question
+    review_out: set[str] | frozenset[str] = frozenset()  # templates a review held back for tonight
 
     def tid_of(self, c: Candidate) -> str:
         return c.template_id or split_candidate_key(c.mode)[0]
 
     def held(self, c: Candidate) -> bool:
         tpl = self.expanded.get(c.mode)
+        if (c.template_id or c.mode) in self.review_out:
+            return True  # a review found a major fault in it last night (`madereview.held`): it sits this night out
         return marks.held(self.hold, c.mode, c.template_id, tpl.spec.generator.ref if tpl is not None else None)
 
     def negative_at(self, c: Candidate, level: int | None) -> bool:
@@ -502,7 +507,7 @@ def _night(
     hold: Sequence[str],
 ) -> _Night:
     """The build's context for one learner: what the engine weighs for them now, less what is stuck or held."""
-    from flashtap.engine import picker  # here: the picker imports this module
+    from flashtap.engine import madereview, picker  # here: they import this module
 
     log = store.events(db, learner_id)
     engine = sessions.engine_of(db)
@@ -534,6 +539,7 @@ def _night(
         on_watch=on_watch,
         history=picker.answers(as_of(log, now)),
         positive_of={},
+        review_out=madereview.held(db, now),
     )
     positive: dict[str, set[str]] = {}
     for x in choice.candidates:
@@ -671,6 +677,9 @@ def make(
         # withdrawn rounds keep their rows, which the log points to.
         for row in rounds_of(db, last.id, UNPLAYED):
             db.delete(row)
+    from flashtap.engine import madereview  # here: it imports this module
+
+    madereview.choose(db, set_id)  # which of them strata-agent reviews before play
     db.commit()
     return out
 
