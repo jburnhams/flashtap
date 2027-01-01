@@ -678,7 +678,7 @@ def make_template(
 
     `exact` names the very rounds to put in it, as (step, seed), in place of a sample: the rounds a night made for
     play (`engine/madereview.py`), so the reviewer sees what a learner will. A step sets its own number of tiles."""
-    from flashtap.templates.runtime import blind_built_round, build_template_round, built_round_to_key
+    from flashtap.templates.runtime import blind_built_round, build_template_round, built_round_to_key, says_names
 
     summary = content.summarise(content.load(), {m.value: ids for m, ids in rounds.MODE_SKILLS.items()})
     store = store or voice.Store(voice.home())
@@ -726,7 +726,7 @@ def make_template(
             question = voice.segments(built.say)
             heard = voice.segments(built.hear)
             asked_lines = {*question, *heard}
-            if (step.aids.read_aloud or step.aids.say_on_hover) and not built.stimulus.get(QUIET_TILES):
+            if (step.aids.read_aloud and not built.stimulus.get(QUIET_TILES)) or says_names(b, step.aids.say_on_hover):
                 asked_lines.update(t.word for t in (*built.options, *built.pieces, *built.places) if t.word)
             lines = [
                 *(line for line in built.lead if line),

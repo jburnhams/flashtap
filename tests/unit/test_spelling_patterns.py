@@ -103,7 +103,7 @@ def test_the_wrong_tiles_have_all_been_read() -> None:
     """Homophones are excluded by eye, so any change to the candidates must be read again before this moves."""
     tiles = "\n".join(f"{w.id}:{','.join(wrong_spellings(w))}" for w in spelling_words())
     assert (
-        hashlib.sha256(tiles.encode()).hexdigest() == "b0e2111605a9d174ca14fc9c4eeb7ce2c7c816f7d74b7cf0dd0cc885dbb7e641"
+        hashlib.sha256(tiles.encode()).hexdigest() == "b691cc9cd96854aad0bf19a76c35f2ffa319c5b499bd65f949fd326008766c0e"
     )
 
 

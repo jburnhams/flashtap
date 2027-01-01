@@ -1,6 +1,6 @@
 // Sample DB-backed template fixtures for tests (`number_pyramid` draft with 2 versions and `science_plant_parts` live).
 // Not loaded into `mock.templates` by default so existing legacy Kinds tests keep their exact counts and snapshots.
-import type { TemplateRoundOut, TemplateSummary, TemplateVersionOut, TrialQueueOut, VerificationReport } from '../api'
+import type { TemplateRoundOut, TemplateSummary, TemplateVersionOut, VerificationReport } from '../api'
 
 export const samplePyramidVersions: TemplateVersionOut[] = [
   {
@@ -99,105 +99,6 @@ export const sampleTemplates: TemplateSummary[] = [
     updated_at: '2026-12-18T09:00:00Z',
   },
 ]
-
-export const emptyTrialQueue: TrialQueueOut = {
-  max_active: 4,
-  max_per_band: 2,
-  active: [],
-  queued: [],
-  quarantined_briefs: [],
-}
-
-export const sampleTrialQueue: TrialQueueOut = {
-  max_active: 4,
-  max_per_band: 2,
-  active: [
-    {
-      id: 'matching',
-      title: 'Matching',
-      band: 'B0',
-      status: 'live',
-      live_version: 1,
-      trial_version: 2,
-      review_provenance: 'verified_clean',
-      trial_meta: {
-        stage: 'ramp',
-        t1_pass: 3,
-        t1_miss: 0,
-        t2_seen: 6,
-        t2_right: 5,
-        left_count: 0,
-        sad_count: 0,
-        runtime_errors: 0,
-        leak_flags: 0,
-      },
-    },
-    {
-      id: 'number_pyramid',
-      title: 'Number pyramid',
-      band: 'B2',
-      status: 'trial',
-      live_version: null,
-      trial_version: 1,
-      review_provenance: 'verified_clean',
-      trial_meta: {
-        stage: 'calibration',
-        t1_pass: 2,
-        t1_miss: 0,
-        t2_seen: 0,
-        t2_right: 0,
-        left_count: 0,
-        sad_count: 0,
-        runtime_errors: 0,
-        leak_flags: 0,
-      },
-    },
-    {
-      id: 'set_quarters',
-      title: 'Set the clock: quarters',
-      band: 'B3',
-      status: 'live',
-      live_version: 2,
-      trial_version: 3,
-      review_provenance: 'reviewed_with_findings',
-      trial_meta: {
-        stage: 'ramp',
-        t1_pass: 4,
-        t1_miss: 1,
-        t2_seen: 3,
-        t2_right: 2,
-        left_count: 1,
-        sad_count: 0,
-        runtime_errors: 0,
-        leak_flags: 0,
-        prior_live_version: 1,
-      },
-    },
-  ],
-  queued: [
-    {
-      id: 'clock_read',
-      title: 'Clock read',
-      version: 3,
-      band: 'B1',
-      is_live_refinement: true,
-      skill_served: true,
-      queue_reason: 'live_refinement:B1',
-      review_provenance: 'verified_clean',
-    },
-    {
-      id: 'roman_numerals',
-      title: 'Roman numerals',
-      version: 1,
-      band: 'B5',
-      is_live_refinement: false,
-      skill_served: false,
-      queue_reason: 'ahead_of_band:B5',
-      review_provenance: 'verified_clean',
-    },
-  ],
-  quarantined_briefs: [],
-}
 
 export const samplePyramidRound: TemplateRoundOut = {
   template_id: 'number_pyramid',
@@ -298,4 +199,38 @@ export const sampleVerifyFail: VerificationReport = {
   steps: [],
   snapshots: { curriculum_bundle: 'c4f19af5146541f4' },
   snapshot_pins: {},
+}
+
+/** One of strata-react's exercise boards, its row a phone's two lines: eight shapes shown and three to put in. */
+export const samplePatternRound: TemplateRoundOut = {
+  ...samplePyramidRound,
+  template_id: 'pattern_continue',
+  candidate_key: 'pattern_continue',
+  skills: [{ skill: 'maths.algebra.patterns.repeating', role: 'primary' }],
+  prompt: 'What comes next?',
+  say: 'What comes next?',
+  answer: 'pebble,triangle,triangle',
+  stimulus: {
+    kind: 'pattern_continue',
+    mode: 'repeat',
+    input: 'bank',
+    instruction: 'What comes next?',
+    rows: [{ shown: ['triangle', 'triangle', 'circle', 'triangle', 'triangle', 'circle', 'triangle', 'triangle'].map(shape => ({ token: shape, shape, colour: shape === 'circle' ? 'blue' : 'yellow' })), ask: 3 }],
+    bank: [{ token: 'triangle', shape: 'triangle', colour: 'yellow' }, { token: 'circle', shape: 'circle', colour: 'blue' }],
+  },
+}
+
+/** Another: two groups to compare, with a button for each answer. */
+export const sampleCompareRound: TemplateRoundOut = {
+  ...samplePyramidRound,
+  template_id: 'comparison_count',
+  candidate_key: 'comparison_count',
+  skills: [{ skill: 'maths.counting.compare', role: 'primary' }],
+  prompt: 'Which has more?',
+  say: 'Which has more?',
+  answer: '',
+  stimulus: {
+    kind: 'comparison_count', op: 'compare', direction: 'more', prompt: 'Which has more?', dimension: null, ids: [['a'], ['b']], difference: null, signs: [], require_all: false, where: null, target: null, choose: false,
+    scene: [{ id: 'a', label: 'ducks', items: 3, magnitude: null, attributes: {} }, { id: 'b', label: 'fish', items: 5, magnitude: null, attributes: {} }],
+  },
 }

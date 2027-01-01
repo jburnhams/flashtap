@@ -31,7 +31,7 @@
 // at once. With the three faces asked, the count starts once a face is tapped, so it never takes the
 // faces away; untapped, Next waits.
 //
-// The screen (the owner, 2026-11-27): Play fills the main region, centred with room at the sides (`PLAY_AREA`); the
+// The screen (the owner, 2026-11-27, 2027-01-01): a round fills the window (./FitScreen.tsx, inside a `FitArea`); the
 // tiles, and an arrangement's pieces and places, share the row out between them (`stretch`) and the pictures grow with the screen
 // (styles/theme.css), the picture to match a step larger than the tiles' (`picture-lead`). Until a round is answered
 // its tiles, or the pieces of an arrangement, pulse one at a time in a random order (`beckon`, strata-react), so a
@@ -39,25 +39,36 @@
 
 import { ArrowRight, Check } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ArrayGrid, BranchingKey, CircuitBench, DaylightModel, FoodWeb, ParticleBox, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, Dialog, ChoiceGrid, CycleWheel, DotArrangement, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, ReadyLight, SayAgain, SayPicture, SentenceBuilder, CAPITAL_KEY, STOP_KEY, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
+import { ArrayGrid, BranchingKey, CircuitBench, DaylightModel, FoodWeb, ParticleBox, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, Dialog, ChoiceGrid, CueSign, CycleWheel, DotArrangement, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, ReadyLight, SayAgain, SayPicture, SentenceBuilder, CAPITAL_KEY, STOP_KEY, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useShowing, useSpeaking, type ChoiceState, type CueSignName, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type Taps, type TileGroup } from './round'
 import { Picture } from './Picture'
+import { FitScreen } from './FitScreen'
 import { Demonstrate, toWatch, WatchFirst } from './WatchFirst'
 import { fitGrid, longestSharedWord, PICTURE_NAME, promptSize, sharedWordSize, tileText } from './fit'
 import { Addresses, StoryPicture, SvgPicture } from './pictures'
 import { useTalk } from './talk'
 import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
-import { dropQueued, LANG, useVoice } from './voice'
-
-/** Play's own column: the whole width the shell gives it up to a large screen's, centred, with room at the sides
- * (the owner, 2026-11-27: "grow with viewport to fill (tho with extra padding). Centre content"). Break uses it too. */
-export const PLAY_AREA = 'mx-auto grid w-full max-w-7xl gap-6 sm:px-6 lg:px-12'
+import { dropQueued, LANG, useVoice, useQueued, useSaidOnce } from './voice'
 
 /** The longest the board waits for the prompt to be said before it takes taps anyway (ms): a stuck voice must never
  * leave a learner with a board that cannot be pressed, and a long sentence must not be a wait for nothing (4 seconds,
  * down from 20: the owner's plan of 2026-12-31, learning-research `design/flashtap-way-forward.md`, "When the board
  * opens": a child who taps through a long wait learns to tap until something happens). */
 export const PROMPT_AT_MOST = 4_000
+/** The longest the reading out of a round's tiles waits for the sentence before it to end (ms). */
+export const SAID_AT_MOST = 20_000
+
+/** The round's sign and short cue, and how much of its sentence this learner still needs (`cues.py`, learning-research
+ * `design/flashtap-way-forward.md`, "Three layers of instruction"): Play gives the decision's. None (a round played by
+ * hand, or from a journey): the whole sentence is said and then the board opens. */
+export type Cue = { sign: CueSignName; label: string; say: string; known: boolean; explain: boolean }
+export const ForCue = createContext<Cue | null>(null)
+
+/** The sign beside a round's question, the same for the same aim in every round; nothing where the round has none. */
+export function CueMark() {
+  const cue = useContext(ForCue)
+  return cue && <CueSign sign={cue.sign} label={cue.label} />
+}
 
 /** After a wrong tap, taps on the tiles are ignored for this long (ms), so a burst of taps cannot run through the tiles
  * (the same plan, "A settle after a miss"). A tap in the settle is counted as a press on a shut board. */
@@ -93,8 +104,7 @@ export const FACE_WAIT = 5
  * the usual count and FACE_WAIT more (0 seconds in the settings waits for a tap).
  */
 export function HowWasIt({ onRated, onDone }: { onRated: (v: Face) => Promise<unknown>; onDone: () => void }) {
-  const voice = useVoice()
-  useEffect(() => { if (voice.ready) voice.say(HOW) }, [voice])
+  useSaidOnce(HOW, v => { v.say(HOW) })
   const [said, setSaid] = useState(false)
   const after = useContext(NextAfter)
   const next = useNextButton('asking', onDone, after && after + FACE_WAIT)
@@ -122,6 +132,9 @@ export function useFaces(onRated: ((v: Face) => Promise<unknown>) | undefined, o
   return { screen: asking && onRated ? <HowWasIt onRated={onRated} onDone={onNext} /> : null, leave: onRated ? () => setAsking(true) : onNext }
 }
 
+/** Set by every try at a round, the ones that do not end it too: `Played` says no more of its question after one. */
+const Tried = createContext({ current: false })
+
 /**
  * Keeps one round's attempt: when it was shown, the first answer and when, and the tries. `ended`
  * reports it once; leaving the round half done (Next is not offered then, but a change of kind or
@@ -145,7 +158,9 @@ function useAttempt(report: OnAnswered | undefined, tracked = false) {
     latest.current?.({ first_answer: x.first.answer, tries: x.tries, outcome, presented_at: x.presented, answered_at: x.first.at, ...(tracked && { taps: x.taps }) }, x.first.right)
   }, [log, tracked])
   useEffect(() => () => ended('left'), [ended])
+  const tried = useContext(Tried)
   const answered = (answer: FirstAnswer, right: boolean) => {
+    tried.current = true
     const x = log
     x.tries += 1
     x.first ??= { answer, at: new Date().toISOString(), right }
@@ -189,8 +204,8 @@ export function Board(props: BoardProps) {
   const [watched, setWatched] = useState(false)
   const faces = useFaces(props.onRated, props.onNext)
   if (faces.screen) return faces.screen
-  if (!watched && toWatch(who, props.round.mode, props.round.mechanic)) return <WatchFirst who={who} mode={props.round.mode} mechanic={props.round.mechanic} onDone={() => setWatched(true)} />
-  return <Played {...props} onNext={faces.leave} />
+  if (!watched && toWatch(who, props.round.mode, props.round.mechanic)) return <FitScreen key="watch"><WatchFirst who={who} mode={props.round.mode} mechanic={props.round.mechanic} onDone={() => setWatched(true)} /></FitScreen>
+  return <FitScreen><Played {...props} onNext={faces.leave} /></FitScreen>
 }
 
 function Played({ round, onNext, onAnswered }: PlayedProps) {
@@ -201,33 +216,68 @@ function Played({ round, onNext, onAnswered }: PlayedProps) {
   useEffect(() => { talk.current = latestTalk })
   // Said once per round, when the clips list is known; `voice` changes only then, so a later re-render never repeats it.
   // The talk's opening (a hello, a new kind) is asked for then too, so it moves on only when it is said.
-  // Once it has been said (or cut off by a tap), a round whose tiles are words reads them in turn (`useTileReading`).
-  const [prompted, setPrompted] = useState<Round | null>(null)
+  // `open` is when a tap may count and `said` when the speaking is over: one moment for a round whose sentence has to
+  // be heard, two for one with a short cue (`ForCue`), whose board opens under the rest of the speech. What the board
+  // reads out by itself (`useReading`) waits for `said`, so it never talks over the question.
+  const [open, setOpen] = useState<Round | null>(null)
+  const [said, setSaid] = useState<Round | null>(null)
+  const forCue = useContext(ForCue)
+  const cue = useRef(forCue) // read through a ref, as the talk is: a decision read again must not say the prompt again
+  useEffect(() => { cue.current = forCue })
+  const hushed = useRef(false) // the learner has answered: no more of the sentence is said
   useEffect(() => {
     if (!voice.ready) return
+    hushed.current = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let left = false // this round or this voice has gone: a sentence of it that ends later starts no other
     const opening = talk.current.opening(round.mode)
-    const unlock = () => setPrompted(round)
-    // The board takes no tap until the prompt has been said (the owner, 2026-12-03), so the unlock must come however
+    const hello = (line: string) => (opening ? `${opening} ${line}` : line)
+    const short = cue.current?.say
+    const unlock = () => setOpen(round)
+    const over = () => { setOpen(round); setSaid(round) }
+    // The board takes no tap until the question has been said (the owner, 2026-12-03), so the unlock must come however
     // the saying ends: at once where nothing can be said (no speech, no clip and no browser voice: `say` is false and
     // never calls back), and after `PROMPT_AT_MOST` where a voice starts but never finishes (a browser with no voices).
-    const line = opening ? `${opening} ${round.say}` : round.say
-    if (!voice.say(line, unlock)) unlock()
+    if (!short) {
+      if (!voice.say(hello(round.say), over)) over()
+      return
+    }
+    // The short cue, then the whole sentence over the open board while the learner still needs it, a sentence at a
+    // time: an answer drops what is left and lets the one being said end, so nothing stops in the middle of a word.
+    const lines = [hello(short), ...(cue.current?.explain ? round.say.split(/(?<=[.?!])\s+/) : [])]
+    const next = (i: number) => {
+      if (left) return
+      if (i === 1) unlock()
+      const line = lines[i]
+      if (line === undefined || hushed.current) return over()
+      // A wrong tap's own words cut this one off and end it before the tap is known here: the next waits a turn.
+      if (!voice.say(line, () => { timer = setTimeout(() => next(i + 1)) })) over()
+    }
+    if (cue.current?.known) unlock()
+    next(0)
+    return () => { left = true; clearTimeout(timer) }
   }, [round, round.say, round.mode, voice])
   // The escape runs from the round's start, not from the voice being ready: a clips request that hangs must not leave
-  // the board locked for good (Greptile on #103).
+  // the board locked for good (Greptile on #103). The reading out waits longer, or it would cut a long sentence off.
   useEffect(() => {
-    const timer = setTimeout(() => setPrompted(round), PROMPT_AT_MOST)
-    return () => clearTimeout(timer)
+    const timers = [setTimeout(() => setOpen(round), PROMPT_AT_MOST), setTimeout(() => setSaid(round), SAID_AT_MOST)]
+    return () => timers.forEach(clearTimeout)
   }, [round])
   // A result still queued behind other speech is not said once the learner has left (Greptile on #103).
   useEffect(() => dropQueued, [])
-  const said = prompted === round
-  if (round.mechanic === 'stamp_grid') return <StampTheGrid round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} />
-  if (round.mechanic === 'step_pattern') return <StepTheRhythm round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} />
-  if (round.mechanic === 'mix_paints') return <MixThePaints round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} />
-  if (round.mechanic === 'build_chart') return <BuildTheChart round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} />
-  if (round.mechanic === 'set_clock') return <SetTheClock round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} />
-  return PLACE_MECHANICS.includes(round.mechanic) ? <Arrange round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} /> : <Choose round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} />
+  const prompted = open === round
+  const quiet = said === round
+  return <Tried.Provider value={hushed}><Mechanic round={round} prompted={prompted} quiet={quiet} onNext={onNext} onAnswered={onAnswered} /></Tried.Provider>
+}
+
+/** The board a round's mechanic is played on. */
+function Mechanic({ round, prompted, quiet, onNext, onAnswered }: PlayedProps & { prompted: boolean; quiet: boolean }) {
+  if (round.mechanic === 'stamp_grid') return <StampTheGrid round={round} prompted={prompted} onNext={onNext} onAnswered={onAnswered} />
+  if (round.mechanic === 'step_pattern') return <StepTheRhythm round={round} prompted={prompted} onNext={onNext} onAnswered={onAnswered} />
+  if (round.mechanic === 'mix_paints') return <MixThePaints round={round} prompted={prompted} onNext={onNext} onAnswered={onAnswered} />
+  if (round.mechanic === 'build_chart') return <BuildTheChart round={round} prompted={prompted} onNext={onNext} onAnswered={onAnswered} />
+  if (round.mechanic === 'set_clock') return <SetTheClock round={round} prompted={prompted} onNext={onNext} onAnswered={onAnswered} />
+  return PLACE_MECHANICS.includes(round.mechanic) ? <Arrange round={round} prompted={prompted} quiet={quiet} onNext={onNext} onAnswered={onAnswered} /> : <Choose round={round} prompted={prompted} quiet={quiet} onNext={onNext} onAnswered={onAnswered} />
 }
 
 /**
@@ -236,13 +286,13 @@ function Played({ round, onNext, onAnswered }: PlayedProps) {
  *   for the gap ("read out as part of question, highlighted in turn"), and the gap then stays lit and pulsing;
  * - a round whose tiles are words or need their names (`read_aloud`: the days and months, the first-sound pictures at
  *   their first steps) reads its tiles in turn, each lit ("speaking them means reading not needed"), and a tile says
- *   its word when a mouse comes over it (`say_on_hover`, which the first-sound pictures keep at every step).
+ *   its word when a mouse comes over it (`say_on_hover`: every kind, unless the name is the answer; the server decides).
  * One strata-react `useReadAloud` runs through the run and then the tiles. Hover starts only once the prompt is said,
  * so a mouse resting over the board as a round opens does not cut the prompt off. The learner's first tap, move or
  * hover ends the reading for good, and once the round is `over` a mouse passing the tiles says nothing, so what the
  * answer is said as is not talked over (the owner, 2026-12-03). A touch has no hover: a tap already says what was tapped.
  */
-function useReading(round: Round, tiles: readonly { id: string; word: string }[], prompted: boolean, over = false) {
+function useReading(round: Round, tiles: readonly { id: string; word: string }[], prompted: boolean, over = false, touched = false) {
   const voice = useVoice()
   const on = round.read_aloud
   const runKeys = round.run.map((_, i) => `${RUN_KEY}${i}`)
@@ -255,7 +305,9 @@ function useReading(round: Round, tiles: readonly { id: string; word: string }[]
     say: (key, done) => voice.say(said(key), done),
   })
   const { start, stop } = read
-  useEffect(() => { if (prompted) start() }, [prompted, start])
+  // A learner who answered under the sentence has moved on: their move ends a reading that has not begun, too.
+  const due = prompted && !touched
+  useEffect(() => { if (due) start() }, [due, start])
   const inRun = read.reading?.startsWith(RUN_KEY) ?? false
   const hover = round.say_on_hover && prompted && !over ? (word: string) => { stop(); voice.say(word) } : undefined
   return {
@@ -284,14 +336,23 @@ function marked(title: string, highlight: string | null | undefined) {
   return <>{title.slice(0, from)}<mark className="rounded-sm bg-primary/20 text-inherit underline decoration-4 underline-offset-4">{title.slice(from, to)}</mark>{title.slice(to)}</>
 }
 
+/** The longest Next waits for a board that is still showing its answer. */
+const WALK_AT_MOST = 90_000
+
 /** A Next: while `over` is set it counts `seconds` down (a round's usual count, unless told) and goes by itself. */
 export function useNextButton(over: string | null, onNext: () => void, seconds?: number) {
   // The count's end waits, on 1, for what is being said (the cheer, a letter's name and sound, the miss reveal) to
   // end: the next round's prompt would cut it off (the owner, 2026-11-29: "the delay should be greatest of countdown
   // and time to say post question speech"). A tap on Next still moves on at once.
+  // So does a line still waiting its turn, and a board still walking through its answer a step at a time, with gaps
+  // between the words (the owner, 2027-01-01: "the next button countdown cut off the round finishing speech /
+  // animation"). A walk ends by itself however long it is (the days, the months), so it is waited for longer than a voice
+  // that may never say it has ended.
   const speaking = useSpeaking()
+  const queued = useQueued()
+  const showing = useShowing()
   const after = useContext(NextAfter)
-  const left = useCountdown(over !== null, seconds ?? after, onNext, undefined, { hold: speaking })
+  const left = useCountdown(over !== null, seconds ?? after, onNext, undefined, { hold: speaking || queued || showing, holdAtMost: showing ? WALK_AT_MOST : undefined })
   // The count is drawn, not spoken or named: the button stays "Next" to a screen reader and to a test. Keyed by the
   // outcome, so it mounts, and takes focus, only once the round is over.
   return <Button key={over ?? 'playing'} variant="default" onClick={onNext} autoFocus={over !== null}>Next{left !== null && <span aria-hidden className="tabular-nums" data-countdown>{` ${left}`}</span>}</Button>
@@ -305,7 +366,7 @@ function RoundHeader({ round, over, onNext, title = round.prompt }: { round: Rou
     <div className="grid gap-4" data-prompt={promptSize(title)}>
       <PageHeader
         title={marked(title, round.mark)}
-        actions={<Say text={round.say} verb="Say again" />}
+        actions={<><CueMark /><Say text={round.say} verb="Say again" /></>}
         // The finding's room is held from the first tap (hidden, inert), so the board does not drop when "That’s right."
         // and Next appear (the owner, 2026-11-28: "the board should stay constant, just pieces move").
         finding={{ text: over === 'missed' ? 'The answer is shown below.' : 'That’s right.', hidden: over === null, action: next }}
@@ -317,7 +378,7 @@ function RoundHeader({ round, over, onNext, title = round.prompt }: { round: Rou
 
 const marks = { wrong: 'Not this one', right: 'Right', answer: 'This one' }
 
-function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
+function Choose({ round, prompted = false, quiet = prompted, onNext, onAnswered, onRated }: { round: Round; prompted?: boolean; quiet?: boolean; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
   const [turn, setTurn] = useState<Turn>({ tapped: [] })
   const [again, setAgain] = useState(0) // a quick look's pictures come back after each wrong tap while it is still playing
   // A quick look takes no answer until its pictures have shown once: a tap during the first 3-2-1 would be a guess at
@@ -354,7 +415,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
 
   const voice = useVoice()
   const talk = useTalk()
-  const reading = useReading(round, round.options, prompted, done)
+  const reading = useReading(round, round.options, quiet, done, turn.tapped.length > 0)
   const missedAt = useRef(-Infinity) // when the last wrong tap landed, for the settle after a miss
   const settle = useContext(Settle)
   const tap = (id: string) => { // only an open tile reaches here: ChoiceGrid closes tapped tiles and, once answered, every tile
@@ -1372,7 +1433,7 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
 
 const placeMarks = { held: 'Picked up', right: 'Right', wrong: 'Not yet' }
 
-function Arrange({ round, prompted = false, onNext, onAnswered, onRated }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
+function Arrange({ round, prompted = false, quiet = prompted, onNext, onAnswered, onRated }: { round: Round; prompted?: boolean; quiet?: boolean; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
   const [placement, setPlacement] = useState<Placement>({})
   const attempt = useAttempt(onAnswered)
   const [checks, setChecks] = useState(0)
@@ -1391,7 +1452,8 @@ function Arrange({ round, prompted = false, onNext, onAnswered, onRated }: { rou
   const placeState = (p: Round['places'][number]): PlaceState =>
     state === 'missed' || !sameSince(p.id) ? 'open' : placeRight(p, placement) ? 'right' : 'wrong'
 
-  const reading = useReading(round, round.pieces, prompted, done)
+  const touched = checks > 0 || Object.values(placement).some(Boolean)
+  const reading = useReading(round, round.pieces, quiet, done, touched)
   const move = (piece: string, place: string | null) => {
     reading.stop()
     setPlacement(m => ({ ...m, [piece]: place ?? undefined }))

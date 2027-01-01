@@ -87,6 +87,8 @@ from flashtap.templates.domains import timekeeping as _timekeeping
 DAY = 86400.0
 TIMED = 3  # right first answers at a kind (at a step, or at the easier ones) before a time is judged slow or not
 KEPT = 12  # the latest right first answers' times kept per kind
+TWO_TILES = 2  # a round with this many options is right by luck half the time (`Params.two_tile_up`)
+STEADY = 2  # right first answers in a row at a kind's top step before it is steady there (`Stair.topped`)
 PROVEN = 2  # quick right answers at a step or harder before a very slow one there is taken as attention, not difficulty
 
 
@@ -111,6 +113,9 @@ class Params:
     # move. 1 turns it off (63 and before). The stairs and the half-life still take the miss whole: the plan asks only
     # for the estimate, and a learner hurrying is no reason to keep them on a step they are missing.
     rushed: float = taps.RUSHED_WEIGHT
+    # utility@65 on: right in a row before a step up from a round with two tiles, where a guess is right half the time
+    # and one lucky tap moved a guesser up. 1 asks no more there than anywhere else (64 and before).
+    two_tile_up: int = 2
 
     def label(self) -> str:
         return f"prior {self.prior:g}, learn {self.learn:g}, slip {self.slip:g}"
@@ -213,6 +218,7 @@ class Stair:
     wrong: int = 0  # missed (or eased by a slow answer) in a row at `level`
     dawdled: bool = False  # its last first answer was very slow and held as attention, not eased (utility@13)
     slowed: bool = False  # its last move was down after a slow right answer, not a miss (utility@13)
+    topped: bool = False  # it has been steady at its top step: `STEADY` right in a row there, once (utility@65)
 
     def climb(self, level: int, right: bool, steps: int, up: int = 1, down: int = 1, pace: Pace = "quick") -> None:
         """Take a first answer at `level`: up on a right one, down on a miss; from utility@13 a slow right one holds
@@ -233,6 +239,8 @@ class Stair:
             self.right, self.wrong = 0, self.wrong + 1
         else:  # a slow right answer is not a clean one: it ends a run of right answers and starts no run of misses
             self.right = 0
+        if self.level == steps - 1 and self.right >= STEADY:
+            self.topped = True
         if self.right >= up and self.level < steps - 1:
             self.level, self.right = self.level + 1, 0
         elif self.wrong >= down and self.level > 0:
@@ -297,7 +305,8 @@ class Knowledge:
                 steps = max(e.level + 1, 1)
             stair = self.stairs.setdefault(stair_key, Stair(level=e.level, last=e.level))
             pace = self.pace(e, stair.dawdled)
-            stair.climb(e.level, e.first_correct, steps, self.up(), self.params.down, pace)
+            up = max(self.up(), self.params.two_tile_up) if e.options == TWO_TILES else self.up()
+            stair.climb(e.level, e.first_correct, steps, up, self.params.down, pace)
             if self.params.calm:
                 self.recent = [*self.recent, e.first_correct and pace != "eased"][-self.params.calm :]
             if self.params.very_slow and e.first_correct and 0 <= e.seconds <= AWAY:
@@ -425,16 +434,27 @@ class StairParams(TypedDict, total=False):
     slow: float
     very_slow: float
     rushed: float
+    two_tile_up: int
 
 
 # The staircase before utility@9: up after three right in a row, down after two misses. Replay folds with it.
-SLOW_STAIR: StairParams = {"up": 3, "down": 2, "calm": 0, "slow": 0.0, "very_slow": 0.0, "rushed": 1.0}
+SLOW_STAIR: StairParams = {
+    "up": 3,
+    "down": 2,
+    "calm": 0,
+    "slow": 0.0,
+    "very_slow": 0.0,
+    "rushed": 1.0,
+    "two_tile_up": 1,
+}
 # utility@9: every right answer up, every miss down, whatever happened in other kinds.
-QUICK_STAIR: StairParams = {"calm": 0, "slow": 0.0, "very_slow": 0.0, "rushed": 1.0}
+QUICK_STAIR: StairParams = {"calm": 0, "slow": 0.0, "very_slow": 0.0, "rushed": 1.0, "two_tile_up": 1}
 # utility@10 to 12: the climb slowed by struggling anywhere, and no answer's time read.
-CALM_STAIR: StairParams = {"slow": 0.0, "very_slow": 0.0, "rushed": 1.0}
+CALM_STAIR: StairParams = {"slow": 0.0, "very_slow": 0.0, "rushed": 1.0, "two_tile_up": 1}
 # utility@13 to 63: everything but the rushed mark, which no answer had before 0.128.0.
-WHOLE_MISS: StairParams = {"rushed": 1.0}
+WHOLE_MISS: StairParams = {"rushed": 1.0, "two_tile_up": 1}
+# utility@64: one right answer at two tiles still stepped up.
+LUCKY_TAP: StairParams = {"two_tile_up": 1}
 
 
 @dataclass(frozen=True)

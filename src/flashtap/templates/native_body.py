@@ -68,7 +68,7 @@ from flashtap.templates.domains import timekeeping as tk
 from flashtap.templates.domains.counting import word as number_word
 from flashtap.templates.helpers import restore_icon_prefix
 from flashtap.templates.own_wording import as_filtered
-from flashtap.templates.quiet import QUIET_TILES
+from flashtap.templates.quiet import QUIET_TILES, READ_TILES, with_names
 
 _DRAWING_ADAPTER = TypeAdapter(Drawing)
 _DISPLAY_ADAPTER = TypeAdapter(RoundDisplay)
@@ -772,9 +772,10 @@ def _built_to_round(
         places=places,
         done_feedback=built.done_feedback,
         miss=str(stim.get("miss") or ""),
-        read_aloud=read_aloud and not stim.get(QUIET_TILES),
+        read_aloud=(read_aloud or bool(stim.get(READ_TILES))) and not stim.get(QUIET_TILES),
         say_on_hover=say_on_hover and not stim.get(QUIET_TILES),
     )
+    r = with_names(r, quiet=bool(stim.get(QUIET_TILES)))
     return check(r) if checked else r
 
 

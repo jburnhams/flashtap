@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { AsyncButton, Button, DataView, EmptyState, Field, Input, PageHeader, useAsyncAction, useLoad } from 'strata-react'
-import { Demonstrate, NextAfter, PLAY_AREA, ProvideTalk, ProvideVoice, Rounds, RoundSkeleton } from '../play'
+import { Demonstrate, FitArea, NextAfter, ProvideTalk, ProvideVoice, Rounds, RoundSkeleton } from '../play'
 import { api, keys, type Me } from './api'
 import { playerSource, type PlayerSource } from './source'
 
@@ -14,10 +14,12 @@ const newVisit = () => crypto.randomUUID()
 export function PlayerScreen() {
   const me = useLoad({ queryKey: keys.me, queryFn: api.me, staleTime: Infinity })
   return (
-    <main className={`mx-auto grid gap-6 p-4 ${PLAY_AREA}`}>
+    <main className="p-4">
+      <FitArea className="mx-auto max-w-[110rem]">
       <DataView state={me} isEmpty={() => false} skeleton={<RoundSkeleton />} empty={<EmptyState title="Nobody signed in">Sign in to play.</EmptyState>}>
         {who => (who === null ? <SignIn /> : <Signed me={who} />)}
       </DataView>
+      </FitArea>
     </main>
   )
 }

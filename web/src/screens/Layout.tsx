@@ -43,7 +43,7 @@ export function Layout() {
   return (
     <VoiceProvider>
       <AppShell product={product} nav={nav}>
-        <div className={cn('grid gap-8 pb-16', !play && 'max-w-5xl')}>
+        <div className={cn('grid', play ? 'gap-3' : 'max-w-5xl gap-8 pb-16')}>
           <OutboxStatus outbox={answers} noun="answer" />
           <Outlet />
         </div>

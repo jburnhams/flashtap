@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Mapping, Sequence
-from typing import TYPE_CHECKING, Any, Literal, cast
+from collections.abc import Sequence
+from typing import Any, Literal, cast
 
 from pydantic import BaseModel, Field
 from sqlalchemy import update
@@ -24,7 +24,6 @@ from strata_python.templates.api import (
     PublishOut,
     SaveVersionIn,
     SaveVersionOut,
-    StartTrialIn,
     TemplateConflictError,
     TemplateDetail,
     TemplateService,
@@ -35,13 +34,7 @@ from strata_python.templates.api import (
     verification_summary,
 )
 from strata_python.templates.api import (
-    PromoteTrialIn as SharedPromoteTrialIn,
-)
-from strata_python.templates.api import (
     PublishIn as SharedPublishIn,
-)
-from strata_python.templates.api import (
-    QuarantineTrialIn as SharedQuarantineTrialIn,
 )
 from strata_python.templates.api import (
     RollbackLiveIn as SharedRollbackLiveIn,
@@ -70,23 +63,12 @@ from flashtap.templates.seed import DEFAULT_INPUT_SOURCES, build_verification_co
 from flashtap.templates.unused_params import WARNING as UNUSED_WARNING
 from flashtap.templates.unused_params import unused_params
 
-if TYPE_CHECKING:
-    from flashtap.templates.trials import TrialQueueOut
-
 _MODE_VALUES = frozenset(m.value for m in Mode)
 
 
 class PublishIn(SharedPublishIn):
     sync_legacy: bool = False
     verdict_reason: verdicts.Reason = ""  # why a strata-agent draft needed the edit being published
-
-
-class PromoteTrialIn(SharedPromoteTrialIn):
-    verdict_reason: verdicts.Reason = ""
-
-
-class QuarantineTrialIn(SharedQuarantineTrialIn):
-    verdict_reason: verdicts.Reason = ""
 
 
 class RollbackLiveIn(SharedRollbackLiveIn):
@@ -301,9 +283,7 @@ def _with_undescribed(
 ) -> VerificationReport:
     if advice := [*unused, *(i for i in (only_adds_tiles(spec), answer_in_question(spec)) if i)]:
         report = report.model_copy(update={"issues": [*report.issues, *advice]})
-    if undescribed := wanted.underspecified(spec):
-        return report.model_copy(update={"ok": False, "issues": [*report.issues, *undescribed]})
-    return report
+    return wanted.held_to(report, spec)
 
 
 CLIMB_WARNING = "STEPS_ONLY_ADD_TILES"
@@ -619,134 +599,6 @@ def version_in_question(row: StoredTemplate) -> int:
     return row.trial_version if row.trial_version is not None else row.latest_version
 
 
-def trial_queue(engine: Engine) -> TrialQueueOut:
-    from flashtap.templates import trials
-
-    return trials.list_trial_queue(engine)
-
-
-def rotate_trials(engine: Engine, *, db: Session | None = None) -> TrialQueueOut:
-    from flashtap.templates import trials
-
-    trials.rotate_trial_slots(engine, db=db)
-    return trials.list_trial_queue(engine)
-
-
-def start_trial(
-    engine: Engine,
-    template_id: str,
-    body: StartTrialIn,
-) -> TemplateSummary | None:
-    """Explicit operator start; intentionally allows overriding automatic WIP caps enforced by `rotate_trial_slots`."""
-    store = TemplateStore(engine, models.TEMPLATES)
-    if store.get_template(template_id) is None:
-        return None
-    from flashtap.templates import trials
-
-    _refuse_retired(engine, template_id, body.version)
-    if trials.teaches_a_new_skill(engine, template_id, body.version):
-        body = body.model_copy(update={"meta": {**(body.meta or {}), "stage": "ramp"}})
-    return _service(engine).start_trial(template_id, body)
-
-
-def promote_trial(
-    engine: Engine,
-    template_id: str,
-    body: PromoteTrialIn,
-    *,
-    voice_store: voice.Store | None = None,
-    db: Session | None = None,
-    sync_legacy: bool = True,
-) -> tuple[PublishOut | None, VerificationReport | None]:
-    from flashtap.templates import trials
-
-    store = TemplateStore(engine, models.TEMPLATES)
-    prior = store.get_template(template_id)
-    if prior is None or prior.trial_version is None:
-        return None, None
-    target_version = body.expected_version if body.expected_version is not None else prior.trial_version
-    if target_version != prior.trial_version:
-        raise ValueError(f"Expected trial version {target_version}, found {prior.trial_version}.")
-    raw_run = (prior.trial_meta or {}).get("run_id")
-    captured_run_id = body.expected_run_id or (raw_run if isinstance(raw_run, str) else None)
-    report = verify_version(
-        engine,
-        template_id,
-        target_version,
-        mode="publish",
-        seeds=body.seeds,
-        voice_store=voice_store,
-    )
-    if report is None:
-        return None, None
-    if not report.ok:
-        return None, report
-    existing_ver = store.get_version(template_id, target_version)
-    merged_summary = {
-        **(existing_ver.review_summary if existing_ver is not None and existing_ver.review_summary else {}),
-        **summary_of(report),
-    }
-    updated = store.promote_trial(
-        template_id,
-        review_summary=merged_summary,
-        expected_version=target_version,
-        expected_run_id=captured_run_id,
-        note=body.note,
-    )
-    if sync_legacy and db is not None and template_id in _MODE_VALUES:
-        sync_legacy_status(engine, db, prior, updated, Mode(template_id), "live", body.note or "")
-    trials.rotate_trial_slots(engine, db=db)
-    return PublishOut(template=_summary(updated), report=report), report
-
-
-def quarantine_trial(
-    engine: Engine,
-    template_id: str,
-    body: QuarantineTrialIn,
-    *,
-    db: Session | None = None,
-) -> TemplateSummary | None:
-    from flashtap.templates import trials
-
-    store = TemplateStore(engine, models.TEMPLATES)
-    prior = store.get_template(template_id)
-    if prior is None or prior.trial_version is None:
-        return None
-    meta = dict(body.meta) if body.meta is not None else {}
-    existing_meta = prior.trial_meta or {}
-    meta.pop("samples", None)
-    meta.pop("refinement_brief", None)
-    meta.setdefault("quarantined_version", prior.trial_version)
-    raw_stage = existing_meta.get("stage", "calibration")
-    stage = "ramp" if raw_stage == "ramp" else "calibration"
-    raw_samples = existing_meta.get("samples")
-    samples: list[dict[str, Any]] = (
-        [
-            dict(cast("Mapping[str, Any]", item))
-            for item in cast("list[object]", raw_samples)
-            if isinstance(item, Mapping)
-        ]
-        if isinstance(raw_samples, list)
-        else []
-    )
-    meta["refinement_brief"] = trials.build_refinement_brief(
-        template_id, prior.trial_version, stage, body.reason, samples
-    )
-    raw_run = existing_meta.get("run_id")
-    captured_run_id = body.expected_run_id or (raw_run if isinstance(raw_run, str) else None)
-    captured_version = body.expected_version if body.expected_version is not None else prior.trial_version
-    updated = store.quarantine_trial(
-        template_id,
-        reason=body.reason,
-        meta=meta,
-        expected_version=captured_version,
-        expected_run_id=captured_run_id,
-        note=body.note,
-    )
-    trials.rotate_trial_slots(engine, db=db)
-    return _summary(updated)
-
-
 def rollback_live(
     engine: Engine,
     template_id: str,
@@ -793,14 +645,11 @@ def rollback_live(
 
 __all__ = [
     "CapabilitiesOut",
-    "PromoteTrialIn",
     "PublishIn",
     "PublishOut",
-    "QuarantineTrialIn",
     "RollbackLiveIn",
     "SaveVersionIn",
     "SaveVersionOut",
-    "StartTrialIn",
     "StatusIn",
     "TemplateCheckIn",
     "TemplateCheckOut",
@@ -826,17 +675,12 @@ __all__ = [
     "list_versions",
     "live_ids",
     "play_step",
-    "promote_trial",
     "publish_version",
-    "quarantine_trial",
     "rollback_live",
-    "rotate_trials",
     "save_version",
     "set_template_status",
-    "start_trial",
     "stored_template",
     "template_round",
-    "trial_queue",
     "verification_summary",
     "verify_spec",
     "verify_version",

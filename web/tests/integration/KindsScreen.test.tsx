@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { api, paths } from '../../src/api'
 import { kindError, kindLoading, kindRefused, kindsEmpty, kindsError, kindsLoading } from '../../src/mocks/handlers'
-import { samplePyramidRound, samplePyramidVersions, sampleScienceRound, sampleScienceVersions, sampleTemplates, sampleTrialQueue, sampleVerifyFail, sampleVerifyPass } from '../../src/mocks/templates'
+import { samplePyramidRound, samplePyramidVersions, sampleScienceRound, sampleScienceVersions, sampleTemplates, sampleVerifyFail, sampleVerifyPass } from '../../src/mocks/templates'
 import { openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
 
@@ -430,100 +430,34 @@ describe('Kind', () => {
     expect(screen.getByRole('button', { name: 'Verify' })).toBeInTheDocument()
   })
 
-  it('renders TemplateTrialQueue on /kinds, supports Show=trial, and handles Promote/Quarantine/Rollback', async () => {
-    mock.templateTrials = structuredClone(sampleTrialQueue)
-    mock.templateTrials.queued.push({
-      id: 'matching',
-      title: 'Matching',
-      version: 2,
-      band: 'B0',
-      is_live_refinement: true,
-      skill_served: true,
-      queue_reason: 'live_refinement:B0',
-      review_provenance: 'verified_clean',
-    })
+  it('lists a template the retired trial left with the drafts, and rolls back with only what was given', async () => {
     mock.templates = [
       { id: 'number_pyramid', status: 'trial', live_version: null, latest_version: 2, trial_version: 1, trial_meta: { stage: 'calibration' }, note: 't1', updated_at: '2026-12-22T00:00:00Z' },
-      { id: 'live_canary', status: 'live', live_version: 1, latest_version: 2, trial_version: 2, trial_meta: null, note: 'canary', updated_at: '2026-12-22T00:00:00Z' },
       { id: 'science_plant_parts', status: 'live', live_version: 1, latest_version: 1, trial_version: null, trial_meta: null, note: 'live', updated_at: '2026-12-18T09:00:00Z' },
     ]
     const { user } = openApp('/kinds')
-    expect(await screen.findByRole('heading', { name: 'Canary trial queue' })).toBeInTheDocument()
-    expect(screen.getByText('3 / 4')).toBeInTheDocument()
-    expect(screen.getAllByText('Verified clean').length).toBeGreaterThanOrEqual(2)
-    expect(screen.getByText('Reviewed with findings')).toBeInTheDocument()
     expect(await screen.findByText('science_plant_parts')).toBeInTheDocument()
-    expect(screen.getByText('Trial v2')).toBeInTheDocument()
-
-    await user.selectOptions(screen.getByLabelText('Show'), 'trial')
+    expect(screen.queryByRole('heading', { name: 'Canary trial queue' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'In trial' })).not.toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Show'), 'draft')
     const dbTable = await screen.findByRole('grid', { name: 'DB templates' })
     expect(within(dbTable).getByText('number_pyramid')).toBeInTheDocument()
-    expect(within(dbTable).getByText('live_canary')).toBeInTheDocument()
+    expect(within(dbTable).getByText('Trial')).toBeInTheDocument() // until the night job takes it back to draft
     expect(within(dbTable).queryByText('science_plant_parts')).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Rollback Set the clock: quarters to v1' }))
-    await waitFor(() => expect(mock.templateTrials.active.find(a => a.id === 'set_quarters')?.live_version).toBe(1))
-
-    // Rejected queue action still triggers refresh of trials/templates/kinds
-    let trialFetches = 0
-    server.use(
-      http.get(`*${paths.templates}/trials`, () => {
-        trialFetches += 1
-        return HttpResponse.json(mock.templateTrials)
-      }),
-      http.post(`*${paths.templates}/matching/trial/promote`, () => HttpResponse.json({ detail: 'stale' }, { status: 409 })),
-    )
-    const before = trialFetches
-    await user.click(screen.getByRole('button', { name: 'Promote Matching v2' }))
-    await waitFor(() => expect(trialFetches).toBeGreaterThan(before))
-    server.resetHandlers()
-
-    await user.click(screen.getByRole('button', { name: 'Promote Matching v2' }))
-    await waitFor(() => expect(mock.templateTrials.active.find(a => a.id === 'matching')).toBeUndefined())
-
-    await user.click(screen.getByRole('button', { name: 'Quarantine Number pyramid v1' }))
-    await waitFor(() => expect(mock.templateTrials.active.find(a => a.id === 'number_pyramid')).toBeUndefined())
-
-    // Optional-arg defaults omit expected_version / version / expected_live_version from the JSON body
+    // Optional-arg defaults omit version / expected_live_version from the JSON body
     const sent: Record<string, unknown>[] = []
-    mock.templateTrials = structuredClone(sampleTrialQueue)
     server.use(
-      http.post(`*${paths.templates}/matching/trial/promote`, async ({ request }) => {
-        sent.push((await request.json()) as Record<string, unknown>)
-        return HttpResponse.json({ template: mock.templates[0], report: sampleVerifyPass })
-      }),
-      http.post(`*${paths.templates}/number_pyramid/trial/quarantine`, async ({ request }) => {
-        sent.push((await request.json()) as Record<string, unknown>)
-        return HttpResponse.json(mock.templates[0])
-      }),
       http.post(`*${paths.templates}/set_quarters/rollback`, async ({ request }) => {
         sent.push((await request.json()) as Record<string, unknown>)
         return HttpResponse.json({ template: mock.templates[0], report: sampleVerifyPass })
       }),
     )
-    await api.promoteTemplateTrial('matching')
-    await api.quarantineTemplateTrial('number_pyramid', 'manual')
     await api.rollbackTemplateLive('set_quarters')
-    expect(sent).toEqual([
-      { note: '', verdict_reason: '' },
-      { reason: 'manual', note: '', verdict_reason: '' },
-      { note: '', verdict_reason: '' },
-    ])
+    expect(sent).toEqual([{ note: '', verdict_reason: '' }])
   })
 
-  it('keeps legacy kinds usable and shows retry when /api/v1/templates/trials fails', async () => {
-    server.use(http.get(`*${paths.templates}/trials`, () => HttpResponse.json({ detail: 'down' }, { status: 503 })))
-    const { user } = openApp('/kinds')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Kinds' })).toBeInTheDocument()
-    expect(screen.getByRole('grid', { name: 'Kinds of round' })).toBeInTheDocument()
-    const retry = await screen.findByRole('button', { name: /try again/i })
-    server.resetHandlers()
-    mock.templateTrials = structuredClone(sampleTrialQueue)
-    await user.click(retry)
-    expect(await screen.findByRole('heading', { name: 'Canary trial queue' })).toBeInTheDocument()
-  })
-
-  it('supports starting, promoting, quarantining, and rolling back a trial on KindScreen and legacy Kind', async () => {
+  it('offers no trial and rolls a live version back on KindScreen and legacy Kind', async () => {
     mock.templates = [
       {
         id: 'number_pyramid',
@@ -583,16 +517,8 @@ describe('Kind', () => {
     mock.templateVerify = { number_pyramid: sampleVerifyPass }
 
     const first = openApp('/kinds/number_pyramid')
-    await first.user.click(await screen.findByRole('button', { name: 'Start trial v2' }))
-    await waitFor(() => expect(mock.templates.find(t => t.id === 'number_pyramid')).toMatchObject({ status: 'trial', trial_version: 2 }))
-    await first.user.click(await screen.findByRole('button', { name: 'Promote trial v2' }))
-    await waitFor(() => expect(mock.templates.find(t => t.id === 'number_pyramid')).toMatchObject({ status: 'live', live_version: 2, trial_version: null }))
-    const revList = screen.getByRole('list', { name: 'Revisions' })
-    await first.user.click(within(revList).getByRole('button', { name: /^v1/ }))
-    await first.user.click(await screen.findByRole('button', { name: 'Start trial v1' }))
-    await waitFor(() => expect(mock.templates.find(t => t.id === 'number_pyramid')?.trial_version).toBe(1))
-    await first.user.click(await screen.findByRole('button', { name: 'Quarantine trial' }))
-    await waitFor(() => expect(mock.templates.find(t => t.id === 'number_pyramid')?.trial_version).toBeNull())
+    expect(await screen.findByRole('button', { name: 'Verify' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Start trial/ })).not.toBeInTheDocument()
     first.unmount()
 
     // TemplateKind provenance stays bound to the selected revision (null v1 is NOT masked by verified_clean live v2)

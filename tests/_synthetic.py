@@ -860,6 +860,21 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
             skills=(SkillLink(skill="english.word_reading.sound_from_grapheme", role="primary"),),
         ),
         synthetic_template(
+            "syn_letter_shapes",
+            "flashtap.letter_shapes",
+            steps=(_step(3),),
+            area="literacy",
+            skills=(SkillLink(skill="english.word_reading.letters_identify", role="primary"),),
+        ),
+        synthetic_template(
+            "syn_letters_for_sound",
+            "flashtap.letters_for_sound",
+            params={"graphemes": ["j", "v", "w", "sh", "ee"]},
+            steps=(_step(3),),
+            area="literacy",
+            skills=(SkillLink(skill="english.word_reading.gpc_phase3", role="primary"),),
+        ),
+        synthetic_template(
             "syn_hotspot_map",
             "flashtap.hotspot_map",
             params={"map_id": "uk", "variant": "find", "noun": "country"},

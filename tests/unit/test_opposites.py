@@ -21,7 +21,9 @@ def test_the_right_tile_is_the_opposite_and_no_wrong_tile_is_one_too():
         for choices in (2, 3, 4):
             for seed in range(400):
                 r = rounds.generate(mode, choices, seed)
-                word = r.prompt.removeprefix("What is the opposite of ").removesuffix("?")
+                asked = r.prompt if mode is Mode.OPPOSITE_OF else r.say  # the held-out form only says the word
+                word = asked.removeprefix("What is the opposite of ").removesuffix("?")
+                assert mode is Mode.OPPOSITE_OF or word not in r.prompt
                 right = [o for o in r.options if o.correct]
                 assert len(right) == 1
                 assert (word, right[0].word) in _opposite_pairs()

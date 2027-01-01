@@ -410,6 +410,20 @@ def on_watch(db: Session, engine: Engine) -> dict[str, int]:
     return out
 
 
+def release_trials(engine: Engine) -> list[str]:
+    """Take every template the retired two-stage trial left in `trial` back to draft, so it is an ordinary ready
+    draft: on watch when the night job first makes it. Its clean review is on its version still. A live template
+    that had a later version on trial is left as it is: only its live version is played. Run at the start of
+    every `settle`, and does nothing once none is left."""
+    store = TemplateStore(engine, models.TEMPLATES)
+    out: list[str] = []
+    for row in store.list_templates(status="trial"):
+        if row.live_version is None:
+            store.set_status(row.id, "draft", note="the trial machinery is retired: on watch when first made")
+            out.append(row.id)
+    return out
+
+
 def settle(
     engine: Engine, db: Session, now: datetime, *, voice_store: voice.Store | None = None
 ) -> dict[str, list[str]]:
@@ -417,10 +431,11 @@ def settle(
     rest: it stays on watch and tomorrow night looks again."""
     out: dict[str, list[str]] = {LIVE: [], PULLED: [], WAITS: []}
     try:
+        release_trials(engine)
         mend(db, engine)
     except Exception:
         db.rollback()
-        log_.exception("the watch marks of live templates could not be cleared")
+        log_.exception("the trials could not be released or the watch marks of live templates cleared")
     for tid, s in sorted(standings(db, on_watch(db, engine)).items()):
         try:
             what = verdict(s)

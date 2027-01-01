@@ -29,6 +29,7 @@ from flashtap import distractors as dx
 from flashtap import rounds
 from flashtap.mechanics import Mode, Round
 from flashtap.templates import pool_pick
+from flashtap.templates.quiet import READ_TILES
 
 RAW_ICON_PREFIXES = ("noto:", "lucide:")
 INTERACTIVE_MECHANICS = frozenset({"set_clock", "build_chart", "stamp_grid", "mix_paints", "step_pattern"})
@@ -233,7 +234,8 @@ class PoolPickGenerator:
                 "names_mode": p.names_mode,
                 "distractors": distractor_by_id,
             },
-            stimulus={"show": rendered_show, "hide_cue": step.aids.hide_cue},
+            stimulus={"show": rendered_show, "hide_cue": step.aids.hide_cue}
+            | ({READ_TILES: True} if scene.read else {}),
             target_word=answer.word,
         )
 

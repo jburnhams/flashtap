@@ -937,7 +937,7 @@ def test_a_session_plans_rounds_breaks_and_its_end(db_session: Session, fox: str
     assert sitting is not None
     assert sitting.started_at.replace(tzinfo=UTC) == T0  # an engine session keeps its start
     assert sitting.policy == POLICY.id
-    assert sitting.config == config.model_dump()
+    assert sitting.config == {**config.model_dump(), "held": sitting.config["held"]}  # with the hold list as it is
 
 
 def test_asking_again_returns_the_same_decision_and_the_numbers_are_kept(db_session: Session, fox: str) -> None:
@@ -1010,7 +1010,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44, utility@45, utility@46, utility@47, utility@48, utility@49, utility@50, utility@51, utility@52, utility@53, utility@54, utility@55, utility@56, utility@57, utility@58, utility@59, utility@60, utility@61, utility@62, utility@63, utility@64)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44, utility@45, utility@46, utility@47, utility@48, utility@49, utility@50, utility@51, utility@52, utility@53, utility@54, utility@55, utility@56, utility@57, utility@58, utility@59, utility@60, utility@61, utility@62, utility@63, utility@64, utility@65)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1481,6 +1481,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@61",  # 0.109.0: frozen legacy replay version before utility@62 DB-backed templates
             "utility@62",  # 0.123.0: frozen DB-backed replay version before utility@63 canary trials
             "utility@63",  # 0.133.0: no longer the current version, so it replays (a rushed miss counts for less from 64)
+            "utility@64",  # 0.145.0: no longer the current version, so it replays (two right to leave a two-tile step came at 65)
             "utility@59",  # 0.107.0: no longer the current version, so it replays (the story and lesson kinds stopped being offered at 60)
             "utility@58",  # 0.106.0: no longer the current version, so it replays (a stuck skill, a cap on one kind and a novelty bonus came at 59)
             "utility@55",  # 0.103.0: no longer the current version, so it replays (the five held-back story kinds opened at 56)
@@ -1539,6 +1540,23 @@ def test_a_stair_goes_up_after_every_right_answer_and_down_after_every_miss() ->
     k.observe(event(Mode.COUNTING, right=False, at=T0 + timedelta(hours=2)))
     assert (k.stairs[Mode.COUNTING].level, k.stairs[Mode.COUNTING].wrong) == (1, 0)
     assert Mode.MISSING not in k.stairs
+
+
+def test_a_two_tile_step_needs_two_right_in_a_row_to_leave() -> None:
+    """utility@65: one lucky tap of two moved a guesser up."""
+
+    def at_two(*right: bool, params: Params | None = None) -> int:
+        k = fold([], G, params, told=started(COUNT))
+        for i, ok in enumerate(right):
+            e = event(Mode.COUNTING, right=ok, level=0, at=T0 + timedelta(minutes=i))
+            k.observe(e.model_copy(update={"choices": 2, "options": 2}))
+        return k.stairs[Mode.COUNTING].level
+
+    assert at_two(True) == 0
+    assert at_two(True, False, True) == 0  # in a row
+    assert at_two(True, True) == 1
+    assert at_two(True, params=policy.kept("utility@64").params) == 1  # as it was when those decisions were made
+    assert steps(Mode.COUNTING, (1, True)).stairs[Mode.COUNTING].level == 2  # more tiles: one is enough
 
 
 def test_struggling_in_one_kind_slows_the_climb_in_every_other() -> None:

@@ -33,8 +33,8 @@ The rounds made overnight for the next day (`engine/made.py`, `docs/night-job.md
   made_factor  how many times the busiest day of the last 30 a set holds, 1 to 10 (default: 2).
   made_shares  each area's share of a set, as area=number pairs (default: reading=35,number=30,measures=10,stories=10,
                world=10,other=5). An area short of rounds passes the rest of its share to the others.
-  made_hold    the hold list: templates, kinds and groups the night job never makes, whatever their review says, with
-               commas between (default: stories,lessons). A name may use * for any run of letters; the groups are
+  made_hold    the hold list: templates, kinds and groups the night job never makes and the engine never plays, whatever
+               their review says, with commas between (default: stories,lessons). A name may use * for any run of letters; the groups are
                stories and lessons; none holds nothing. A made round of something put on the list is not played.
 
 The picker that plays from those rounds (`engine/picker.py`):
@@ -113,8 +113,6 @@ SETTINGS = Settings(
         Setting("choice_every", default="5", normalise=whole_between(0, 20)),
         Setting("games_every", default="1", normalise=whole_between(0, 20)),
         Setting("rate_every", default="4", normalise=whole_between(0, 20)),
-        Setting("trial_max_active", default="4", normalise=whole_between(0, 20)),
-        Setting("trial_max_per_band", default="2", normalise=whole_between(0, 20)),
         Setting("made_floor", default="40", normalise=whole_between(1, 500)),
         Setting("made_factor", default="2", normalise=whole_between(1, 10)),
         Setting(
@@ -172,14 +170,6 @@ def games_every() -> int:
 
 def rate_every() -> int:
     return SETTINGS.get_int("rate_every")
-
-
-def trial_max_active() -> int:
-    return SETTINGS.get_int("trial_max_active")
-
-
-def trial_max_per_band() -> int:
-    return SETTINGS.get_int("trial_max_per_band")
 
 
 def made_floor() -> int:

@@ -81,8 +81,7 @@ def _saved(c: TestClient, made: RoundTemplate) -> None:
     assert r.status_code == 201, r.text
 
 
-@pytest.mark.parametrize("how", ["publish", "trial"])
-def test_going_to_learners_changes_the_lines_and_queues_a_build(how: str) -> None:
+def test_going_to_learners_changes_the_lines_and_queues_a_build() -> None:
     app = create_app()
     made = colour_round()
     with TestClient(app) as c:
@@ -90,7 +89,7 @@ def test_going_to_learners_changes_the_lines_and_queues_a_build(how: str) -> Non
         with native_body.use_template_store(database(app).engine()):
             assert voice.template_only() == {}  # a draft is offered to nobody
             before = voice.fingerprint()
-            r = c.post(f"/api/v1/templates/{made.id}/{how}", json={"version": 1})
+            r = c.post(f"/api/v1/templates/{made.id}/publish", json={"version": 1})
             assert r.status_code == 200, r.text
             assert set(voice.template_only()) == {made.id}
             assert voice.fingerprint() != before
@@ -106,7 +105,14 @@ def test_the_hint_said_after_a_wrong_arrangement_is_voiced() -> None:
     built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
     lines = set(
         voice.template_lines(
-            SimpleNamespace(built=built, spec=SimpleNamespace(mechanics=SimpleNamespace(interaction="sequence"))), step
+            SimpleNamespace(
+                built=built,
+                target_skill="literacy.spelling.build_words",
+                spec=SimpleNamespace(
+                    mechanics=SimpleNamespace(interaction="sequence"), curriculum=SimpleNamespace(skills=[])
+                ),
+            ),
+            step,
         )
     )
     assert "It starts like cup." in lines

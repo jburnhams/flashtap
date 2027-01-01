@@ -112,13 +112,27 @@ def spell_word(
 # for the answer would be a word read, not a spelling slip. The slips are a closed list, so the list is complete for
 # today's words; a word added to the pack with `segments` goes through the test that lists its slips (test_spelling).
 REAL_WORDS = frozenset(
-    ["act", "arc", "art", "bad", "bas", "buss", "carr", "beat", "bel", "bet", "bid", "bill", "bit", "bod", "bos", "bud", "bull", "but", "cab", "cain", "carb", "caw", "cep", "chaps", "chip", "chips", "chops", "cirn", "click", "cluck", "cock", "con", "coon", "cop", "cot", "cup", "cut", "dag", "deck", "dick", "dig", "dock", "dram", "dross", "dug", "dum", "ell", "ent", "est", "fash", "fax", "fix", "for", "fro", "frig", "het", "hip", "hips", "hit", "hot", "ilk", "ing", "ish", "lag", "leg", "lig", "lock", "lug", "mil", "mop", "moan", "mon", "moo", "moun", "nail", "nat", "net", "nets", "nit", "not", "oat", "ork", "orn", "pag", "pan", "peg", "pin", "pug", "pun", "racket", "rab", "ran", "rang", "reng", "rein", "rig", "rot", "ruck", "ruin", "rum", "rung", "rut", "sack", "sail", "san", "sar", "sart", "seep", "sen", "sick", "sin", "sip", "son", "soon", "str", "suck", "tan", "tar", "tee", "tin", "tint", "ton", "track", "trick", "true", "tsar", "tuck", "tun", "unset", "ven", "vin", "slot", "toot", "wether", "father", "clack", "actus", "tucket", "tacket", "tactor"]
+    ["act", "arc", "art", "bad", "bas", "buss", "carr", "beat", "bel", "bet", "bid", "bill", "bit", "bod", "bos", "bud", "bull", "but", "cab", "cain", "carb", "caw", "cep", "chaps", "chip", "chips", "chops", "cirn", "click", "cluck", "cock", "con", "coon", "cop", "cot", "cup", "cut", "dag", "deck", "dick", "dig", "dock", "dram", "dross", "dug", "dum", "ell", "ent", "est", "fash", "fax", "fix", "for", "fro", "frig", "het", "hip", "hips", "hit", "hot", "ilk", "ing", "ish", "lag", "leg", "lig", "lock", "lug", "mil", "mop", "moan", "mon", "moo", "moun", "nail", "nat", "net", "nets", "nit", "not", "oat", "ork", "orn", "pag", "pan", "peg", "pin", "pug", "pun", "racket", "rab", "ran", "rang", "reng", "rein", "rig", "rot", "ruck", "ruin", "rum", "rung", "rut", "sack", "sail", "san", "sar", "sart", "seep", "sen", "sick", "sin", "sip", "son", "soon", "str", "suck", "tan", "tar", "tee", "tin", "tint", "ton", "track", "trick", "true", "tsar", "tuck", "tun", "unset", "ven", "vin", "slot", "toot", "wether", "father", "bead", "sac", "tic", "bac", "roc", "doc", "duc", "pal", "sea", "be", "wok", "peal", "lit", "clack", "actus", "tucket", "tacket", "tactor"]
 )  # fmt: skip
 
 
+# Letters a learner writes for the same sound, and those no word starts with.
+_SAME_SOUND = {
+    "c": ("k",), "k": ("c", "ck"), "ck": ("k", "c"), "f": ("ff",), "l": ("ll",), "ll": ("l",), "s": ("ss",), "ss": ("s",),
+    "ff": ("f",), "j": ("g",), "tt": ("t",), "mm": ("m",), "dd": ("d",), "ee": ("ea",), "ea": ("e",), "ai": ("ay",),
+    "ow": ("ou",), "or": ("aw",), "er": ("ur", "a"), "ur": ("er",), "oa": ("ow",), "igh": ("ie",), "oi": ("oy",),
+}  # fmt: skip
+_NEVER_FIRST = frozenset({"ck", "ff", "ll", "ss"})
+
+
 def _misspellings(word: str, graphemes: list[str]) -> list[tuple[str, str]]:
-    """Wrong spellings of a word, each with the slip that made it: two sounds swapped, a letter missing, a letter written twice, a vowel changed."""
+    """Wrong spellings of a word, each with the slip that made it: other letters for one of its sounds, two sounds swapped,
+    a letter missing, a letter written twice, a vowel changed."""
     out: list[tuple[str, str]] = []
+    for i, g in enumerate(graphemes):  # the slip a learner who hears every sound makes
+        for other in _SAME_SOUND.get(g, ()):
+            if i or other not in _NEVER_FIRST:
+                out.append(("".join([*graphemes[:i], other, *graphemes[i + 1 :]]), dx.SOUNDS_RIGHT))
     for i in range(len(graphemes) - 1):
         if graphemes[i] != graphemes[i + 1]:
             swapped = [*graphemes[:i], graphemes[i + 1], graphemes[i], *graphemes[i + 2 :]]
@@ -134,17 +148,21 @@ def _misspellings(word: str, graphemes: list[str]) -> list[tuple[str, str]]:
 
 def _wrong_spellings(rng: random.Random, answer: Thing, known: set[str]) -> list[tuple[str, str]]:
     """The slips in `answer`'s spelling that are not words, each once, in a random order."""
-    wrong = [(w, why) for w, why in _misspellings(answer.word, [g.grapheme for g in answer.sounds]) if w not in known]
-    rng.shuffle(wrong)
+    # Two slips can give one spelling (cloc): the first listed names it, so a tile always says the same line.
     picked: dict[str, str] = {}
-    for w, why in wrong:
-        picked.setdefault(w, why)
-    return list(picked.items())
+    for w, why in _misspellings(answer.word, [g.grapheme for g in answer.sounds]):
+        if w not in known:
+            picked.setdefault(w, why)
+    wrong = list(picked.items())
+    rng.shuffle(wrong)
+    # One that sounds right first: beside only rfog and frg, the right spelling is the one that can be said.
+    said = [x for x in wrong if x[1] == dx.SOUNDS_RIGHT]
+    return [*said[:1], *(x for x in wrong if x[1] != dx.SOUNDS_RIGHT), *said[1:]]
 
 
-def words_to_recognise() -> list[Thing]:
-    """What fills a Spelled right round."""
-    return [t for top in (SOUNDS_3, SOUNDS_4, SOUNDS_5) for t in _with_sounds(top)]
+def words_to_recognise(top: int | None = None) -> list[Thing]:
+    """What fills a Spelled right round: every word, or those of `top` sounds (from five, five to seven)."""
+    return [t for n in (SOUNDS_3, SOUNDS_4, SOUNDS_5) if top is None or n == top for t in _with_sounds(n)]
 
 
 def _known_words() -> set[str]:
@@ -152,9 +170,9 @@ def _known_words() -> set[str]:
     return {t.word for t in (*words.everything, *words.later)} | REAL_WORDS  # a real word is not a spelling slip
 
 
-def spelled_right(rng: random.Random, choices: int) -> Body:
+def spelled_right(rng: random.Random, choices: int, top: int | None = None) -> Body:
     n = min(choices, MOST) - 1
-    pool = words_to_recognise()
+    pool = words_to_recognise(top)
     known = _known_words()
     answer = rng.choice(pool)
     picked = _wrong_spellings(rng, answer, known)
@@ -193,7 +211,11 @@ def _spelled_body(answer: Thing, shown: list[tuple[str, str]]) -> Body:
                 picture=w,
                 word=w,
                 correct=w == answer.word,
-                feedback=f"Yes! {answer.word}." if w == answer.word else f"No, that says {w}.",
+                feedback=f"Yes! {answer.word}."
+                if w == answer.word
+                else f"Not that one. {w} sounds right, but {answer.word} has other letters."
+                if why == dx.SOUNDS_RIGHT
+                else f"No, that says {w}.",
                 distractor=why,
             )
             for w, why in shown

@@ -49,7 +49,7 @@ from datetime import UTC, datetime
 from functools import cache, partial
 from itertools import repeat
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from pydantic import BaseModel
 from strata_python import files, oslib
@@ -58,7 +58,7 @@ from strata_python.contracts import ApiModel
 from strata_python.wav import read_wav
 from strata_python.wer import word_errors
 
-from flashtap import blend, lexicon, rounds, settings, talk, wordsource
+from flashtap import blend, cues, lexicon, rounds, settings, talk, wordsource
 from flashtap.mechanics import InvalidRound, Mechanic
 from flashtap.templates.domains import dates, timekeeping
 from flashtap.templates.quiet import QUIET_TILES
@@ -239,6 +239,34 @@ APP_LINES = (
 # What the web app asks when it offers a game between rounds, one for each of `games.GAMES` (web/src/games.tsx). Apart
 # from `APP_LINES` because a journey (player/journey.py) carries those, and nothing offers a game there.
 GAME_LINES = ("Shall we play Post Island, or do more of these?",)
+
+# What strata-react's exercise boards print or say whatever the round: their fixed buttons, which Play says as one is
+# pointed at or pressed (web/play/SaidButtons.tsx), and what Play says of a check the server had no words for
+# (web/play/TemplateBoard.tsx). Apart from `APP_LINES` because a journey carries no such board.
+BOARD_LINES = (
+    "Not quite yet.",
+    "Have another try.",
+    "Have another go.",
+    "Thank you.",
+    "This one is not marked.",
+    "Check",
+    "Undo",
+    "Clear",
+    "Start again",
+    "Same",
+    "Yes",
+    "No",
+    "None",
+    "Nobody",
+    "Bigger numbers",  # the number line and keys under a board with a box to type in (strata-react `TypingPad`)
+    "Next box",
+    "Delete",
+    "Space",
+    "Capitals",
+    "Small letters",
+    *(f"{colour} way" for colour in ("blue", "red", "green", "purple", "orange", "pink")),  # a route, by its line
+    *(str(n) for n in range(21)),
+)
 
 SWEEP_SEEDS = (
     1200  # seeds per template and number of choices: at 1,000 the rounds already said everything (test_voice.py)
@@ -443,9 +471,53 @@ def template_only() -> dict[str, "RuntimeTemplate"]:
     }
 
 
+BOARD_WORDS = frozenset({"label", "name", "word"})  # the fields of a board's stimulus that print or name a button
+BUTTON_WORDS = 6  # a longer label is a passage, not a button
+
+
+def board_lines(stimulus: Mapping[str, Any]) -> Iterable[str]:
+    """What one of strata-react's exercise boards says besides its question: its own instruction, where that is another
+    sentence, and the words of its tiles, cards and groups, which Play says as one is pointed at or pressed. Nothing for
+    a round with no board of its own (`kind`)."""
+    if not isinstance(stimulus.get("kind"), str):
+        return
+    yield from _cut(str(stimulus.get("instruction") or stimulus.get("prompt") or ""))
+    yield from _button_words(stimulus)
+
+
+def _button_words(at: object) -> Iterable[str]:
+    if isinstance(at, Mapping):
+        found = cast("Mapping[str, object]", at)
+        token = found.get("token")
+        if isinstance(token, str):  # a pattern's tile, named as `patternItemName` in strata-react does
+            shape, colour, count = found.get("shape"), found.get("colour"), found.get("count")
+            what = str(shape) if shape else token if count is None else f"{count} {token}"
+            yield f"{colour} {what}" if colour and colour != what else what
+        kind = found.get("kind")
+        if "id" in found and not found.get("name") and isinstance(kind, str) and kind.replace(" ", "").isalpha():
+            yield kind  # a figure with no name is said as what it is ("duck")
+        for key, value in found.items():
+            if key in BOARD_WORDS and isinstance(value, str):
+                if 0 < len(value.split()) <= BUTTON_WORDS and any(c.isalpha() for c in value):
+                    yield value
+            else:
+                yield from _button_words(value)
+    elif isinstance(at, list | tuple):
+        for each in cast("Iterable[object]", at):
+            yield from _button_words(each)
+
+
+def unmade(store: "Store", texts: Iterable[str]) -> list[str]:
+    """The lines of `texts` that no clip says, whole or in parts: what the browser's voice is saying instead."""
+    have = store.read().clips
+    return list(dict.fromkeys(line for text in texts for line in segments(text) if parts(line, have) is None))
+
+
 def template_lines(b: "BuiltTemplateRound", step: "Step") -> Iterable[str]:
     """`round_lines` for a round built from a template, as `web/play/TemplateBoard.tsx` lays it out."""
     r = b.built
+    from flashtap.templates.runtime import says_names
+
     yield from _cut(r.say or r.prompt)
     yield from _cut(r.hear)  # what the big speaker replays, where it is not the question
     for o in r.options:
@@ -457,8 +529,9 @@ def template_lines(b: "BuiltTemplateRound", step: "Step") -> Iterable[str]:
         )
     yield from _cut(r.done_feedback)
     yield from _cut(str(r.stimulus.get("miss") or ""))
+    yield from board_lines(r.stimulus)
     yield from (RUN_GAP_SAID if p == "?" else p for p in r.stimulus.get("run") or ())
-    if (step.aids.read_aloud or step.aids.say_on_hover) and not r.stimulus.get(QUIET_TILES):
+    if (step.aids.read_aloud and not r.stimulus.get(QUIET_TILES)) or says_names(b, step.aids.say_on_hover):
         yield from (t.word for t in (*r.options, *r.pieces, *r.places) if t.word)
     if b.spec.mechanics.interaction == Mechanic.GIVE_N and r.places:
         yield from (f"You put {n} in {r.places[0].word}." for n in range(len(r.pieces) + 1))
@@ -562,6 +635,8 @@ def fingerprint() -> str:
         h.update(f"tpl:{tid}@{rt.version}:{rt.content_hash}".encode())
         if tid not in rounds.Mode._value2member_map_:  # swept only once learners can be offered it (`template_only`)
             h.update(f":{rt.status}:{rt.trial_version}".encode())
+        elif rt.trial_version is not None:  # a built-in kind's trial may bring a short cue of its own (`_add_cues`)
+            h.update(f":trial:{rt.trial_version}".encode())
     try:
         active_overlays = (
             *ov_fam._active_story_cache().overlays,  # pyright: ignore[reportPrivateUsage]
@@ -585,16 +660,38 @@ def choices_of_two(modes: Iterable[str]) -> set[str]:
     return {f"{a} or {b}?" for a in titles for b in titles if a != b}
 
 
+def _add_cues(kinds: dict[str, set[str]]) -> None:
+    """Each kind's short cue among its lines (`cues.py`), a version on trial's too: the round does not carry it, so its
+    sweep never meets it."""
+    from flashtap.templates import native_body
+    from flashtap.templates.runtime import resolve_template_spec
+
+    try:
+        templates = native_body.load_active_runtime_templates()
+    except Exception:  # as `fingerprint`: with no database there are no templates, and the built-in cues still stand
+        templates = {}
+    for kind, said in kinds.items():
+        tpl = templates.get(kind)
+        declared = [tpl.spec.extensions if tpl is not None else None]
+        if tpl is not None and tpl.trial_version is not None and tpl.trial_version != tpl.version:
+            declared.append(
+                resolve_template_spec(native_body.active_db_engine(), kind, tpl.trial_version)[0].extensions
+            )
+        said.update(found[1] for x in declared if (found := cues.of(kind, x)) is not None and found[1])
+
+
 def swept(seeds: int = SWEEP_SEEDS, step_seeds: int = STEP_SEEDS) -> Swept:
     """`kept()` worked out afresh, with no cache: the sweep, the app's own sentences, a choice of two and the sounds,
     with each kind's own sentences. Fewer seeds make a small sweep with the same shape, which is how the tests check
     everything but its reach."""
     kinds: dict[str, set[str]] = {m.value: said for m, said in sweep_kinds(range(seeds), range(step_seeds)).items()}
     kinds |= sweep_templates(step_seeds)
+    _add_cues(kinds)
     said = (
         set[str]().union(*kinds.values())
         | set(APP_LINES)
         | set(GAME_LINES)
+        | set(BOARD_LINES)
         | choices_of_two([*(m for m in rounds.PLAYABLE if m not in rounds.DISABLED), *template_only()])
     )
     sounds: list[str] = []
@@ -635,6 +732,7 @@ def lines_for(modes: Iterable[str]) -> list[str]:
     need = (
         set(APP_LINES)
         | set(GAME_LINES)
+        | set(BOARD_LINES)
         | choices_of_two(chosen)
         | set[str]().union(*(k.kinds.get(str(m), []) for m in chosen))
     )
@@ -1021,6 +1119,7 @@ def _sent_lines(tr: Mapping[str, Any]) -> Iterable[str]:
         yield from _cut(right.get("reveal") or f"The right one was {word if word.isdigit() else f'the {word}'}.")
     yield from _cut(tr.get("done_feedback") or "")
     yield from _cut(str(stim.get("miss") or ""))
+    yield from board_lines(stim)
     yield from (RUN_GAP_SAID if p == "?" else str(p) for p in stim.get("run") or ())
     if (tr.get("read_aloud") or tr.get("say_on_hover")) and not stim.get(QUIET_TILES):
         yield from (str(t.get("word") or "") for t in tiles)
@@ -1034,7 +1133,7 @@ def _sent_lines(tr: Mapping[str, Any]) -> Iterable[str]:
 
 def made_lines(payload: Mapping[str, Any]) -> list[str]:
     """Every line a made round can say, once each, in order: `payload` is a made round as stored
-    (`{"round": ...}` or `{"template_round": ...}`). More than the sweep's `round_lines`: a run is also said as one
+    (`{"round": ...}` or `{"template_round": ...}`), with its short cue as `cue` where it has one. More than the sweep's `round_lines`: a run is also said as one
     line when its replay is tapped, and a sentence's words as they are picked up, and a made round must have a clip
     for both; so must what a give-a-number round says of the count. The words around every round alike ("Not yet.",
     "Try again.", the cheers: `APP_LINES`, talk.py) are the voice build's, not a made round's."""
@@ -1049,7 +1148,13 @@ def made_lines(payload: Mapping[str, Any]) -> list[str]:
         given = tr.get("interaction") == Mechanic.GIVE_N
     # a give-a-number round says one of these after its count (web/play/turns.ts `placeFeedback`)
     counted = GIVE_N_SAID if given else ()
-    return list(dict.fromkeys(x for x in (*said, *([_run_again(run)] if run else []), *counted) if x.strip()))
+    return list(
+        dict.fromkeys(
+            x
+            for x in (*said, *([_run_again(run)] if run else []), *counted, str(payload.get("cue") or ""))
+            if x.strip()
+        )
+    )
 
 
 def _hearable(line: str, c: Clip) -> bool:

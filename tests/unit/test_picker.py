@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Iterator, Sequence
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -14,11 +15,11 @@ from sqlalchemy.orm import Session
 from strata_python.db.web import database
 
 from flashtap import cli, settings
-from flashtap.engine import correction, held, made, madereview, model, picker, sessions
+from flashtap.engine import correction, held, made, madereview, model, picker, policy, sessions
 from flashtap.engine.picker import Answer, Day
 from flashtap.engine.policy import Config
 from flashtap.learners import store
-from flashtap.learners.models import TEMPLATES, Attempt, Decision, MadeRound
+from flashtap.learners.models import TEMPLATES, Attempt, Decision, MadeRound, Sitting
 from flashtap.mechanics import Mode
 from flashtap.server.app import create_app
 from flashtap.templates import native_body
@@ -366,7 +367,11 @@ def test_a_round_is_played_from_the_made_set_and_its_choice_is_logged(client: Te
         assert history[0].area == shown.area
     e = _next(client, session, 1)
     assert e["policy"] == picker.POLICY
-    assert e["rationale"] == ["made_ahead"]
+    missed = (d["round"]["mode"], d["round"]["level"])
+    with _db(client) as db:  # which round opens is a draw, so whether the set has another like it is not fixed
+        more = [i for i in ids if i != kept["made"] and (r := db.get_one(MadeRound, i)) and (r.mode, r.level) == missed]
+    assert e["rationale"] == (["made_ahead", "same_after_miss"] if more else ["made_ahead"])
+    assert ((e["round"]["mode"], e["round"]["level"]) == missed) is bool(more)
     second = _decision(client, e["id"]).picker
     assert second is not None
     assert second["made"] != kept["made"]
@@ -1095,3 +1100,58 @@ def test_a_log_from_before_the_last_showing_was_kept_leaves_a_round_seen_before_
         kept = db.get_one(Decision, ahead["id"]).picker
         assert kept is not None
         assert kept["unseen"] is True
+
+
+def test_a_miss_is_followed_by_another_round_of_the_same_kind_and_step() -> None:
+    rows = [_row("same", "shapes", p=0.2), _row("other", "counting", p=0.75), _row("more", "colours", p=0.75)]
+    rows[0].level = 1
+
+    def drawn(history: list[Answer]) -> set[str]:
+        return {
+            found[0].id
+            for i in range(30)
+            if (found := picker.choose(rows, history, NOW, f"s:{i}", shares=SHARES, weights=WEIGHTS))
+        }
+
+    def a(mode: str, level: int | None, right: bool, minutes: int, negative: bool = False) -> Answer:
+        return replace(_a(mode=mode, ago=timedelta(minutes=minutes), right=right, negative=negative), level=level)
+
+    ok = a("counting", None, True, 9)
+    assert drawn([ok, a("shapes", 1, False, 1)]) == {"same"}  # the least likely by score, and still the pick
+    assert picker.follows([ok, a("shapes", 1, False, 1)], NOW) == ("shapes", 1)
+    assert picker.follows([ok, a("shapes", 1, True, 1)], NOW) is None  # a right answer is followed by nothing
+    assert drawn([ok, a("shapes", 0, False, 1)]) != {"same"}  # another step of the kind is not the same question
+    # One follow-up to a miss: a second miss of the kind and step lets the day move on.
+    assert picker.follows([a("shapes", 1, False, 2), a("shapes", 1, False, 1)], NOW) is None
+    # A miss at the end of an earlier sitting was followed by nothing, so it does not use up this one's.
+    assert picker.follows([a("shapes", 1, False, 180), a("shapes", 1, False, 1)], NOW) == ("shapes", 1)
+    # A set played through keeps the rule: another of the kind and step, though it was not the longest unplayed.
+    missed = [ok, a("shapes", 1, False, 1)]
+    found = picker.choose([rows[1], rows[2], rows[0]], missed, NOW, "s:0", shares=SHARES, weights=WEIGHTS, again=True)
+    assert found is not None
+    assert found[0].id == "same"
+    # Not across sittings, and never a negative round, which does not follow a miss.
+    assert picker.follows([a("shapes", 1, False, 180)], NOW) is None
+    assert picker.follows([a("shapes", 1, False, 1, negative=True)], NOW) is None
+    # With no round of that kind and step in the set the day carries on as it would.
+    found = picker.choose(rows[1:], [ok, a("shapes", 1, False, 1)], NOW, "k", shares=SHARES, weights=WEIGHTS)
+    assert found is not None
+    assert found[0].id in {"other", "more"}
+
+
+def test_a_session_begun_before_the_trial_was_retired_has_its_slots_ended_at_its_next_decision(
+    watched: TestClient,
+) -> None:
+    session = _session(watched, _learner(watched))
+    slot = policy.TrialSlotSnapshot(
+        template_id="colours_new", version=1, stage="ramp", band=0, primary_skill="", steps_count=1
+    )
+    past = slot.model_copy(update={"revoked_at_seq": 7})
+    with _db(watched) as db:
+        sitting = db.get_one(Sitting, session)
+        sitting.config = {**sitting.config, "trial_candidates": [slot.model_dump(), past.model_dump()]}
+        db.commit()
+    _next(watched, session, 0)
+    with _db(watched) as db:
+        kept = db.get_one(Sitting, session).config["trial_candidates"]
+    assert [s["revoked_at_seq"] for s in kept] == [0, 7]
