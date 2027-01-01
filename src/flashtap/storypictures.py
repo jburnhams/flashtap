@@ -21,6 +21,19 @@ LIST = SNAPSHOTS_DIR / "story-pictures.txt"
 PREFIX = "story:"
 PLAIN = "language.listening.story"
 PICTURED = "english.oral.listening_story_pictures"
+# The skills a story kind teaches, the built-in kinds' (`PLAIN`) and the curriculum's own ids the stored templates use:
+# a round of any of them that shows the picture is credited with `PICTURED`.
+UNAIDED = frozenset(
+    {
+        PLAIN,
+        "english.oral.listening_story",
+        "english.comprehension.sequence",
+        "english.comprehension.story_elements",
+        "english.comprehension.character_feelings",
+        "english.comprehension.story_problem_solution",
+        "english.comprehension.story_why_how",
+    }
+)
 
 
 @cache
@@ -35,7 +48,7 @@ def shown(story: str) -> str:
 
 def credited(skill: str, show: str) -> str:
     """The skill a round showing `show` is evidence of, where its kind teaches `skill`."""
-    return PICTURED if skill == PLAIN and show.startswith(PREFIX) else skill
+    return PICTURED if skill in UNAIDED and show.startswith(PREFIX) else skill
 
 
 def record(etch_url: str, stories: Iterable[str], path: Path = LIST) -> list[str]:

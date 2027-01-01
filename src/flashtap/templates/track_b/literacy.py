@@ -33,6 +33,7 @@ from strata_python.templates import (
 
 from flashtap import lexicon
 from flashtap.content.model import GPC
+from flashtap.templates.domains.phase4 import UNCLEAR_PICTURES
 from flashtap.templates.domains.phonics import VOWEL_LETTERS
 from flashtap.templates.registry import strip_icon_prefix
 from flashtap.templates.track_b.first_letters import Wrong, wrong_sounds
@@ -92,7 +93,7 @@ def _cluster_items(position: Literal["initial", "final"]) -> tuple[_ClusterItem,
     items: list[_ClusterItem] = []
     seen: set[str] = set()
     for t in lexicon.words().segmented:
-        if sum(1 for g in t.sounds if not _is_consonant(g)) != 1:
+        if sum(1 for g in t.sounds if not _is_consonant(g)) != 1 or t.word in UNCLEAR_PICTURES:
             continue
         if position == "initial" and _is_cluster_pair(t.sounds, end=False):
             cl = t.sounds[0].grapheme + t.sounds[1].grapheme
@@ -210,7 +211,7 @@ class ClusterDecodeGenerator:
                     feedback=(
                         f"That is {w.word}. It has {w.cluster} too, so read the whole word: {answer.word}."
                         if w.cluster == answer.cluster
-                        else f"That is {w.word}, which has {w.cluster}. Listen for {answer.cluster} in {answer.word}."
+                        else f"That is {w.word}, which has {w.cluster}. Look for {answer.cluster} in {answer.word}."
                     ),
                     distractor=reason,
                 )
@@ -546,9 +547,11 @@ def _sound_cards(graphemes: tuple[str, ...], n: int, rng: random.Random, near: W
             )
         )
     heard = " ".join(f"{_NUMBERS[i].title()}. /{p}/." for i, p in enumerate(shown))
+    # Nothing is said by the learner: no round may need speaking.
+    ask = "sound does this letter make" if len(grapheme) == 1 else "sound do these letters make"
     return BuiltRound(
-        prompt=f"Say the sound for '{grapheme}', then tap its number.",
-        say=f"Say the sound, then find it. {heard}",
+        prompt=f"What {ask}? Tap its number.",
+        say=f"Which {ask}? {heard}",
         options=tuple(opts),
         answer=next(o.id for o in opts if o.correct),
         stimulus={"kind": "grapheme_card", "grapheme": grapheme, "show": grapheme},

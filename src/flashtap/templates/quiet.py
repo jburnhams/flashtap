@@ -77,9 +77,14 @@ class _Named(Protocol):
     def picture(self) -> str | None: ...
 
 
-# Skills whose printed tiles are what is to be read, and those among them where the tiles only say the answer.
-READING = ("literacy.", "maths.numerals.recognise", "maths.numerals.same", "maths.numerals.words")
-NOT_READING = ("literacy.letters.alphabet_order",)
+# Skills whose printed tiles are what is to be read, and those among them where the tiles only say the answer. Each by
+# both its names: a built-in kind has the packs', a template learning-research's (`curriculum/ids.toml`).
+_ENGLISH = ("literacy.", "english.word_reading.", "english.transcription.", "english.comprehension.")
+READING = (
+    *_ENGLISH,
+    *(f"maths.{of}numerals.{what}" for of in ("", "number.") for what in ("recognise", "read_write", "same", "words")),
+)
+NOT_READING = ("literacy.letters.alphabet_order", "english.word_reading.alphabet_order")
 _SMALL = frozenset(
     [
         "the",
@@ -146,7 +151,7 @@ def names_said(
         return False
     if any(map(_printed, tiles)) and skill.startswith(READING) and not skill.startswith(NOT_READING):
         # "How many sounds in rain?" is answered with a number, which is not what is being read.
-        return skill.startswith("literacy.") and all(t.word.isdigit() for t in tiles)
+        return skill.startswith(_ENGLISH) and all(t.word.isdigit() for t in tiles)
     # A number on its own is not called for: the 3 of "3 and what make 6?" is given, not asked for.
     asked = _names(said)
     names = [_names(t.word) for t in tiles if not t.word.isdigit()]
@@ -164,10 +169,17 @@ def names_said(
 
 def tiles_of(tiles: Iterable[_Named], stimulus: Mapping[str, Any]) -> list[Tile]:
     """A template round's tiles: what is drawn on one in place of its picture is in the stimulus, by its id.
-    One with no picture prints its words."""
+    One with no picture prints its words; a picture's name comes without its `noto:` (`registry.picture_or_none`)."""
     found = (stimulus.get(f"{of}_{what}") for of in ("option", "piece") for what in _DRAWN)
     drawn = {i for by_id in found if by_id for i, drawing in cast("Mapping[str, object]", by_id).items() if drawing}
-    return [Tile(t.word, t.picture or t.word, t.id in drawn or getattr(t, "clock", None) is not None) for t in tiles]
+
+    def shown(t: _Named) -> str:
+        if not t.picture:
+            return t.word
+        named = ":" not in t.picture and any(c.isalpha() for c in t.picture) and not any(map(str.isspace, t.picture))
+        return f"picture:{t.picture}" if named else t.picture
+
+    return [Tile(t.word, shown(t), t.id in drawn or getattr(t, "clock", None) is not None) for t in tiles]
 
 
 def with_names(r: Round, *, quiet: bool = False) -> Round:

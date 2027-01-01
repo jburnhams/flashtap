@@ -94,22 +94,24 @@ class Wanted(BaseModel):
     rounds_arg: str
 
 
-def _waiting(db: Session) -> list[MadeRound]:
-    return list(
-        db.scalars(
-            select(MadeRound)
-            .join(MadeSet, MadeSet.id == MadeRound.set_id)
-            .where(
-                MadeRound.review == DUE,
-                MadeRound.state == made.UNPLAYED,
-                MadeSet.status == made.GOOD,
-                MadeRound.template_id.is_not(None),
-                MadeRound.level.is_not(None),
-                MadeRound.target_skill.is_(None),
-            )
-            .order_by(MadeRound.template_id, MadeRound.version, MadeRound.level, MadeRound.seed, MadeRound.id)
+def _waiting(db: Session) -> list[tuple[str, int, MadeRound]]:
+    """The rounds waiting, each with its template and the stored version it was built from. A kind no longer stored
+    has no kit to be read in, so its rounds are left out: asked for, they would fail every night."""
+    version = made.template_versions(db)
+    found = db.scalars(
+        select(MadeRound)
+        .join(MadeSet, MadeSet.id == MadeRound.set_id)
+        .where(
+            MadeRound.review == DUE,
+            MadeRound.state == made.UNPLAYED,
+            MadeSet.status == made.GOOD,
+            MadeRound.template_id.is_not(None),
+            MadeRound.level.is_not(None),
+            MadeRound.target_skill.is_(None),
         )
-    )
+        .order_by(MadeRound.template_id, MadeRound.version, MadeRound.level, MadeRound.seed, MadeRound.id)
+    ).all()
+    return [(r.template_id, v, r) for r in found if r.template_id is not None and (v := version(r)) is not None]
 
 
 def _ref(r: MadeRound) -> RoundRef:
@@ -120,9 +122,9 @@ def due(db: Session) -> list[Wanted]:
     """Every round waiting for a review in the sets in play, by template and version. A round played before its turn
     is no longer asked for: `due` left on a played round is what the weekly report counts as shown unreviewed."""
     by: defaultdict[tuple[str, int], list[RoundRef]] = defaultdict(list)
-    for r in _waiting(db):
-        if r.template_id is not None and _ref(r) not in by[(r.template_id, r.version)]:
-            by[(r.template_id, r.version)].append(_ref(r))
+    for tid, version, r in _waiting(db):
+        if _ref(r) not in by[(tid, version)]:
+            by[(tid, version)].append(_ref(r))
     return [
         Wanted(
             template_id=t,
@@ -189,8 +191,8 @@ def record(db: Session, now: datetime, reviews: Sequence[Review]) -> Recorded:
     learner should meet."""
     out = Recorded()
     waiting: defaultdict[tuple[str, int, RoundRef], list[MadeRound]] = defaultdict(list)
-    for r in _waiting(db):
-        waiting[(r.template_id or "", r.version, _ref(r))].append(r)
+    for tid, version, r in _waiting(db):
+        waiting[(tid, version, _ref(r))].append(r)
     for rv in reviews:
         on_kind = [f for f in rv.findings if f.round == "kind"]
         whole = [f for f in on_kind if f.withdraws]  # a fault of the template itself: no round of it is fit to meet

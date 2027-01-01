@@ -43,10 +43,11 @@ from flashtap.learners.models import Attempt, Decision, MadeRound, Tombstone, ut
 from flashtap.learners.store import Event
 from flashtap.settings import PICKER_WEIGHTS
 
+# 6 (0.151.0): rounds made to open with are kept for it.
 # 5 (0.145.0): a miss is followed at once by another round of the same kind and step (`follows`).
 # 4 (0.141.0): a round waiting for its review is kept back.
 # 3 (0.133.0): a missed round comes back, a round seen before counts for less, one session a day.
-POLICY = "picker@5"
+POLICY = "picker@6"
 TARGET = 0.75  # the share of right first answers a day should come to
 RUSHED_WEIGHT = taps.RUSHED_WEIGHT  # what a rushed miss counts for, beside a considered answer's 1
 DECAY = 0.7  # each answer back counts this much of the one after it
@@ -320,6 +321,7 @@ class Scored:
     score: float
     watch: bool = False
     negative: bool = False
+    kept: bool = False  # made to open a sitting with (`MadeRound.opener`)
     waiting: bool = False  # drawn for the agent review, which has not come back (`madereview.DUE`)
 
 
@@ -366,6 +368,7 @@ def score(
         score=sum(weights.get(k, 0.0) * v for k, v in factors.items()),
         watch=bool(row.watch),
         negative=bool(row.negative),
+        kept=bool(row.opener),
         # A quick rebuild's round may be played before its review (the plan's one exception), and is marked so.
         waiting=row.review == madereview.DUE and not row.quick,
     )
@@ -457,6 +460,10 @@ def choose(
         return None
     may = [s for s in ready if not (s.negative and (crowded or first)) and not (s.watch and first)]
     may = may or [s for s in ready if not (s.negative and crowded)] or ready
+    if not first and not again:
+        # A round made to open with is left for that while anything else may be played for the first time. It is still
+        # played before the set goes round again.
+        may = [s for s in may if not s.kept] or may
     # Straight after a miss, another round of the same kind and step when the set has one that may be played.
     after = follows(history, now)
     same_again = [s for s in may if (s.mode, s.level) == after and not s.negative] if after else []
@@ -465,8 +472,8 @@ def choose(
     elif same_again:
         ranked = sorted(same_again, key=lambda s: (-s.score, s.id))
     elif opener:
-        # A high chance on a kind the learner knows; with none known, the highest chance of any.
-        pool = [s for s in may if s.known] or may
+        # One made to open with, else a high chance on a kind the learner knows, else the highest chance of any.
+        pool = [s for s in may if s.kept] or [s for s in may if s.known] or may
         ranked = sorted(pool, key=lambda s: (-s.p, s.id))
     else:
         ranked = sorted(may, key=lambda s: (-s.score, s.id))
@@ -579,6 +586,7 @@ def pick(
             "before": None if row.played_at is None else utc(row.played_at).isoformat(),
             "watch": chosen.watch,
             "negative": chosen.negative,
+            "kept": chosen.kept,  # made to open a sitting with, whether or not it opened one
             # Shown while its review was still due, and whether rounds were being kept back for theirs.
             "waiting": chosen.waiting,
             "hold": hold,
@@ -604,6 +612,7 @@ def pick(
                     "score": round(s.score, 4),
                     **({"watch": True} if s.watch else {}),
                     **({"negative": True} if s.negative else {}),
+                    **({"kept": True} if s.kept else {}),
                     **({"waiting": True} if s.waiting else {}),
                     **({"factors": {k: round(v, 4) for k, v in s.factors.items()}} if i < LOGGED_IN_FULL else {}),
                 }

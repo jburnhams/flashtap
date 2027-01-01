@@ -9,7 +9,7 @@ import pytest
 from flashtap import distractors as dx
 from flashtap import lexicon, mistakes, rounds, voice
 from flashtap.mechanics import Mode
-from flashtap.templates.domains import early
+from flashtap.templates.domains import early, phase4
 from flashtap.templates.domains import phonics as ph
 
 SEEDS = range(300)
@@ -683,3 +683,36 @@ def test_or_and_ure_are_never_wrong_for_each_other_even_when_a_template_lists_th
         for seed in range(60):
             r = ph.group_sound(group, random.Random(seed), 3, wrong_from=wrong)
             assert {"or", "ure"} - {o.word for o in r.options}
+
+
+def test_letters_that_also_make_the_sound_are_no_wrong_tile():
+    """or and ear make the sound of ur in word and learn (review, 2027-01-01)."""
+    for group in ph.GROUPS:
+        for seed in range(300):
+            body = ph.group_sound(group, random.Random(seed), 4, ph.GROUP_OWN)
+            sound = body.hear.strip("/")
+            for o in body.options:
+                assert o.correct or sound not in dx.ALSO_SAYS.get(o.word, frozenset()), (group, seed, o.word)
+
+
+def test_the_pictures_are_named_when_their_beats_are_counted():
+    assert ph.beats_picture(random.Random(1), 3).read_aloud
+    r = rounds.generate(Mode.BEATS_PICTURE, 3, 1)
+    assert r.read_aloud
+    assert r.say_on_hover
+    assert rounds.generate(Mode.BEATS_PICTURE, 2, 1, level=0).say_on_hover  # at a step, as the template's `aids` say
+
+
+def test_the_first_step_of_which_word_is_it_keeps_to_three_letter_words():
+    for seed in range(200):
+        for choices in (2, 3):
+            body = ph.word_for_picture(random.Random(seed), choices, top=0)
+            assert len(body.options) == choices
+            assert all(len(o.word) == 3 for o in body.options)
+    assert any(len(o.word) > 4 for s in range(50) for o in ph.word_for_picture(random.Random(s), 3).options)
+
+
+def test_the_later_steps_of_cluster_counting_ask_endings_half_the_time():
+    asked = [phase4.count_cluster_sounds(random.Random(seed), 3, phase4.AT_START_OR_END).hear for seed in range(300)]
+    ends = {t.word for t in phase4.clusters(phase4.AT_START_OR_END) if phase4._run(t, True)}
+    assert 120 < sum(w in ends for w in asked) < 220

@@ -27,7 +27,7 @@ def _synthetic_specs():
 def test_a_round_says_a_story_then_its_question_and_has_one_right_answer() -> None:
     decoded = {ov.id: overlay_to_story(ov) for ov in STORIES}
     for seed in range(60):
-        r = rounds.at_level(Mode.STORY_ANSWER, 1, seed)
+        r = rounds.at_level(Mode.STORY_ANSWER, 3, seed)  # the last step: a whole story, three tiles
         ov, q = next(
             (ov, q)
             for ov in STORIES
@@ -73,7 +73,7 @@ def test_a_round_no_longer_depends_on_a_stories_pack() -> None:
 
 def test_a_heard_sentence_is_one_of_the_story_and_the_others_are_not() -> None:
     for seed in range(60):
-        r = rounds.at_level(Mode.STORY_HEARD, 1, seed)
+        r = rounds.at_level(Mode.STORY_HEARD, 3, seed)  # the last step: a whole story, three tiles
         ov = next(ov for ov in STORIES if r.say.startswith(ov.extensions["paragraphs"][0]))
         text = " ".join(ov.extensions["paragraphs"])
         right = [o.word for o in r.options if o.correct]

@@ -23,7 +23,7 @@ from tests import _synthetic as syn
 TOPS = (None, 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 20, 30, 50, 60, 100)
 # Variants whose questions have one fixed range, so `top` is rightly dropped (and a template that sets it is warned).
 NO_TOP = {
-    "flashtap.arrangement_maths": "capitals sort_sounds colour_box shape_box letter_box first_sounds picture_twins "
+    "flashtap.arrangement_maths": "capitals sort_sounds colour_box shape_box letter_box picture_twins "
     "colour_twins shape_twins letter_twins",
     "flashtap.calculation": "more_or_same pairs_5 pairs_10 double_what find_even",
     "flashtap.charts": "pictogram_count",
@@ -37,10 +37,10 @@ NO_TOP = {
     "flashtap.measure_pick": "how_many_cubes which_balance how_full next_longer long_or_short",
     "flashtap.money_pick": "name_coin more_pence coins_total",
     "flashtap.pattern_next": "missing_in_pattern",
-    "flashtap.phase4": "cluster_word_for_picture cluster_sounds_picture long_word_for_picture",
+    "flashtap.phase4": "cluster_sounds_picture long_word_for_picture",
     "flashtap.phonics_blend": "beats_picture odd_rhyme",
     "flashtap.phonics_letters": "double_count word_with_letters two_sounds_letters",
-    "flashtap.phonics_words": "word_for_picture missing_word",
+    "flashtap.phonics_words": "missing_word",
     "flashtap.print_concepts": "robot_book",
     "flashtap.row_position": "name_place true_sentence hop_back",  # how_many_between: its own case below
     "flashtap.solid_pick": "name_shape_3d",
@@ -117,6 +117,9 @@ def _top_refs() -> list[str]:
         # The other two need the packs' data to build at all, which their own tests give them.
         if ref.startswith("flashtap.") and "top" in gen.ParamsModel.model_fields
         if ref not in ("flashtap.colour_mix", "flashtap.experiment")
+        # A story step's `top` picks among the stories by length and shows a story's picture, which the two synthetic
+        # stories (equally long, with no picture) cannot show: tests/unit/test_story_repairs.py builds with it.
+        if ref != "flashtap.story_overlay"
     )
 
 

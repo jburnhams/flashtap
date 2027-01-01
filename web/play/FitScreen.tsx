@@ -93,16 +93,18 @@ export function FitScreen({ children }: { children: ReactNode }) {
     /* v8 ignore next -- the refs are set by now, and every browser that runs the app has ResizeObserver */
     if (!inside || !el || !box || typeof ResizeObserver === 'undefined') return
     let pressed = false
+    let left = 0
     let drawn = '' // what the last fit was for: our own change of size is no reason to fit again
     const sizeAt = (width: number): Room => {
       el.style.width = `${width}px`
       return { width: Math.max(width, el.scrollWidth), height: el.offsetHeight }
     }
-    const fit = (again: boolean) => {
+    const fit = (again: boolean, changed = false) => {
       const room = roomFor(box)
       const width = parseFloat(el.style.width) || room.width
       const now = [room.width, Math.round(room.height), el.offsetHeight].join()
-      if (now === drawn) return
+      if (now === drawn && !changed) return
+      el.style.transform = '' // measured as laid out, so the answer is not swayed by how it was drawn before
       let best = width
       if (again || !drawn) {
         let score = -1
@@ -114,26 +116,37 @@ export function FitScreen({ children }: { children: ReactNode }) {
       const size = sizeAt(best)
       const before = parseFloat(el.dataset.scale ?? '') || MOST
       const scale = again || !drawn ? fitScale(room, size) : Math.min(before, fitScale(room, size))
+      // Once pressed, a round drawn at the same size stays where it is for as long as it fits there: what has grown
+      // narrower is not centred again, which would slide an answer out from under the finger.
+      const spare = Math.max(0, room.width - size.width * scale)
+      left = !again && drawn && scale === before ? Math.min(left, spare) : spare / 2
       el.dataset.scale = String(scale)
       el.style.transformOrigin = 'top left'
-      el.style.transform = `translateX(${Math.max(0, (room.width - size.width * scale) / 2)}px) scale(${scale})`
+      el.style.transform = `translateX(${left}px) scale(${scale})`
       box.style.height = `${size.height * scale}px`
       drawn = [room.width, Math.round(roomFor(box).height), el.offsetHeight].join()
     }
     const press = () => { pressed = true }
     const resized = () => fit(true)
+    // A face or a picture that arrives late can change only widths, which no observer tells of: without this what was
+    // kept depended on which came first.
+    const arrived = () => fit(!pressed, true)
     const watch = new ResizeObserver(() => fit(!pressed))
     watch.observe(el)
     watch.observe(box.closest('[data-fit-area]')!) // what is above or below the round may come, go or wrap
     el.addEventListener('pointerdown', press, true)
     el.addEventListener('keydown', press, true)
     window.addEventListener('resize', resized)
+    el.addEventListener('load', arrived, true) // an image's load does not bubble
+    document.fonts?.addEventListener('loadingdone', arrived)
     fit(true)
     return () => {
       watch.disconnect()
       el.removeEventListener('pointerdown', press, true)
       el.removeEventListener('keydown', press, true)
       window.removeEventListener('resize', resized)
+      el.removeEventListener('load', arrived, true)
+      document.fonts?.removeEventListener('loadingdone', arrived)
     }
   }, [inside])
   if (!inside) return <>{children}</>

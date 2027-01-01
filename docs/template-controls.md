@@ -82,6 +82,10 @@ a dictionary), a picture that is not in the catalogue, two words that share a pi
 word or repeat. A step with more `choices` than there are words fails the check. A new picture may be named
 `picture:name` and made later (`docs/wanted-assets.md`).
 
+No setting is needed to keep a wrong picture from showing the answer too (the picture for "dig" is a dog digging, so
+it is never beside "dog"): every round is drawn again until none does, and a template whose own words always clash fails
+to build and says which two (`src/flashtap/pictured.py`).
+
 The sound-talk, blending, rhyme and Phase 4 rounds need each word's sounds, so they still take no list; `not_words`
 leaves words out of them.
 
@@ -112,5 +116,6 @@ Write the question instead: `flashtap.authored_choice` (a question and its answe
 Not here: wording or aids that differ by step, which need the step's shape in strata-python.
 
 `grapheme_sound`'s `wrong` (with `graphemes`) and `letters_for_sound`'s take `apart` or `near`: how close in sound the
-wrong answers are. `spelling_choice`'s `top` on `spelled_right` is how many sounds the word has (3, 4, or 5 for five to
-seven).
+wrong answers are. `first_sounds` takes `top` 0 for sounds of one letter only (no sh, ch), and
+`cluster_word_for_picture` takes `top` 0 for clusters at the start of the word only. `spelling_choice`'s `top` on
+`spelled_right` is how many sounds the word has (3, 4, or 5 for five to seven).

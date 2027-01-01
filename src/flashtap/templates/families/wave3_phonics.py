@@ -126,7 +126,6 @@ _WORDS_STEP_BUILDERS: Mapping[str, _StepBuilder] = {
     "tricky_words": phonics.tricky_words,
 }
 _WORDS_PLAIN_BUILDERS: Mapping[str, _PlainBuilder] = {
-    "word_for_picture": phonics.word_for_picture,
     "missing_word": phonics.missing_word,
 }
 
@@ -159,11 +158,11 @@ _ROBOT_BUILDERS: Mapping[RobotVariant, _PlainBuilder] = {
 
 _PHASE4_STEP_BUILDERS: Mapping[str, _StepBuilder] = {
     "read_cluster": phase4.read_cluster,
+    "cluster_word_for_picture": phase4.cluster_word_for_picture,
     "count_cluster_sounds": phase4.count_cluster_sounds,
     "read_long_word": phase4.read_long_word,
 }
 _PHASE4_PLAIN_BUILDERS: Mapping[str, _PlainBuilder] = {
-    "cluster_word_for_picture": phase4.cluster_word_for_picture,
     "cluster_sounds_picture": phase4.cluster_sounds_picture,
     "long_word_for_picture": phase4.long_word_for_picture,
 }
@@ -186,7 +185,7 @@ _DIGRAPH_PLAIN_BUILDERS: Mapping[DigraphPair, _PlainBuilder] = {
 # Modes whose `kinds.*` `Body` sets `read_aloud=True, say_on_hover=True` directly while `rounds.TEMPLATES[mode]` leaves
 # both flags False; `StepAids` mirrors the effective runtime flags from `rounds.generate`.
 _BODY_READ_ALOUD_MODES = frozenset(
-    {"rhyme", "odd_rhyme", "sounds_picture", "cluster_sounds_picture", "same_oo", "same_th"}
+    {"rhyme", "odd_rhyme", "sounds_picture", "beats_picture", "cluster_sounds_picture", "same_oo", "same_th"}
 )
 
 _PICTURE_TILE_MODES = frozenset(
@@ -503,14 +502,14 @@ class PhonicsWordsGenerator(_OptionMatchGeneratorBase):
         del ctx, data
         p = cast("PhonicsWordsParams", params)
         choices = step.choices or rounds.MIN_CHOICES
-        if not p.words:
+        if p.variant == "word_for_picture":
+            body = phonics.word_for_picture(rng, choices, own_words.things(p.words) if p.words else (), p.top)
+        elif not p.words:
             body = _dispatch_step_or_plain(p.variant, _WORDS_STEP_BUILDERS, _WORDS_PLAIN_BUILDERS, rng, choices, p.top)
         elif p.variant == "tricky_words":
             body = phonics.tricky_words(rng, choices, p.top, tuple(w.word for w in p.words))
-        elif p.variant == "read_word":
+        else:  # missing_word takes no words (`_words_fit`)
             body = phonics.read_word(rng, choices, p.top, own_words.things(p.words))
-        else:
-            body = phonics.word_for_picture(rng, choices, own_words.things(p.words))
         return worded(_build_option_round(Mode(p.variant), body), wording, body.names)
 
     def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:

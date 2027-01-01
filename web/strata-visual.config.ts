@@ -138,6 +138,12 @@ export default defineVisualConfig({
         path: '/rounds',
         states: {
           list: [],
+          again: {
+            setup: async page => {
+              await page.getByRole('button', { name: 'Make again', exact: true }).click()
+              await page.getByRole('dialog').waitFor()
+            },
+          },
           asked: {
             setup: async page => {
               await page.getByRole('button', { name: 'Not this odd even, step 1' }).click()

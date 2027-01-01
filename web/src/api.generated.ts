@@ -628,6 +628,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/made/rebuild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Made Rebuild Latest */
+        get: operations["made_rebuild_latest_api_v1_made_rebuild_get"];
+        put?: never;
+        /** Made Rebuild */
+        post: operations["made_rebuild_api_v1_made_rebuild_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/made/reviews": {
         parameters: {
             query?: never;
@@ -3922,6 +3940,60 @@ export interface components {
              */
             value: -1 | 0 | 1;
         };
+        /**
+         * RebuildIn
+         * @description The night job by hand (the plan, night job step 12): `quick` makes again what no longer builds as it was made,
+         *     for every kind or for the one named; `full` is the whole night job. The third size, withdraw, is "Not this".
+         */
+        RebuildIn: {
+            /**
+             * Size
+             * @default quick
+             * @enum {string}
+             */
+            size: "quick" | "full";
+            /** Template */
+            template?: string | null;
+        };
+        /**
+         * RebuildOut
+         * @description The latest making of rounds, by the night or by hand: how far it is, and how it went.
+         */
+        RebuildOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Carried
+             * @default 0
+             */
+            carried: number;
+            /**
+             * Dropped
+             * @default 0
+             */
+            dropped: number;
+            /** Failed */
+            failed: string[];
+            /** Id */
+            id: number;
+            /**
+             * Learners
+             * @default 0
+             */
+            learners: number;
+            /**
+             * Made
+             * @default 0
+             */
+            made: number;
+            /** Size */
+            size: string | null;
+            /** State */
+            state: string;
+        };
         /** RecordedOut */
         RecordedOut: {
             /** Clean */
@@ -6831,6 +6903,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotThisOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    made_rebuild_latest_api_v1_made_rebuild_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RebuildOut"] | null;
+                };
+            };
+        };
+    };
+    made_rebuild_api_v1_made_rebuild_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RebuildIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RebuildOut"];
                 };
             };
             /** @description Validation Error */

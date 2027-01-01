@@ -278,6 +278,15 @@ def add_learner_routes(
     def made_rounds(db: Db) -> list[tomorrow.MadeRow]:  # pyright: ignore[reportUnusedFunction]
         return tomorrow.rows(db)
 
+    # The night job by hand, and how the last one went, the night's own included (`tomorrow.rebuild`).
+    @app.get("/api/v1/made/rebuild", response_model=tomorrow.RebuildOut | None)
+    def made_rebuild_latest() -> tomorrow.RebuildOut | None:  # pyright: ignore[reportUnusedFunction]
+        return tomorrow.latest(job_queue(app))
+
+    @app.post("/api/v1/made/rebuild", response_model=tomorrow.RebuildOut, status_code=202)
+    def made_rebuild(body: tomorrow.RebuildIn) -> tomorrow.RebuildOut:  # pyright: ignore[reportUnusedFunction]
+        return tomorrow.rebuild(job_queue(app), body)
+
     @app.post("/api/v1/made/not-this", response_model=tomorrow.NotThisOut)
     def made_not_this(body: tomorrow.NotThisIn, db: Db) -> tomorrow.NotThisOut:  # pyright: ignore[reportUnusedFunction]
         eng = database(app).engine()

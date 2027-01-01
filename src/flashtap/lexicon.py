@@ -12,7 +12,7 @@ is one letter, so "What starts with C?" never mixes /k/ (cat) with /tʃ/ (chicke
 from dataclasses import dataclass
 from functools import cache
 
-from flashtap import content, pictures, snapshots, soundwords, wordsource
+from flashtap import content, pictured, pictures, snapshots, soundwords, wordsource
 from flashtap.content.model import GPC
 from flashtap.english import plural_of, with_article
 
@@ -67,9 +67,14 @@ class Thing:
         return frozenset({self.word, *self.aliases})
 
     def confusable(self, other: "Thing") -> bool:
-        """A name of this picture is a name of the other: a learner could fairly take either for the word (a boat that
-        is also called "ship" beside the ship). Such a pair is never on one board as answer and wrong tile."""
-        return self.id != other.id and (other.id in self.confusable_ids or bool(self.names & other.names))
+        """A name of this picture is a name of the other, or one picture shows the other thing too (`pictured`): a
+        learner could fairly take either for the word (a boat that is also called "ship" beside the ship). Such a pair
+        is never on one board as answer and wrong tile."""
+        return self.id != other.id and (
+            other.id in self.confusable_ids
+            or bool(self.names & other.names)
+            or any(pictured.between(a, b) for a in self.names for b in other.names)
+        )
 
     @property
     def ambiguous(self) -> bool:

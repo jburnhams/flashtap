@@ -1,5 +1,7 @@
 """Letters and Sounds Phase 4 (0.69.0, kinds/phase4.py): words with two consonants together and words of two syllables."""
 
+import random
+
 import pytest
 
 from flashtap import distractors as dx
@@ -130,6 +132,15 @@ def test_the_transfer_kinds_show_a_picture_and_the_written_words(seed: int) -> N
         assert right.word in pool
         assert r.show == right.picture or r.show.startswith("noto:")
         assert not rounds.TEMPLATES[mode].levels[0].heard
+
+
+def test_the_words_beside_a_cluster_word_are_spelt_like_it() -> None:
+    pool = {t.word for t in phase4.clusters(phase4.AT_START)}
+    for seed in range(60):
+        body = phase4.cluster_word_for_picture(random.Random(seed), 3, phase4.AT_START)
+        right = next(o.word for o in body.options if o.correct)
+        assert right in pool
+        assert {o.distractor for o in body.options if not o.correct} == {dx.SPELT_ALIKE}
 
 
 def test_the_new_kinds_are_credited_with_their_skills_and_the_transfer_kinds_are_held_out() -> None:
