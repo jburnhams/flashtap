@@ -170,10 +170,18 @@ def _opens_cold(db: Session, learner_id: str, out: "Next", when: datetime) -> bo
     last = db.scalar(select(func.max(Attempt.answered_at)).where(Attempt.learner_id == learner_id))
     if last is None or when - utc(last) < picker.GAP:
         return False
-    log = db.get_one(Decision, out.id).picker or {}
+    decision = db.get_one(Decision, out.id)
+    log = decision.picker or {}
     row = db.get(MadeRound, str(log.get("made", "")))
-    if row is not None and row.state == made.PLAYED and not (log.get("again") or log.get("back")):
-        row.state, row.played_at = made.UNPLAYED, None  # it was never shown
+    if row is not None and row.state == made.PLAYED:
+        # It was never shown: the round is as it was before the choice, still to play or last shown when it was, so
+        # a round due back is still due and a set going round keeps its order.
+        before = log.get("before")
+        if before is None:
+            row.state, row.played_at = made.UNPLAYED, None
+        else:
+            row.played_at = datetime.fromisoformat(str(before))
+    decision.picker = {**log, "unseen": True}  # and the decision showed nothing (`picker.shown`)
     return True
 
 

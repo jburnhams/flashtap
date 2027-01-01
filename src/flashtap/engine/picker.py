@@ -105,6 +105,7 @@ class Answer:
     weight: float  # 1, less for a rushed miss (`RUSHED_WEIGHT`) or a round seen before (`REPEAT_WEIGHT`)
     area: str
     options: int
+    rushed: bool = False  # a rushed miss, which says more about pace than about the round
 
 
 @dataclass(frozen=True)
@@ -119,15 +120,22 @@ class Shown:
 def shown(db: Session, learner_id: str) -> list[Shown]:
     """Every made round the picker has shown `learner_id`, oldest first. Whoever counts first answers towards making
     a template live or pulling it leaves out the answers to a `repeat` (`first_showings`)."""
+    log = Decision.picker
+    # Only the three values: a log also holds every candidate weighed, which is not wanted for each past decision.
     rows = db.execute(
-        select(Decision.id, Decision.picker)
+        select(
+            Decision.id,
+            log["made"].as_string(),
+            log["again"].as_boolean(),
+            log["back"].as_boolean(),
+            log["unseen"].as_boolean(),
+        )
         .where(Decision.learner_id == learner_id, Decision.policy.like("picker@%"))
         .order_by(Decision.at, Decision.id)
     ).all()
+    # `unseen`: made ahead and put back before any page had it (`held.resume`), so it showed nothing.
     return [
-        Shown(id_, str(log["made"]), bool(log.get("again") or log.get("back")))
-        for id_, log in rows
-        if isinstance(log, dict) and log.get("made")
+        Shown(id_, made_id, bool(again or back)) for id_, made_id, again, back, unseen in rows if made_id and not unseen
     ]
 
 
@@ -156,9 +164,8 @@ def due_back(log: Sequence[Event], showings: Sequence[Shown], now: datetime) -> 
     return out
 
 
-def _weight(e: Event, repeats: frozenset[str]) -> float:
-    rushed = not e.first_correct and taps.rushed(taps.read(e.taps), e.first_correct)
-    return (RUSHED_WEIGHT if rushed else 1.0) * (REPEAT_WEIGHT if e.decision_id in repeats else 1.0)
+def _rushed(e: Event) -> bool:
+    return not e.first_correct and taps.rushed(taps.read(e.taps), e.first_correct)
 
 
 def answers(log: Sequence[Event], repeats: frozenset[str] = frozenset()) -> list[Answer]:
@@ -170,9 +177,10 @@ def answers(log: Sequence[Event], repeats: frozenset[str] = frozenset()) -> list
             level=e.level,
             right=e.first_correct,
             at=utc(e.answered_at),
-            weight=_weight(e, repeats),
+            weight=(RUSHED_WEIGHT if _rushed(e) else 1.0) * (REPEAT_WEIGHT if e.decision_id in repeats else 1.0),
             area=made.area_of(next((s.skill for s in e.skills if s.role == "primary"), "")),
             options=e.options,
+            rushed=_rushed(e),
         )
         for e in log
         if e.struck is None and not e.trial
@@ -262,7 +270,7 @@ def day(history: Sequence[Answer], now: datetime) -> Day:
         right=sum(a.weight * a.right for a in today),
         modes=tuple(a.mode for a in today),
         areas=tuple(a.area for a in today),
-        missed_last=bool(today) and not today[-1].right and today[-1].weight == 1.0,
+        missed_last=bool(today) and not today[-1].right and not today[-1].rushed,
     )
 
 
@@ -291,8 +299,10 @@ def score(
     shares: Mapping[str, float],
     weights: Mapping[str, float],
     now: datetime,
+    counts: float = 1.0,
 ) -> Scored:
-    """One candidate's factors, each between -1 and 1, and their weighted sum."""
+    """One candidate's factors, each between -1 and 1, and their weighted sum. `counts` is what its answer will count
+    for in the day's rate: less for a round seen before, so a different chance brings the day to the target."""
     if not same:
         learning = 1.0  # new: the night job made it only with its prerequisites shown
     elif not known(same):
@@ -300,7 +310,7 @@ def score(
     else:  # known: worth a look again once it has been away a day
         learning = 0.4 if now - same[-1].at >= timedelta(days=1) else 0.1
     # The chance that would bring the day's share to the target if this round were the next one.
-    wanted = min(max(TARGET * (today.n + 1) - today.right, 0.0), 1.0)
+    wanted = min(max((TARGET * (today.n + counts) - today.right) / counts, 0.0), 1.0)
     total = sum(shares.values())
     due = shares.get(row.area, 0.0) / total if total else 0.0
     had = today.areas.count(row.area) / len(today.areas) if today.areas else 0.0
@@ -366,11 +376,13 @@ def choose(
     record: Mapping[tuple[str, int | None], tuple[int, int]] | None = None,
     form: tuple[correction.Correction, Mapping[str, Sequence[bool]], Sequence[bool]] | None = None,
     again: bool = False,
+    back: frozenset[str] = frozenset(),
 ) -> tuple[Scored, float, bool, list[Scored]] | None:
     """The round to play among `rows`, as (the pick, its chance of being drawn, whether it is a gentle opener, every
     candidate scored, best first); None when no round may be played. `key` seeds the draw, so a choice can be made
     again from its log. With `again` the set has been played through and `rows` are in the order to go round in: the
-    first that may be played is the pick, by its place and not as a gentle opener.
+    first that may be played is the pick, by its place and not as a gentle opener. `back` names the rows that have
+    come back after a miss.
     The gentle opener is by time away alone, not by where a sitting starts: a sitting within two hours of the last
     answer carries on the day's session, so the gentle question comes once or twice a day and not at every break. A
     round made ahead for the next sitting cannot know how long the learner will be away; `held.resume` makes it again
@@ -389,7 +401,8 @@ def choose(
         if form is not None:
             start = form[0].predict(start, form[1].get(r.mode, []), form[2])
         start = guess(start, (record or {}).get((r.mode, r.level)), _tiles(r.payload))
-        scored.append(score(r, predicted(start, r.level, same, now), same, today, shares, weights, now))
+        counts = REPEAT_WEIGHT if again or r.id in back else 1.0
+        scored.append(score(r, predicted(start, r.level, same, now), same, today, shares, weights, now, counts))
     if not scored:
         return None
     opener = not again and away(history, now)
@@ -419,39 +432,47 @@ def pick(
     form: tuple[correction.Correction, Mapping[str, Sequence[bool]], Sequence[bool]] | None = None,
     skip: frozenset[str] = frozenset(),
     record: Mapping[tuple[str, int | None], tuple[int, int]] | None = None,
+    showings: Sequence[Shown] | None = None,
 ) -> Picked | None:
     """The made round `learner_id` plays next, or None when they have no good set (the engine then carries on) or
     nothing in it may be played. `skip` names made rounds already found not to build as they were made."""
     current = made.current(db, learner_id)
     if current is None:
         return None
-    showings = shown(db, learner_id)
+    showings = shown(db, learner_id) if showings is None else showings
     history = answers(log, frozenset(s.decision for s in showings if s.repeat))
     rows = [r for r in made.rounds_of(db, current.id, made.UNPLAYED) if r.id not in skip]
     # A round missed earlier today with no second try is a candidate once more, beside the unplayed ones.
     due = set(due_back(log, showings, now)) - skip
-    back = [r for r in made.rounds_of(db, current.id, made.PLAYED) if r.id in due] if due else []
-    rows += back
-    again = not rows
-    if again:
-        # The whole set has been played: it goes round, least recently played first, leaving out the last few shown.
+    rows += [r for r in made.rounds_of(db, current.id, made.PLAYED) if r.id in due] if due else []
+    record = records(db, {(r.mode, r.level) for r in made.rounds_of(db, current.id)}) if record is None else record
+
+    def among(rows: Sequence[MadeRound], again: bool) -> tuple[Scored, float, bool, list[Scored]] | None:
+        return choose(
+            rows,
+            history,
+            now,
+            key,
+            shares=shares,
+            weights=weights,
+            record=record,
+            form=form,
+            again=again,
+            back=frozenset(due),
+        )
+
+    again = False
+    found = among(rows, again) if rows else None
+    if found is None:
+        # Nothing may be played for the first time or as a round due back (none left, or their kinds are stuck): the
+        # set goes round, least recently played first, leaving out the last few shown.
+        again = True
         seen = sorted(
             (r for r in made.rounds_of(db, current.id, made.PLAYED) if r.id not in skip and r.played_at is not None),
             key=lambda r: (utc(r.played_at) if r.played_at is not None else now, r.id),
         )
         rows = seen[: max(0, len(seen) - AGAIN_AFTER)]
-    found = choose(
-        rows,
-        history,
-        now,
-        key,
-        shares=shares,
-        weights=weights,
-        # Read once for a decision that picks more than once (`sessions._picked`): it is a count over all play.
-        record=records(db, {(r.mode, r.level) for r in rows}) if record is None else record,
-        form=form,
-        again=again,
-    )
+        found = among(rows, again)
     if found is None:
         return None
     chosen, probability, opener, scored = found
@@ -463,7 +484,7 @@ def pick(
         probability=probability,
         opener=opener,
         again=again,
-        back=row.id in due,
+        back=not again and row.id in due,
         log={
             "set": current.id,
             "made": row.id,
@@ -472,7 +493,10 @@ def pick(
             "day_answers": round(today.n, 2),
             "opener": opener,
             "again": again,
-            "back": row.id in due,
+            "back": not again and row.id in due,
+            # When the round was last shown, if it was: a round made ahead and never loaded is put back as it was
+            # (`held.resume`).
+            "before": None if row.played_at is None else utc(row.played_at).isoformat(),
             "weights": dict(weights),
             "factors": {k: round(v, 4) for k, v in chosen.factors.items()},
             "score": round(chosen.score, 4),

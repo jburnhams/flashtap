@@ -510,7 +510,9 @@ def _picked(
     form = shared.form_at(db, learner_id, when)
     shares = made.parse_shares(settings.made_shares())
     weights = picker.parse_weights(settings.picker_weights())
+    # Both read once for a decision that picks more than once: neither changes while it does.
     record = picker.records(db, {(r.mode, r.level) for r in made.rounds_of(db, current.id)})
+    showings = picker.shown(db, learner_id)
     for _ in range(PICK_TRIES):
         p = picker.pick(
             db,
@@ -523,6 +525,7 @@ def _picked(
             form=form,
             skip=frozenset(skip),
             record=record,
+            showings=showings,
         )
         if p is None:
             return None
