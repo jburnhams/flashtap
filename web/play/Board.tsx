@@ -602,6 +602,17 @@ function ShareView({ plates }: { plates: string[][] }) {
   )
 }
 
+/** How many, even none: one plate of things, or an empty plate. */
+function PlateView({ items }: { items: string[] }) {
+  return (
+    <div aria-hidden className="flex aspect-square w-56 max-w-full items-center justify-center justify-self-center rounded-pill border-2 border-border bg-muted p-1">
+      <div className={cn('grid place-items-center gap-0.5', GROW[items.length])}>
+        {items.map((thing, i) => <span key={i} className="w-full">{pictureNode(thing, PLATE_PICTURE)}</span>)}
+      </div>
+    </div>
+  )
+}
+
 /** Where each thing sits in a group laid out `cols` cells wide: packed side by side, or spread with a cell between. */
 function groupCells(n: number, spread: boolean, cols: number): { x: number; y: number }[] {
   const pitch = spread ? 2 : 1
@@ -659,7 +670,7 @@ function GroupView({ group, box }: { group: TileGroup; box: number }) {
  */
 function TakeAwayView({ items }: { items: TakeAwayItem[] }) {
   return (
-    <div aria-hidden className="type-picture picture-lead flex flex-wrap justify-center justify-self-center gap-x-3">
+    <div aria-hidden data-pictures className="type-picture picture-lead flex flex-wrap justify-center justify-self-center gap-x-3">
       {items.map((item, i) =>
         item.gone ? (
           <span key={i} className="relative">
@@ -697,10 +708,10 @@ function showNode(show: string) {
   return (
     <span className="inline-flex flex-wrap items-center justify-center gap-x-10">
       {groups.map((group, g) => (
-        <span key={g} className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-3">
+        <span key={g} data-pictures className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-3">
           {group.map((token, i) => (PICTURE_NAME.test(token)
             ? <Picture key={i} name={token} label="" className="size-[1em]" />
-            : <span key={i}>{token}</span>))}
+            : <span key={i} data-sign>{token}</span>))}
         </span>
       ))}
     </span>
@@ -806,6 +817,7 @@ function DisplayView({ display }: { display: Exclude<RoundDisplay, { kind: 'arra
     case 'take_away': return <TakeAwayView items={display.items} />
     case 'rows': return <RowsView rows={display.rows} />
     case 'picture_row': return <PictureRow items={display.items} />
+    case 'plate': return <PlateView items={display.items} />
     case 'groups': return <GroupsView groups={display.groups} />
     case 'sentence': return <div className="type-title justify-self-center text-center py-6" aria-hidden>{display.text}</div>
   }

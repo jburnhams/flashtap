@@ -21,7 +21,7 @@ In the learner database (`src/flashtap/learners/models.py` is the whole list):
   round, its chance of a right first answer, the day's share right so far and the other rounds it could have chosen
   (`docs/night-job.md`). Stand-alone games played, and a grown-up's "can do it" or "not yet" with
   any note written with it.
-- Face ratings and picks between two activities, from before 0.166.0: Play no longer asks for either.
+- Face ratings and picks between two activities, from before 0.169.0: Play no longer asks for either.
 - The rounds made ahead for the next day (`docs/night-job.md`): the rounds themselves, each one's
   step beside the learner's own and the engine's chance of a right first answer on the night it was made, and whether
   each was played.

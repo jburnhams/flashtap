@@ -53,6 +53,11 @@ def test_a_clean_round_review_is_saved_on_the_version_it_saw(
         assert record(clean) == "findings"
         checked(True)
         assert record({**clean, "findings": [{"severity": "minor"}]}) == "findings"
+        busy = "The second model could not look at kind-L0-s1: 503"
+        assert record({**clean, "notes": [busy]}) == "clean"  # says nothing about the round
+        assert record({**clean, "not_looked": ["kind-L0-s1"]}) == "clean"
+        assert record({**clean, "notes": [busy, busy.replace("s1", "s2")]}) == "findings"  # no second look to speak of
+        assert record({**clean, "notes": ["A round was not tried."]}) == "findings"
         assert record(clean, solver="reviewer") == "findings"  # one model family is not two
         assert record({**clean, "findings": [{"severity": "nit"}]}) == "clean"  # a nit holds nothing back
         assert record(clean) == "clean"

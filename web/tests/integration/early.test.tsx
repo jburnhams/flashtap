@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { rounds } from '../../src/mocks/fixtures'
 import {
-  storyAnswerRound, storyHeardRound, storyFirstRound, storyWhoRound, storyTrueFalseRound, storyGapRound, storyOrdinalRound, storyCountRound, thSoundRound, sameThRound, countNoneRound, emptyFrameRound, fiveAndRound, fiveFrameRound, sameNumberGroupRound, sameOrMoreRound, twoPartsRound, whichBondRound, whatNextRound, payExactlyRound, missingInPatternRound, coinsTotalRound, oppositeOfRound, oppositeHeardRound, matchNumberRound, whichGroupRound, howManyMoreRound, oddStartRound, ooSoundRound, sameStartRound, sameOoRound, frameForNumberRound, frameNeedsRound,
+  storyAnswerRound, storyHeardRound, storyFirstRound, storyWhoRound, storyTrueFalseRound, storyGapRound, storyOrdinalRound, storyCountRound, thSoundRound, sameThRound, countNoneRound, emptyPlateRound, fullPlateRound, emptyFrameRound, fiveAndRound, fiveFrameRound, sameNumberGroupRound, sameOrMoreRound, twoPartsRound, whichBondRound, whatNextRound, payExactlyRound, missingInPatternRound, coinsTotalRound, oppositeOfRound, oppositeHeardRound, matchNumberRound, whichGroupRound, howManyMoreRound, oddStartRound, ooSoundRound, sameStartRound, sameOoRound, frameForNumberRound, frameNeedsRound,
 } from '../../src/mocks/handlers'
 import { server } from '../utils/server'
 import { openApp, screen, within } from '../utils/render'
@@ -12,6 +12,15 @@ import { openApp, screen, within } from '../utils/render'
 const tiles = () => within(screen.getByRole('grid', { name: 'Choices' })).getAllByRole('row')
 
 describe('Early number rounds', () => {
+  it.each([['an empty plate', emptyPlateRound, 0], ['five on a plate', fullPlateRound, 5]])('draws %s, and its number is right', async (_, handler, n) => {
+    server.use(handler)
+    const { user, container } = openApp('/')
+    expect(await screen.findByRole('heading', { level: 1, name: 'How many are on the plate?' })).toBeInTheDocument()
+    expect(container.querySelectorAll('.rounded-pill.aspect-square img')).toHaveLength(n)
+    await user.click(screen.getByRole('row', { name: new RegExp(`^${n}\\b`) }))
+    expect(within(screen.getByRole('row', { name: new RegExp(`^${n}\\b`) })).getByText('Right')).toBeInTheDocument()
+  })
+
   it.each([
     ['how many, even none', countNoneRound, 'count_none'],
     ['two parts', twoPartsRound, 'two_parts'],

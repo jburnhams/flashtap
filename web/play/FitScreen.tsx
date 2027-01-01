@@ -45,9 +45,12 @@ const SPILT_COUNTS = 0.3
 
 /** Whether a row of things in `el` has wrapped and left one by itself. */
 function oneAlone(el: HTMLElement): boolean {
-  return [...el.querySelectorAll<HTMLElement>('[role=grid], [role=group], ul')].some(list => {
+  const lists = new Set<Element>(el.querySelectorAll('[role=grid], [role=group], ul, [data-pictures]'))
+  for (const place of el.querySelectorAll('[data-place]')) lists.add(place.parentElement!) // the boxes of an arrangement, in a list with no role
+  return [...lists].some(list => {
     const lines = new Map<number, number>()
     for (const item of list.children) {
+      if (item.hasAttribute('data-sign')) continue // a plus between pictures is no thing to count
       const { top, width } = item.getBoundingClientRect()
       if (width > 0) lines.set(Math.round(top), (lines.get(Math.round(top)) ?? 0) + 1)
     }
@@ -70,8 +73,8 @@ function isSplit(el: HTMLElement): boolean {
 const Inside = createContext(false)
 
 /** Play's screen: the area its rounds fill (`FitScreen`), with whatever goes above and below them. */
-export function FitArea({ className, children }: { className?: string; children: ReactNode }) {
-  return <Inside value={true}><div data-fit-area className={cn('grid w-full gap-3', className)}>{children}</div></Inside>
+export function FitArea({ className, children, ...rest }: { className?: string; children: ReactNode; 'data-testid'?: string }) {
+  return <Inside value={true}><div data-fit-area {...rest} className={cn('grid w-full gap-3', className)}>{children}</div></Inside>
 }
 
 /**

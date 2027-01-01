@@ -53,11 +53,11 @@ Without the web build, `flashtap serve` answers with a plain stand-in page that 
 | `GET /api/learners/{id}/skills/{skill}/evidence` | The rounds that touched a skill, newest first: the first answer, whether it counted and why not |
 | `GET /api/learners/{id}/export` | Everything held about a learner, as a JSON download |
 | `POST /api/attempts` | One round answered (`event_id`, the round's kind, version, choices, seed, `level` (its step of difficulty, when the engine chose it) and `content` (the pack versions it drew from), the first answer, tries, outcome, and the engine's `decision_id` when it chose the round, and `asked`: who chose the kind, the grown-up, the engine (`next`) or the device while the server was away (`offline`)); idempotent by `event_id`, so the browser's queue can send it again |
-| `POST /api/attempts/{event_id}/rating` | How a round was (`{value}`: 1, 0 or -1), once; Play no longer asks (0.166.0), so this takes what was still waiting on a device; never evidence of what they know |
+| `POST /api/attempts/{event_id}/rating` | How a round was (`{value}`: 1, 0 or -1), once; Play no longer asks (0.169.0), so this takes what was still waiting on a device; never evidence of what they know |
 | `POST /api/attempts/{event_id}/strike` | Strike a round out of every estimate (`{reason}`); the round stays in the log |
 | `POST /api/v1/sessions` | Start a session the adaptive engine plans (`{learner_id}`), with a snapshot of its settings |
 | `POST /api/v1/sessions/{id}/next` | Decision number `seq` (`{seq}`): a round, an offered break or the end, with rationale codes, the reason in words and every candidate weighed; asked again, the same decision |
-| `POST /api/v1/sessions/{id}/decisions/{seq}/pick` | Pick one of a choice's two offers (`{offer}`: 0 or 1), once, while it is the latest decision; no session started since 0.166.0 offers one |
+| `POST /api/v1/sessions/{id}/decisions/{seq}/pick` | Pick one of a choice's two offers (`{offer}`: 0 or 1), once, while it is the latest decision; no session started since 0.169.0 offers one |
 | `POST /api/v1/learners/{id}/overrides` | What a grown-up has seen (`{skill, says: can or not_yet, observer: parent or teacher, note}`); `.../overrides/{override_id}/withdraw` takes it back |
 | `POST /api/v1/evaluations/replay` | Remake a learner's logged decisions and score each model's predictions (`{learner_id}`), or run a simulation (`{simulated: {learners, sessions, seed}}`) |
 | `GET /api/v1/voice` | Every line that has a clip (its URL) and every phonics sound with its letters, how the browser describes it and its clip |

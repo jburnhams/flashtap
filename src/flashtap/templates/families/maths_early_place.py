@@ -39,7 +39,7 @@ from strata_python.templates import (
 
 from flashtap import kinds, rounds
 from flashtap.kinds import Body
-from flashtap.mechanics import Mechanic, Mode, unsolved
+from flashtap.mechanics import PLATE_HOLDS, Mechanic, Mode, unsolved
 from flashtap.templates import helpers
 from flashtap.templates.domains import calculation, counting, early, equations, place, quantity, starter, structured
 from flashtap.templates.registry import normalize_show, picture_or_none
@@ -160,6 +160,7 @@ _CALCULATION_BUILDERS: Mapping[CalculationVariant, Callable[[random.Random, int,
     "take_missing": calculation.take_missing,
 }
 _FAIR_CALCULATION: Mapping[str, Callable[..., Body]] = {
+    "doubles": calculation.doubles,
     "bonds_5": calculation.bonds_5,
     "bonds_10": calculation.bonds_10,
     "pairs_5": calculation.pairs_5,
@@ -225,15 +226,33 @@ _BLANK_LABEL_MODES = frozenset({"same_number_group"})
 
 
 # The variants each param below changes. Another variant refuses it, so it is never dropped without a word.
-_FAIR = frozenset({"number_bond", "bonds_5", "bonds_10", "pairs_5", "pairs_10", "count_steps", "add", "take_away"})
+_FAIR = frozenset(
+    {
+        "ten_frame",
+        "number_bond",
+        "bonds_5",
+        "doubles",
+        "bonds_10",
+        "pairs_5",
+        "pairs_10",
+        "count_steps",
+        "count_on",
+        "add",
+        "take_away",
+    }
+)
 _ONLY_TEN = frozenset({"bonds_10", "pairs_10"})
+_SMALL = frozenset({"add", "take_away"})
+_COUNT_STEPS = frozenset({"count_steps"})
+_COUNT_ON = frozenset({"count_on"})
+_GIVE = frozenset({"give"})
 
 
 def _fair_field() -> Any:
     return Field(
         default=False,
         description=(
-            "No tile can be ruled out without the maths. Bonds: none is the part shown, the whole or more. Pairs: no "
+            "No tile can be ruled out without the maths. Bonds: none is the part shown, the whole or more, and the answer is no more often the middle tile. Ten frame: the same. Pairs: no "
             "two wrong tiles are one pair turned round. Count in steps: every tile is a multiple of the step. Add and "
             "take away: the answer is no more often the biggest or smallest tile than any other. Only for "
             f"{', '.join(sorted(_FAIR))}."
@@ -348,9 +367,16 @@ class StructuredMathsParams(BaseModel):
     variant: StructuredVariant
     top: int | None = None
     fair: bool = _fair_field()
+    most_part: int | None = Field(
+        default=None,
+        ge=1,
+        description="The largest missing part, so a bigger whole comes in before a bigger answer. Only for number_bond.",
+    )
 
     @model_validator(mode="after")
     def _fits(self) -> Self:
+        if self.most_part is not None:
+            _only_for(self.variant, "most_part", frozenset({"number_bond"}))
         if self.fair:
             _only_for(self.variant, "fair", _FAIR)
             if self.top is not None and self.top < 2:
@@ -401,7 +427,9 @@ class StructuredMathsGenerator:
         p = cast("StructuredMathsParams", params)
         choices = step.choices or rounds.MIN_CHOICES
         body = (
-            structured.number_bond(rng, choices, p.top, fair=True)
+            structured.number_bond(rng, choices, p.top, fair=p.fair, most_part=p.most_part)
+            if p.variant == "number_bond"
+            else structured.ten_frame_count(rng, choices, p.top, fair=True)
             if p.fair
             else _STRUCTURED_BUILDERS[p.variant](rng, choices, p.top)
         )
@@ -421,6 +449,8 @@ class StructuredMathsGenerator:
             return None
         if p.variant == "ten_frame":
             return p.top
+        if p.variant == "number_bond" and p.most_part is not None:
+            return min(p.most_part, p.top - 1) if p.fair else min(p.most_part, p.top) + 1
         if p.variant in ("rekenrek", "number_bond"):
             return p.top + 1
         return None
@@ -435,6 +465,15 @@ class CalculationParams(BaseModel):
     only_ten: bool = Field(
         default=False, description="Every question makes 10, with no smaller total. Only for bonds_10 and pairs_10."
     )
+    most: int | None = Field(
+        default=None,
+        ge=2,
+        le=20,
+        description="The largest total to add to, or number to take from, under the step's own limit. Only for add and take_away.",
+    )
+    most_second: int | None = Field(
+        default=None, ge=1, le=9, description="The largest number added on or taken away. Only for add and take_away."
+    )
 
     @model_validator(mode="after")
     def _fits(self) -> Self:
@@ -442,6 +481,9 @@ class CalculationParams(BaseModel):
             _only_for(self.variant, "fair", _FAIR)
         if self.only_ten:
             _only_for(self.variant, "only_ten", _ONLY_TEN)
+        for name in ("most", "most_second"):
+            if getattr(self, name) is not None:
+                _only_for(self.variant, name, _SMALL)
         return self
 
 
@@ -500,6 +542,9 @@ class CalculationGenerator:
         if p.only_ten:
             make = calculation.bonds_10 if p.variant == "bonds_10" else calculation.pairs_10
             body = make(rng, choices, p.top, fair=p.fair, only_ten=True)
+        elif p.variant in _SMALL:
+            sum_of = calculation.add if p.variant == "add" else calculation.take_away
+            body = sum_of(rng, choices, p.top, fair=p.fair, most=p.most, most_second=p.most_second)
         elif p.fair:
             body = _FAIR_CALCULATION[p.variant](rng, choices, p.top, fair=True)
         else:
@@ -590,11 +635,35 @@ class CountingSequenceParams(BaseModel):
     variant: CountingVariant
     top: int | None = None
     fair: bool = _fair_field()
+    most: int | None = Field(
+        default=None,
+        ge=8,
+        le=100,
+        description="The largest number in the run, so counting in a new step starts small. Never under one whole run (8 in 2s, 20 in 5s, 40 in 10s). For count_on, whole tens from 20. Only for count_steps and count_on.",
+    )
+    back: bool | None = Field(
+        default=None,
+        description="Always (true) or never (false) counted back; left out, only the mixed step is, half the time. Only for count_steps.",
+    )
+    at_end: bool = Field(
+        default=False,
+        description="The number missing is always the last of the run: what comes next. Only for count_on, and not with the ten missing (top 3).",
+    )
 
     @model_validator(mode="after")
     def _fits(self) -> Self:
         if self.fair:
             _only_for(self.variant, "fair", _FAIR)
+        if self.back is not None:
+            _only_for(self.variant, "back", _COUNT_STEPS)
+        if self.most is not None:
+            _only_for(self.variant, "most", _COUNT_STEPS | _COUNT_ON)
+            if self.variant == "count_on" and (self.most < 20 or self.most % 10):
+                raise ValueError("most for count_on is whole tens from 20: every run crosses a ten")
+        if self.at_end:
+            _only_for(self.variant, "at_end", _COUNT_ON)
+            if self.top in (None, counting.THE_TEN):
+                raise ValueError("at_end needs a top of 0, 1 or 2: the ten is missing from inside the run")
         return self
 
 
@@ -644,8 +713,10 @@ class CountingSequenceGenerator:
             Mechanic.FILL_MISSING.value if p.variant in ("count_on", "count_steps") else Mechanic.SELECT_ONE.value
         )
         body = (
-            counting.count_steps(rng, choices, p.top, fair=True)
-            if p.fair
+            counting.count_steps(rng, choices, p.top, fair=p.fair, most=p.most, back=p.back)
+            if p.variant == "count_steps"
+            else counting.count_on(rng, choices, p.top, fair=p.fair, most=p.most, at_end=p.at_end)
+            if p.variant == "count_on"
             else _COUNTING_BUILDERS[p.variant](rng, choices, p.top)
         )
         return _build_option_round(p.variant, mechanic, body)
@@ -665,11 +736,19 @@ class EarlyQuantityParams(BaseModel):
         lt=1,
         description="How often the frame is empty, as a share of rounds; half when left out. Only for count_none.",
     )
+    plate: bool = Field(
+        default=False,
+        description=f"Things on a plate, or an empty one, in place of counters on a frame. Needs a `top` of {PLATE_HOLDS} at most. Only for count_none.",
+    )
 
     @model_validator(mode="after")
     def _fits(self) -> Self:
         if self.none_share is not None:
             _only_for(self.variant, "none_share", frozenset({"count_none"}))
+        if self.plate:
+            _only_for(self.variant, "plate", frozenset({"count_none"}))
+            if self.top is None or not 1 <= self.top <= PLATE_HOLDS:
+                raise ValueError(f"plate needs a top from 1 to {PLATE_HOLDS}: more things do not fit on it")
         return self
 
 
@@ -716,8 +795,8 @@ class EarlyQuantityGenerator:
         p = cast("EarlyQuantityParams", params)
         choices = step.choices or rounds.MIN_CHOICES
         body = (
-            early.count_none(rng, choices, p.top, none_share=p.none_share)
-            if p.none_share is not None
+            early.count_none(rng, choices, p.top, none_share=p.none_share or 0.5, plate=p.plate)
+            if p.variant == "count_none"
             else _EARLY_QUANTITY_BUILDERS[p.variant](rng, choices, p.top)
         )
         return _build_option_round(p.variant, Mechanic.SELECT_ONE.value, body)
@@ -754,6 +833,20 @@ class ArrangementMathsParams(BaseModel):
     choices: int
     top: int | None = None
     cue: int | None = None
+    least: int | None = Field(
+        default=None,
+        ge=1,
+        description="The smallest number asked for, so a later step never asks less than an easier one. No more than `top` (5 without one). Only for give.",
+    )
+
+    @model_validator(mode="after")
+    def _least_fits(self) -> ArrangementMathsParams:
+        if self.least is not None:
+            _only_for(self.variant, "least", _GIVE)
+            most = place.GIVE_MOST if self.top is None else self.top
+            if self.least > most:
+                raise ValueError(f"least ({self.least}) is more than the most asked for ({most})")
+        return self
 
 
 class ArrangementMathsGenerator:
@@ -801,7 +894,11 @@ class ArrangementMathsGenerator:
         p = cast("ArrangementMathsParams", params)
         # A step's `choices` was ignored for the generator's: a step's own params still win over it.
         choices = p.choices if "choices" in step.params else step.choices or p.choices
-        body = _ARRANGEMENT_BUILDERS[p.variant](rng, choices, p.top)
+        body = (
+            place.give(rng, choices, p.top, least=p.least)
+            if p.least is not None
+            else _ARRANGEMENT_BUILDERS[p.variant](rng, choices, p.top)
+        )
         if p.variant == "sort_sounds":
             body = kinds.words(body, p.cue)
         pieces = unsolved(rng, body.pieces, body.places)

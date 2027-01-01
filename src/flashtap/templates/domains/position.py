@@ -190,10 +190,11 @@ def how_many_between(rng: random.Random, choices: int, top: int | None = None) -
     """How many animals stand between two named ones in a queue of `top`: three at first, so one is between. The two
     never stand side by side: "none" is another question, and a hard one to start with."""
     row = rng.sample(ANIMALS, QUEUE_SHORTEST if top is None else top)
-    first, last = sorted(rng.sample(range(len(row)), 2))
-    while last - first < 2:
-        first, last = sorted(rng.sample(range(len(row)), 2))
-    n = last - first - 1
+    # How many is drawn first, each as likely as the next: two places drawn at random are mostly one apart, and a queue
+    # whose answer is nearly always "1" is answered without counting.
+    n = rng.randint(1, len(row) - 2)
+    first = rng.randrange(len(row) - n - 1)
+    last = first + n + 1
     ends = [row[first][1], row[last][1]]
     rng.shuffle(ends)
     between = f"between {ends[0]} and {ends[1]}"

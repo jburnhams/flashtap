@@ -22,9 +22,10 @@ def test_the_rounds_made_are_listed_once_each_with_the_newest_templates_first(wa
         one, other = db.scalars(select(MadeRound).order_by(MadeRound.learner_id, MadeRound.id)).all()[::20][:2]
         assert one.learner_id != other.learner_id
         # The same round in both sets: one row, counted twice. Its watch mark too: either copy may be listed first,
-        # since made ids are random.
+        # since made ids are random. And its payload, which says whether its version is the kind's own or the template's.
         other.mode, other.template_id, other.version = one.mode, one.template_id, one.version
         other.level, other.seed, other.watch = one.level, one.seed, one.watch
+        other.payload = one.payload
         db.commit()
     rows = watched.get("/api/v1/made/rounds").json()
     assert len(rows) < 40  # two sets of twenty

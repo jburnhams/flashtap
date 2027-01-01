@@ -337,7 +337,7 @@ def test_engine_sessions_next_and_replay(client):
         "max_rounds": 20,
         "max_minutes": 15,
         "break_every": 10,
-        "choice_every": 0,  # Play asks neither since 0.166.0; kept so that older sessions replay
+        "choice_every": 0,  # Play asks neither since 0.169.0; kept so that older sessions replay
         "rate_every": 0,
         "trial_max_active": 0,
         "trial_max_per_band": 2,
@@ -367,7 +367,7 @@ def test_engine_sessions_next_and_replay(client):
 
 def test_choices_picks_ratings_and_overrides_over_http(client):
     fox = client.post("/api/learners", json={"nickname": "Fox"}).json()["id"]
-    # A session from before 0.166.0, which offered both: its picks and ratings may still be waiting on a device.
+    # A session from before 0.169.0, which offered both: its picks and ratings may still be waiting on a device.
     s = client.post("/api/v1/sessions", json={"learner_id": fox}).json()
     with Session(database(client.app).engine()) as db:
         sitting = db.get_one(Sitting, s["id"])

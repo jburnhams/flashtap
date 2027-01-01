@@ -123,7 +123,7 @@ def resume(
     config = Config.model_validate(sitting.config) if sitting is not None and sitting.config else None
     modes = [] if out is None else _modes(out)
     retired = any(m in {x.value for x in rounds.DISABLED} for m in modes)
-    # Sessions planned before 0.166.0 offered a choice of two, which Play no longer draws: a new one starts instead.
+    # Sessions planned before 0.169.0 offered a choice of two, which Play no longer draws: a new one starts instead.
     chooses = config is not None and config.choice_every > 0
     ok = out is not None and config is not None and not retired and not chooses and playable(out.id, config)
     store.hold(db, learner_id)  # after the check, which reads on connections of its own

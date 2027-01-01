@@ -39,11 +39,18 @@ def test_template_round_draws_what_the_learners_round_draws(mode_id: str, engine
             continue  # drawn by a widget from the stimulus, not from tiles
         native = rounds.generate(Mode(mode_id), out.choices, seed, level=0)
         assert stimulus["show"] == native.show
-        assert [p.picture for p in out.pieces] == [p.picture for p in native.pieces]
+        assert [(p.picture, p.caption) for p in out.pieces] == [(p.picture, p.caption) for p in native.pieces]
         assert [p.picture for p in out.places] == [p.picture for p in native.places]
         assert [o.picture for o in out.options] == [o.picture for o in native.options]
         plates = cast("dict[str, list[list[str]]]", stimulus.get("option_plates") or {})
         assert [plates.get(o.id) for o in out.options] == [o.plates for o in native.options]
+
+
+def test_a_day_card_shows_its_number(engine: Engine) -> None:
+    spec = syn.synthetic_mode_template(Mode.DAYS, "flashtap.dates", params={"mode": "days", "top": 2, "cue": 1})
+    out = built_round_to_api(build_template_round(engine, spec.id, spec_override=spec, level=0, seed=11))
+    assert out.pieces
+    assert all(p.caption for p in out.pieces)
 
 
 def test_a_template_with_no_built_in_mode_still_draws_its_pictures(engine: Engine) -> None:
