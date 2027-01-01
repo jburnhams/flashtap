@@ -25,6 +25,9 @@ and known kinds made only when a review is due.
   which `shown` leaves out, and the made round's `played_at` as it was (the log's `before`), so a round due back is
   still due; `shown` reads three values from each log, once per decision; the rate factor aims a half-counting
   round at the chance that brings the day to the target.
+- `tests/unit/test_made.py`: correction to 0.127.0's test of the night job being due once a night, which failed
+  when run between 02:00 and 03:00 by the machine's clock (it asked an hour after the set was made, by then the next
+  night).
 - `docs/night-job.md`, `pyproject.toml`, `uv.lock`.
 
 ## 2026-12-31: ready drafts on watch, the hold list and negative rounds (0.130.0)
