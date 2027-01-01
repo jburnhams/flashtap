@@ -40,6 +40,7 @@ from flashtap.engine.policy import (
     Why,
     decide,
     explain,
+    from_template,
     is_trial_rationale,
 )
 from flashtap.engine.replay import as_of, likes_from, past_of, replay
@@ -302,7 +303,7 @@ def _out(
             d.template_id,
             d.target_skill,
             d.snapshots,
-            force_template=is_trial_rationale(d.rationale),
+            force_template=from_template(d.rationale),
         )
     offers: list[OfferOut] | None = None
     if d.action is Action.CHOICE and d.offers is not None:
@@ -447,6 +448,13 @@ def _taken_back(names: tuple[str, str], config: Config, live: list[str] | None) 
     return live is not None and config.live is not None and any(n in config.live and n not in live for n in names)
 
 
+def _on_hold(templates: Mapping[str, "RuntimeTemplate"]) -> list[str]:
+    from flashtap import settings
+    from flashtap.engine import marks
+
+    return marks.held_now(marks.parse_hold(settings.made_hold()), templates)
+
+
 def _pulled_since(db: Session, row: Decision) -> bool:
     """Whether a decision's round was made on watch and its template has been pulled at that version since: a round
     kept for a reload is then not shown again."""
@@ -461,7 +469,7 @@ def _pulled_since(db: Session, row: Decision) -> bool:
 
 def playable(db: Session, decision_id: str, config: Config, live: list[str] | None) -> bool:
     """Whether a decision made earlier can still be played and its answer judged: its round still builds, its template
-    is not retired, a trial is still on trial at that version, and a kind live when the session started (`config.live`)
+    is neither retired nor on hold, a trial is still on trial at that version, and a kind live when the session started (`config.live`)
     has not since been taken back (`live`: the kinds live now)."""
     row = db.get(Decision, decision_id)
     if row is None:
@@ -473,10 +481,13 @@ def playable(db: Session, decision_id: str, config: Config, live: list[str] | No
     picked_one = d.offered(d.picked)
     shown = [picked_one] if picked_one is not None else list(d.offers or [])
     slots = {(t.template_id, t.version): t.run_id for t in config.trial_candidates or []}
+    stopped = set(_on_hold(templates))
     for o in shown if d.action is Action.CHOICE else [d]:
         if o.mode is None or o.choices is None:
             return False
         tid = o.template_id or split_candidate_key(o.mode)[0]
+        if tid in stopped or o.mode in stopped:  # put on the hold list since: a reload does not show it again
+            return False
         tpl = templates.get(tid)
         trial = is_trial_rationale(o.rationale)
         if tpl is not None and tpl.status == "retired":
@@ -502,7 +513,7 @@ def playable(db: Session, decision_id: str, config: Config, live: list[str] | No
                 o.template_id,
                 o.target_skill,
                 o.snapshots,
-                force_template=trial,
+                force_template=from_template(o.rationale),
             )
         except Exception as e:  # whatever stops it being built stops it being judged
             log_.warning("a held %s round can no longer be played: %s: %s", o.mode, type(e).__name__, e)
@@ -545,7 +556,7 @@ def _from_set(
     # What the engine could play now is what may be played now: a kind taken back since the night is not among its
     # candidates, or is there set aside as closed. One only spaced out (its area or kind has had its share) may be
     # played: the picker does its own spacing.
-    allowed = {x.mode for x in c.candidates if x.set_aside not in CLOSED} - set(config.broken)
+    allowed = {x.mode for x in c.candidates if x.set_aside not in CLOSED} - {*config.broken, *config.held}
     try:
         # A savepoint: a failure undoes only what the picker did. The caller's transaction holds the learner's lock
         # and what it has read, and rolling all of it back would let another request take this decision's number.
@@ -620,7 +631,9 @@ def _picked(
             return None
         r = p.row
         tpl = templates.get(r.template_id or split_candidate_key(r.mode)[0])
-        content = rounds.content_of(Mode(r.mode)) if r.mode in _MODE_VALUES_S else {}
+        # A built-in kind stored as a template's round was made from its stored version, not the built-in one.
+        stored = r.mode in _MODE_VALUES_S and "template_round" in r.payload
+        content = rounds.content_of(Mode(r.mode)) if r.mode in _MODE_VALUES_S and not stored else {}
         snapshots = dict(tpl.snapshots) if tpl is not None and r.template_id is not None else None
         try:
             built = _build_for(
@@ -635,6 +648,7 @@ def _picked(
                 r.template_id,
                 r.target_skill,
                 snapshots,
+                force_template=stored,
             )
             same = _as_made(r.payload, *built)
         except Exception as e:
@@ -646,6 +660,7 @@ def _picked(
             continue
         why = [
             Why.MADE,
+            *([Why.STORED] if stored else []),
             *([Why.WATCH] if r.watch else []),
             *([Why.GENTLE] if p.opener else []),
             *([Why.AGAIN] if p.again else []),
@@ -714,6 +729,12 @@ def next_decision(
             for s in config.trial_candidates or []
         ]
         config = config.model_copy(update={"trial_candidates": ended})
+        sitting.config = config.model_dump()
+
+    # The hold list keeps a kind out of everything the engine plays, not only out of the night's set. Read at each
+    # decision, so a kind held during a session stops there; one let go is back from the next session.
+    if stopped := [i for i in _on_hold(templates) if i not in config.held]:
+        config = config.model_copy(update={"held": {**config.held, **dict.fromkeys(stopped, seq)}})
         sitting.config = config.model_dump()
 
     step_counts = step_counts_of(expand_candidates(templates))

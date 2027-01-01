@@ -54,7 +54,7 @@ from flashtap.mechanics import PLACE, SEED_LIMIT, Heading, QRole, SkillRole
 from flashtap.templates import nudges, wanted
 from flashtap.templates.feedback import board_feedback
 from flashtap.templates.helpers import catalogue_prefix_map, restore_display_prefixes, restore_icon_prefix
-from flashtap.templates.quiet import QUIET_TILES, READ_TILES
+from flashtap.templates.quiet import QUIET_TILES, READ_TILES, names_said, tiles_of
 from flashtap.templates.registry import default_registry
 from flashtap.templates.seed import (
     build_verification_context,
@@ -108,7 +108,9 @@ class RuntimeTemplate(SharedRuntimeTemplate):
         from flashtap.engine.model import SHAPE
 
         legacy = self._legacy_mode
-        if legacy is not None and legacy in SHAPE:
+        # A step a revised version added is none of the built-in kind's: the template's own tiles are counted.
+        known = legacy is not None and (level is None or level < len(rounds.TEMPLATES[legacy].levels))
+        if legacy is not None and known and legacy in SHAPE:
             return SHAPE[legacy].options(choices, level)
         if self.scoring in _NO_GUESS_SCORING or self.interaction in _PLACE_VALUES_RT:
             return 0
@@ -620,6 +622,20 @@ def drawable(ref: str) -> str | None:
     return restore_icon_prefix(ref)
 
 
+def says_names(b: BuiltTemplateRound, authored: bool) -> bool:
+    """`quiet.names_said` of a round built from a template; `authored` is its step's own `say_on_hover`."""
+    r = b.built
+    primary = next((link.skill for link in b.spec.curriculum.skills if link.role == "primary"), "")
+    return names_said(
+        quiet=bool(r.stimulus.get(QUIET_TILES)),
+        authored=authored,
+        skill=b.target_skill or primary,
+        said=" ".join((*r.lead, r.say or r.prompt, r.hear)),
+        answers=tiles_of([o for o in r.options if o.correct] or r.pieces, r.stimulus),
+        tiles=tiles_of((*r.options, *r.pieces), r.stimulus),
+    )
+
+
 def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> TemplateRoundOut:
     """Convert a `BuiltTemplateRound` into Flashtap's HTTP response (`TemplateRoundOut`).
 
@@ -678,6 +694,8 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
             stimulus["show"] = drawn
         elif str(show).startswith("picture:"):  # asked for by name: never printed, and gone when there is no art yet
             stimulus["show"] = drawable(str(show)) or ""
+        elif show and (row := native_body.show_as_kind(b.built)):
+            stimulus["show"] = row  # a row of pictures, which the board would print as words ("llama llama")
         if display := restore_display_prefixes(stimulus.get("display")):
             stimulus["display"] = display
     else:
@@ -724,7 +742,7 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
         done_feedback=shared_out.done_feedback,
         stimulus=stimulus,
         read_aloud=(shared_out.read_aloud or bool(stimulus.get(READ_TILES))) and not stimulus.get(QUIET_TILES),
-        say_on_hover=shared_out.say_on_hover and not stimulus.get(QUIET_TILES),
+        say_on_hover=says_names(b, shared_out.say_on_hover),
         tries=shared_out.tries,
     )
 

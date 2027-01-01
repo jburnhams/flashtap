@@ -1,13 +1,13 @@
 # Changelog
 
-## 2027-01-01: story rounds repaired by cause (0.147.0)
+## 2027-01-01: story rounds repaired by cause (0.149.0)
 
 **The story rounds' review findings, each cause fixed once in the generator.** Asked: the first part of phase 6 of the rounds plan: repair the drafted story rounds, which all had a major finding, and build "put events in order". The table of causes, with what is not mended and why, is the **new** `docs/story-rounds.md`. Story and lesson rounds stay on the hold list; nothing here reaches a learner.
 
 - `src/flashtap/templates/families/overlays.py`: a step's place on its ladder picks how long a story it tells (`_rung`, `_shorter`: the shortest third, two thirds, any; it was every story at every step, because the tapped kinds never passed their step on); the generator's new `top` parameter gives that place for a kind whose tiles do not; every tapped kind but the counted ones shows the story's picture on its first step (`_pictured`; it was answer, heard and not-in); `_compare` skips a thing counted twice, `_ordinal` a count a listener would not make, `_problem_fix` a fix or wrong tile no character did; `_feelings` offers a feeling the story says of someone else first; a tile that tells an event is at most `TILE_WORDS` words; put in order lays out `MOST_IN_ORDER` events at most, with capitals.
 - `src/flashtap/rounds.py`: every story kind's version raised (its rounds changed). The nine kinds that always have two tiles have two steps (`_STORY_STEPS`, `_STORY_STEPS_COUNTED`); Story in order is 3, 4 and 4 events (it was 3, 4, 5); cause and scene say "up to".
 - `tests/unit/test_story_repairs.py` (**new**): one test a cause. `tests/unit/test_story_pictures.py`: the two-tile kinds' picture, and none for a count. `tests/unit/test_story_structure.py`: two stand-ins take the new argument.
-- `docs/stories.md`, `AGENTS.md`: point to the new doc. `pyproject.toml`, `uv.lock`: 0.147.0.
+- `docs/stories.md`, `AGENTS.md`: point to the new doc. `pyproject.toml`, `uv.lock`: 0.149.0.
 - After the first review and the owner's answer (same day):
   - **From a sentence to a story.** The owner: five sentences is too many to start on, when the rounds before say one or two. `overlays.py`: a step's place is now one of five (`PLACES`, `_place`, which took over from `_rung`): one or two sentences (`_part`: the sentences the question rests on), up to four, then whole stories from the shortest third, two thirds, any. `rounds.py`: `_told`, `_story`; who, true or false, gap and compare have four steps; answer, heard, feelings and next four (the tile is added on the last); first three; count and difference four; ordinal, change and problem fix keep two whole-story steps. Corrects this entry's lines above where they say a first step tells a short story and a two-tile kind has two steps.
   - **Fix the story and Which sentence said it are retired** (the owner): `rounds.DISABLED`; `engine/template_policy.py` sets a live stored template of a retired kind aside (`_RETIRED_KINDS`; a draft keeps its draft mark, so logged decisions replay as they were); `web/src/api.ts`, `PlayScreen.tsx`, the mocks, `web/stories/play.stories.tsx` and `web/tests/integration/early.test.tsx` drop the two, with their four visual baselines; `tests/unit/test_server.py`, `test_story_rounds.py`.
@@ -16,6 +16,132 @@
   - `tests/unit/test_story_repairs.py`: a test for each of these (the four-event test now has a fifth event). `tests/unit/test_rounds.py`: six more story kinds whose `top` is a place.
 - Correction to the plan: "putting events in order has no round" was not so. Story in order existed as a draft and was broken; it is repaired here.
 - Not in Git: the 17 edited templates (finer skills, the new steps), to load as drafts on the deployed machine.
+## 2027-01-01: first steps that start small (0.148.0)
+
+**The owner found two rounds on watch far too hard to start with: names to read in a line of people, and eight numbers,
+some of two digits, to sort into odd and even**
+
+- `src/flashtap/templates/domains/position.py`, `families/fractions_measures_space.py`: **new** `how_many_between`
+  for `flashtap.row_position`: how many animals stand between two of them in a queue of 3 to 7. Nothing is read, and
+  the two named are never side by side. `distractors.py`, `templates/nudges.py`: the slip of counting the ends in.
+- `src/flashtap/templates/domains/calculation.py`: `NUMERAL_TO_9`, a step of `odd_even` with one single-digit number.
+- `pyproject.toml`, `uv.lock`: strata-python 1.18.3, whose odd or even boxes say just "odd" and "even" and whose
+  shortest way can be a picture map (`path_count` `walks`).
+- `src/flashtap/engine/made.py`: a kind never answered right is not made a step harder than the learner's own, which is
+  how the second step of a round nobody had met came up; a kind waits for the easier kind of its skill;
+  a draft on watch starts at its first step, and is left out where the learner is unlikely to get it right (`first_met`).
+- `src/flashtap/engine/marks.py`: **new** `extensions.follows` on a template, and `FOLLOWS` for the pairs known now: a
+  round to sort or type in comes after the one to choose from. `templates/wanted.py`: Verify refuses a bad value.
+- **new** `tests/unit/test_first_steps.py`; `tests/unit/test_made.py`, `test_marks.py`; `docs/night-job.md`, `docs/template-controls.md`.
+
+## 2027-01-01: number rounds that cannot be tapped without the maths (0.148.0)
+
+**A template can ask for bonds, pairs and counting in steps whose wrong tiles are not ruled out on sight**
+
+Phase 5 of learning-research `design/flashtap-way-forward.md`. Reviews of the number drafts found tiles a learner could
+rule out without the maths, which no template could change: the part already shown, the whole, the same pair turned
+round, and the only multiple of ten when counting in tens. Each is a param, off by default, so stored seeds build as
+they did and live rounds do not change until a template asks for it.
+
+- `src/flashtap/templates/families/maths_early_place.py`, `domains/calculation.py`, `counting.py`, `early.py`,
+  `structured.py`: `fair` (bonds, pairs, count in steps, and add and take away, whose answer was nearly always the
+  biggest or the smallest tile), `only_ten` (bonds and pairs to 10), `none_share` (how often
+  the frame of `count_none` is empty). A variant that would drop one refuses it.
+- `families/fractions_measures_space.py`, `domains/everyday.py`: `add_coins` (Pay exactly with two coins or more) and
+  `units` (which repeating units a pattern step draws).
+- `src/flashtap/templates/runtime.py`, `native_body.py`: a new template's row of pictures is drawn as pictures. The
+  board printed the names ("llama llama") for a template that is no built-in kind, such as bonds to 20.
+- **new** `tests/unit/test_fair_numbers.py`; `tests/unit/test_params_used.py`; `docs/template-controls.md`.
+
+## 2027-01-01: built-in kinds on watch, at the version that was reviewed (0.148.0)
+
+**A reviewed draft of a built-in kind can reach play, and a draft nobody has played no longer closes other rounds**
+
+Phase 5 of learning-research `design/flashtap-way-forward.md` (number and maths drafts into the nightly set). Many
+drafts with clean reviews could never be made: they are built-in kinds, which the night job left out, and the built-in
+road builds only a kind's first version, so a repaired one was not played even when live.
+
+- `src/flashtap/engine/made.py`: `watching` takes built-in kinds (not those in `rounds.DISABLED`); `_Night.stored`
+  says which stored version a built-in kind's round is made from; the night's decision asks for no taste of a harder
+  band, which had cut some sets to a few kinds.
+- `src/flashtap/engine/marks.py`: **new** `WEIGHED`, the status of a ready draft while it is weighed.
+- `src/flashtap/engine/template_policy.py`: a weighed draft teaches nothing yet, so it closes no live kind, lowers
+  nobody's band, and two drafts cannot close each other; `taste`.
+- `src/flashtap/engine/policy.py`, `sessions.py`, `src/flashtap/learners/store.py`: the reason `as_stored` and
+  `from_template`, so play, a reload and the judge build such a round from the store.
+- `src/flashtap/engine/watch.py`: a built-in kind made live by play has its kind's status set too.
+- `src/flashtap/templates/runtime.py`: the guessing chance of a stored step beyond the built-in ones.
+- `tests/unit/test_made.py`, `test_engine.py`, `test_watch.py`; `web/openapi.json`, `web/src/api.generated.ts`;
+  `docs/night-job.md`.
+- After review: a misconception probe is not searched for at a step only a stored revision has (it raised, and could
+  have stopped a night's set); the taste rule is tested on what is chosen, not only on the argument passed.
+
+## 2027-01-01: rounds fill the screen, every board speaks, and a miss can be tried again (0.147.0)
+
+**Play drew rounds too small, the exercise boards were silent, Next cut off the ending and a wrong pattern was a dead end
+(branch `claude/project-thread-3but6d`)**
+
+The owner: "everything should be as big as possible to fill screen / viewable area. no voice over on buttons. voice clips
+missing"; "the next button countdown cut off the round finishing speech / animation"; "a wrong answer on the pattern
+round wouldn't let me click anything to try again"; and a pattern that overflowed by one item "should split so multiple on
+each line never single". `FitScreen` only ever shrank a round, and the boards drawn by strata-react had never been
+given Flashtap's voice.
+
+Size:
+- `web/play/FitScreen.tsx`: a round is laid out at a range of widths and the one that fills the window best is kept, scaled up
+  as well as down; a layout with one thing alone on a line, or a pattern broken over lines, is kept only where nothing else
+  comes near it in size. **new** `FitArea` marks the screen it fills. Once a round is pressed it only shrinks.
+  A layout that leaves the question tiny beside two big answers, or runs a tile's words over its edge, scores less.
+  Every Play screen's baseline is drawn again; **new** baselines for a comparison and a pattern board.
+- `web/package.json`, `web/package-lock.json`: strata-react `^3.26.2` (was `^3.26.1`).
+- `web/src/screens/PlayScreen.tsx`, `Layout.tsx`, `web/src/styles/theme.css`: the choices above a round are one row, and the
+  round's heading is one line with its result and Next, so the height goes to the round. `BreakScreen.tsx`,
+  `ReviewRoundScreen.tsx`, `web/player/PlayerScreen.tsx` use the same area.
+
+Voice:
+- `web/play/TemplateBoard.tsx`: a board's question is said as it opens, and each result after it is checked; a reason that is
+  a code (`wrong_item`) is neither shown nor said. **new** `web/play/SaidButtons.tsx` says everything on a board, a
+  picture nobody picks included, as a mouse comes over it. A press only chooses and says nothing; a finger, which has no
+  mouse-over, still hears what it presses.
+- The names of a round's own tiles, by one rule for every kind (the owner: "Every component should have name read on mouse
+  over not click. Click is to choose", "should be universal", "should be exception not to have it"):
+  `src/flashtap/templates/quiet.py` `names_said`, used by `rounds.py`, `templates/runtime.py`, `templates/native_body.py`,
+  `voice.py` and `reviewkit.py`. They are said at every step unless the name is the answer: the thing asked for by name, a
+  letter or word to be read, or how many or how long a picture shows. Corrects 0.64.0, which took them away at the top
+  steps, and the templates that never turned them on (203 of 250 rounds made one night).
+- `web/play/voice.ts`: strata-react's own boards say their words from Flashtap's clips (`ClipsProvider`); a line with no clip
+  takes one of the same words in another case. `web/src/voice.ts` reads the clips list again when a line is missing.
+- `src/flashtap/voice.py`: **new** `board_lines` (a board's instruction, tiles and labels, in the sweep and in a made round's
+  lines) and `BOARD_LINES` (its fixed buttons); **new** `unmade`. `src/flashtap/jobs.py`: **new** job `voice_lines`, queued by
+  `POST /api/v1/templates/{id}/check` for what a board says of an answer, which no build can know beforehand.
+
+By mouse alone (the owner: "all rounds should be able to be done fully by mouse"; "Buttons should be a last resort if images
+or other round parts can be clicked"):
+- `web/play/TemplateBoard.tsx`: strata-react's `TypingPad` round every board and the plain answer box: a number line while
+  the question's numbers are small, else a pad of digits, and letters for a word.
+- `web/play/TemplateBoard.tsx`: a round that tells a story or talks first is let finish before its question is asked; the
+  story used to cut the question off.
+- strata-react PR 765: a compared picture or a drawn route is pressed itself, not through a button about it.
+
+Next and retry:
+- `web/play/Board.tsx`: Next counts down only when nothing is being said, waiting to be said or still being shown
+  (strata-react `useShowing`); it used to start in the gap before the cheer.
+- `web/play/TemplateBoard.tsx`, strata-react PR 765: a wrong answer no longer locks any board while there are tries left; the
+  same wrong answer checked again is told again and is not a try. strata-react's `BalancedRow` splits a pattern evenly.
+
+The hold list (the owner: "hold all with issues now and future until fixed"):
+- `src/flashtap/engine/marks.py` **new** `held_now`, `engine/sessions.py`, `player/journey.py`, `server/app.py`: a kind in `made_hold` is
+  left out of everything the engine plays (its own rounds, the choice of two, a round kept for a reload), of Mixed and of
+  a player's journey. Corrects 0.130.0, where the list only stopped the night job, so a held kind was still played as the
+  engine's own round. One asked for by name is still served. Stories and lessons are on the list by default.
+  One skill of a template (`template:skill`) can be named too. `engine/policy.py` `Config.held` keeps the decision each was held
+  from (`as_at`), so the ones before it replay as they ran.
+
+- Tests: **new** `web/tests/integration/board-voice.test.tsx`, `tests/unit/test_hover_names.py`; `test_rounds.py`, `test_reviewkit.py`,
+  `test_voice_templates.py`; `fit-screen`, `PlayScreen`, `watch-first`, `test_made_voice.py`,
+  `test_jobs.py`. **new** route `board` in `web/strata-visual.config.ts`; baselines of every Play screen change.
+- Not done: what a board says of a wrong answer is in the browser's voice the first time, until its clip is made.
+
 ## 2027-01-01: a draft waits for the skills before its own (0.146.0)
 
 **A draft on watch is made only for a learner who has shown what the curriculum puts first**

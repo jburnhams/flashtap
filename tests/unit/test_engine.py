@@ -5,6 +5,7 @@ import functools
 import random
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -14,7 +15,18 @@ from sqlalchemy.orm import Session
 
 from flashtap import content, kindstatus, rounds
 from flashtap.content.model import Relation
-from flashtap.engine import compare, evaluate, model, pathway, policy, replay, sessions, simulate
+from flashtap.engine import (
+    compare,
+    evaluate,
+    marks,
+    model,
+    pathway,
+    policy,
+    replay,
+    sessions,
+    simulate,
+    template_policy,
+)
 from flashtap.engine.model import Graph, Knowledge, Params, fold
 from flashtap.engine.policy import POLICY, Action, Config, Past, SetAside, Why, decide, explain
 from flashtap.learners import db as learner_db
@@ -23,6 +35,7 @@ from flashtap.learners.evidence import TOLD_P, Event, SkillUse, Told
 from flashtap.learners.models import Attempt, Decision, Override, Rating, Sitting
 from flashtap.learners.taps import RUSHED_SHUT, RUSHED_WEIGHT, Tap, TapSummary
 from flashtap.mechanics import Mode
+from flashtap.templates import native_body
 
 T0 = datetime(2026, 11, 2, 9, 0, tzinfo=UTC)
 G = model.graph()
@@ -937,7 +950,7 @@ def test_a_session_plans_rounds_breaks_and_its_end(db_session: Session, fox: str
     assert sitting is not None
     assert sitting.started_at.replace(tzinfo=UTC) == T0  # an engine session keeps its start
     assert sitting.policy == POLICY.id
-    assert sitting.config == config.model_dump()
+    assert sitting.config == {**config.model_dump(), "held": sitting.config["held"]}  # with the hold list as it is
 
 
 def test_asking_again_returns_the_same_decision_and_the_numbers_are_kept(db_session: Session, fox: str) -> None:
@@ -2542,6 +2555,53 @@ def test_a_taste_lifts_the_lowest_closed_band_and_not_while_placing_or_missing()
         Why.TASTE in decide(k, past(), CONFIG, f"s:{n}", T0, policy=policy.kept("utility@57")).rationale
         for n in range(200)
     )
+
+
+def test_a_night_is_never_narrowed_to_a_taste_of_a_harder_band() -> None:
+    k = _utility59_scene()
+    key = next(f"s:{n}" for n in range(400) if Why.TASTE in decide(k, past(), CONFIG, f"s:{n}", T0).rationale)
+    one, night = decide(k, past(), CONFIG, key, T0), decide(k, past(), CONFIG, key, T0, taste=False)
+
+    def reasons(c: Any, why: SetAside) -> set[str]:
+        return {x.mode for x in c.candidates if x.set_aside is why}
+
+    narrowed = reasons(one, SetAside.STRETCH_OTHER)
+    assert narrowed
+    assert not reasons(night, SetAside.STRETCH_OTHER)
+    assert narrowed <= {x.mode for x in night.candidates if x.set_aside is None}
+    assert Why.TASTE not in night.rationale
+
+
+def test_a_probe_at_a_step_only_a_stored_revision_has_is_left_unsearched() -> None:
+    tpl = native_body.load_active_runtime_templates()[Mode.COUNTING.value]
+    last = len(rounds.TEMPLATES[Mode.COUNTING].levels)
+    longer = replace(tpl, spec=tpl.spec.model_copy(update={"steps": [*tpl.spec.steps, tpl.spec.steps[-1]]}))
+    c = next(x for x in decide(Knowledge(G), past(), CONFIG, "s:0", T0).candidates if x.mode == Mode.COUNTING)
+    asked = c.model_copy(update={"level": last, "probe": "any"})
+    o = template_policy._offer_for(asked, longer, CONFIG, 7, 0, 1.0, "s:0", False, None)  # pyright: ignore[reportPrivateUsage]
+    assert (o.level, o.seed, o.probe) == (last, 7, None)
+
+
+def test_a_draft_on_watch_does_not_lower_the_band_a_learner_has_reached() -> None:
+    k = _utility59_scene()
+    catalog = native_body.load_active_runtime_templates()
+    fresh = [t for t in catalog.values() if t.role != "transfer" and not k.state(t.pack_primary_skill).seen][:40]
+    first = {t.id for t in fresh}
+
+    def later(status: str) -> set[str]:
+        """The kinds too far up the path when forty never met are of the first band and at `status`."""
+        moved = {
+            i: replace(t, status=status, spec=_in_first_band(t.spec)) if i in first else t for i, t in catalog.items()
+        }
+        c = decide(k, past(), CONFIG, "s:0", T0, templates=moved, taste=False)
+        return {x.mode for x in c.candidates if x.set_aside is SetAside.LATER}
+
+    assert later(marks.WEIGHED) == later("draft")
+    assert later("live") - later("draft")  # once they are live they are part of the path, and hold the learner back
+
+
+def _in_first_band(spec: Any) -> Any:
+    return spec.model_copy(update={"scheduling": spec.scheduling.model_copy(update={"band_override": "L0.1"})})
 
 
 def test_nothing_decided_means_every_kind_is_live(db_session: Session) -> None:

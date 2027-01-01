@@ -19,7 +19,7 @@ For each learner who has played in the last 14 days, or who has no set yet:
 | How many | `made_factor` (2) times the most rounds answered in one day of the last 30, never under `made_floor` (40). A day runs 04:00 to 04:00 local time | 1 |
 | Which rounds | The kinds and steps the present engine would weigh for the learner now (its candidates that are not set aside) | 2, in part |
 | Shares | `made_shares`: reading 35, number 30, measures 10, stories 10, world 10, other 5. An area short of rounds passes the rest of its share on; an area with no share is used only when the others run out. Areas are read from the skill id (`made.AREAS`) | 3 |
-| Spread | Each kind at the learner's step, one below and one above, where it has them. Two rounds of a kind at a step, or more when few kinds are open | 4 |
+| Spread | Each kind at the learner's step, one below and one above, where it has them. Never one above for a kind the learner has not answered right yet (0.148.0), unless the set would otherwise be too short to play from; a draft on watch is first made at its first step, whatever step the engine weighed it at, and not at all where its chance there is under 0.4 (`made.first_met`); a negative kind is let off, as its own step may have too few tiles. A template whose `extensions.follows` names an easier kind of the same skill waits for three right answers on that one (`marks.follows`; `FOLLOWS` lists the ones known from the start; Verify refuses a value that is no other id, `FOLLOWS_INVALID`): tiles to choose from first, then one thing to fill in, several only later. Two rounds of a kind at a step, or more when few kinds are open | 4 |
 | Fixed | Each round is built once and stored as it will be sent, with what rebuilds it | 5 |
 | Checks | Tile ids differ; tiles look different; a choose round has one right tile; a prompt and a spoken line; every picture is there (`pictures/ready.py`; where strata-etch is set and does not answer, the round is dropped, not passed). A failed round is dropped, counted against its kind, and its place filled from the rest of the plan | 7, in part |
 | Carry over | An unplayed round of the last good set stays when its kind and step are still wanted and it builds exactly as before | 10 |
@@ -117,9 +117,9 @@ Code: `src/flashtap/engine/marks.py`; the columns `made_rounds.watch` and `made_
 
 | Part | What happens |
 | --- | --- |
-| Ready | A template that has never been live, is no built-in kind, and whose latest version has a clean review: nothing found, or minor points only on a version revised since an earlier review (`templates/reviews.py` applies that rule when it keeps a review). No trial slot and no approval |
-| On watch | The night job weighs a ready draft as it weighs a live kind, so the pathway, its prerequisites and its voice decide whether this learner may meet it. Since 0.146.0 it also waits for every skill the curriculum puts before its own (`engine/waits.py`), one that only another draft teaches included: the engine passes over a prerequisite no live kind teaches, which let a hard spelling round reach a learner on first letters. Its rounds are marked on watch: at most a fifth of the set, and three rounds of one template until it has six answers from anyone |
-| The hold list | `made_hold` (default `stories,lessons`): templates, kinds and groups the night job never makes, live or draft, whatever their review says. A name may use `*`; the groups are `stories` (kinds named `story_...`, and templates of the story overlay generator) and `lessons` (`lesson_...`, the lesson overlay generator); `none` holds nothing. A held area's share passes to the others |
+| Ready | A template that has never been live and whose latest version has a clean review: nothing found, or minor points only on a version revised since an earlier review (`templates/reviews.py` applies that rule when it keeps a review). No trial slot and no approval |
+| On watch | The night job weighs a ready draft as it weighs a live kind (since 0.148.0, except that it counts as teaching nothing: below), so the pathway, its prerequisites and its voice decide whether this learner may meet it. Since 0.146.0 it also waits for every skill the curriculum puts before its own (`engine/waits.py`), one that only another draft teaches included: the engine passes over a prerequisite no live kind teaches, which let a hard spelling round reach a learner on first letters. Its rounds are marked on watch: at most a fifth of the set, and three rounds of one template until it has six answers from anyone |
+| The hold list | `made_hold` (default `stories,lessons`): templates, kinds and groups the night job never makes, live or draft, whatever their review says. A name may use `*`; the groups are `stories` (kinds named `story_...`, and templates of the story overlay generator) and `lessons` (`lesson_...`, the lesson overlay generator); `none` holds nothing. A held area's share passes to the others. Since 0.147.0 the engine leaves them out too (`marks.held_now`, read at each decision: its own rounds, the choice of two, a round kept for a reload) and so does Mixed; before, a held kind could still be played where the set had nothing to give. A kind asked for by name is still served, which is how a grown-up sees whether it is mended |
 | The negative mark | A template carries `extensions.negative`: `true` for every step, or the list of steps, counted from 0, that ask for the one that is not, is different or is wrong. Verify refuses any other value (`NEGATIVE_MARK_INVALID`). The built-in kinds Odd start, Odd rhyme, Fix the story and Not in the story carry it in code (`marks.NATIVE_NEGATIVE`). Since 0.144.0 the steps a review named (`negative_steps`) count too, when the writer left the mark out |
 | Negative rounds in a set | At most a tenth. One is made only with three tiles or more, and only once the learner is steady (five answers, 80% of them right, the latest counting most) on a kind that asks the same skill as a positive question, where there is one |
 | In play | A round on watch is played while its template is still the version made, not retired, not made live, and not held; its decision carries the reason `on_watch`. Its answer is judged and counted like any other |
@@ -256,6 +256,20 @@ long.
 
 The hold is a stand-in for strata-react's `HoldToConfirmButton`, which is exported only from `strata-react/game`
 (strata-react issue 763).
+
+## Built (0.148.0): built-in kinds on watch, and what an unplayed draft may not do
+
+`marks.WEIGHED`, `made._Night.stored`, `template_policy._needs`, `policy.from_template`.
+
+| Rule | What is built |
+|---|---|
+| Built-in kinds | A never-live built-in kind with a clean review goes on watch like any other template, unless it was taken out of play (`rounds.DISABLED`). Its rounds are made from the stored version that was reviewed, and so are those of a live built-in kind published at a later version than its first. The built-in road always builds version 1, so no repair to such a kind was ever played. The decision carries the reason `as_stored`, which is how a reload and the judge build it from the store again (a replay skips made rounds, as it does all of the picker's) |
+| A draft teaches nothing yet | While it is weighed a ready draft has the status `watch`, which is never stored. No live kind waits for a skill that only drafts teach, and drafts do not count towards the band a learner has reached. A draft still waits for the skills its own main skill rests on, those other drafts teach included, so new rounds come in order; it does not wait for a secondary skill only drafts teach, which could close two drafts on each other |
+| No taste of a harder band at night | The one-in-six turn given to a harder band is meant for one round. Drawn for a whole set it cut the set to a few kinds |
+| Made live | The kind's own status is set with its template's |
+
+Limit: with no set to play from, the engine's own fallback still builds a live built-in kind's first version. Changing
+that changes what old decisions replay to, so it needs a new `utility@N`.
 
 ## Not built yet
 

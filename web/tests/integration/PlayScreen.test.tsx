@@ -429,7 +429,7 @@ describe('Play records rounds for the learner playing', () => {
   it('records nothing while nobody is chosen', async () => {
     const { user } = openApp('/')
     expect(await screen.findByRole('combobox', { name: 'Who is playing' })).toHaveValue('')
-    expect(screen.getByText('Nobody: rounds are not recorded.')).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Nobody (not recorded)' })).toBeInTheDocument()
     await user.click(await screen.findByRole('row', { name: tile('cow') }))
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await screen.findByRole('row', { name: tile('pig') })
@@ -1307,6 +1307,10 @@ describe('Play, on to the next round by itself', () => {
       const asked = mock.roundRequests
       await new Promise(r => setTimeout(r, 1300)) // the count has run out, but the cheer is still being said
       expect(countdown()).toBe('1')
+      expect(mock.roundRequests).toBe(asked)
+      const said = speech.texts().length
+      act(() => speech.finish()) // the question, still being read: the cheer waits for it, and Next for the cheer
+      await vi.waitFor(() => expect(speech.texts().length).toBe(said + 1))
       expect(mock.roundRequests).toBe(asked)
       act(() => speech.finish())
       await vi.waitFor(() => expect(mock.roundRequests).toBe(asked + 1))

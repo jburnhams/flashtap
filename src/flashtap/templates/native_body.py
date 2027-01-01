@@ -68,7 +68,7 @@ from flashtap.templates.domains import timekeeping as tk
 from flashtap.templates.domains.counting import word as number_word
 from flashtap.templates.helpers import restore_icon_prefix
 from flashtap.templates.own_wording import as_filtered
-from flashtap.templates.quiet import QUIET_TILES, READ_TILES
+from flashtap.templates.quiet import QUIET_TILES, READ_TILES, with_names
 
 _DRAWING_ADAPTER = TypeAdapter(Drawing)
 _DISPLAY_ADAPTER = TypeAdapter(RoundDisplay)
@@ -308,6 +308,13 @@ def _restore_show(mode: Mode, built: BuiltRound) -> str:
     if re.search(r"\s", raw) or raw.startswith(("map:", "diagram:", "scene:")):
         return _restore_tokens(raw)
     return raw
+
+
+def show_as_kind(built: BuiltRound) -> str | None:
+    """What a new template's round shows, drawn as the built-in kind its generator names in `mode` draws it; None when
+    it names none."""
+    kind = built.stimulus.get("mode")
+    return _restore_show(Mode(kind), built) if kind in Mode._value2member_map_ else None
 
 
 def _restore_option_picture(
@@ -769,6 +776,7 @@ def _built_to_round(
         read_aloud=(read_aloud or bool(stim.get(READ_TILES))) and not stim.get(QUIET_TILES),
         say_on_hover=say_on_hover and not stim.get(QUIET_TILES),
     )
+    r = with_names(r, quiet=bool(stim.get(QUIET_TILES)))
     return check(r) if checked else r
 
 

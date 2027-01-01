@@ -11,8 +11,9 @@
 // `npm run test:visual` builds both and compares; `npm run test:visual:update` writes new
 // baselines. Look at a diff in tests/visual/output/ before accepting it.
 import { defineVisualConfig } from 'strata-react/visual'
-import { handlers, nextRated, nextWithCue } from './src/mocks/handlers'
+import { handlers, nextRated, nextTemplate, nextWithCue } from './src/mocks/handlers'
 import { FOX, OWL } from './src/mocks/learners'
+import { sampleCompareRound, samplePatternRound } from './src/mocks/templates'
 
 export default defineVisualConfig({
   storybook: 'storybook-static',
@@ -41,6 +42,15 @@ export default defineVisualConfig({
         },
       },
       { name: 'counting', path: '/?mode=counting' },
+      {
+        // Exercise boards filling the screen: a pattern on one line where it can be, and two groups to compare.
+        name: 'board',
+        path: `/?mode=next&learner=${FOX}`,
+        states: {
+          pattern: { handlers: nextTemplate(samplePatternRound) },
+          compare: { handlers: nextTemplate(sampleCompareRound) },
+        },
+      },
       {
         // A planned round with its sign beside the question (the server's `cues.py`).
         name: 'cue',

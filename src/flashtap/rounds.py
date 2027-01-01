@@ -147,8 +147,8 @@ class Level:
     cue: int | None = None
     # The aids a step takes away (0.64.0, the owner 2026-12-09: "each round's aids must match the skill level it is
     # credited to"). `heard`: the target is only said, never shown (a speaker where the picture was), so a right tap
-    # is the word understood and not a picture copied. `unaided`: no tile is read out or said on hover, so a tile read
-    # is a tile the learner can read. Both off keeps the first steps as they were; a round played by hand has the aids.
+    # is the word understood and not a picture copied. `unaided`: no tile is read out, so a tile read
+    # is a tile the learner can read; one still says its name on hover where that is not the answer (`quiet.py`, 0.147.0). Both off keeps the first steps as they were; a round played by hand has the aids.
     heard: bool = False
     unaided: bool = False
 
@@ -313,8 +313,8 @@ class Template:
     # The tiles are words to read (the day and month kinds): Play reads them aloud and says one on hover
     # (`Round.read_aloud`).
     read_aloud: bool = False
-    # The tiles say their word when a mouse comes over them at the steps that are not `Level.unaided`, for a kind whose
-    # skill is not reading its tiles (0.64.0: the numerals of Bonds and Add, Turns' left and right, Letters' pictures).
+    # The tiles say their word when a mouse comes over them at the steps that are not `Level.unaided`, even where
+    # `quiet.names_said` would call that the answer (0.64.0). Every other kind's tiles say theirs anyway (0.147.0).
     hover: bool = False
 
 
@@ -2535,6 +2535,7 @@ def generate(
         exposure_ms, peeks = step.exposure_ms, step.peeks
     # Imported here: `nudges` is read by the template builders, which import this module.
     from flashtap.templates.nudges import nudged
+    from flashtap.templates.quiet import with_names
 
     made = check(
         Round(
@@ -2578,7 +2579,7 @@ def generate(
             say_on_hover=((t.read_aloud or t.hover) and not unaided) or b.say_on_hover,
         )
     )
-    return nudged(played.value, made)
+    return nudged(played.value, with_names(made))
 
 
 def at_level(
