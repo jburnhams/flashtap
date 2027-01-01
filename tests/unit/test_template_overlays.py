@@ -26,6 +26,7 @@ from flashtap.templates import (
     build_template_round,
     build_verification_context,
     check_template_response,
+    copy_overlays,
     default_registry,
     expand_candidates,
     export_release_bundle,
@@ -251,6 +252,48 @@ def test_overlay_store_seeding_pinned_replay_and_release_bundle_roundtrip(db_bac
         finally:
             src_eng.dispose()
             dst_eng.dispose()
+
+
+def test_copied_overlays_keep_their_version_numbers(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """A round pinned to version 2 must find version 2, though a newer one is live (a bundle numbered them again)."""
+    from flashtap import cli
+
+    first = STORIES[0]
+    source = learner_db.open_engine()
+    store = OverlayStore(source, models.OVERLAYS)
+    texts = [first.model_copy(update={"title": f"Title {n}"}) for n in (1, 2, 3)]
+    for spec in texts:
+        store.save_version(spec)
+    store.publish(first.id, 3)
+    tpls = TemplateStore(source, models.TEMPLATES)
+    manifest, pinned = manifest_snapshot([(texts[1], 2)])
+    tpls.save_snapshot(OVERLAY_SOURCE_STORY, pinned, {}, manifest)
+    newer, newest = manifest_snapshot([(texts[2], 3)])
+    tpls.save_snapshot(OVERLAY_SOURCE_STORY, newest, {}, newer)
+    for n in (1, 2):
+        tpls.save_snapshot("wordlist:x", str(n), {}, [n])
+
+    home = tmp_path / "other"
+    assert cli.main(["templates", "copy-overlays", str(home)]) == 0
+    target = learner_db.open_engine(f"sqlite:///{home / 'learners.db'}")
+    try:
+        (found,) = load_db_overlays(target, overlay_kind="story", snapshot_hash=pinned)
+        assert found.title == "Title 2"
+        row = OverlayStore(target, models.OVERLAYS).get_overlay(first.id)
+        assert row is not None
+        assert (row.status, row.live_version, row.latest_version) == ("live", 3, 3)
+        copied = TemplateStore(target, models.TEMPLATES)
+        latest = copied.latest_snapshot("wordlist:x")
+        assert latest is not None
+        assert latest.version_hash == "2"
+        assert copied.get_snapshot("wordlist:x", "1") is None
+        with pytest.raises(ValueError, match="overlays already"):
+            copy_overlays(source, target)
+    finally:
+        source.dispose()
+        target.dispose()
+    assert cli.main(["templates", "copy-overlays", str(home)]) == 1
+    assert "only into an empty one" in capsys.readouterr().err
 
 
 def test_overlay_edge_cases_and_error_guards(monkeypatch: pytest.MonkeyPatch) -> None:
