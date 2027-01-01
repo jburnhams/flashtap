@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import datetime
 import json
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import Any, cast
 
@@ -73,11 +73,13 @@ def _fixed_once(store: TemplateStore, kind: str, latest: int, run_id: object) ->
     return False
 
 
-def _unchecked(notes: Sequence[object]) -> list[object]:
-    """The notes that only say the second model could not be asked about a screenshot (its provider was busy), which is
+def _unchecked(review: Mapping[str, Any]) -> list[object]:
+    """What only says the second model could not be asked about a screenshot (its provider was busy), which is
     nothing about the round. One is excused, as the reviewer saw every screenshot itself; more, and the second look did
-    not really happen, so they hold the kind back until it is reviewed again."""
-    missed = [n for n in notes if "could not look at" in str(n)]
+    not really happen, so they hold the kind back until it is reviewed again. A newer
+    reviewer lists them in `not_looked`, an older one among its notes."""
+    older = [n for n in review.get("notes", []) if "could not look at" in str(n)]
+    missed = [*older, *review.get("not_looked", [])]
     return missed if len(missed) <= 1 else []
 
 
@@ -100,8 +102,8 @@ def record_review(engine: Engine, review: Mapping[str, Any], *, solver_model: st
         return "skipped: does not verify"
     checked = templates_api.summary_of(report)
     found = list(review.get("findings", []))
-    notes = list(review.get("notes", []))
-    unchecked = _unchecked(notes)
+    notes = [*review.get("notes", []), *review.get("not_looked", [])]
+    unchecked = _unchecked(review)
     fixed = _fixed_once(store, kind, row.latest_version, run["id"])
     # A nit is polish a learner is not harmed by: kept to be read, and it holds nothing back. A minor joins it once the
     # kind has had a fix.
