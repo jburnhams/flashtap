@@ -8,6 +8,7 @@
   continent, or which ocean. The places are well inside what they are called.
 - `web/play/Board.tsx`: strata-etch draws the globe (`map:world ... view=globe centre=... dot=true`); without Etch,
   strata-react's `Globe` does, with no turning buttons.
+- `web/package.json`: strata-react 3.26.5, whose `Globe` no longer paints sea as land from some sides.
 
 ## 2027-01-01: the night job no longer plays its clips back to a recogniser (0.159.0)
 
