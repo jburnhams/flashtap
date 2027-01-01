@@ -191,10 +191,10 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, Field
-from strata_python import recommend
 
 from flashtap import content, lessonmodes, mistakes, rounds
 from flashtap.engine import pathway, template_policy
+from flashtap.engine.draw import Open, draw
 from flashtap.engine.features import Learned
 from flashtap.engine.features import score as learned_score
 from flashtap.engine.model import (
@@ -421,7 +421,7 @@ class Candidate(BaseModel):
     set_aside: SetAside | None
     template_id: str | None = None  # DB template id (utility@62 on; None on utility@1..61)
     target_skill: str | None = None  # dynamic target skill (utility@62 on)
-    group: str | None = None  # variety/balance area forwarded to recommend.Activity (utility@62 on)
+    group: str | None = None  # variety/balance area, for the draw's uniform share (utility@62 on)
 
 
 class Offer(BaseModel):
@@ -669,7 +669,7 @@ class Policy:
     # 50 (0.99.0): put seasons or a life cycle in order round a ring (`seasons_ring`, `life_ring`), the first science kinds.
     # 51 (0.100.0): make a tally or a pictogram a count at a time (`make_tally`, `make_pictogram`), the first chart-building kinds.
     # 52 (0.101.0): steer a robot on a grid, make a picture match across a line, mix two paints and predict float or sink (`kinds/robot.py`, `mirror.py`, `paints.py`, `floating.py`), each with a held-out form.
-    # 53 (0.101.1): the draw is made by the shared engine (`strata_python.recommend`, `_engine_draw`): the same chances,
+    # 53 (0.101.1): the draw is made by `_engine_draw` (`draw.py`; the shared recommender's until 0.153.0, which draws alike): the same chances,
     # so a session plays alike, but a different draw for a given key; 52 and before keep their own and replay.
     # 54 (0.102.0): tap a beat, hear which sound is higher or louder and switch on a rhythm (`kinds/beats.py`, `tones.py`, `rhythm.py`), each with a held-out form.
     # 55 (0.103.0): how a character felt, the thing a story never named and what happened right after an event (`story_feelings`, `story_notin`, `story_next`), each credited with the story skill.
@@ -679,7 +679,7 @@ class Policy:
     # 59 (0.106.0): `learning_enough` is gone (a skill sitting at about 55% held every new kind back), a kind that had `KIND_MOST` of the last `KIND_WINDOW` rounds waits while another is open (`kind_full`), and a kind never given has a novelty bonus (`Weights.novelty`) and every `COVER_EVERY`th round is one of them while one is open (`coverage`), and a draw of `taste_chance` is a taste of the lowest closed band (`taste_of_harder`); 58 and before replay.
     # 60 (0.108.0): the story and lesson kinds are not offered while their presentation and levels are reworked (the owner, 2026-12-15: the content is good, the way it is shown and its difficulty are not); 59 and before replay with them.
     # 61 (0.109.0): a kind is a draft or live (`kindstatus`): only the kinds marked live when the session started are chosen (`Config.live`, `draft`); the story and lesson kinds are offered again but are drafts; 60 and before replay as they were.
-    # 62 (0.123.0): DB-backed round templates (`template_policy.py`) drive candidates, skills, `transfer_for`, `area`, `scheduling`, and `steps` with `(template_id, target_skill)` candidate/stair keys via `strata_python.recommend`; 1..61 stay strictly frozen for replay.
+    # 62 (0.123.0): DB-backed round templates (`template_policy.py`) drive candidates, skills, `transfer_for`, `area`, `scheduling`, and `steps` with `(template_id, target_skill)` candidate/stair keys; 1..61 stay strictly frozen for replay.
     # 63 (0.124.0): WIP-capped, easiest-first `trial` canary scheduling (`T1 calibration -> T2 ramp`, max 1 per sitting, never first round, never frustrated, `Attempt.trial=True` BKT isolation); 1..62 stay strictly frozen for replay.
     # 64 (0.136.0): a rushed miss (learners/taps.py) moves a skill's estimate three tenths as far as a considered one (`model.Params.rushed`); 63 and before fold every miss whole, so they replay.
     # 65 (0.145.0): two right in a row before a step up from a two-tile round (`model.Params.two_tile_up`), and the clock's quarters held until the hours are steady at their top step (`template_policy.HOLDS`); 64 and before step up on one, so they replay.
@@ -1712,9 +1712,9 @@ def decide(
         opened = [c for c in playable if c.set_aside not in (SetAside.NOT_YET, SetAside.LATER, SetAside.UNVOICED)]
         open_ = [c for c in opened if c.set_aside is not SetAside.PREREQUISITE] or opened or playable
     if policy.version >= ENGINE_FROM:
-        # The shared engine (strata_python.recommend) draws: the same softmax of utility and the same area-balanced
-        # uniform share as below, which it records as every candidate's chance; only the draw's own seed differs.
-        probs, picked = _engine_draw(open_, policy, key, now)
+        # `draw.py` draws: the same softmax of utility and the same area-balanced uniform share as below; only the
+        # draw's own seed differs.
+        probs, picked = _engine_draw(open_, policy, key)
         logged = [c.model_copy(update={"probability": probs.get(id(c), 0.0)}) for c in cands]
         pool = [c for c in logged if c.probability > 0]
         pick = next(c for c in pool if Mode(c.mode) is picked)
@@ -1795,19 +1795,17 @@ def decide(
     )
 
 
-def _engine_draw(open_: Sequence[Candidate], policy: Policy, key: str, now: datetime) -> tuple[dict[int, float], Mode]:
-    """The chance of each open candidate and the one drawn, by the shared engine: softmax of utility at `policy.tau`
-    mixed with `policy.epsilon` of a uniform share spread over the areas and then the kinds in each."""
-    d = recommend.decide(
-        [recommend.Activity(c.mode, utility=c.utility, group=_AREA_OF[Mode(c.mode)]) for c in open_],
-        preset=recommend.Preset(policy.id, temperature=policy.tau, slice_share=policy.epsilon, shortlist=None),
-        id=key,
-        person="",
-        surface="flashtap",
-        at=now.timestamp(),
+def _engine_draw(open_: Sequence[Candidate], policy: Policy, key: str) -> tuple[dict[int, float], Mode]:
+    """The chance of each open candidate and the one drawn: softmax of utility at `policy.tau` mixed with
+    `policy.epsilon` of a uniform share spread over the areas and then the kinds in each."""
+    chance, picked = draw(
+        [Open(c.mode, c.utility, _AREA_OF[Mode(c.mode)]) for c in open_],
+        policy=policy.id,
+        key=key,
+        temperature=policy.tau,
+        share=policy.epsilon,
     )
-    chance = {c.id: c.chance or 0.0 for c in d.candidates}
-    return {id(c): chance[c.mode] for c in open_}, Mode(d.offered[0].activity)
+    return {id(c): chance[c.mode] for c in open_}, Mode(picked)
 
 
 def _why(c: Candidate, misses: int, top: float, probed: bool = False, first: bool = False) -> list[Why]:

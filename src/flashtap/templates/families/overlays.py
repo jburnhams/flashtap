@@ -112,6 +112,35 @@ PICK_MOST = 4
 ORDINALS: tuple[str, ...] = ("first", "second", "third", "fourth", "fifth")
 TRIES = 40
 SPEAKER_ICON = "speaker-high-volume"
+# A tile that tells an event is read by a learner who was asked to listen: past this many words it is a reading round.
+TILE_WORDS = 6
+# The most events a put-in-order board holds: five labels ran into each other on the board (round review, 24 December).
+MOST_IN_ORDER = 4
+# The fewest stories the easiest step keeps when it takes the shortest: fewer and a learner meets the same one again.
+FEWEST_SHORT = 6
+# Kinds whose answer is a number the story's picture shows, so the picture is never drawn for them.
+COUNTED_KINDS = frozenset({"count", "sum", "difference", "compare"})
+# The first step of a kind that is arranged, not tapped: how far above it a step is says how long a story it may tell.
+FIRST_STEP: Mapping[str, int] = {"order": 3, "route": 3}
+# The most places a route lays out (every ordinal): its labels are a word or two, so five fit where five events did not.
+MOST_ON_ROUTE = 5
+# A step's place on a story kind's ladder (the generator's `top`), as (sentences told at most, how long a story it may
+# be drawn from, whether the story's picture is shown). The rounds before a story round say one or two sentences, so
+# the first places tell only the part of a story the question rests on, and a whole story comes third (the owner,
+# 1 January: five sentences at once is too much to start on).
+PLACES: tuple[tuple[int | None, int, bool], ...] = (
+    (2, 2, True),  # one or two sentences of any story
+    (4, 2, True),  # up to four
+    (None, 0, True),  # a whole story, one of the shortest third
+    (None, 1, False),  # one of the shortest two thirds, and no picture to hold it by
+    (None, 2, False),  # any story
+)
+WHOLE = 2  # the first place that tells a whole story
+LAST = len(PLACES) - 1
+# A part of a story that opens on one of these has lost who or what it is about.
+LOOSE_OPENINGS = frozenset(
+    {"he", "she", "they", "it", "then", "so", "but", "and", "her", "his", "their", "its", "him", "them"}
+)
 
 # Words a child of four to seven knows for a feeling, grouped so distractors never come from the target's family.
 FEELING_FAMILIES: tuple[frozenset[str], ...] = (
@@ -371,7 +400,13 @@ def _count(story: Story, rng: random.Random, n: int) -> Item:
 
 
 def _compare(story: Story, rng: random.Random, n: int) -> Item:
-    return compare_item(story)
+    """A story that counts one of the two things twice ("Nell has two socks... now they both have five") has no one
+    answer to "which are there more of", so only things counted once are compared."""
+    item = compare_item(story)
+    counted = Counter(q.entity for q in story.quantities if q.kind == "count")
+    if any(counted[c.id] != 1 for c in item.cards):
+        raise CannotBuild("one of the two things is counted more than once, so which there are more of changes")
+    return item
 
 
 def _who(story: Story, rng: random.Random, n: int) -> Item:
@@ -434,7 +469,18 @@ def _clue(story: Story, rng: random.Random, n: int) -> Item:
 
 
 def _ordinal(story: Story, rng: random.Random, n: int) -> Item:
-    return ordinal_item(story, seed=rng.randrange(1 << 30))
+    """A listener counts what they hear. When a sentence with no event of its own sits between the events counted, the
+    reading's third event is not the third thing told, so the events up to the one asked for must be told in
+    sentences that follow one another."""
+    item = ordinal_item(story, seed=rng.randrange(1 << 30))
+    index = {s.id: i for i, s in enumerate(story.sentences)}
+    told = sorted({index[e.sentence] for e in story.events if e.sentence in index})
+    asked = next((index[e.sentence] for e in story.events if e.id in _key_ids(item) and e.sentence in index), None)
+    if asked is None or not told:
+        raise CannotBuild("the event asked for has no sentence")
+    if list(range(told[0], asked + 1)) != [i for i in told if i <= asked]:
+        raise CannotBuild("a sentence with no event sits among the events counted")
+    return item
 
 
 def _sum(story: Story, rng: random.Random, n: int) -> Item:
@@ -455,7 +501,23 @@ def _difference(story: Story, rng: random.Random, n: int) -> Item:
 
 
 def _problem_fix(story: Story, rng: random.Random, n: int) -> Item:
-    return problem_fix_item(story, seed=rng.randrange(1 << 30))
+    """ "What did they do about it?" is answered by something a character did. A reading may name how things turned out
+    as the fix and leave the doing as another event; then the keyed tile is an outcome and the only action is marked
+    wrong. So the fix, and every wrong tile, is an event a character of the story does."""
+    people = {e.id for e in story.entities if e.kind == "character"}
+    doing = {e.id for e in story.events if e.actor in people}
+    # The library takes the first two other events as wrong tiles, whatever they are. So it is shown the story without
+    # the events nobody does (but those a fix relation joins: the problem is often one), and a later thing a character
+    # did is not lost behind two outcomes.
+    joined = {x for r in story.relations if r.kind == "fix" for x in (r.a, r.b)}
+    acted = dataclasses.replace(story, events=tuple(e for e in story.events if e.id in doing | joined))
+    item = problem_fix_item(acted, seed=rng.randrange(1 << 30))
+    if not _key_ids(item) <= doing:
+        raise CannotBuild("the fix is not something a character does")
+    cards = tuple(c for c in item.cards if c.id in doing)
+    if len(cards) < 2:
+        raise CannotBuild("needs another thing a character did to be the wrong answer")
+    return dataclasses.replace(item, cards=cards)
 
 
 def _change(story: Story, rng: random.Random, n: int) -> Item:
@@ -519,8 +581,17 @@ def _feelings(story: Story, rng: random.Random, n: int) -> Item:
         raise CannotBuild("needs a character with one feeling")
     who, (word, event_id) = rng.choice(once)
     family = next((f for f in FEELING_FAMILIES if word in f), frozenset({word}))
-    wrong = [w for w in FEELING_WRONG if w not in family and not any(w in f and word in f for f in FEELING_FAMILIES)]
-    rng.shuffle(wrong)
+    # A feeling the story says of someone else comes first among the wrong tiles: when the right tile is the only
+    # feeling word that was heard, it can be picked by ear without knowing who felt it. A feeling word the story says
+    # that the reading gives to nobody may be this character's own at another moment, so it is never a wrong tile.
+    said = _words(" ".join(s.text for s in story.sentences))
+    others = {w for other, ws in felt.items() if other != who for w, _ in ws}
+    loose = {w for f in FEELING_FAMILIES for w in f if w in said} - others
+    heard = sorted(w for w in others if w not in family)
+    rng.shuffle(heard)
+    rest = [w for w in FEELING_WRONG if w not in family and w not in heard and w not in loose]
+    rng.shuffle(rest)
+    wrong = [*heard, *rest]
     event = next((e for e in story.events if e.id == event_id), None)
     evidence = (event.sentence,) if event and event.sentence else ()
     cards = (Card("right", word), *(Card(f"w{i}", w) for i, w in enumerate(wrong[:3])))
@@ -641,6 +712,18 @@ _MAX_TAP_CHOICES: Mapping[str, int] = {
     "ordinal": 2,
 }
 
+# Kinds laid out and arranged, which always tell a whole story, and the most tiles or places each kind lays out: a
+# step with that many is the kind's last.
+ARRANGED = frozenset({"order", "route", "cause", "scene"})
+# Kinds never told in part: the arranged ones, and those whose question is about the whole story (what happened
+# third, what it never named, how a thing was at the start) or whose stories are too few to cut (a sum, a fix).
+WHOLE_ONLY = ARRANGED | {"ordinal", "notin", "change", "sum", "problem_fix", "fix", "clue"}
+_MOST_TILES: Mapping[str, int] = {**_MAX_TAP_CHOICES, "order": MOST_IN_ORDER, "route": 3, "cause": 4, "scene": 4}
+
+# Kinds whose tiles tell an event in the reading's own words (a caption), which `TILE_WORDS` keeps short. The kinds whose
+# tiles are the story's sentences (heard, fix, clue) are sentences by design and are not in it.
+EVENT_TILES = frozenset({"first", "ordinal", "next", "problem_fix"})
+
 _STORY_AFFORDANCES: Mapping[StoryRoundKind, tuple[str, ...]] = {
     "answer": ("detail_questions",),
     "heard": ("sentences",),
@@ -706,8 +789,33 @@ def _question(item: Item) -> str:
     return item.prompt
 
 
-def _said_item(overlay: TemplateOverlay, item: Item) -> str:
-    base = _said_text(overlay)
+def _part(overlay: TemplateOverlay, evidence: Sequence[str], told: int | None) -> str:
+    """What a step tells of a story: all of it, or at most `told` sentences that hold every sentence the question rests
+    on (`evidence`). Two sentences are told as they are; four are filled from the sentences before, so that step holds
+    more than the one below it. A part never opens on a word that points back at what was not told ("She ran")."""
+    if told is None:
+        return _said_text(overlay)
+    ids = [s.id for s in overlay.sentences]
+    at = sorted(ids.index(e) for e in evidence if e in ids)
+    if not at or len(at) < len(set(evidence)):
+        raise CannotBuild("the question names no sentence of the story to tell on its own")
+    lo, hi = at[0], at[-1]
+    if hi - lo + 1 > told:
+        raise CannotBuild(f"the question rests on more than {told} sentences")
+
+    def loose(i: int) -> bool:
+        first = next(iter(overlay.sentences[i].text.split()), "")
+        return i > 0 and first.strip(".,!?;:\"'\u201c\u2018").lower() in LOOSE_OPENINGS
+
+    while lo > 0 and hi - lo + 1 < told and (loose(lo) or told > 2):
+        lo -= 1
+    if loose(lo):
+        raise CannotBuild("the part of the story would open on a word that points back")
+    return " ".join(s.text for s in overlay.sentences[lo : hi + 1])
+
+
+def _said_item(overlay: TemplateOverlay, item: Item, told: int | None = None) -> str:
+    base = _part(overlay, item.evidence, told)
     if item.round == "fix":
         return f"{base} Now listen again. {item.prompt}"
     return f"{base} {_question(item)}"
@@ -740,6 +848,11 @@ def _pictures(texts: Sequence[str]) -> list[str | None]:
     return [None] * len(texts)
 
 
+def _capital(text: str) -> str:
+    """A tile's words with a capital first letter, so the tiles of one board do not differ in it by accident."""
+    return text[:1].upper() + text[1:]
+
+
 def _bare(text: str) -> str:
     return "".join(c for c in text.lower() if c.isalnum() or c == " ").strip()
 
@@ -748,6 +861,8 @@ def _build_answer(
     cache_obj: _StoryPoolCache,
     rng: random.Random,
     choices: int,
+    rung: int = 2,
+    told: int | None = None,
     *,
     overlay_id: str | None = None,
 ) -> BuiltRound:
@@ -757,8 +872,20 @@ def _build_answer(
         qs = tuple((ov, q) for ov, q in qs if ov.id == tid)
     if not qs:
         raise CannotBuild("no story overlay has detail questions")
-    fits = list(_shorter([sq for sq in qs if len(sq[1].choices) >= min(choices, MOST_STORY)] or list(qs), choices))
-    ov, q = rng.choice(fits)
+    fits = [sq for sq in qs if len(sq[1].choices) >= min(choices, MOST_STORY)] or list(qs)
+    # The shortest stories are chosen as stories, then a question of one: counted as questions, a short story with
+    # many would fill the first step by itself.
+    short = {o.id for o, _ in _shorter(list({o.id: (o, None) for o, _ in fits}.values()), rung)}
+    fits = [sq for sq in fits if sq[0].id in short]
+    rng.shuffle(fits)
+    for ov, q in fits:
+        try:
+            said = _part(ov, q.evidence, told)
+            break
+        except CannotBuild:
+            continue
+    else:
+        raise CannotBuild("no detail question rests on so few sentences")
     key_id = q.key[0]
     key_choice = next(c for c in q.choices if c.id == key_id)
     wrong = [c.text for c in q.choices if c.id != key_id]
@@ -782,7 +909,7 @@ def _build_answer(
     )
     return BuiltRound(
         prompt="Listen to the story, then tap the answer.",
-        say=f"{_said_text(ov)} {q.prompt}",
+        say=f"{said} {q.prompt}",
         pictures=(SPEAKER_ICON,),
         options=options,
         answer=answer_id,
@@ -800,6 +927,8 @@ def _build_heard(
     cache_obj: _StoryPoolCache,
     rng: random.Random,
     choices: int,
+    rung: int = 2,
+    told: int | None = None,
     *,
     overlay_id: str | None = None,
 ) -> BuiltRound:
@@ -809,11 +938,14 @@ def _build_heard(
     )
     if not candidates:
         raise CannotBuild("no story overlay available")
-    ov = rng.choice(candidates)
+    ov = rng.choice([o for o, _ in _shorter([(o, None) for o in candidates], rung)])
     mine = list(cache_obj.sentences[ov.id])
-    if not mine:
+    # A part of the story is its opening: the start is the one place a few sentences stand up alone.
+    said = _said_text(ov) if told is None else " ".join(s.text for s in ov.sentences[:told])
+    heard = [m for m in mine if m in said]
+    if not heard:
         raise CannotBuild(f"story {ov.id!r} has no sentences of 3+ words")
-    answer = rng.choice(mine)
+    answer = rng.choice(heard)
     others = sorted({x for peer in ordered if peer.id != ov.id for x in cache_obj.sentences[peer.id]} - set(mine))
     shown = [answer, *rng.sample(others, min(choices, MOST_STORY, len(others) + 1) - 1)]
     rng.shuffle(shown)
@@ -833,7 +965,7 @@ def _build_heard(
     )
     return BuiltRound(
         prompt="Listen to the story, then tap what was in it.",
-        say=f"{_said_text(ov)} Which of these was in the story?",
+        say=f"{said} Which of these was in the story?",
         pictures=(SPEAKER_ICON,),
         options=options,
         answer=answer_id,
@@ -847,11 +979,26 @@ def _build_heard(
     )
 
 
-def _shorter[T](pairs: Sequence[tuple[TemplateOverlay, T]], choices: int) -> Sequence[tuple[TemplateOverlay, T]]:
-    """The easiest step (two to pick from) tells only the shorter half of the stories."""
-    if choices > 2 or len(pairs) < 4:
+def _place(kind: str, choices: int, top: int | None) -> int:
+    """A step's place in `PLACES`. A step that gives no `top` is placed by its tiles, among the places that tell a
+    whole story: the kind's first step takes the shortest stories, its last (the most tiles the kind lays out) any."""
+    if top is not None:
+        place = max(0, min(LAST, top))
+    elif choices >= _MOST_TILES[kind]:
+        place = LAST
+    else:
+        place = WHOLE + max(0, min(1, choices - FIRST_STEP.get(kind, 2)))
+    return max(WHOLE, place) if kind in WHOLE_ONLY else place
+
+
+def _shorter[T](pairs: Sequence[tuple[TemplateOverlay, T]], rung: int) -> Sequence[tuple[TemplateOverlay, T]]:
+    """A ladder climbs in how much there is to hold, not only in tiles: the first step tells the shortest third of the
+    stories, the next the shortest two thirds, the last any. Never fewer than `FEWEST_SHORT`, so a small pool still
+    varies. (Every step used to draw from all of them, so the easiest step could tell the longest story.)"""
+    if rung >= 2 or len(pairs) <= FEWEST_SHORT:
         return pairs
-    return sorted(pairs, key=lambda pair: (len(pair[0].sentences), pair[0].id))[: (len(pairs) + 1) // 2]
+    keep = max(FEWEST_SHORT, -(-len(pairs) * (rung + 1) // 3))
+    return sorted(pairs, key=lambda pair: (len(pair[0].sentences), pair[0].id))[:keep]
 
 
 def _pick_structure(
@@ -860,12 +1007,13 @@ def _pick_structure(
     rng: random.Random,
     n: int,
     *,
+    rung: int = 2,
     overlay_id: str | None = None,
 ) -> tuple[TemplateOverlay, Item]:
     pairs = cache_obj.pool(kind, overlay_id=overlay_id)
     if not pairs:
         raise CannotBuild(f"no story overlay can build a {kind} round")
-    order = list(_shorter(pairs, n))
+    order = list(_shorter(pairs, rung))
     rng.shuffle(order)
     for ov, story in order:
         try:
@@ -882,28 +1030,39 @@ def _clean_structure(
     n: int,
     make: Callable[[TemplateOverlay, Item], BuiltRound],
     *,
+    rung: int = 2,
     overlay_id: str | None = None,
 ) -> BuiltRound:
-    for _ in range(TRIES):
-        try:
-            ov, item = _pick_structure(kind, cache_obj, rng, n, overlay_id=overlay_id)
-            return make(ov, item)
-        except CannotBuild:
-            continue
+    # The stories are admitted before their board is made, so the shortest may all fail on it (a tile too long, a part
+    # that cannot be told alone). Then the step takes the next longer ones, not no round at all.
+    for wider in range(rung, 3):
+        for _ in range(TRIES):
+            try:
+                ov, item = _pick_structure(kind, cache_obj, rng, n, rung=wider, overlay_id=overlay_id)
+                return make(ov, item)
+            except CannotBuild:
+                continue
     raise CannotBuild(f"no story overlay could build a clean {kind} round")
 
 
-def _tap_built(kind: str, ov: TemplateOverlay, item: Item, rng: random.Random, choices: int) -> BuiltRound:
+def _tap_built(
+    kind: str, ov: TemplateOverlay, item: Item, rng: random.Random, choices: int, told: int | None = None
+) -> BuiltRound:
     right = _key_ids(item)
     answers = [c for c in item.cards if c.id in right]
     wrong = [c for c in item.cards if c.id not in right]
     if not answers or not wrong:
         raise CannotBuild(f"a {kind} round needs an answer and a wrong card")
-    rng.shuffle(wrong)
+    if (
+        kind != "feelings"
+    ):  # its wrong cards come in order: a feeling the story says of someone else is kept (`_feelings`)
+        rng.shuffle(wrong)
     shown = [answers[0], *wrong[: max(1, min(choices, PICK_MOST, len(item.cards)) - 1)]]
     rng.shuffle(shown)
     if len({c.text for c in shown}) < len(shown):
         raise CannotBuild("two cards say the same")
+    if kind in EVENT_TILES and any(len(c.text.split()) > TILE_WORDS for c in shown):
+        raise CannotBuild("a tile is too long to read for a round that asks for listening")
     said = answers[0].text
     if kind == "clue" and _bare(said) in _bare(item.prompt):
         raise CannotBuild("the question says the answer's own words")
@@ -925,7 +1084,7 @@ def _tap_built(kind: str, ov: TemplateOverlay, item: Item, rng: random.Random, c
     )
     return BuiltRound(
         prompt=f"Listen to the story, then {_LISTEN[kind]}.",
-        say=_said_item(ov, item),
+        say=_said_item(ov, item, told),
         pictures=(SPEAKER_ICON,),
         options=options,
         answer=answer_id,
@@ -970,6 +1129,7 @@ def _build_in_order(
     cache_obj: _StoryPoolCache,
     rng: random.Random,
     choices: int,
+    rung: int = 2,
     *,
     overlay_id: str | None = None,
 ) -> BuiltRound:
@@ -985,21 +1145,26 @@ def _build_in_order(
             BuiltPlace(id=w, label=w, word=w, picture=None, takes=(k,), holds=1)
             for w, k in zip(ORDINALS, key, strict=False)
         )
-        pieces = tuple(BuiltPiece(id=c.id, label=c.text, word=c.text, picture=None) for c in item.cards if c.id in key)
+        pieces = tuple(
+            BuiltPiece(id=c.id, label=_capital(c.text), word=_capital(c.text), picture=None)
+            for c in item.cards
+            if c.id in key
+        )
         story = next(s for o, s in cache_obj.pool(kind) if o.id == ov.id)
         done = f"{done_prefix} {', then '.join(_mid_sentence(story, by_id[k].text) for k in key)}."
         if [p.id for p in pieces] == key:  # laid out in the answer's order, the story would not be needed
             pieces = (*pieces[1:], pieces[0])
         return _arranged_built("sequence", ov, item, listen, places, pieces, done)
 
-    most = max(3, min(len(ORDINALS), choices))
-    return _clean_structure(kind, cache_obj, rng, most, make, overlay_id=overlay_id)
+    most = max(3, min(MOST_IN_ORDER if kind == "order" else MOST_ON_ROUTE, choices))
+    return _clean_structure(kind, cache_obj, rng, most, make, rung=rung, overlay_id=overlay_id)
 
 
 def _build_cause(
     cache_obj: _StoryPoolCache,
     rng: random.Random,
     choices: int,
+    rung: int = 2,
     *,
     overlay_id: str | None = None,
 ) -> BuiltRound:
@@ -1035,13 +1200,14 @@ def _build_cause(
             "Yes! Each one is with what it made happen.",
         )
 
-    return _clean_structure("cause", cache_obj, rng, 4, make, overlay_id=overlay_id)
+    return _clean_structure("cause", cache_obj, rng, 4, make, rung=rung, overlay_id=overlay_id)
 
 
 def _build_scene(
     cache_obj: _StoryPoolCache,
     rng: random.Random,
     choices: int,
+    rung: int = 2,
     *,
     overlay_id: str | None = None,
 ) -> BuiltRound:
@@ -1080,12 +1246,14 @@ def _build_scene(
             "Yes! Every thing is where the story put it.",
         )
 
-    return _clean_structure("scene", cache_obj, rng, 4, make, overlay_id=overlay_id)
+    return _clean_structure("scene", cache_obj, rng, 4, make, rung=rung, overlay_id=overlay_id)
 
 
-def _pictured(built: BuiltRound, choices: int) -> BuiltRound:
-    """The easiest step (two to pick from) shows the story's picture, where there is one, in place of the speaker."""
-    show = storypictures.shown(str(built.stimulus["overlay_id"])) if choices <= 2 else ""
+def _pictured(kind: str, built: BuiltRound, pictured: bool) -> BuiltRound:
+    """A kind's first steps show the story's picture, where there is one, in place of the speaker: a first listener
+    holds a story by its picture, and the steps above take it away (`PLACES`). Every tapped kind has it but those that
+    ask how many (`COUNTED_KINDS`), since the picture shows the number."""
+    show = storypictures.shown(str(built.stimulus["overlay_id"])) if pictured and kind not in COUNTED_KINDS else ""
     return dataclasses.replace(built, stimulus={**built.stimulus, "show": show}) if show else built
 
 
@@ -1094,30 +1262,36 @@ def _build_story_built(
     rng: random.Random,
     choices: int,
     *,
+    top: int | None = None,
     overlay_id: str | None = None,
     overlays: Sequence[TemplateOverlay] | None = None,
 ) -> BuiltRound:
+    """`top` is the step's place on the kind's ladder (`PLACES`: 0 tells one or two sentences, 2 the first whole story,
+    4 any story with no picture). None reads it from `choices` (`_place`), which is all a kind whose steps add a tile
+    needs; a kind that always has two tiles gives it, or every step would be its last."""
     cache_obj = _active_story_cache(overlays)
+    told, rung, pictured = PLACES[_place(kind, choices, top)]
     if kind == "answer":
-        return _pictured(_build_answer(cache_obj, rng, choices, overlay_id=overlay_id), choices)
+        return _pictured(kind, _build_answer(cache_obj, rng, choices, rung, told, overlay_id=overlay_id), pictured)
     if kind == "heard":
-        return _pictured(_build_heard(cache_obj, rng, choices, overlay_id=overlay_id), choices)
+        return _pictured(kind, _build_heard(cache_obj, rng, choices, rung, told, overlay_id=overlay_id), pictured)
     if kind in ("order", "route"):
-        return _build_in_order(kind, cache_obj, rng, choices, overlay_id=overlay_id)
+        return _build_in_order(kind, cache_obj, rng, choices, rung, overlay_id=overlay_id)
     if kind == "cause":
-        return _build_cause(cache_obj, rng, choices, overlay_id=overlay_id)
+        return _build_cause(cache_obj, rng, choices, rung, overlay_id=overlay_id)
     if kind == "scene":
-        return _build_scene(cache_obj, rng, choices, overlay_id=overlay_id)
+        return _build_scene(cache_obj, rng, choices, rung, overlay_id=overlay_id)
     eff_choices = min(choices, _MAX_TAP_CHOICES[kind])
     built = _clean_structure(
         kind,
         cache_obj,
         rng,
         4,
-        lambda ov, item: _tap_built(kind, ov, item, rng, eff_choices),
+        lambda ov, item: _tap_built(kind, ov, item, rng, eff_choices, told),
+        rung=rung,
         overlay_id=overlay_id,
     )
-    return _pictured(built, choices) if kind == "notin" else built
+    return _pictured(kind, built, pictured)
 
 
 def _drawn(name: str | None) -> str:
@@ -1176,11 +1350,12 @@ def build_story_body(
     rng: random.Random,
     choices: int,
     *,
+    top: int | None = None,
     overlay_id: str | None = None,
     overlays: Sequence[TemplateOverlay] | None = None,
 ) -> Body:
     """Build a legacy `Body` for `rounds.py` / `utility@1..61` replay via the native story overlay engine."""
-    built = _build_story_built(kind, rng, choices, overlay_id=overlay_id, overlays=overlays)
+    built = _build_story_built(kind, rng, choices, top=top, overlay_id=overlay_id, overlays=overlays)
     return _built_to_legacy_body(built)
 
 
@@ -1400,6 +1575,9 @@ class StoryOverlayParams(BaseModel):
     round_kind: StoryRoundKind
     overlay_id: str | None = None
     choices: int | None = None
+    # The step's place on the kind's ladder (`_build_story_built`): a step of a two-tile kind sets it, since its tiles
+    # do not say which step it is.
+    top: int | None = None
 
 
 class StoryOverlayGenerator:
@@ -1456,7 +1634,7 @@ class StoryOverlayGenerator:
         del ctx, data, wording
         p = cast("StoryOverlayParams", params)
         choices = p.choices if p.choices is not None else (step.choices or 2)
-        return _build_story_built(p.round_kind, rng, choices, overlay_id=p.overlay_id)
+        return _build_story_built(p.round_kind, rng, choices, top=p.top, overlay_id=p.overlay_id)
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
         return _check_overlay_round(key, response)

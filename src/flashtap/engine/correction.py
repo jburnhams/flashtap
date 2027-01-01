@@ -1,4 +1,4 @@
-"""A correction to the chance of a right first answer, from how the learner has been doing lately. Logged, not used.
+"""A correction to the chance of a right first answer, from how the learner has been doing lately.
 
 The engine's `p_right` (`model.Knowledge`: the skills a round needs, and the chance of a lucky tap) says little more than
 the learner's average does, and rates skills not yet seen far too low. This is a small logistic regression over that
@@ -6,8 +6,8 @@ number and recent form: the share right of the learner's last answers on the kin
 the kind is new to them. It is fitted with the engine's weights (the `engine_fit` job), held near "no correction", and
 kept only while it predicts the latest answers better than the engine alone and than the correction already kept.
 
-Nothing is chosen by it: `shared.py` writes `p_corrected` beside `p_right` for each candidate of a decision, so the two
-can be compared on answers still to come before the scheduler takes it up.
+The picker starts its guess of a made round from it (`picker.py`), and logs that guess on the decision. The engine's own
+choice reads only its own chance.
 """
 
 import json
@@ -219,6 +219,19 @@ def read(home: Path) -> Correction | None:
     except (OSError, ValueError):
         return None
     return c if len(c.weights) == len(NONE) else None
+
+
+Form = tuple[Correction, dict[str, list[bool]], list[bool]]
+"""The kept correction, and the learner's earlier first answers on each kind and on any."""
+
+
+def form_at(db: Session, learner_id: str, at: datetime, home: Path) -> Form | None:
+    """The learner's form as it was at `at`. None with no correction, or one fitted since, which could have learned from
+    the answer it would be guessing."""
+    c = read(home)
+    if c is None or c.at > at:
+        return None
+    return (c, *form(db, learner_id, at))
 
 
 def refit(db: Session, home: Path, at: datetime) -> str:

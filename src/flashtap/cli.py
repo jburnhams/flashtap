@@ -149,6 +149,36 @@ def cmd_content_list(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_content_coverage(args: argparse.Namespace) -> int:
+    """How many skills of the research graph have a round (`content/coverage.py`)."""
+    from flashtap.content import coverage
+    from flashtap.learners import db
+
+    _utf8()
+    found = coverage.rows(coverage.best_rounds(db.open_engine()), args.subject or (), args.band or ())
+    if args.json:
+        print(coverage.as_json(found))
+        return 0
+    print("\n".join(coverage.lines(found)))
+    if args.missing:
+        print("\n".join(["", "No round yet:", *(f"  {r.band} {s}" for r in found for s in r.missing)]))
+    return 0
+
+
+def cmd_content_adopted(args: argparse.Namespace) -> int:
+    """The skills to take out of draft in learning-research: research ids only, one a line, for its `adopt.py`."""
+    from sqlalchemy.orm import Session
+
+    from flashtap.content import coverage
+    from flashtap.learners import db
+
+    _utf8()
+    with Session(db.open_engine()) as s:
+        for skill in coverage.adopted(s):
+            print(skill)
+    return 0
+
+
 def _skills() -> list[SkillInfo]:
     s = content.summarise(content.load(), {m.value: ids for m, ids in rounds.MODE_SKILLS.items()})
     return [SkillInfo(id=k.id, title=k.title, domain=k.domain, strand=k.strand) for k in s.skills]
@@ -238,6 +268,8 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
             print(f"{names[d.learner_id]}: {d.status}, {c['made']} made, {c['carried']} {kept}, {c['dropped']} dropped")
         for kind in d.stuck:
             print(f"  stuck {kind}: not made; the kinds it rests on are made in its place")
+        for kind in d.known:
+            print(f"  known {kind}: made only to open a sitting, if at all; no review is due")
         for kind, why in sorted(d.dropped.items()):
             print(f"  dropped {kind}: {why[0]}")
         if d.reason:
@@ -1568,6 +1600,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     sy.add_argument("source", help="the file `export_bundle.py --out` wrote")
     sy.add_argument("--to", help="write here instead of the packaged bundle (for tests)")
     sy.set_defaults(fn=cmd_content_sync)
+    cv = csub.add_parser("coverage", help="count the research graph's skills that have a round, by subject and band")
+    cv.add_argument("--subject", action="append", help="only this subject (english, maths, ...); may be repeated")
+    cv.add_argument("--band", action="append", help="only bands starting with this (L0, L1.2, ...); may be repeated")
+    cv.add_argument("--missing", action="store_true", help="also name each skill that could have a round and has none")
+    cv.add_argument("--json", action="store_true")
+    cv.set_defaults(fn=cmd_content_coverage)
+    ad = csub.add_parser("adopted", help="skills whose live round was played with nobody stuck, for learning-research")
+    ad.set_defaults(fn=cmd_content_adopted)
     lr = sub.add_parser("learners", help="read the learner records")
     lsub = lr.add_subparsers(dest="learners_cmd", required=True)
     ll = lsub.add_parser("list", help="each learner with the rounds recorded")

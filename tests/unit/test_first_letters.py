@@ -109,6 +109,32 @@ def test_near_wrong_letters_are_closer_in_sound_than_apart_ones() -> None:
     assert close("apart") == 0
 
 
+def test_the_close_step_of_phase_3_lays_sounds_heard_as_each_other() -> None:
+    """Letters in pairs had no near sound at all, so "close together" was as random as "apart" (review, 2027-01-01)."""
+    for seed in range(200):
+        built = _built("flashtap.letters_for_sound", {"graphemes": PHASE_3, "wrong": "near"}, 4, seed)
+        near = any(o.distractor == dx.PHONOLOGICAL_NEIGHBOUR for o in built.options)
+        assert near or built.hear == "/ŋ/", built  # n and m, heard as ng, are not Phase 3 letters
+        card = _built("flashtap.grapheme_sound", {"graphemes": PHASE_3, "wrong": "near"}, 3, seed)
+        close = {n for g in fl.correspondences((_show(card),)) for n in dx.close_sounds(g.phoneme)}
+        assert _show(card) == "ng" or close & {(o.word or "").strip("/") for o in card.options}, card
+
+
+def test_a_sound_card_asks_for_nothing_to_be_said() -> None:
+    for letters, ask in (("s", "What sound does this letter make?"), ("sh", "What sound do these letters make?")):
+        built = _built(
+            "flashtap.grapheme_sound",
+            {"graphemes": [letters, "m", "t"]},
+            2,
+            next(
+                s
+                for s in range(50)
+                if _show(_built("flashtap.grapheme_sound", {"graphemes": [letters, "m", "t"]}, 2, s)) == letters
+            ),
+        )
+        assert built.prompt.startswith(ask)
+
+
 def test_only_the_right_letters_are_heard_in_the_word() -> None:
     for seed in range(600):
         built = _built("flashtap.letters_for_sound", {"graphemes": PHASE_3, "form": "in_word"}, 3, seed)

@@ -176,7 +176,8 @@ def _box_round(
 def colour_box(rng: random.Random, choices: int) -> Body:
     """Every shape of the named colour into the box: the colour word picks out several things of different shapes,
     where Colours asks for the one shape of that colour."""
-    shapes = list(lexicon.words().shapes)
+    # A white shape is drawn in greys to show on the page, and nobody is wrong to call it grey.
+    shapes = [t for t in lexicon.words().shapes if t.colour != "white"]
     colour = rng.choice(sorted({t.colour for t in shapes if t.colour}))
     inside, outside = _boxed(
         rng, choices, [t for t in shapes if t.colour == colour], [t for t in shapes if t.colour != colour]
@@ -221,13 +222,16 @@ def letter_box(rng: random.Random, choices: int) -> Body:
 FIRST_PAIRS = (2, 4)
 
 
-def first_sounds(rng: random.Random, choices: int) -> Body:
-    """Each picture onto the letters of its first sound, with at least one sound written with two letters (ship on
+def first_sounds(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """`top` 0 keeps to sounds of one letter, for a learner who has not met sh and ch; otherwise each picture onto the letters of its first sound, with at least one sound written with two letters (ship on
     sh). Listen and Sounds only ask for one-letter sounds or a sound heard alone; here the sound is in a word, and the
     first letter of a two-letter sound (s for ship) is offered when it can be, as the tempting wrong place."""
     words = [t for t in lexicon.words().everything if t.onset is not None and t.category != "shapes"]
     k = max(FIRST_PAIRS[0], min(FIRST_PAIRS[1], choices))
-    two = rng.choice(sorted((t for t in words if t.onset and len(t.onset.grapheme) == 2), key=lambda t: t.id))
+    size = 1 if top == 0 else 2
+    if top == 0:
+        words = [t for t in words if t.onset and len(t.onset.grapheme) == 1]
+    two = rng.choice(sorted((t for t in words if t.onset and len(t.onset.grapheme) == size), key=lambda t: t.id))
     chosen = [two]
 
     def free(t: lexicon.Thing) -> bool:
@@ -238,7 +242,7 @@ def first_sounds(rng: random.Random, choices: int) -> Body:
             for c in chosen
         )
 
-    lure = [t for t in words if t.onset and two.onset and t.onset.grapheme == two.onset.grapheme[0]]
+    lure = [t for t in words if size == 2 and t.onset and two.onset and t.onset.grapheme == two.onset.grapheme[0]]
     if lure:
         chosen.append(rng.choice(sorted(lure, key=lambda t: t.id)))
     pool = sorted(words, key=lambda t: t.id)

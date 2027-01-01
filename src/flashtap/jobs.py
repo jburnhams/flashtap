@@ -363,6 +363,7 @@ def rounds_make(job: Job) -> dict[str, Any]:
                     "size": size,
                     "withdrawn": 0,
                     "stuck": [],
+                    "known": [],
                     "voice": {"checked": False},
                 }
     finally:
@@ -388,6 +389,7 @@ def rounds_make(job: Job) -> dict[str, Any]:
         "size": size,
         "withdrawn": sum(d.withdrawn for d in done),
         "stuck": sorted({k for d in done for k in d.stuck}),
+        "known": sorted({k for d in done for k in d.known}),
         "voice": voiced.result() if voiced is not None else {"checked": False},
     }
 

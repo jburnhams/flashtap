@@ -7,10 +7,11 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
-from sqlalchemy import func, select, update
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from flashtap import content, kindstatus, rounds
@@ -82,6 +83,7 @@ LAST = "maths.cardinality.last_number"
 GIVE = "maths.cardinality.give_n"
 NUMERAL = "maths.numerals.recognise"
 ONE_TO_ONE = "maths.counting.one_to_one"
+FORWARDS = "maths.verbal_count.forwards"
 FIRST_STEPS = (
     "language.matching.picture",
     "language.matching.colour",
@@ -141,11 +143,12 @@ def event(
 
 
 def test_graph_closes_strong_prerequisites_over_the_skills_the_rounds_assess() -> None:
-    assert {COUNT, ONE_TO_ONE, "maths.verbal_count.forwards"} <= G.before[LAST]
-    assert G.before[GIVE] >= G.before[LAST] | {LAST}
+    assert FORWARDS in G.before[COUNT]
+    assert G.before[GIVE] >= G.before[COUNT] | {COUNT}
+    assert not {ONE_TO_ONE, LAST} & G.before[GIVE]  # parts of counting, not steps on the way to it
     assert GIVE in G.after[COUNT]
-    assert G.depth(ONE_TO_ONE) == 0
-    assert G.depth(GIVE) == 3
+    assert G.depth(FORWARDS) == 0
+    assert G.depth(GIVE) == 2
     small = model.graph(skills=[GIVE, COUNT])  # a chain through a skill left out still links its ends
     assert small.before == {GIVE: frozenset({COUNT}), COUNT: frozenset()}
     assert small.after[COUNT] == frozenset({GIVE})
@@ -154,8 +157,8 @@ def test_graph_closes_strong_prerequisites_over_the_skills_the_rounds_assess() -
 def test_a_right_answer_places_unseen_prerequisites_and_a_wrong_one_unseen_dependents() -> None:
     k = fold([event(Mode.GIVE)], G)
     assert k.p(GIVE) > 0.5
-    assert k.p(LAST) == pytest.approx(0.9 * k.p(GIVE))  # unseen: inferred from the graph
-    assert k.state(LAST).own == 0
+    assert k.p(FORWARDS) == pytest.approx(0.9 * k.p(GIVE))  # unseen: inferred from the graph
+    assert k.state(FORWARDS).own == 0
 
     k = fold([event(Mode.COUNTING), event(Mode.COUNTING, right=False, at=T0 + timedelta(minutes=1))], G)
     assert k.state(COUNT).own == 2
@@ -274,8 +277,8 @@ def test_breaks_are_offered_after_misses_and_every_few_rounds_never_twice_runnin
     assert missed.misses() == 3
 
 
-def test_the_shared_engines_draw_gives_every_candidate_the_chance_the_earlier_formula_did() -> None:
-    """utility@53 hands the draw to strata_python.recommend; the chances, which the offline check and a replay read, are
+def test_the_draw_gives_every_candidate_the_chance_the_earlier_formula_did() -> None:
+    """utility@53 moved the draw (`engine/draw.py`); the chances, which the offline check and a replay read, are
     those of utility@52's softmax and area-balanced uniform share, so a session plays alike."""
     k = Knowledge(G)
     for step in range(3):
@@ -336,11 +339,11 @@ def test_a_known_gap_in_a_prerequisite_sets_a_round_aside() -> None:
     ]
     log += [event(Mode.SORT_SOUNDS, right=False, at=T0 + timedelta(minutes=9))]
     k = fold(log, G, told=started())
-    k.state("literacy.letters.identify").own = 2  # as if seen twice and still not known
-    k.state("literacy.letters.identify").p = 0.1
+    k.state(COUNT).own = 2  # as if seen twice and still not known
+    k.state(COUNT).p = 0.1
     cands = {x.mode: x for x in decide(k, past(), CONFIG, "s:0", T0).candidates}
-    assert cands[Mode.CAPITALS].set_aside is SetAside.PREREQUISITE
-    assert cands[Mode.CAPITALS].probability == 0.0
+    assert cands[Mode.GIVE].set_aside is SetAside.PREREQUISITE
+    assert cands[Mode.GIVE].probability == 0.0
     assert cands[Mode.MATCHING].set_aside is None
 
 
@@ -1339,9 +1342,10 @@ def test_what_a_learner_likes_nudges_the_kinds_offered(db_session: Session, fox:
     assert liked[Mode.COUNTING].enjoyment == pytest.approx(plain[Mode.COUNTING].enjoyment + POLICY.weights.liked)
     assert liked[Mode.COUNTING].probability > plain[Mode.COUNTING].probability
     assert liked[Mode.LISTEN].liked == 0.0
-    picks = [decide(k, past(), CONFIG, f"s:{i}", T0, likes={"counting": 1.0}) for i in range(600)]
-    assert any(Why.LIKED in c.rationale for c in picks if c.mode == Mode.COUNTING)
-    assert all(Why.LIKED not in c.rationale for c in picks if c.mode != Mode.COUNTING)
+    # A kind that is often picked here: Counting comes up about once in 150, so a run without one said nothing.
+    picks = [decide(k, past(), CONFIG, f"s:{i}", T0, likes={"ten_frame": 1.0}) for i in range(60)]
+    assert any(Why.LIKED in c.rationale for c in picks if c.mode == Mode.TEN_FRAME)
+    assert all(Why.LIKED not in c.rationale for c in picks if c.mode != Mode.TEN_FRAME)
     assert explain(next(c for c in picks if Why.LIKED in c.rationale), {}, CONFIG, 0).count("They have liked") == 1
 
 
@@ -1373,9 +1377,7 @@ def test_a_grown_ups_override_places_a_skill_and_its_neighbours(db_session: Sess
     assert k.p(COUNT) == TOLD_P["can"]
     assert k.state(COUNT).told
     assert k.state(COUNT).own == 0
-    assert k.p(ONE_TO_ONE) == pytest.approx(
-        Params().imply * TOLD_P["can"]
-    )  # a prerequisite lifted, as by a right answer
+    assert k.p(FORWARDS) == pytest.approx(Params().imply * TOLD_P["can"])  # a prerequisite lifted, as by a right answer
     shown = event(Mode.MISSING, at=T0 - timedelta(hours=1))  # numerals shown, so a miss in Counting counts
     after = fold([shown, event(Mode.COUNTING, right=False, at=T0 + timedelta(minutes=1))], G, told=[can])
     assert after.p(COUNT) < TOLD_P["can"]  # an answer after it moves it on
@@ -1486,7 +1488,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@37",  # 0.70.1: no longer the current version, so it replays (stranded skills stopped counting at 38)
             "utility@42",  # 0.77.0: no longer the current version, so it replays (Breathy or voiced th came at 43)
             "utility@41",  # 0.76.0: no longer the current version, so it replays (Read the er word came at 42)
-            "utility@52",  # 0.101.0: no longer the current version, so it replays (the shared engine's draw came at 53)
+            "utility@52",  # 0.101.0: no longer the current version, so it replays (the draw moved at 53)
             "utility@53",  # 0.102.0: no longer the current version, so it replays (the beat, pitch, loudness and rhythm kinds came at 54)
             "utility@57",  # 0.105.0: no longer the current version, so it replays (the lesson kinds came at 58)
             "utility@56",  # 0.104.0: no longer the current version, so it replays (what they did about it and then and now came at 57)
@@ -2192,239 +2194,62 @@ def test_the_variety_override_shows_in_the_decision_and_only_from_utility_39(mon
             assert (Why.VARIETY in o.rationale) is (action in policy.LEARNING)
 
 
-# The shared recommender's copy of each decision (engine/shared.py)
+# The shared recommender's copy of each decision, no longer written (0.153.0), and the correction kept beside the engine
 
 
-def test_each_round_is_copied_to_the_shared_log_with_its_answer_and_replays_there(
+def test_no_decision_is_copied_and_a_deleted_learner_leaves_the_copies_made_before(
     db_session: Session, fox: str
 ) -> None:
-    from strata_python import recommend
-    from strata_python.recommend.store import DecisionLog
-
     from flashtap.learners.models import RECOMMEND
 
-    made = play_session(db_session, fox, Config(choices=3, tries=2, max_rounds=5, break_every=2), T0)
-    log = DecisionLog(db_session.get_bind(), RECOMMEND)  # type: ignore[arg-type]
-    copied = log.decisions(person=fox)
-    rounds_made = [n for n in made if n.action is Action.ROUND]
-    assert len(copied) == len(rounds_made) > 0  # breaks and the end choose nothing and are not copied
-    for d, n in zip(copied, rounds_made, strict=True):
-        assert d.surface == "flashtap:next"
-        assert d.person == fox
-        assert [o.activity for o in d.offered] == [n.round.mode.value]
-        assert d.offered[0].propensity == pytest.approx(n.probability)
-        assert sum(c.chance or 0.0 for c in d.candidates) == pytest.approx(1.0)
-        assert all(c.own and c.group for c in d.candidates)
-        again = recommend.replay(d)
-        for a, b in zip(d.candidates, again.candidates, strict=True):
-            assert a == b, (a, b)
-        assert again == d  # the shared engine's own record of the draw makes it again
-    assert {d.snapshot for d in copied} == {f"flashtap-{T0.date().isoformat()}"}  # the day's stamp, written once
-    snap = log.latest_snapshot()
-    assert snap is not None
-    assert snap.data["fitted"] is False
-    assert db_session.execute(select(func.count()).select_from(RECOMMEND.snapshots)).scalar() == 1  # written once
-    events = log.events()
-    assert [e.name for e in events] == ["answered"] * len(rounds_made)
-    assert {e.activity for e in events} == {n.round.mode.value for n in rounds_made}
-    assert all(e.value in (0.0, 1.0) for e in events)
+    owl = store.add_learner(db_session, "Owl").id
+    play_session(db_session, fox, Config(choices=3, tries=2, max_rounds=3, break_every=0), T0)
+    d, e = RECOMMEND.decisions, RECOMMEND.events
+
+    def left() -> tuple[list[str], list[str]]:
+        return list(db_session.scalars(select(d.c.id).order_by(d.c.id))), list(db_session.scalars(select(e.c.decision)))
+
+    assert left() == ([], [])
+    for who in (fox, owl):  # as 0.152.0 left them
+        blank = {c.name: {} if "JSON" in str(c.type).upper() else 0.0 for c in d.c if not c.nullable}
+        db_session.execute(d.insert().values(blank | {"id": f"{who}:0", "person": who, "surface": "flashtap:next"}))
+        gone = {c.name: 0.0 for c in e.c if not c.nullable and not c.primary_key}
+        db_session.execute(e.insert().values(gone | {"decision": f"{who}:0", "name": "answered", "key": who}))
+    db_session.commit()
+    store.delete_learner(db_session, fox)
+    assert left() == ([f"{owl}:0"], [f"{owl}:0"])
 
 
-def test_a_kept_correction_is_logged_beside_each_chance_and_changes_no_pick(
-    db_session: Session, fox: str, tmp_path, monkeypatch
+def test_the_correction_reads_the_engines_own_chances_and_only_answers_before_each(
+    db_session: Session, fox: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from strata_python.recommend.store import DecisionLog
-
-    from flashtap import settings
     from flashtap.engine import correction
-    from flashtap.learners.models import RECOMMEND
 
-    monkeypatch.setattr(settings.SETTINGS, "home", lambda: str(tmp_path))
-    kept = correction.Correction(
-        id="c1", at=T0 - timedelta(days=1), base=0.8, weights=[1, 1, 0, 0, 0], rows=1, loss=0.1, engine_loss=0.2
-    )
-    correction.write(kept, tmp_path)
     made = play_session(db_session, fox, Config(choices=3, tries=2, max_rounds=5, break_every=0), T0)
     rounds_made = [n for n in made if n.action is Action.ROUND]
-    copied = DecisionLog(db_session.get_bind(), RECOMMEND).decisions(person=fox)  # type: ignore[arg-type]
-    assert [d.offered[0].activity for d in copied] == [n.round.mode.value for n in rounds_made]
-    assert [d.offered[0].propensity for d in copied] == pytest.approx([n.probability for n in rounds_made])
-    for c in (c for d in copied for c in d.candidates):
-        assert c.features["correction"] == "c1"
-        assert c.features["p_corrected"] > c.features["p_right"]
-
-    # The fit reads the engine's own recorded chance, and only answers received before each decision.
     rows = correction.answers(db_session)
     assert len(rows) == len(rounds_made) > 0
     assert rows[0].every == ()
     assert rows[-1].every == tuple(r.right for r in rows[:-1])
-    assert rows[0].p_right in [c.features["p_right"] for c in copied[0].candidates]
     monkeypatch.setattr(correction, "MIN_ROWS", 2)
     monkeypatch.setattr(correction, "_train", lambda xs, ys: [4.0, 1.0, 0.0, 0.0, 0.0])
-    (tmp_path / correction.PATH).unlink()
     said = correction.refit(db_session, tmp_path, T0 + timedelta(days=1))
     fitted = correction.read(tmp_path)
-    if fitted is not None:
-        assert said.startswith(fitted.id)
-    else:
-        assert said.startswith("kept as before")
-    # A correction fitted after a decision is not written into a later copy of it.
-    from flashtap.engine import shared
-
+    assert said.startswith(fitted.id if fitted is not None else "kept as before")
+    # One fitted since is not used for a guess made before it; one from before is, with the learner's form.
+    kept = correction.Correction(
+        id="c1", at=T0 - timedelta(days=1), base=0.8, weights=[1, 1, 0, 0, 0], rows=1, loss=0.1, engine_loss=0.2
+    )
+    (tmp_path / correction.PATH).unlink(missing_ok=True)
+    later = T0 + timedelta(hours=1)
+    assert correction.form_at(db_session, fox, later, tmp_path) is None
+    correction.write(kept, tmp_path)
+    form = correction.form_at(db_session, fox, later, tmp_path)
+    assert form is not None
+    assert form[0].id == "c1"
+    assert len(form[2]) == len(rounds_made)
     correction.write(kept.model_copy(update={"at": T0 + timedelta(days=9)}), tmp_path)
-    assert shared._form(db_session, fox, T0) is None
-
-    # A correction that cannot be worked out costs only itself: the decision is still copied.
-    def broken(*a: object) -> None:
-        raise RuntimeError("no correction")
-
-    monkeypatch.setattr(shared, "_form", broken)
-    play_session(db_session, fox, Config(choices=3, tries=2, max_rounds=2, break_every=0), T0 + timedelta(days=2))
-    after = DecisionLog(db_session.get_bind(), RECOMMEND).decisions(person=fox)  # type: ignore[arg-type]
-    assert len(after) > len(copied)
-
-
-def test_deleting_a_learner_clears_the_shared_log_of_them(db_session: Session, fox: str) -> None:
-    from strata_python.recommend.store import DecisionLog
-
-    from flashtap.learners.models import RECOMMEND
-
-    play_session(db_session, fox, Config(choices=3, tries=2, max_rounds=3, break_every=0), T0)
-    log = DecisionLog(db_session.get_bind(), RECOMMEND)  # type: ignore[arg-type]
-    assert log.decisions(person=fox)
-    assert log.events()
-    store.delete_learner(db_session, fox)
-    assert log.decisions() == []
-    assert log.events() == []
-
-
-def test_a_failure_of_the_shared_log_never_reaches_the_learner(
-    db_session: Session, fox: str, monkeypatch, caplog
-) -> None:
-    from strata_python.recommend.store import DecisionLog
-
-    def broken(*a, **k):
-        raise RuntimeError("log down")
-
-    monkeypatch.setattr(DecisionLog, "record", broken)
-    monkeypatch.setattr(DecisionLog, "observe", broken)
-    made = play_session(db_session, fox, Config(choices=3, tries=2, max_rounds=3, break_every=0), T0)
-    assert [n.action for n in made][-1] is Action.END
-    assert "could not copy" in caplog.text
-
-
-def test_a_choice_of_two_is_copied_with_both_offers_its_pick_and_its_answer(db_session: Session, fox: str) -> None:
-    from strata_python import recommend
-    from strata_python.recommend.store import DecisionLog
-
-    from flashtap.learners.models import RECOMMEND
-
-    config = Config(choices=3, tries=2, max_rounds=6, break_every=0, choice_every=2)
-    info = sessions.start(db_session, fox, config, at=T0)
-    at = T0
-    for seq in range(6):
-        n = sessions.next_decision(db_session, info.id, seq, G, TITLES, at=at)
-        if n.action is Action.CHOICE:
-            break
-        answer(db_session, n, fox, right=True, at=at + timedelta(seconds=1))
-        at += timedelta(seconds=30)
-    assert n.action is Action.CHOICE
-    log = DecisionLog(db_session.get_bind(), RECOMMEND)  # type: ignore[arg-type]
-    name = f"{info.id}:{n.seq}"
-    (d,) = [x for x in log.decisions() if x.id == name]
-    assert len(d.offered) == 2
-    assert d.presentation == "chosen"
-    assert d.offered[0].propensity == pytest.approx(n.probability)
-    assert d.offered[1].propensity == 1.0
-    assert recommend.replay(d).offered[:1] == d.offered[:1]
-    picked = sessions.pick(db_session, info.id, n.seq, 1, TITLES, at=at)  # the second offer
-    chosen = str(picked.offers[1].mode)
-    assert [(e.name, e.activity, e.value) for e in log.events(name)] == [("picked", chosen, 1.0)]
-    answer(db_session, picked, fox, right=False, at=at + timedelta(seconds=2))
-    assert [(e.name, e.activity, e.value) for e in log.events(name)][-1] == ("answered", chosen, 0.0)
-
-
-def test_a_decision_whose_first_copy_failed_is_made_when_it_is_asked_for_again_or_answered(
-    db_session: Session, fox: str, monkeypatch
-) -> None:
-    from strata_python.recommend.store import DecisionLog
-
-    from flashtap.learners.models import RECOMMEND
-
-    real = DecisionLog.record
-    calls = {"n": 0}
-
-    def flaky(self, d):
-        calls["n"] += 1
-        if calls["n"] == 1:
-            raise RuntimeError("log down")
-        return real(self, d)
-
-    monkeypatch.setattr(DecisionLog, "record", flaky)
-    info = sessions.start(db_session, fox, Config(choices=3, tries=2, max_rounds=4, break_every=0), T0)
-    n = sessions.next_decision(db_session, info.id, 0, G, TITLES, at=T0)
-    log = DecisionLog(db_session.get_bind(), RECOMMEND)  # type: ignore[arg-type]
-    assert log.decisions() == []  # the first copy failed
-    sessions.next_decision(db_session, info.id, 0, G, TITLES, at=T0)  # the same request again
-    assert [d.id for d in log.decisions()] == [f"{info.id}:0"]
-    assert n.action is Action.ROUND
-
-
-def test_an_answer_finds_or_makes_the_copy_of_its_decision(db_session: Session, fox: str, monkeypatch) -> None:
-    from strata_python.recommend.store import DecisionLog
-
-    from flashtap.learners.models import RECOMMEND
-
-    real = DecisionLog.record
-    calls = {"n": 0}
-
-    def flaky(self, d):
-        calls["n"] += 1
-        if calls["n"] == 1:
-            raise RuntimeError("log down")
-        return real(self, d)
-
-    monkeypatch.setattr(DecisionLog, "record", flaky)
-    info = sessions.start(db_session, fox, Config(choices=3, tries=2, max_rounds=4, break_every=0), T0)
-    n = sessions.next_decision(db_session, info.id, 0, G, TITLES, at=T0)
-    log = DecisionLog(db_session.get_bind(), RECOMMEND)  # type: ignore[arg-type]
-    assert log.decisions() == []  # the first copy failed
-    answer(db_session, n, fox, right=True, at=T0 + timedelta(seconds=1))  # not asked for again: the answer makes it
-    assert [d.id for d in log.decisions()] == [f"{info.id}:0"]
-    assert [(e.name, e.value) for e in log.events()] == [("answered", 1.0)]
-
-
-def test_a_struck_answer_is_marked_struck_in_the_shared_log(db_session: Session, fox: str) -> None:
-    from strata_python.recommend.store import DecisionLog
-
-    from flashtap.learners.models import RECOMMEND
-
-    made = play_session(db_session, fox, Config(choices=3, tries=2, max_rounds=2, break_every=0), T0)
-    first = store.events(db_session, fox)[0]
-    store.strike(db_session, first.event_id, "someone else was playing", at=T0 + timedelta(days=1))
-    store.strike(db_session, first.event_id, "twice", at=T0 + timedelta(days=1))  # a second strike adds nothing
-    events = DecisionLog(db_session.get_bind(), RECOMMEND).events()  # type: ignore[arg-type]
-    assert [e.name for e in events if e.name == "struck"] == ["struck"]
-    assert len([e for e in events if e.name == "answered"]) == len([n for n in made if n.action is Action.ROUND])
-
-
-def test_if_the_shared_log_cannot_be_cleared_the_learner_is_not_deleted(
-    db_session: Session, fox: str, monkeypatch
-) -> None:
-    from flashtap.engine import shared
-
-    play_session(db_session, fox, Config(choices=3, tries=2, max_rounds=2, break_every=0), T0)
-
-    def broken(db, learner_id):
-        raise RuntimeError("log down")
-
-    monkeypatch.setattr(shared, "forget", broken)
-    with pytest.raises(RuntimeError, match="log down"):
-        store.delete_learner(db_session, fox)
-    db_session.rollback()
-    assert store.get_learner(db_session, fox) is not None
-    assert store.events(db_session, fox)
-    assert store.decisions(db_session, fox)
+    assert correction.form_at(db_session, fox, later, tmp_path) is None
 
 
 def test_the_five_held_back_story_kinds_are_set_aside_to_utility_55_and_open_at_56() -> None:
@@ -2794,29 +2619,6 @@ def test_a_kind_for_review_shows_its_steps_skills_and_how_each_step_has_gone(db_
     assert (blank.played, blank.learners, blank.first_played, blank.last_played) == (0, 0, None, None)
     with pytest.raises(ValueError, match="not a kind of round"):
         kindstatus.detail(db_session, Mode.MIXED)
-
-
-def test_the_days_stamp_is_written_once_even_out_of_order_and_a_failure_leaves_none(
-    db_session: Session, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from datetime import timedelta
-
-    from flashtap.engine import shared
-    from flashtap.learners.models import RECOMMEND
-
-    assert shared.stamp(db_session, "utility@61", T0) == f"flashtap-{T0.date().isoformat()}"
-    yesterday = shared.stamp(db_session, "utility@61", T0 - timedelta(days=1))
-    assert (
-        shared.stamp(db_session, "utility@61", T0) == f"flashtap-{T0.date().isoformat()}"
-    )  # not rewritten after a copy of an earlier day
-    assert yesterday
-    assert db_session.execute(select(func.count()).select_from(RECOMMEND.snapshots)).scalar() == 2
-
-    def broken(self, *a, **k):
-        raise RuntimeError("no")
-
-    monkeypatch.setattr(shared.DecisionLog, "save_snapshot", broken)
-    assert shared.stamp(db_session, "utility@61", T0) is None
 
 
 _SCOPED_MODES = [m for m in Mode if m is not Mode.MIXED and not m.value.startswith("lesson_")]

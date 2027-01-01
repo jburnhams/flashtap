@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: review plays each round, and the rules for how a round climbs (0.149.0)
+## 2027-01-01: review plays each round, and the rules for how a round climbs (0.154.0)
 
 **A board that could not be tried again after a miss passed every review, because review only saw it before an answer**
 
@@ -18,7 +18,105 @@ judging / review agent so it can find these and similar issues". The reviewer's 
   then one entry then several, everything by mouse, the school year.
 - `tests/unit/test_reviewkit.py`; `docs/round-review.md`.
 
-## 2027-01-01: a made round of a built-in kind is reviewed at its stored version (0.149.0)
+## 2027-01-01: a round sized again when its face arrives (0.153.0)
+
+**A round kept the size worked out before its font had arrived**
+
+Found as three screenshots that failed now and then in CI on a pull request with no web changes. `FitScreen` fits a round
+again when its height or the room changes; a font that arrives late can change only widths, so the layout chosen with the
+fallback face stayed: a first visit on a slow line could show a round smaller than it need be.
+
+- `web/play/FitScreen.tsx`: fits again when a font or a picture arrives (until the round is pressed, after which it only
+  shrinks, and is not centred again under the finger while it fits where it is), and measures with no scale applied.
+- `web/tests/integration/fit-screen.test.tsx`: a face, then a picture, that changes only widths; one that arrives after
+  the press; and a round measured again once it has been scaled.
+
+## 2027-01-01: press the thing itself in number rounds (0.153.0)
+
+**The owner: "Buttons should be a last resort if images or other round parts can be clicked or interacted with directly"**
+
+- `web/package.json`: strata-react 3.26.4, whose boards sort numbers by pressing one of two boxes, count a shape's
+  corners, edges, squares and sides as they are pressed, find two numbers that make a total by pressing the numbers, and
+  draw the shortest way as a picture map whose roads are pressed. Number keys stop at 5 or 10 under a few things.
+- `src/flashtap/voice.py` `BOARD_LINES`: "corner", "edge", "square" and "side", which those boards now say.
+  `BOARD_WORDS`: a sorting round's two boxes ("odd", "not prime"), which only the browser's voice said.
+  `tests/unit/test_voice.py`.
+- `src/flashtap/templates/families/fractions_measures_space.py`: a short queue in `how_many_between` passes Verify. It
+  asked every step for three different answers, and a queue of four only ever has one or two animals between.
+  `tests/unit/test_first_steps.py`.
+- `pyproject.toml`, `uv.lock`, `AGENTS.md`: strata-python 1.18.4, whose sorting round can ask which numbers are prime, or
+  are factors of another.
+
+## 2027-01-01: no wrong picture also shows the answer (0.153.0)
+
+**The picture for "dig" is a dog, so it is never beside the dog**
+
+Asked: "which pic is d o g but the pic for dig also showed a dog. Need to know from metadata what is pictured somehow
+and spot the clash."
+
+- **new** `src/flashtap/pictured.py`: what a word's picture shows besides the word, and whether two words of a round
+  clash. From strata-etch's record (`shows.things`), from two words having the very same drawing, and from ten pictures
+  looked at by hand.
+- `src/flashtap/wordsource.py`: keeps both with the word, for every picture word, asked for in the look a browser
+  is sent (`child-vivid`, else `noto`). Until strata-etch records `things`, the ten by hand and the shared drawings are
+  what is known.
+- `src/flashtap/templates/own_wording.py`: a round from any generator is drawn again while a wrong tile clashes with the
+  right one, a template's own `pictures` laid first. Only pictures on the board count: a tile that reads "dig" may stand
+  beside the picture of the dog. A seed whose round had no clash gives the round it always gave.
+  `templates/authored_choice.py` refuses such a question; `lexicon.py` `Thing.confusable` counts it, for the kinds that
+  pick by that.
+- `tests/unit/test_pictured.py` (**new**), `test_wordsource.py`. `AGENTS.md`, `docs/template-controls.md`.
+- From the second review of the English drafts (`docs/reading-spine.md` has the table): a sound card no longer asks the
+  learner to say anything (`track_b/literacy.py`); wrong sounds "close together" now exist for sounds of two and three
+  letters (`distractors.close_sounds`, used by `track_b/first_letters.py`); or and ear are never wrong for the sound of
+  ur (`phonics.group_sound`; `ALSO_SAYS` moved to `distractors.py`); `beats_picture` names its pictures (`phonics.py`,
+  `native_body.py`); `word_for_picture` takes `top` 0 for three-letter words only (`families/wave3_phonics.py` passes
+  it); the later steps of `count_cluster_sounds` ask words that end in a cluster (`phase4.py`). Tests in
+  `test_first_letters.py` and `test_phonics.py`; `test_params_used.py` lists `top`. `pyproject.toml`, `uv.lock`: the
+  version.
+- `src/flashtap/templates/seed.py` `catalogue_assets`: the pictures rounds may use always include boy, man, woman and
+  tooth (`helpers.EXTRA_NOTO`). They were there only while the live word list happened to name them, so when it stopped,
+  drafts that use them could be neither saved nor reviewed. Test in `test_upstream_snapshots.py`.
+- From a third review, of the eight drafts the second had passed: a template's written words are no longer read out
+  before the tap (`templates/quiet.py` knew a skill by the packs' name alone, so no template of `english.word_reading`
+  kept its words quiet; a picture with a bare name is now told from print). `domains/phase4.py`:
+  `cluster_word_for_picture` lays the nearest spellings beside the word and takes `top`; a shelf and "stand" are not
+  asked there or in `track_b/literacy.py`. `domains/place.py`: `first_sounds` takes `top` 0 for sounds of one letter;
+  `colour_box` has no white shapes, which are drawn grey. `pictured.py`: a lamp is a light. `templates/nudges.py`: a
+  word spelt like the answer is met with "Look at each letter in turn." Tests in `test_hover_names.py`,
+  `test_phase4.py`, `test_rounds.py`.
+
+## 2027-01-01: The repaired skill graph, and a count that can close (0.153.0)
+
+**The curriculum bundle is re-synced after the graph repairs, and the skills no round can ask are listed**
+
+The owner asked for the rest of learning-research `design/flashtap-way-forward.md` to be done; this is phase 7, steps 8
+and 10, with the list step 9 needs. The repairs themselves are in learning-research (its PR 195).
+
+- `src/flashtap/curriculum/bundle.json`: 562 skills to 3,112. No kind changes band and no policy version changes, but
+  the edges that decide what opens do:
+  - Sounds, reading and spelling kinds no longer wait on telling letters apart by look (`literacy.letters.same`) or, for
+    the later letter groups, on finding the letter for a sound. The research found learners could do the one without
+    the other. The scheduler's own waits (first words, capitals) stay.
+  - Number words no longer wait on a word's first letter, nor the alphabet on letter names.
+  - Tally, Which sign, Make a balance, Which is true and the scaled pictogram now wait on counting objects, and the kinds
+    that print numerals on telling numerals apart. Coins in total waits on knowing the coins.
+  - One-to-one counting and the last number said are parts of counting objects and gate nothing. No kind asks them alone.
+- `src/flashtap/curriculum/ids.toml`: titles for two English frameworks, whose objectives now show (122 to 170).
+- **new** `src/flashtap/curriculum/cannot_ask.toml`, **new** `src/flashtap/content/coverage.py`; `src/flashtap/cli.py`:
+  `flashtap content coverage` and `flashtap content adopted` (`docs/content.md`).
+- `src/flashtap/engine/waits.py`, `docs/night-job.md`, `tests/unit/test_made.py`: a draft on watch (0.146.0) also waits
+  for what the curriculum only says comes first (`facilitates`, from the same band or an earlier one). The repairs moved
+  most of the letter groups' order there, so without this a round on tch and dge could again reach a learner on first
+  letters. Live kinds and logged decisions are unchanged.
+- **new** `tests/unit/test_coverage.py`; `tests/unit/test_content.py`, `test_cli.py`, `test_server.py`,
+  `test_engine.py`, `test_learned.py` (the play-off needs eight sessions to show a worse fit),
+  `tests/fixtures/player-journey.json`: the edges and counts above.
+- `AGENTS.md`, `docs/content.md`, `pyproject.toml`, `uv.lock`.
+- A deployment that has stored a `curriculum_bundle` input snapshot must store the new one for template verification to
+  see the new skills.
+
+## 2027-01-01: a made round of a built-in kind is reviewed at its stored version (0.153.0)
 
 **The nightly review asked for template versions that do not exist, and `rounds report --days` took any number**
 
@@ -38,6 +136,101 @@ store happened to have a version of that number, the reviewer was shown another 
 - `engine/weekly.py`, `cli.py`: `MAX_DAYS` (3660) and `check_days`; `rounds report --days 1000000` said OverflowError and now
   says what `--days` may be and exits 2, before the database is opened.
 - `tests/unit/test_madereview.py`, `test_tomorrow.py`, `test_weekly.py`, `test_library_picture_refs.py`; `docs/night-job.md`.
+
+## 2027-01-01: off the shared recommender (0.153.0)
+
+**The draw is Flashtap's own again, and decisions are no longer copied to a second log (branch `claude/project-thread-m78tkp`)**
+
+Asked for in learning-research `design/flashtap-way-forward.md`, phase 2: the shared engine gave Flashtap only a draw
+and a log, and both go. What is played does not change: the draw is the same for the same key, so the policy keeps its
+version and every decision replays.
+
+- `src/flashtap/engine/draw.py`: **new**. The softmax and the uniform share by area. 20,000 random draws agreed exactly
+  with `strata_python.recommend.decide` before it was replaced; `tests/unit/test_draw.py` (**new**) pins some.
+- `src/flashtap/engine/policy.py`, `template_policy.py`: call it.
+- `src/flashtap/engine/shared.py`: **removed**, with its calls in `engine/sessions.py` and `learners/store.py`. Flashtap's
+  own `decisions` has everything it copied except each candidate's `p_corrected`, which nothing read.
+- `src/flashtap/engine/correction.py`: `form_at`, which the picker uses, moved here.
+- `src/flashtap/learners/models.py`: the three `recommend_*` tables stay, unwritten, until the owner says to drop them.
+  Deleting a learner still deletes their copies.
+- `tests/unit/test_engine.py`: the copy's tests go; one that nothing is copied and a deleted learner's old copies leave.
+- `docs/night-job.md`, `docs/learned-policy.md`.
+- `web/play/WatchFirst.tsx` (`stepMs`), `web/stories/play.stories.tsx`: the watch-first screenshot holds the board before its first move. It raced the example's own 1.5 s timer and failed a CI run.
+
+## 2027-01-01: make rounds again from the Rounds page (0.152.0)
+
+**A button for the rebuild by hand, and how the last night went (branch `claude/project-thread-m78tkp`)**
+
+Asked for in learning-research `design/flashtap-way-forward.md`, phase 2, night job step 12: the rebuild had only its
+command, and a night that failed was said only in the job's record.
+
+- `src/flashtap/engine/tomorrow.py`: `rebuild` queues a quick or full run (one kind, for a quick one), `latest` reads the
+  newest run's state, counts and reasons. Neither names a learner: an error is told by its kind, not its own words
+  (`made.told`).
+- `src/flashtap/server/app.py`: `GET` and `POST /api/v1/made/rebuild`. `web/openapi.json`, `web/src/api.generated.ts`: made again.
+- `web/src/Rebuild.tsx`: **new**. The dialog, and the status line (strata-react's `useJob` and `JobStatus`).
+- `web/src/screens/RoundsScreen.tsx`: "Make again" above the list and on each row; "Make rounds now" when there are none.
+- `web/src/api.ts`, `web/src/mocks/handlers.ts`, `web/stories/rounds.stories.tsx`, `web/strata-visual.config.ts`: the two
+  requests, their mocks, three stories and a route state. New and changed visual baselines: the Rounds page.
+- `tests/unit/test_tomorrow.py`, `web/tests/integration/RoundsScreen.test.tsx`: both sides.
+- `docs/night-job.md`: a section for it, and "Not built yet".
+
+## 2027-01-01: each area at its own level, and ten rounds to open with (0.151.0)
+
+**The night job works out a band for each area, takes new rounds in the plan's waves, and keeps ten easy rounds for opening a sitting (branch `claude/project-thread-m78tkp`)**
+
+Asked for in learning-research `design/flashtap-way-forward.md`, phase 2, night job steps 2 and 3 and "The choice".
+
+- `src/flashtap/engine/aim.py`: **new**. `area_bands`, `placed` (opens what the engine closed only for its band, closes
+  what sits too far above), `near` (the soft edge), `rank` and `WAVES` (the order inside an area).
+- `src/flashtap/engine/made.py`: uses them; `plan` takes an `order`; `_Night.openers` and the rounds made from it
+  first; a carried round made to open with stays one. The counts gain `openers`.
+- `src/flashtap/engine/made.py`, a fix to 0.150.0: a known kind tried to fill a short set that failed its checks is
+  named as dropped only, not also as left out for its review. A kind a stuck one rests on is made whatever its band.
+- `src/flashtap/engine/picker.py`: policy `picker@6`. A round made to open with opens a sitting, and is otherwise kept
+  while another unplayed round may be played. Logged as `kept`.
+- `src/flashtap/engine/sessions.py`: a made round whose kind the engine sets aside only for its band may be played.
+- `src/flashtap/engine/template_policy.py`: `bands` and `unvoiced` are functions other modules can ask; no choice changes.
+- `src/flashtap/learners/models.py`, `migrations/20270101_17785d2de0fe_*`: **new** column `made_rounds.opener`.
+- `tests/unit/test_aim.py`: **new**. `tests/unit/test_made.py`, `tests/unit/test_picker.py`: the openers, and playing a
+  round of a band only its own area has reached.
+- `docs/night-job.md`: a section for it, and "Not built yet".
+
+## 2027-01-01: what is known through and through waits for its review (0.150.0)
+
+**The night job makes a known kind only when the engine says its review is due (branch `claude/project-thread-m78tkp`)**
+
+Asked for in learning-research `design/flashtap-way-forward.md`, phase 2 ("Known rounds go to spaced review only"): a
+set was partly filled with kinds the learner gets right every time.
+
+- `src/flashtap/engine/made.py`: `fully_known` (the top step, 95% of the last 20 first answers right; fewer than 20
+  answers is not known) and `without_known`, run after the stuck rule. A known kind still comes when its review is due
+  (`spaced_review`), when a stuck kind rests on it, when a quick rebuild names it, and when the other kinds cannot fill
+  the set. `Made.known` and the set's counts say which were left out. The ten rounds fit to open a sitting with,
+  which the plan wants on known kinds even when no review is due, come in 0.151.0.
+  Fixed here too: since 0.127.0 every set was made a step too low, because the engine lays a session's first round out
+  a step easier to warm up and the night job read that as the learner's step. A carried round's place beside the
+  learner's step (`spread`) is brought up to date.
+- `src/flashtap/jobs.py`, `src/flashtap/cli.py`: the job's result and `flashtap rounds make` name the known kinds.
+- `tests/unit/test_made.py`: what counts as known, and nights that leave a known kind out, need it, or are asked for it.
+- `docs/night-job.md`: a row for it, and "Not built yet".
+
+## 2027-01-01: story rounds repaired by cause (0.149.0)
+
+**The story rounds' review findings, each cause fixed once in the generator.** Asked: the first part of phase 6 of the rounds plan: repair the drafted story rounds, which all had a major finding, and build "put events in order". The table of causes, with what is not mended and why, is the **new** `docs/story-rounds.md`. Story and lesson rounds stay on the hold list; nothing here reaches a learner.
+
+- `src/flashtap/templates/families/overlays.py`: a step's place on its ladder picks how long a story it tells (`_rung`, `_shorter`: the shortest third, two thirds, any; it was every story at every step, because the tapped kinds never passed their step on); the generator's new `top` parameter gives that place for a kind whose tiles do not; every tapped kind but the counted ones shows the story's picture on its first step (`_pictured`; it was answer, heard and not-in); `_compare` skips a thing counted twice, `_ordinal` a count a listener would not make, `_problem_fix` a fix or wrong tile no character did; `_feelings` offers a feeling the story says of someone else first; a tile that tells an event is at most `TILE_WORDS` words; put in order lays out `MOST_IN_ORDER` events at most, with capitals.
+- `src/flashtap/rounds.py`: every story kind's version raised (its rounds changed). The nine kinds that always have two tiles have two steps (`_STORY_STEPS`, `_STORY_STEPS_COUNTED`); Story in order is 3, 4 and 4 events (it was 3, 4, 5); cause and scene say "up to".
+- `tests/unit/test_story_repairs.py` (**new**): one test a cause. `tests/unit/test_story_pictures.py`: the two-tile kinds' picture, and none for a count. `tests/unit/test_story_structure.py`: two stand-ins take the new argument.
+- `docs/stories.md`, `AGENTS.md`: point to the new doc. `pyproject.toml`, `uv.lock`: 0.149.0.
+- After the first review and the owner's answer (same day):
+  - **From a sentence to a story.** The owner: five sentences is too many to start on, when the rounds before say one or two. `overlays.py`: a step's place is now one of five (`PLACES`, `_place`, which took over from `_rung`): one or two sentences (`_part`: the sentences the question rests on), up to four, then whole stories from the shortest third, two thirds, any. `rounds.py`: `_told`, `_story`; who, true or false, gap and compare have four steps; answer, heard, feelings and next four (the tile is added on the last); first three; count and difference four; ordinal, change and problem fix keep two whole-story steps. Corrects this entry's lines above where they say a first step tells a short story and a two-tile kind has two steps.
+  - **Fix the story and Which sentence said it are retired** (the owner): `rounds.DISABLED`; `engine/template_policy.py` sets a live stored template of a retired kind aside (`_RETIRED_KINDS`; a draft keeps its draft mark, so logged decisions replay as they were); `web/src/api.ts`, `PlayScreen.tsx`, the mocks, `web/stories/play.stories.tsx` and `web/tests/integration/early.test.tsx` drop the two, with their four visual baselines; `tests/unit/test_server.py`, `test_story_rounds.py`.
+  - Review findings. `storypictures.py`: a pictured round is credited with pictures for the curriculum's story skills too (`UNAIDED`; it was the built-in id alone). `overlays.py`: `_feelings` never offers a feeling word the reading gives to nobody (it could be the same character's), and `_tap_built` keeps its chosen wrong tile (a shuffle dropped it two times in three); `_problem_fix` hands the library only the events a character does, so a later action is not lost behind two outcomes; `_build_answer` takes the shortest stories as stories, not as questions; `_compare` counts only `count` records; `_clean_structure` takes longer stories when none of the shortest can build its board; a kind's last step draws from every story whatever its number of tiles (`_MOST_TILES`); a route lays out five places again (`MOST_ON_ROUTE`; the four-event limit was meant for order). Comments no longer name a release.
+  - Not done, with the reason in `docs/story-rounds.md`: the generator keeps version 1, because no stored template on it has been played.
+  - `tests/unit/test_story_repairs.py`: a test for each of these (the four-event test now has a fifth event). `tests/unit/test_rounds.py`: six more story kinds whose `top` is a place.
+- Correction to the plan: "putting events in order has no round" was not so. Story in order existed as a draft and was broken; it is repaired here.
+- Not in Git: the 17 edited templates (finer skills, the new steps), to load as drafts on the deployed machine.
 
 ## 2027-01-01: first steps that start small (0.148.0)
 
@@ -2194,6 +2387,7 @@ silently selects a missing picture's closest match.
   reference and sound decoding checks, map/cardinality checks and lesson-claim derivation/card consistency, using
   the actual packs and public functions. These tests restore the missing gate coverage without excluding code,
   weakening the floor or removing tests; no template-generator or template-ownership source is changed.
+
 ## 2026-12-21 (`track-b-curriculum-templates`)
 
 **Track B Part 1: 17 native `RoundTemplate`s and 8 reusable `Generator`s for unserved and diagnostic literacy, early maths, and science skills**
@@ -2270,6 +2464,7 @@ Jonathan: use the round review agent to put more rounds live, config-driven ones
 **Storybook 11 builds again: `@storybook/builder-vite` is a direct dependency**
 The web group's Storybook 11 imports its Vite builder from `storybook`, but npm nested the copy that `@storybook/react-vite` pulls in out of its reach, so `build-storybook` stopped with "Cannot find package '@storybook/builder-vite'".
 - `web/package.json`, `web/package-lock.json`: `@storybook/builder-vite` 11.0.5 is a dev dependency, the exact version `@storybook/react-vite` 11.0.5 pins, so one copy is installed where Storybook looks. The Storybook build, the web typecheck and the 453 web tests pass.
+
 ## 2026-12-20 (`claude/daily-snapshot`)
 
 **Each shared-log decision names a daily snapshot**
@@ -2413,6 +2608,7 @@ The review of the PR also fixed: a draft kind's "chosen by hand" count (it count
 - `engine/policy.py`: version 61; `Config.live` is the list marked live when the session started, so a replay uses the same; `SetAside.DRAFT` (hard). Utility@60 and before ignore it. The story and lesson kinds are offered again at 61 but are drafts.
 - `flashtap kinds status|publish|draft|seed` and `GET`/`PUT /api/v1/kinds/status`. Sessions already started keep the kinds they began with. A kind picked by hand in Play still plays.
 - `tests/`: draft, live, seed, the routes, the replay of 60; the journey fixture, OpenAPI and types regenerated.
+
 ## 2026-12-15 (skip a kind that fails)
 
 **A kind that cannot be built or saved is skipped, not the session (0.108.3).** Jonathan, after the lesson rounds that did not fit the `mode` column ended learners' sessions with "No rounds kept on this device": a failing round should be skipped.

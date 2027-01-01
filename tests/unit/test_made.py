@@ -3,6 +3,7 @@
 import json
 from collections import Counter
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -12,13 +13,16 @@ from sqlalchemy.orm import Session
 from strata_python.templates import RoundTemplate
 from strata_python.templates.store import TemplateStore
 
-from flashtap.engine import made, marks, model, picker, template_policy, waits
+from flashtap.content import bundle
+from flashtap.engine import made, marks, model, picker, sessions, template_policy, waits
 from flashtap.engine.policy import Candidate, Config, SetAside, Why
+from flashtap.engine.template_policy import step_counts_of
 from flashtap.learners import models, store
 from flashtap.learners.models import MadeRound, MadeSet
 from flashtap.mechanics import Mode
 from flashtap.templates import native_body
-from flashtap.templates.runtime import RuntimeTemplate
+from flashtap.templates.runtime import RuntimeTemplate, load_runtime_templates
+from flashtap.templates.seed import pack_skill
 from tests import _synthetic as syn
 
 NOW = datetime(2026, 6, 1, 3, 0, tzinfo=UTC)
@@ -588,6 +592,19 @@ def test_a_waiting_draft_opens_once_the_skills_before_it_are_shown() -> None:
     assert waits.unmet(draft, frozenset(), lambda _: False) == []  # nothing asks for it, so nobody could show it
 
 
+def test_a_draft_waits_in_teaching_order_and_never_in_a_circle() -> None:
+    """The curriculum's `facilitates` counts where it runs in band order, and no two skills wait for each other."""
+    # usual order, not a need: a learner could read "sh" from shop signs first
+    assert "literacy.gpc.grapheme_from_sound" in waits.before("literacy.gpc.consonant_digraphs")
+    skills = bundle.load().skills
+    band = {s.id: s.band for s in skills}
+    track = "maths.number.numerals.number_track"
+    assert band[track] > band["maths.number.verbal.one_more_less"]
+    assert track not in waits.before("maths.verbal_count.one_more")  # from a later band: a help only
+    names = {pack_skill(s.id) for s in skills}
+    assert not [(s, p) for s in names for p in waits.before(s) if s in waits.before(p)]
+
+
 def test_steps_a_review_named_count_as_negative_when_the_writer_left_the_mark_out(drafts: Session) -> None:
     v = models.TEMPLATES.versions
     summary = json.dumps({**CLEAN, "negative_steps": [0, 1, 2, 3, 4]})
@@ -683,55 +700,66 @@ def test_a_stuck_kind_is_not_made_and_the_kinds_it_rests_on_take_its_place() -> 
         _cand("a", "maths.a", 1.0).model_copy(update={"set_aside": SetAside.REPEAT}),  # only spaced out
         _cand("a2", "maths.a", 7.0),
         _cand("z", "maths.z", 1.0).model_copy(update={"set_aside": SetAside.DISABLED}),  # closed stays closed
+        _cand("a3", "maths.a", 1.0).model_copy(update={"set_aside": SetAside.LATER}),  # whatever its band
         _cand("c", "maths.c", 1.0).model_copy(update={"set_aside": SetAside.REPEAT}),  # nothing stuck rests on it
         _cand("d", "maths.c", 2.0),
     ]
     open_, stuck = made.without_stuck(cands, _missed("b"), g, NOW)
     assert stuck == ["b"]
-    assert [(c.mode, c.utility, c.set_aside) for c in open_] == [("a", 5.0, None), ("a2", 7.0, None), ("d", 2.0, None)]
+    assert [(c.mode, c.utility, c.set_aside) for c in open_] == [
+        ("a", 5.0, None),
+        ("a2", 7.0, None),
+        ("a3", 5.0, None),
+        ("d", 2.0, None),
+    ]
     # too few answers to call it stuck: the plan is the engine's open candidates, as before
     open_, stuck = made.without_stuck(cands, _missed("b", 11), g, NOW)
     assert (stuck, [c.mode for c in open_]) == ([], ["b", "a2", "d"])
 
 
-def test_a_set_names_the_kinds_left_out_as_stuck(db: Session) -> None:
+def _answer(db: Session, shown: MadeRound, n: int, *, right: bool, top: int = 0, sitting: str = "a") -> None:
+    """`n` first answers to the kind of `shown` at its lowest step, or a step up each time as far as `top`, a minute
+    apart, eight hours after the night."""
     from flashtap.learners.models import Attempt, Sitting
 
-    learner = _learner(db)
-    first = _make(db, learner)
-    kind = _most(db, first.set_id)
-    shown = next(r for r in made.rounds_of(db, first.set_id) if r.mode == kind)
-    skill = shown.payload["round"]["skills"]
     at = NOW + timedelta(hours=8)
-    db.add(Sitting(id="a" * 32, learner_id=learner, started_at=at, last_at=at))
+    db.add(Sitting(id=sitting * 32, learner_id=shown.learner_id, started_at=at, last_at=at))
     db.flush()
-    for i in range(12):  # twelve first answers at the kind's lowest step, every one wrong
+    for i in range(n):
         when = at + timedelta(minutes=i)
         db.add(
             Attempt(
-                event_id=f"{i:032x}",
-                learner_id=learner,
-                session_id="a" * 32,
-                mode=kind,
+                event_id=f"{sitting}{i:031x}",
+                learner_id=shown.learner_id,
+                session_id=sitting * 32,
+                mode=shown.mode,
                 version=shown.version,
                 choices=3,
                 seed=i,
-                level=0,
+                level=min(i, top),
                 content={},
                 mechanic="choose",
                 options=3,
-                skills=skill,
+                skills=shown.payload["round"]["skills"],
                 asked="next",
                 presented_at=when,
                 answered_at=when,
                 received_at=when,
                 first_answer={"option": "a"},
-                first_correct=False,
+                first_correct=right,
                 tries=1,
-                outcome="missed",
+                outcome="correct" if right else "missed",
             )
         )
     db.commit()
+
+
+def test_a_set_names_the_kinds_left_out_as_stuck(db: Session) -> None:
+    learner = _learner(db)
+    first = _make(db, learner)
+    kind = _most(db, first.set_id)
+    shown = next(r for r in made.rounds_of(db, first.set_id) if r.mode == kind)
+    _answer(db, shown, 12, right=False)  # twelve first answers at the kind's lowest step, every one wrong
     out = _make(db, learner, now=NOW + timedelta(days=1))
     assert out.status == made.GOOD
     assert out.stuck == [kind]
@@ -979,6 +1007,114 @@ def test_adding_a_learner_queues_their_first_set_and_the_rebuild_runs_by_hand(
     bad = q.get(step.id)
     assert bad is not None
     assert (bad.state, bad.result["failed"]) == ("done", ["A rebuild is one of withdraw, quick, full, not 'huge'."])
+
+
+def _answers(kind: str, rights: list[bool], level: int | None = 2) -> list[picker.Answer]:
+    return [
+        picker.Answer(kind, level, r, NOW - timedelta(days=2, minutes=len(rights) - i), 1.0, "number", 3)
+        for i, r in enumerate(rights)
+    ]
+
+
+def test_a_known_kind_is_one_at_its_top_step_with_nearly_every_late_answer_right() -> None:
+    steps = {"counting": 3}
+    top = _cand("counting", "maths.number.count").model_copy(update={"level": 2})
+    nineteen = _answers("counting", [False] * 5 + [True] * 9 + [False] + [True] * 10)  # 19 of the last 20
+    assert made.fully_known(top, nineteen, steps)
+    assert not made.fully_known(top, _answers("counting", [True] * 18 + [False, False]), steps)  # 18 of 20
+    assert not made.fully_known(top, _answers("counting", [True] * 19), steps)  # too few to say
+    assert not made.fully_known(top.model_copy(update={"level": 1}), nineteen, steps)  # a step still to climb
+    assert not made.fully_known(top, nineteen, {})  # how many steps it has is not known
+    assert made.fully_known(top.model_copy(update={"level": None}), nineteen, {})  # a kind with no steps
+
+
+def test_a_known_kind_is_made_only_when_its_review_is_due() -> None:
+    steps = {"counting": 3, "shapes": 3}
+    known = _cand("counting", "maths.number.count", 2.0).model_copy(update={"level": 2, "action": Why.CONSOLIDATE})
+    other = _cand("shapes", "maths.shape.name").model_copy(update={"level": 0})
+    history = _answers("counting", [True] * 20) + _answers("shapes", [True] * 20, level=0)
+    kept, gone = made.without_known([known, other], history, steps)
+    assert ([c.mode for c in kept], [c.mode for c in gone]) == (["shapes"], ["counting"])
+    due = known.model_copy(update={"action": Why.REVIEW})
+    assert made.without_known([due, other], history, steps) == ([due, other], [])
+
+
+def _top(db: Session, mode: str) -> int:
+    templates = load_runtime_templates(sessions.engine_of(db))
+    return step_counts_of(list(templates.values()))[mode] - 1
+
+
+def test_a_night_leaves_out_a_known_kind_and_says_so(db: Session) -> None:
+    learner = _learner(db)
+    first = _make(db, learner)
+    top = made.rounds_of(db, first.set_id)
+    kind = _most(db, first.set_id)
+    shown = next(r for r in top if r.mode == kind)
+    _answer(db, shown, 40, right=True, top=_top(db, kind))  # right every time, from the lowest step to the top
+    out = _make(db, learner, now=NOW + timedelta(days=1))
+    cur = made.current(db, learner)
+    assert cur is not None
+    assert (out.status, out.known, cur.counts["known"]) == (made.GOOD, [kind], 1)
+    assert all(r.opener for r in made.rounds_of(db, out.set_id) if r.mode == kind)  # only to open a sitting with
+    # Asked for by name, it is made.
+    named = _quick(db, learner, names=[kind])
+    assert (named.status, named.made) == (made.GOOD, made.PER_STEP)
+    # When no other kind can fill the set, the known one does, and is not named as left out.
+    others = [m.value for m in MODES if m.value != kind]
+    alone = _make(db, learner, now=NOW + timedelta(days=2), hold=others)
+    assert (alone.status, alone.known) == (made.GOOD, [])
+    assert {r.mode for r in made.rounds_of(db, alone.set_id)} == {kind}
+    # Tried for that and failing its checks, it is named as dropped and not as left out.
+    broken = _make(db, learner, now=NOW + timedelta(days=3), hold=others, pictures=lambda _: False)
+    assert (broken.status, broken.known, set(broken.dropped)) == (made.FAILED, [], {kind})
+
+
+def test_a_set_is_made_at_the_learners_step_and_not_the_warm_ups(db: Session) -> None:
+    learner = _learner(db)
+    first = _make(db, learner)
+    kind = _most(db, first.set_id)
+    _answer(db, next(r for r in made.rounds_of(db, first.set_id) if r.mode == kind), 1, right=True)
+    out = _make(db, learner, now=NOW + timedelta(days=1), floor=40)
+    own = {r.level for r in made.rounds_of(db, out.set_id) if r.mode == kind and r.spread == 0}
+    assert own == {1}  # up a step after the right answer, and not laid out a step easier
+
+
+def test_a_known_kind_a_stuck_one_rests_on_is_still_made(db: Session) -> None:
+    learner = _learner(db)
+    first = _make(db, learner)
+    kind = _most(db, first.set_id)
+    shown = next(r for r in made.rounds_of(db, first.set_id) if r.mode == kind)
+    _answer(db, shown, 40, right=True, top=_top(db, kind))
+    other = next(r for r in made.rounds_of(db, first.set_id) if r.skill != shown.skill)
+    graph = model.graph()
+    under = replace(graph, before={**graph.before, other.skill: frozenset({shown.skill})})
+    assert _make(db, learner, now=NOW + timedelta(days=1)).known == [kind]
+    _answer(db, other, 12, right=False, sitting="b")  # the real rule: twelve first answers, every one wrong
+    out = made.make(db, learner, under, _config(), NOW + timedelta(days=1, hours=1), factor=2, floor=6, shares=SHARES)
+    assert (out.stuck, out.known) == ([other.mode], [])
+    assert kind in {r.mode for r in made.rounds_of(db, out.set_id)}
+
+
+def test_a_set_holds_rounds_to_open_with_on_what_the_learner_knows(db: Session) -> None:
+    learner = _learner(db)
+    first = _make(db, learner)
+    assert first.openers == 0  # a new learner knows nothing yet
+    kind = _most(db, first.set_id)
+    _answer(db, next(r for r in made.rounds_of(db, first.set_id) if r.mode == kind), 20, right=True)
+    out = _make(db, learner, now=NOW + timedelta(days=1), floor=40)
+    rows = [r for r in made.rounds_of(db, out.set_id) if r.opener]
+    assert out.openers == out.counts()["openers"] == len(rows) == made.OPENERS
+    assert {(r.mode, r.level, r.spread) for r in rows} == {
+        (kind, 0, -1)
+    }  # the step last played, not the harder one next
+    assert not any(r.watch or r.negative for r in rows)
+    # Carried to the next night they are still the ones to open with, and a small set keeps room for the rest.
+    later = _make(db, learner, now=NOW + timedelta(days=2), floor=8, factor=1)
+    kept = [r for r in made.rounds_of(db, later.set_id) if r.opener]
+    assert len(kept) == later.openers == later.wanted // made.OPENERS_MOST
+    assert {r.id for r in kept} <= {r.id for r in rows}
+    held = _make(db, learner, now=NOW + timedelta(days=2, hours=1), hold=(kind,))
+    assert held.openers == 0
 
 
 # What a ready draft does to the other kinds while it is weighed.

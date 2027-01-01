@@ -27,6 +27,7 @@ from flashtap.mechanics import (
 )
 from flashtap.rounds import MAX_CHOICES, MIN_CHOICES, TEMPLATES
 from flashtap.templates.domains import choose, clocks, dates
+from flashtap.templates.domains.place import first_sounds
 from flashtap.templates.families import overlays as story_overlays
 
 _SCOPED_MODES = [m for m in Mode if m is not Mode.MIXED and not m.value.startswith("lesson_")]
@@ -628,6 +629,22 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                     Mode.ODD_START,  # `top` is how close the odd start is, tested in test_start_sounds
                     Mode.OO_SOUND,  # `top` is how many pictures have an oo, tested in test_start_sounds
                     Mode.TH_SOUND,  # `top` is how many pictures have a th, tested in test_th_sounds
+                    Mode.STORY_FIRST,
+                    Mode.STORY_ANSWER,
+                    Mode.STORY_HEARD,
+                    Mode.STORY_FEELINGS,
+                    Mode.STORY_NEXT,
+                    Mode.STORY_COUNT,
+                    Mode.STORY_DIFFERENCE,
+                    Mode.STORY_WHO,
+                    Mode.STORY_TRUEFALSE,
+                    Mode.STORY_GAP,
+                    Mode.STORY_FIX,
+                    Mode.STORY_ORDINAL,
+                    Mode.STORY_PROBLEM_FIX,
+                    Mode.STORY_CHANGE,
+                    Mode.STORY_COMPARE,
+                    Mode.STORY_ORDER,  # `top` is the step's place on the story ladder, tested in test_story_repairs
                 }
             ):
                 assert _asked(r) <= step.top
@@ -752,6 +769,7 @@ def test_a_box_takes_every_piece_that_fits_and_never_all_of_them(mode):
         outside = [things[p.id] for p in r.pieces if p.id not in box.takes]
         if mode is Mode.COLOUR_BOX:
             assert len({t.colour for t in inside}) == 1
+            assert "white" not in {t.colour for t in (*inside, *outside)}  # drawn in greys
             assert all(t.colour != inside[0].colour for t in outside)
         elif mode is Mode.SHAPE_BOX:
             assert len({t.shape for t in inside}) == 1
@@ -834,6 +852,14 @@ def test_first_sounds_always_has_a_two_letter_sound_and_tempts_with_its_first_le
         assert any(len(g) == 2 for g in graphemes)
         lured += any(len(g) == 2 and g[0] in graphemes for g in graphemes)
     assert lured > 200
+
+
+def test_first_sounds_can_keep_to_sounds_of_one_letter():
+    for seed in range(100):
+        body = first_sounds(random.Random(seed), 4, 0)
+        assert len(body.places) == 4
+        assert all(len(p.picture) == 1 for p in body.places)
+        assert len(body.pieces) == 5
 
 
 # First steps (0.14.0): matching by look, with wrong options that are always unlike the right one
@@ -1244,6 +1270,7 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
                 Mode.SAME_OO,
                 Mode.SAME_TH,  # 0.77.0: the picture and its word are heard, as in Same oo
                 Mode.SOUNDS_PICTURE,
+                Mode.BEATS_PICTURE,  # 0.148.0: the words are heard to count their beats
                 Mode.CLUSTER_SOUNDS_PICTURE,  # 0.69.0: the words are heard to count their sounds, as in Sounds to picture
                 Mode.HOW_FULL,  # 0.44.0: words naming a glass, a coin, a shape or a turn, for a learner not yet reading
                 Mode.NAME_COIN,

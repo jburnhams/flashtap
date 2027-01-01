@@ -15,6 +15,7 @@ from strata_python.clients.taxonomy import ListItem, ListSummary, TaxonomyClient
 from flashtap import lexicon, rounds, served, wordsource
 from flashtap.mechanics import Mode
 from flashtap.pictures import library
+from flashtap.snapshots import resolve_picture_id
 from flashtap.templates import native_body
 from tests import _synthetic as syn
 
@@ -246,10 +247,12 @@ def test_a_library_picture_needs_etch_in_the_browser_and_no_player(monkeypatch: 
 
 
 @pytest.mark.usefixtures("live", "etch")
-def test_only_a_picture_that_is_not_bundled_is_asked_for():
+def test_only_a_picture_that_is_not_bundled_is_drawn_from_its_concept():
     pen = {**WHALE, "picture_ref": "whale (animal)", "concept": "9"}
-    rows = wordsource.fetch(Service(item("w", **pen)), has=never)
+    asked: list[int] = []
+    rows = wordsource.fetch(Service(item("w", **pen)), has=lambda c, _t: asked.append(c) or True)
     assert "concept" not in rows["w"]
+    assert asked == [library.pictures()[resolve_picture_id("whale (animal)")].concept_id]  # for what it shows, alone
     missing = Service(item("settee", **SOFA), item("x", **{**WHALE, "picture_ref": "unknown to anyone"}))
     assert all("concept" not in r for r in wordsource.fetch(missing, has=lambda _c, _t: False).values())
 
@@ -272,7 +275,7 @@ def test_a_silent_etch_keeps_the_words_it_drew():
 @pytest.mark.parametrize(
     ("answer", "expected"),
     [
-        (nullcontext(SimpleNamespace(status=200)), True),
+        (nullcontext(SimpleNamespace(status=200, read=lambda: b"{}")), True),
         (urllib.error.HTTPError("u", 404, "no", Message(), None), False),
         (urllib.error.HTTPError("u", 500, "no", Message(), None), None),
         (TimeoutError(), None),
@@ -280,7 +283,7 @@ def test_a_silent_etch_keeps_the_words_it_drew():
 )
 def test_what_etch_says(monkeypatch: pytest.MonkeyPatch, answer: object, expected: bool | None):
     def urlopen(url: str, timeout: float) -> object:
-        assert url == "http://etch/api/v1/concepts/7/meta?look=noto"
+        assert url == "http://etch/api/v1/concepts/7/meta?look=child-vivid&fallback=noto"
         if isinstance(answer, Exception):
             raise answer
         return answer
@@ -339,8 +342,8 @@ def test_a_variant_is_drawn_with_its_tags_and_stray_words_are_not_the_thing():
 
 def test_etch_is_asked_about_each_tag(monkeypatch: pytest.MonkeyPatch):
     def urlopen(url: str, timeout: float) -> object:
-        assert url == "http://etch/api/v1/concepts/7/meta?look=noto&tag=green&tag=sliced"
-        return nullcontext(SimpleNamespace(status=200))
+        assert url == "http://etch/api/v1/concepts/7/meta?look=child-vivid&fallback=noto&tag=green&tag=sliced"
+        return nullcontext(SimpleNamespace(status=200, read=lambda: b"not json"))
 
     monkeypatch.setattr(urllib.request, "urlopen", urlopen)
     monkeypatch.setenv("FLASHTAP_ETCH_URL", "http://etch")

@@ -245,8 +245,6 @@ export const modes: ModeInfo[] = [
   { mode: 'story_who', name: "Who did it", description: "Hear a story and tap who did something in it", mechanic: 'audio_respond' },
   { mode: 'story_truefalse', name: "True or false story", description: "Hear a story and a sentence, and tap true or false", mechanic: 'audio_respond' },
   { mode: 'story_gap', name: "Fill the story gap", description: "Hear a story and a sentence with a word missing, and tap the word", mechanic: 'audio_respond' },
-  { mode: 'story_fix', name: "Fix the story", description: "Hear a story with one sentence changed, and tap the sentence that is wrong", mechanic: 'audio_respond' },
-  { mode: 'story_clue', name: "Which sentence said it", description: "Hear a story, then tap the sentence that says a thing", mechanic: 'audio_respond' },
   { mode: 'story_ordinal', name: "Second or third", description: "Hear a story and tap what happened second or third", mechanic: 'audio_respond' },
   { mode: 'story_feelings', name: "How do they feel", description: "Hear a story and tap how a character felt", mechanic: 'audio_respond' },
   { mode: 'story_notin', name: "Not in the story", description: "Hear a story and tap the one thing it never named", mechanic: 'audio_respond' },
