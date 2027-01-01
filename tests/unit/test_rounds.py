@@ -1130,7 +1130,10 @@ def test_the_first_steps_cue_the_names_and_the_later_ones_take_the_cues_away(mod
     names = dates.DAYS if mode in {Mode.DAYS, Mode.MISSING_DAY, Mode.TOMORROW} else dates.MONTHS
     cues = [step.cue for step in TEMPLATES[mode].levels]
     assert cues == sorted(cues, reverse=True)  # easiest first: never a cue back once it has gone
-    assert cues[0] == (dates.CUE_NUMBER if names is dates.DAYS else dates.CUE_PICTURE)
+    # A number under each tile found the gap by counting, so the missing kinds have none (the owner, 2027-01-01).
+    numbered = mode not in {Mode.MISSING_DAY, Mode.MISSING_MONTH}
+    plain = dates.CUE_NUMBER if numbered else dates.CUE_NONE
+    assert cues[0] == (plain if names is dates.DAYS else dates.CUE_PICTURE)
     assert cues[-1] == dates.CUE_NONE
     for level, cue in enumerate(cues):
         for seed in range(30):
@@ -1145,7 +1148,10 @@ def test_the_first_steps_cue_the_names_and_the_later_ones_take_the_cues_away(mod
             for t in [*r.options, *r.pieces]:
                 i = names.index(t.word)
                 if shown == dates.CUE_PICTURE:
-                    assert (t.picture, t.caption) == (dates.MONTH_PICTURES[i], f"{i + 1} {t.word}")
+                    assert (t.picture, t.caption) == (
+                        dates.MONTH_PICTURES[i],
+                        f"{i + 1} {t.word}" if numbered else t.word,
+                    )
                 elif shown == dates.CUE_NUMBER:
                     assert (t.picture, t.caption) == (t.word, str(i + 1))
                 else:
