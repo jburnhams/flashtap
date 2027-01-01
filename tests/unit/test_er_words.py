@@ -70,6 +70,16 @@ def test_the_er_has_to_be_read_when_a_step_says_so(choices, top):
             assert plain == [er_words.INSIDE[right]]
 
 
+def test_the_later_step_has_the_words_with_none_inside_them():
+    def asked(top):
+        bodies = (er_words.er_word_for_picture(random.Random(seed), 2, top) for seed in range(150))
+        return {frozenset(o.word for o in b.options) for b in bodies}
+
+    opens = {frozenset(pair) for pair in er_words.OPENS.items()}
+    assert {"father", "fat"} in asked(er_words.ANY_ER)
+    assert not asked(er_words.WORD_INSIDE) & opens
+
+
 @pytest.fixture(scope="module", autouse=True)
 def _synthetic_specs():
     from flashtap.templates import native_body
