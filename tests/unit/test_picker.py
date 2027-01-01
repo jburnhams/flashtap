@@ -699,6 +699,7 @@ def test_a_round_seen_before_is_played_ahead_of_one_waiting_for_its_review(clien
     _waiting(client, [i for i in ids if i not in played])
     nxt = _picked(client, learner, session, len(played))
     assert (nxt["made"], nxt["again"], nxt["waiting"]) == (played[0], True, False)
+    assert sorted(nxt["held"]) == sorted(i for i in ids if i not in played)  # the new rounds passed over are logged
 
 
 def test_negative_rounds_are_kept_apart_and_not_straight_after_a_miss() -> None:

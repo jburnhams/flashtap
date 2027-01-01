@@ -496,11 +496,15 @@ def pick(
         )
 
     fresh = rows
-    seen = sorted(
-        (r for r in made.rounds_of(db, current.id, made.PLAYED) if r.id not in skip and r.played_at is not None),
-        key=lambda r: (utc(r.played_at) if r.played_at is not None else now, r.id),
-    )
-    seen = seen[: max(0, len(seen) - AGAIN_AFTER)]
+    seen: list[MadeRound] | None = None  # read only when no new round may be played: most picks never need it
+
+    def seen_before() -> list[MadeRound]:
+        rows = sorted(
+            (r for r in made.rounds_of(db, current.id, made.PLAYED) if r.id not in skip and r.played_at is not None),
+            key=lambda r: (utc(r.played_at) if r.played_at is not None else now, r.id),
+        )
+        return rows[: max(0, len(rows) - AGAIN_AFTER)]
+
     again, found = False, None
     # With a reviewer at work a round waiting for its review is tried last: after the new rounds and after the set
     # going round, since a round seen before has at least been reviewed or played. It is still shown before nothing,
@@ -511,6 +515,7 @@ def pick(
         if found is None:
             # Nothing may be played for the first time or as a round due back (none left, or their kinds are stuck):
             # the set goes round, least recently played first, leaving out the last few shown.
+            seen = seen_before() if seen is None else seen
             again, rows = True, seen
             found = among(rows, again, keep_back)
         if found is not None:
@@ -544,6 +549,9 @@ def pick(
             # Shown while its review was still due, and whether rounds were being kept back for theirs.
             "waiting": chosen.waiting,
             "hold": hold,
+            # New rounds passed over for one seen before because they wait for their review: the candidates below
+            # are then the rounds seen before, and without this the log could not tell it from a set with none left.
+            **({"held": [r.id for r in fresh if r.review == madereview.DUE]} if hold and again else {}),
             "weights": dict(weights),
             "factors": {k: round(v, 4) for k, v in chosen.factors.items()},
             "score": round(chosen.score, 4),
