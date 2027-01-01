@@ -82,6 +82,18 @@ describe('a round on the play screen', () => {
     expect(parseFloat(drawn.style.width)).toBeGreaterThanOrEqual(700)
   })
 
+  it('is not laid out so narrow that a tile’s words run over its edge, and a hidden thing is no line of its own', () => {
+    heightAt = () => 760
+    tops(() => 0)
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.tagName === 'BUTTON' ? 100 : 1000 })
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.tagName === 'BUTTON' && parseFloat(this.closest<HTMLElement>('[data-fit]')!.style.width) < 900 ? 140 : 0
+    })
+    shown(<div role="group"><button data-i="0">365</button><button data-i="1">12</button><i /></div>)
+    const drawn = document.querySelector<HTMLElement>('[data-fit]')!
+    expect(parseFloat(drawn.style.width)).toBeGreaterThanOrEqual(900)
+  })
+
   it('is drawn as it is on a grown-up’s page', () => {
     heightAt = () => 1600
     render(<FitScreen>round</FitScreen>)

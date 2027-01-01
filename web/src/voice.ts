@@ -17,10 +17,10 @@ const READ_AGAIN_MS = 10 * 60_000
 export function VoiceProvider({ children }: { children: ReactNode }) {
   const load = useLoad({ queryKey: keys.voice, queryFn: api.voice, staleTime: Infinity })
   const queryClient = useQueryClient()
-  const read = useRef<number | null>(null)
+  const read = useRef(0)
   const onMissing = useCallback(() => {
-    const at = queryClient.getQueryState(keys.voice)?.dataUpdatedAt ?? 0
-    if (Date.now() - Math.max(at, read.current ?? 0) < READ_AGAIN_MS) return
+    const at = queryClient.getQueryState(keys.voice)!.dataUpdatedAt // a line is only missing from a list that was read
+    if (Date.now() - Math.max(at, read.current) < READ_AGAIN_MS) return
     read.current = Date.now()
     void queryClient.invalidateQueries({ queryKey: keys.voice })
   }, [queryClient])

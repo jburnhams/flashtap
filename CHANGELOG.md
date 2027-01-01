@@ -43,6 +43,8 @@ By mouse alone (the owner: "all rounds should be able to be done fully by mouse"
 or other round parts can be clicked"):
 - `web/play/TemplateBoard.tsx`: strata-react's `TypingPad` round every board and the plain answer box: a number line while
   the question's numbers are small, else a pad of digits, and letters for a word.
+- `web/play/TemplateBoard.tsx`: a round that tells a story or talks first is let finish before its question is asked; the
+  story used to cut the question off.
 - strata-react PR 765: a compared picture or a drawn route is pressed itself, not through a button about it.
 
 Next and retry:

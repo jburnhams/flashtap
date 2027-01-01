@@ -2,7 +2,7 @@
 // `option_match` and `arrangement_match` map directly onto `Board`; `verifier_check` dispatches to the matching
 // interactive strata-react widget and grades responses via `onCheck` (POST /api/v1/templates/{id}/check).
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { BUILT_IN_STIMULUS_KINDS, Button, ChartBuilder, ColourMixer, DigitalClock, ExerciseBoard, Field, Input, MEP_BOARD_KINDS, PageHeader, SetClock, StampGrid, StepSequencer, type ClockTime, type ExerciseStimulus, type ExerciseVerdict, type GameAction, type GameView, type GuessAction, TypingPad, createInkRecorder, largestNumber, type InkRecorder } from 'strata-react'
+import { BUILT_IN_STIMULUS_KINDS, Button, ChartBuilder, ColourMixer, DigitalClock, ExerciseBoard, Field, Input, MEP_BOARD_KINDS, PageHeader, SetClock, StampGrid, StepSequencer, type ClockTime, type ExerciseStimulus, type ExerciseVerdict, type GameAction, type GameView, type GuessAction, TypingPad, createInkRecorder, largestNumber, useClips, type InkRecorder } from 'strata-react'
 import { Picture } from './Picture'
 import { Board, CueMark, Say, useFaces, useNextButton } from './Board'
 import { PlanBoard, type PlanFrame, type PlanStimulus } from './PlanBoard'
@@ -266,8 +266,12 @@ function useVerifierVoice(round: TemplateRoundOut, turn: VerifierTurn, still: bo
   const latest = useRef({ voice, talk })
   useEffect(() => { latest.current = { voice, talk } })
   const kind = stimField<string>(stimObj(round), 'kind') ?? ''
-  useSaidOnce(round, v => {
-    if (still || SPEAKS_ALONE.has(kind)) return
+  // Such a board starts once its own clips are read, a moment after the voice is ready: asked before that, the question
+  // was cut off by the story. Its effects run before this one, so by now it is speaking and the question queues.
+  const { ready } = useClips()
+  const starting = SPEAKS_FIRST.has(kind) && !ready
+  useSaidOnce(starting ? null : round, v => {
+    if (still || starting || SPEAKS_ALONE.has(kind)) return
     const line = [latest.current.talk.opening(round.template_id), openingWords(round)].filter(Boolean).join(' ')
     if (SPEAKS_FIRST.has(kind)) v.sayAfter(line)
     else v.say(line)
