@@ -99,6 +99,9 @@ The job's result gains `voice`: `checked`, `lines` (said by the night's rounds),
 night, and is tried the next time a night's round says its line). The recogniser is given two minutes a clip, and after
 three clips in a row with no answer no more are played back that night, so a stuck recogniser cannot hold the job.
 
+No database transaction is open while a round is voiced (0.142.0): the first night of new lines takes half an hour, and
+Postgres ends a session idle in a transaction after two minutes. The set is still written in one commit at the end.
+
 When strata-models does not answer as the job starts, `voice` is `{"checked": false}`: the rounds are still made and
 are said as they are today (a head and a noun joined, or the browser's voice). A set is not failed for it, so one
 night without the GPU does not leave a learner on yesterday's rounds.
@@ -114,7 +117,7 @@ Code: `src/flashtap/engine/marks.py`; the columns `made_rounds.watch` and `made_
 | Part | What happens |
 | --- | --- |
 | Ready | A template that has never been live and whose latest version has a clean review: nothing found, or minor points only on a version revised since an earlier review (`templates/reviews.py` applies that rule when it keeps a review). No trial slot and no approval |
-| On watch | The night job weighs a ready draft as it weighs a live kind (since 0.142.0, except that it counts as teaching nothing: below), so the pathway, its prerequisites and its voice decide whether this learner may meet it. Its rounds are marked on watch: at most a fifth of the set, and three rounds of one template until it has six answers from anyone |
+| On watch | The night job weighs a ready draft as it weighs a live kind (since 0.144.0, except that it counts as teaching nothing: below), so the pathway, its prerequisites and its voice decide whether this learner may meet it. Its rounds are marked on watch: at most a fifth of the set, and three rounds of one template until it has six answers from anyone |
 | The hold list | `made_hold` (default `stories,lessons`): templates, kinds and groups the night job never makes, live or draft, whatever their review says. A name may use `*`; the groups are `stories` (kinds named `story_...`, and templates of the story overlay generator) and `lessons` (`lesson_...`, the lesson overlay generator); `none` holds nothing. A held area's share passes to the others |
 | The negative mark | A template carries `extensions.negative`: `true` for every step, or the list of steps, counted from 0, that ask for the one that is not, is different or is wrong. Verify refuses any other value (`NEGATIVE_MARK_INVALID`). The built-in kinds Odd start, Odd rhyme, Fix the story and Not in the story carry it in code (`marks.NATIVE_NEGATIVE`) |
 | Negative rounds in a set | At most a tenth. One is made only with three tiles or more, and only once the learner is steady (five answers, 80% of them right, the latest counting most) on a kind that asks the same skill as a positive question, where there is one |
@@ -251,7 +254,7 @@ long.
 The hold is a stand-in for strata-react's `HoldToConfirmButton`, which is exported only from `strata-react/game`
 (strata-react issue 763).
 
-## Built (0.142.0): built-in kinds on watch, and what an unplayed draft may not do
+## Built (0.144.0): built-in kinds on watch, and what an unplayed draft may not do
 
 `marks.WEIGHED`, `made._Night.stored`, `template_policy._needs`, `policy.from_template`.
 

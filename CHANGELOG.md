@@ -18,7 +18,7 @@ they did and live rounds do not change until a template asks for it.
   board printed the names ("llama llama") for a template that is no built-in kind, such as bonds to 20.
 - **new** `tests/unit/test_fair_numbers.py`; `tests/unit/test_params_used.py`; `docs/template-controls.md`.
 
-## 2027-01-01: built-in kinds on watch, at the version that was reviewed (0.142.0)
+## 2027-01-01: built-in kinds on watch, at the version that was reviewed (0.144.0)
 
 **A reviewed draft of a built-in kind can reach play, and a draft nobody has played no longer closes other rounds**
 
@@ -40,6 +40,21 @@ road builds only a kind's first version, so a repaired one was not played even w
   `docs/night-job.md`.
 - After review: a misconception probe is not searched for at a step only a stored revision has (it raised, and could
   have stopped a night's set); the taste rule is tested on what is chosen, not only on the argument passed.
+
+## 2027-01-01: the night job holds no transaction while it voices a round (0.142.0)
+
+**Making a set no longer fails when its new lines take longer to speak than the database's idle limit**
+
+On a real night about 280 rounds took 29 minutes to voice. `made.make` read the learner's log first and kept that
+transaction open through every voice call, so Postgres ended the session (`idle_in_transaction_session_timeout`, two
+minutes) and the set failed on its last insert.
+
+- `src/flashtap/engine/made.py`: **new** `_let_go` ends the transaction before each round's voice check, in `make` and
+  `quick`, and keeps the rows already read. It refuses when anything is waiting to be written, so half a set is never
+  kept; a carried round's watch and negative marks are therefore written with the set at the end, not as it is checked.
+- `tests/unit/test_made_voice.py`: no transaction is open in any voice call, for a first set, a carried one and a quick
+  rebuild; a night that fails after a wait leaves the set before as it was.
+- `docs/night-job.md`; `pyproject.toml`, `uv.lock`: 0.142.0.
 
 ## 2027-01-01: a round waits for its review (0.141.0)
 
