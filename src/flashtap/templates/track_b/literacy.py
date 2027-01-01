@@ -210,7 +210,7 @@ class ClusterDecodeGenerator:
                     feedback=(
                         f"That is {w.word}. It has {w.cluster} too, so read the whole word: {answer.word}."
                         if w.cluster == answer.cluster
-                        else f"That is {w.word}, which has {w.cluster}. Listen for {answer.cluster} in {answer.word}."
+                        else f"That is {w.word}, which has {w.cluster}. Look for {answer.cluster} in {answer.word}."
                     ),
                     distractor=reason,
                 )
@@ -546,9 +546,11 @@ def _sound_cards(graphemes: tuple[str, ...], n: int, rng: random.Random, near: W
             )
         )
     heard = " ".join(f"{_NUMBERS[i].title()}. /{p}/." for i, p in enumerate(shown))
+    # Nothing is said by the learner: no round may need speaking.
+    ask = "sound does this letter make" if len(grapheme) == 1 else "sound do these letters make"
     return BuiltRound(
-        prompt=f"Say the sound for '{grapheme}', then tap its number.",
-        say=f"Say the sound, then find it. {heard}",
+        prompt=f"What {ask}? Tap its number.",
+        say=f"Which {ask}? {heard}",
         options=tuple(opts),
         answer=next(o.id for o in opts if o.correct),
         stimulus={"kind": "grapheme_card", "grapheme": grapheme, "show": grapheme},

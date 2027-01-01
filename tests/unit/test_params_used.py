@@ -40,7 +40,7 @@ NO_TOP = {
     "flashtap.phase4": "cluster_word_for_picture cluster_sounds_picture long_word_for_picture",
     "flashtap.phonics_blend": "beats_picture odd_rhyme",
     "flashtap.phonics_letters": "double_count word_with_letters two_sounds_letters",
-    "flashtap.phonics_words": "word_for_picture missing_word",
+    "flashtap.phonics_words": "missing_word",
     "flashtap.print_concepts": "robot_book",
     "flashtap.row_position": "name_place true_sentence hop_back",
     "flashtap.solid_pick": "name_shape_3d",

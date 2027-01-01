@@ -683,3 +683,26 @@ def test_or_and_ure_are_never_wrong_for_each_other_even_when_a_template_lists_th
         for seed in range(60):
             r = ph.group_sound(group, random.Random(seed), 3, wrong_from=wrong)
             assert {"or", "ure"} - {o.word for o in r.options}
+
+
+def test_letters_that_also_make_the_sound_are_no_wrong_tile():
+    """or and ear make the sound of ur in word and learn (review, 2027-01-01)."""
+    for group in ph.GROUPS:
+        for seed in range(300):
+            body = ph.group_sound(group, random.Random(seed), 4, ph.GROUP_OWN)
+            sound = body.hear.strip("/")
+            for o in body.options:
+                assert o.correct or sound not in dx.ALSO_SAYS.get(o.word, frozenset()), (group, seed, o.word)
+
+
+def test_the_pictures_are_named_when_their_beats_are_counted():
+    assert ph.beats_picture(random.Random(1), 3).read_aloud
+
+
+def test_the_first_step_of_which_word_is_it_keeps_to_three_letter_words():
+    for seed in range(200):
+        for choices in (2, 3):
+            body = ph.word_for_picture(random.Random(seed), choices, top=0)
+            assert len(body.options) == choices
+            assert all(len(o.word) == 3 for o in body.options)
+    assert any(len(o.word) > 4 for s in range(50) for o in ph.word_for_picture(random.Random(s), 3).options)

@@ -28,26 +28,6 @@ from flashtap.templates.domains.choose import sound_token
 
 Wrong = Literal["apart", "near"]
 
-# Sounds these letters also make, or nearly make, in words a learner will meet (snow, fly, bear, chef): never the wrong
-# answer for them, though the packs teach only the first.
-ALSO_SAYS: Mapping[str, frozenset[str]] = {
-    "a": frozenset({"ɑː", "eɪ"}),
-    "c": frozenset({"s"}),
-    "ch": frozenset({"ʃ", "k"}),
-    "e": frozenset({"iː", "ɪ"}),
-    "ear": frozenset({"eə", "ɜː"}),
-    "er": frozenset({"ɜː", "ʊə"}),
-    "g": frozenset({"dʒ"}),
-    "i": frozenset({"aɪ"}),
-    "o": frozenset({"ʌ", "uː", "əʊ"}),
-    "or": frozenset({"ɜː", "ʊə"}),
-    "ow": frozenset({"əʊ"}),
-    "s": frozenset({"z"}),
-    "u": frozenset({"uː", "ʊ"}),
-    "ur": frozenset({"ə", "ʊə"}),
-    "ure": frozenset({"ɔː", "ə", "ɜː"}),
-    "y": frozenset({"aɪ", "iː", "ɪ"}),
-}
 VOWELS = "aeiou"
 
 
@@ -68,7 +48,7 @@ def correspondences(graphemes: tuple[str, ...]) -> list[GPC]:
 
 def says(grapheme: str) -> set[str]:
     """Every sound the letters make, so that no one of them is called wrong."""
-    return {g.phoneme for g in lexicon.words().gpcs if g.grapheme == grapheme} | ALSO_SAYS.get(grapheme, frozenset())
+    return {g.phoneme for g in lexicon.words().gpcs if g.grapheme == grapheme} | dx.ALSO_SAYS.get(grapheme, frozenset())
 
 
 def wrong_sounds(grapheme: str, pool: list[str], wrong: Wrong) -> tuple[list[str], list[str]]:
@@ -76,7 +56,7 @@ def wrong_sounds(grapheme: str, pool: list[str], wrong: Wrong) -> tuple[list[str
     sound first. `apart`: those not close first."""
     fair = [p for p in dict.fromkeys(pool) if p not in says(grapheme)]
     mine = [g.phoneme for g in correspondences((grapheme,))]
-    close = {n for p in mine for n in dx.phonological_neighbours(p)}
+    close = {n for p in mine for n in dx.close_sounds(p)}
     first = [p for p in fair if (p in close) == (wrong == "near")]
     return first, [p for p in fair if p not in first]
 
@@ -343,7 +323,7 @@ def _pick(rng: random.Random, answer: GPC, known: list[GPC], n: int, p: LettersF
     heard = list(answer.words)
     word = rng.choice(heard) if p.form == "in_word" else ""
     fair = _fair(answer, known, word)
-    close = set(dx.phonological_neighbours(answer.phoneme))
+    close = set(dx.close_sounds(answer.phoneme))
     first = [g for g in fair if (g.phoneme in close) == (p.wrong == "near")]
     rest = [g for g in fair if g not in first]
     rng.shuffle(first)
@@ -354,7 +334,8 @@ def _pick(rng: random.Random, answer: GPC, known: list[GPC], n: int, p: LettersF
     ranked = sorted(
         [*first, *rest],
         key=lambda g: (
-            g in rest and (p.wrong == "apart" or (g.grapheme[0] in VOWELS) != kind),
+            g in rest,
+            p.wrong == "near" and (g.grapheme[0] in VOWELS) != kind,
             len(g.grapheme) != len(answer.grapheme),
         ),
     )

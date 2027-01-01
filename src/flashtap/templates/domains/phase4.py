@@ -207,7 +207,7 @@ def count_cluster_sounds(rng: random.Random, choices: int, top: int | None = Non
     """ "How many sounds in frog?": each consonant of a cluster is its own sound (f-r-o-g is four). The slip is the
     cluster counted as one (three), and from words with two letters for a sound, the letters counted."""
     top = AT_START_OR_END if top is None else top
-    answer = rng.choice(clusters(top))
+    answer = _cluster_word(rng, top)  # the step with end clusters asks for them half the time
     n = len(answer.sounds)
     preferred: list[tuple[int, str]] = [(n - 1, dx.CLUSTER_AS_ONE)]
     if letters(answer) != n:
