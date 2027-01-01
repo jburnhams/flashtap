@@ -10,8 +10,9 @@ and spot the clash."
 - **new** `src/flashtap/pictured.py`: what a word's picture shows besides the word, and whether two words of a round
   clash. From strata-etch's record (`shows.things`), from two words having the very same drawing, and from ten pictures
   looked at by hand.
-- `src/flashtap/wordsource.py`: keeps both with the word, from the answer it already asks strata-etch for. Until
-  strata-etch records `things`, the ten by hand and the shared drawings are what is known.
+- `src/flashtap/wordsource.py`: keeps both with the word, for every picture word, asked for in the look a browser
+  is sent (`child-vivid`, else `noto`). Until strata-etch records `things`, the ten by hand and the shared drawings are
+  what is known.
 - `src/flashtap/templates/own_wording.py`: a round from any generator is drawn again while a wrong tile clashes with the
   right one, a template's own `pictures` laid first. Only pictures on the board count: a tile that reads "dig" may stand
   beside the picture of the dog. A seed whose round had no clash gives the round it always gave.

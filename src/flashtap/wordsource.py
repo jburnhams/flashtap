@@ -199,6 +199,9 @@ def fetch_sounds(
                     continue
                 row = _with_shown(row | {"concept": str(concept), "tags": tags}, concept, tags, before.get(word, {}))
             rows[word] = row
+    _with_bundled(
+        rows, {w: w for w, r in rows.items() if "concept" not in r}, before, lambda c, t: None if silent else has(c, t)
+    )
     return rows
 
 
@@ -234,12 +237,13 @@ def _with_shown(row: dict[str, str], concept: int, tags: str, before: Mapping[st
 
 
 def _etch_has(concept_id: int, tags: str) -> bool | None:
-    """Whether strata-etch (`FLASHTAP_ETCH_URL`) has an approved drawing of the concept in the look a round asks for;
-    None when it could not say."""
+    """Whether strata-etch (`FLASHTAP_ETCH_URL`) has an approved drawing of the concept to send a browser, asked for as
+    `web/src/pictures.tsx` asks, so that what is kept of it (`_shown`) is of the drawing seen; None when it could not
+    say."""
     base = os.environ.get("FLASHTAP_ETCH_URL", "").strip().rstrip("/")
     if not base.startswith(("http://", "https://")):
         return False
-    url = f"{base}/api/v1/concepts/{concept_id}/meta?{urllib.parse.urlencode([('look', 'noto'), *(('tag', t) for t in tags.split())])}"
+    url = f"{base}/api/v1/concepts/{concept_id}/meta?{urllib.parse.urlencode([('look', 'child-vivid'), ('fallback', 'noto'), *(('tag', t) for t in tags.split())])}"
     try:
         with urllib.request.urlopen(url, timeout=TIMEOUT) as r:  # noqa: S310 - the scheme is checked above
             _shown[concept_id, tags] = _cells(r.read())
@@ -263,6 +267,24 @@ def _bundled(picture_ref: str) -> bool:
     return True
 
 
+def _with_bundled(rows: Rows, refs: Mapping[str, str], before: Rows, has: Has) -> None:
+    """Give a word whose picture is bundled what its drawing shows too: a browser is sent strata-etch's drawing of it
+    where there is one. Its row names no `concept`, which would make it a picture only strata-etch has."""
+    from flashtap.pictures import library
+    from flashtap.snapshots import resolve_picture_id
+
+    if not drawn_by_etch():
+        return
+    silent = False
+    for key, ref in refs.items():
+        if (held := library.pictures().get(resolve_picture_id(ref))) is None:
+            continue
+        tags = " ".join(held.tags)
+        silent = silent or has(held.concept_id, tags) is None  # not answering: the rest keep what they had, unasked
+        was = before.get(key, {})
+        rows[key] |= _shown.get((held.concept_id, tags), {k: was[k] for k in ("things", "drawing") if k in was})
+
+
 def _from_library(client: TaxonomyClient, rows: Rows, has: Has) -> None:
     """Give a word whose picture Flashtap does not bundle the concept and variant strata-etch draws it from (`concept`,
     `tags`), as strata-taxonomy reads the picture's name (another name or a plural will do; "sliced apple" is the sliced
@@ -282,6 +304,8 @@ def _from_library(client: TaxonomyClient, rows: Rows, has: Has) -> None:
         found = {"concept": str(meant.concept_id), "tags": meant.tags}
         if there or (there is None and was.get("concept") == found["concept"] and was.get("tags", "") == meant.tags):
             row |= _with_shown(found, meant.concept_id, meant.tags, was)
+    bundled = {k: r["picture_ref"] for k, r in rows.items() if r.get("picture_ref") and k not in wanted}
+    _with_bundled(rows, bundled, before, lambda c, t: None if silent else has(c, t))
 
 
 def fetch(client: TaxonomyClient, has: Has = _etch_has) -> Rows:

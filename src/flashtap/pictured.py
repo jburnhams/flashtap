@@ -44,12 +44,21 @@ def _things(row: dict[str, str]) -> frozenset[str]:
 @cache
 def _recorded() -> dict[str, frozenset[str]]:
     """What strata-etch says is in each word's picture, by word, and the words that have the very same drawing."""
-    rows = {r["word"].casefold(): r for r in (*wordsource.kept_sounds().values(), *wordsource.kept().values())}
+    things: dict[str, set[str]] = {}
+    drawings: dict[
+        str, set[str]
+    ] = {}  # word -> its drawings: both lists may have the word, either with more said of it
     sharing: dict[str, set[str]] = {}
-    for word, r in rows.items():
+    for r in (*wordsource.kept_sounds().values(), *wordsource.kept().values()):
+        if not (word := r.get("word", "").casefold()):  # a live row may lack any cell
+            continue
+        things.setdefault(word, set()).update(_things(r))
         if drawing := r.get("drawing"):
+            drawings.setdefault(word, set()).add(drawing)
             sharing.setdefault(drawing, set()).add(word)
-    return {word: _things(r) | sharing.get(r.get("drawing", ""), set()) for word, r in rows.items()}
+    for word, held in drawings.items():
+        things[word].update(*(sharing[d] for d in held))
+    return {word: frozenset(names) for word, names in things.items()}
 
 
 def seen(word: str) -> frozenset[str]:
@@ -79,6 +88,7 @@ def _drawn(words: int) -> dict[str, frozenset[str]]:
 
 
 def _own(ref: str) -> frozenset[str]:
+    """The words a picture is for."""
     from flashtap import lexicon
     from flashtap.templates.registry import strip_icon_prefix
 
@@ -97,8 +107,9 @@ class _Laid:
         """Whether the picture on the board could also be called `word`."""
         if not self.picture:
             return False
-        own = _own(self.picture)
-        called = seen(self.word) | own | {name for w in own for name in seen(w)}
+        own = _own(self.picture) or frozenset({self.picture.partition(":")[2].replace("-", " ").casefold()})
+        # A picture the template gave in place of the word's own shows what it shows, not what the word's own did.
+        called = own | {name for w in own for name in seen(w)} | (frozenset[str]() if self.given else seen(self.word))
         return word.casefold() in called - {self.word.casefold()}
 
 

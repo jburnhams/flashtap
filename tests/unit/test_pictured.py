@@ -13,6 +13,7 @@ import pytest
 from strata_python.templates import BuiltOption, BuiltPiece, BuiltPlace, BuiltRound, Step, VerificationContext, Wording
 
 from flashtap import lexicon, pictured, wordsource
+from flashtap.pictures import library
 from flashtap.templates.registry import default_registry
 
 
@@ -145,6 +146,40 @@ def test_what_etch_records_is_kept_with_the_word(monkeypatch: pytest.MonkeyPatch
     before = {"concept": "99", "things": '["pig"]'}  # strata-etch did not answer: what was known stands
     assert wordsource._with_shown({}, 99, "", before) == {"things": '["pig"]'}  # pyright: ignore[reportPrivateUsage]
     assert wordsource._with_shown({}, 98, "", before) == {}  # pyright: ignore[reportPrivateUsage]
+
+
+def test_a_picture_given_in_its_place_does_not_show_what_the_words_own_did() -> None:
+    dog = BuiltOption("a", word="dog", correct=True, picture="noto:dog")
+    assert pictured.clash(_round(dog, BuiltOption("b", word="dig", picture="noto:top-hat")), ["dog", "dig"]) is None
+    own = BuiltOption("b", word="dig", picture="picture:dig")  # the word's own, given by name
+    assert pictured.clash(_round(dog, own), ["dog", "dig"]) == ("dog", "dig")
+
+
+def test_rows_of_both_lists_count_and_one_with_no_word_is_passed_over(words: Path) -> None:
+    rows = {"x": {"id": "x"}, "mud": {"id": "mud", "word": "mud"}}
+    (words / "wordlists" / "picture-words.json").write_text(json.dumps(rows), encoding="utf-8")
+    wordsource.kept.cache_clear()
+    pictured._recorded.cache_clear()  # pyright: ignore[reportPrivateUsage]
+    assert pictured.between("pig", "mud")
+
+
+def test_a_bundled_picture_keeps_what_etch_says_it_shows(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FLASHTAP_ETCH_BROWSER_URL", "/etch/")
+    monkeypatch.delenv("FLASHTAP_PLAYER_URL", raising=False)
+    held = library.pictures()["noto:dog"]
+    key = (held.concept_id, " ".join(held.tags))
+    monkeypatch.setattr(wordsource, "_shown", {key: {"things": '["puppy"]'}})
+    rows: wordsource.Rows = {"dog": {"word": "dog"}, "fox": {"word": "fox"}}
+    was = {"fox": {"things": '["tail"]', "drawing": "aa"}}
+    asked: list[int] = []
+
+    def has(concept: int, _tags: str) -> bool | None:
+        asked.append(concept)
+        return True if concept == held.concept_id else None
+
+    wordsource._with_bundled(rows, {"dog": "dog", "fox": "fox"}, was, has)  # pyright: ignore[reportPrivateUsage]
+    assert rows == {"dog": {"word": "dog", "things": '["puppy"]'}, "fox": {"word": "fox"} | was["fox"]}
+    assert len(asked) == 2
 
 
 def test_an_answer_cut_short_is_one_strata_etch_did_not_give(monkeypatch: pytest.MonkeyPatch) -> None:
