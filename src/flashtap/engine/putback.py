@@ -161,6 +161,8 @@ def restore(db: Session, now: datetime, made_id: str) -> PutBackOut:
     for r in [x for x in rows if _key(x) == _key(one)]:
         cur = made.current(db, r.learner_id)
         # The night has run since: the set in play is a newer one, and may have been given the same round.
+        # Such a copy stays out, as the round waits already; it is marked clean all the same, since left `major` it would
+        # stay on the list for good and keep its template out of the next night.
         twice = cur is None or (
             cur.id != r.set_id
             and any(x.mode == r.mode and x.payload == r.payload for x in made.rounds_of(db, cur.id) if x.id != r.id)

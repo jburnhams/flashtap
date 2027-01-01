@@ -122,6 +122,12 @@ def test_it_goes_back_for_every_learner_and_into_the_set_in_play(watched: TestCl
         back = db.get(MadeRound, gone)
         assert back is not None
         assert (back.state, back.set_id) == (made.UNPLAYED, _current(db, back.learner_id).id)
+        # The other learner has the round already: their copy stays out, and no longer keeps the template out.
+        copy = db.scalars(
+            select(MadeRound).where(MadeRound.learner_id == other, MadeRound.state == made.WITHDRAWN)
+        ).one()
+        assert copy.review == madereview.CLEAN
+        assert madereview.held(db, store.now()) == set()
     assert watched.get(WITHDRAWN).json() == []
 
 
