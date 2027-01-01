@@ -8,10 +8,13 @@ from typing import Any
 
 import pytest
 from sqlalchemy import create_engine
-from strata_python.templates import BuiltRound, Step, VerificationContext, Wording
+from strata_python.db.scratch import scratch_database
+from strata_python.db.testing import scratch_engine
+from strata_python.templates import BuiltRound, RoundTemplate, Step, VerificationContext, Wording
 
 from flashtap import distractors as dx
 from flashtap import lexicon
+from flashtap.learners import db as learner_db
 from flashtap.templates.registry import default_registry
 from flashtap.templates.track_b import first_letters as fl
 from tests import _synthetic as syn
@@ -183,3 +186,22 @@ def test_a_template_of_numbered_sound_tiles_verifies(db_env: str) -> None:
         assert verify_spec(engine, sounds, seeds=20).ok
     finally:
         engine.dispose()
+
+
+def test_a_live_template_of_numbered_sound_tiles_imports_live(db_env: str) -> None:
+    from flashtap.templates.export import export_release_bundle, import_release_bundle
+
+    spec = next(t for t in syn.synthetic_templates_for_all_generators() if t.id == "syn_grapheme_sound")
+    raw = spec.model_dump(mode="json")
+    raw["generator"]["params"] = {"graphemes": ["p", "t", "s", "a"]}
+    with scratch_database(False) as src_url:
+        src, dst = scratch_engine(src_url), create_engine(db_env)
+        try:
+            learner_db.PROJECT.upgrade(src)
+            syn.seed_synthetic_db(src, templates=[RoundTemplate.model_validate(raw)], live_ids=[spec.id])
+            out = import_release_bundle(dst, export_release_bundle(src, release_id="r"), seeds=10)
+        finally:
+            src.dispose()
+            dst.dispose()
+    assert out["failed"] == []
+    assert out["published"] == 1

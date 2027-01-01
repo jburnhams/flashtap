@@ -19,6 +19,7 @@ from strata_python.templates.store import OverlayStore, TemplateStore
 
 from flashtap import __version__, voice
 from flashtap.learners import models
+from flashtap.templates import wanted
 from flashtap.templates.overlays import load_db_overlays
 from flashtap.templates.registry import default_registry
 from flashtap.templates.runtime import retired
@@ -118,7 +119,8 @@ def import_release_bundle(
             return verify_template(
                 spec,
                 registry,
-                ctx,
+                # What publishing by hand knows too: a picture there under its `picture:` name, and numbered tiles.
+                wanted.with_stand_ins(spec.model_dump(mode="json"), ctx, stand_in=False),
                 mode="publish",
                 seeds=verify_seeds,
                 overlays=(*ov_stories, *ov_lessons),
