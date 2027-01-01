@@ -12,7 +12,8 @@ judging / review agent so it can find these and similar issues". The reviewer's 
   board with nothing left to press and no Next is an error (`STUCK_AFTER_ANSWER`), which the nightly review reports as a
   major finding. One it cannot work out is a warning. Of 134 kinds of board, 25 locked after a wrong answer before
   0.147.0 and none does now; only `game_engine`, whose game is over, is reported.
-- `src/flashtap/reviewkit.py`: the skills a kind needs first (`needs`) for a template as for a built-in kind, and `follows`.
+- `src/flashtap/reviewkit.py`: the skills a kind needs first (`needs`) for a template as for a built-in kind
+  (prerequisites only, not the parts a wider skill is made of), and `follows`, with the pairs `marks.FOLLOWS` knows.
 - `AGENTS.md`, "What a round may ask": the owner's rules of today for writers: the smallest first step, multiple choice
   then one entry then several, everything by mouse, the school year.
 - `tests/unit/test_reviewkit.py`; `docs/round-review.md`.

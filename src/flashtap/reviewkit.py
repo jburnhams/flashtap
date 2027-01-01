@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from flashtap import content, rounds, voice
 from flashtap.content import bundle
-from flashtap.engine import model, outline, pathway
+from flashtap.engine import marks, model, outline, pathway
 from flashtap.mechanics import CHOOSE, Mechanic, Mode, Round
 from flashtap.templates.quiet import QUIET_TILES
 
@@ -500,17 +500,15 @@ def _bundle_card(b: bundle.Bundle, s: bundle.BundleSkill) -> dict[str, Any]:
     }
 
 
-NEEDED = frozenset({"prerequisite-strong", "part-of"})  # the edges that say what a learner has first
-
-
 def _before(b: bundle.Bundle, skill_id: str) -> list[dict[str, Any]]:
     """The skills a learner has before this one. With none named, a reviewer had nothing to measure a step against, and a
-    choice between two spellings of one sound passed as a small first step (the owner, 2027-01-01)."""
+    choice between two spellings of one sound passed as a small first step (the owner, 2027-01-01). A `part-of` edge is
+    taxonomy, not order (`docs/content.md`), so it is left out."""
     titles = {s.id: s.title for s in b.skills}
     return [
         {"skill": titles.get(e.from_, e.from_), "relation": e.relation}
         for e in b.edges
-        if e.to == skill_id and e.relation in NEEDED
+        if e.to == skill_id and e.relation == "prerequisite-strong"
     ]
 
 
@@ -595,7 +593,7 @@ def template_dossier(
         "needs": [{"skill": s} for s in spec.scheduling.wait_on_skills],
         "transfer_check": None,
         # A kind that waits for another which asks its skill by multiple choice may start with an entry (`AGENTS.md`).
-        "follows": spec.extensions.get("follows"),
+        "follows": marks.follows(spec.id, spec.extensions),
     }
 
 
