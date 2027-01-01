@@ -43,7 +43,9 @@ def _things(row: dict[str, str]) -> frozenset[str]:
 
 @cache
 def _recorded() -> dict[str, frozenset[str]]:
-    """What strata-etch says is in each word's picture, by word, and the words that have the very same drawing."""
+    """What strata-etch says is in each word's picture, by word, and the words that have the very same drawing. Where
+    the two lists draw a word differently, both drawings count for it: a pair kept apart without need costs one more
+    draw, a missed one is a round with two right answers."""
     things: dict[str, set[str]] = {}
     drawings: dict[
         str, set[str]
@@ -107,7 +109,7 @@ class _Laid:
         """Whether the picture on the board could also be called `word`."""
         if not self.picture:
             return False
-        own = _own(self.picture) or frozenset({self.picture.partition(":")[2].replace("-", " ").casefold()})
+        own = _own(self.picture) or frozenset({self.picture.rpartition(":")[2].replace("-", " ").casefold()})
         # A picture the template gave in place of the word's own shows what it shows, not what the word's own did.
         called = own | {name for w in own for name in seen(w)} | (frozenset[str]() if self.given else seen(self.word))
         return word.casefold() in called - {self.word.casefold()}

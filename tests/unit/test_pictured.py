@@ -3,9 +3,11 @@
 import http.client
 import json
 import random
+import urllib.error
 import urllib.request
 from collections.abc import Iterator
 from contextlib import nullcontext
+from email.message import Message
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -153,6 +155,8 @@ def test_a_picture_given_in_its_place_does_not_show_what_the_words_own_did() -> 
     assert pictured.clash(_round(dog, BuiltOption("b", word="dig", picture="noto:top-hat")), ["dog", "dig"]) is None
     own = BuiltOption("b", word="dig", picture="picture:dig")  # the word's own, given by name
     assert pictured.clash(_round(dog, own), ["dog", "dig"]) == ("dog", "dig")
+    bare = BuiltOption("b", word="dig", picture="dig")  # as `picture_or_none` leaves it for a round
+    assert pictured.clash(_round(dog, bare), ["dog", "dig"]) == ("dog", "dig")
 
 
 def test_rows_of_both_lists_count_and_one_with_no_word_is_passed_over(words: Path) -> None:
@@ -189,3 +193,15 @@ def test_an_answer_cut_short_is_one_strata_etch_did_not_give(monkeypatch: pytest
     monkeypatch.setenv("FLASHTAP_ETCH_URL", "http://etch")
     monkeypatch.setattr(urllib.request, "urlopen", lambda *_a, **_k: nullcontext(SimpleNamespace(status=200, read=cut)))
     assert wordsource._etch_has(97, "") is None  # pyright: ignore[reportPrivateUsage]
+
+
+def test_a_drawing_strata_etch_withdrew_shows_nothing_more(monkeypatch: pytest.MonkeyPatch) -> None:
+    def gone(*_a: object, **_k: object) -> None:
+        raise urllib.error.HTTPError("http://etch", 404, "gone", Message(), None)
+
+    monkeypatch.setenv("FLASHTAP_ETCH_URL", "http://etch")
+    monkeypatch.setattr(wordsource, "_shown", {(96, ""): {"things": '["pig"]'}})
+    monkeypatch.setattr(urllib.request, "urlopen", gone)
+    before = {"concept": "96", "things": '["pig"]', "drawing": "aa"}
+    assert wordsource._etch_has(96, "") is False  # pyright: ignore[reportPrivateUsage]
+    assert wordsource._with_shown({}, 96, "", before) == {}  # pyright: ignore[reportPrivateUsage]

@@ -250,6 +250,7 @@ def _etch_has(concept_id: int, tags: str) -> bool | None:
             return r.status == 200
     except urllib.error.HTTPError as e:
         if e.code == 404:
+            _shown[concept_id, tags] = {}  # withdrawn: what it showed is no longer what a learner sees
             return False
         log.warning("strata-etch could not say whether it draws concept %s: %s", concept_id, e)
     except (OSError, http.client.HTTPException) as e:  # the second: an answer cut short
