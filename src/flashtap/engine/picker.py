@@ -549,9 +549,14 @@ def pick(
             # Shown while its review was still due, and whether rounds were being kept back for theirs.
             "waiting": chosen.waiting,
             "hold": hold,
-            # New rounds passed over for one seen before because they wait for their review: the candidates below
-            # are then the rounds seen before, and without this the log could not tell it from a set with none left.
-            **({"held": [r.id for r in fresh if r.review == madereview.DUE]} if hold and again else {}),
+            # The new rounds still waiting for their review when a reviewed round seen before was played in their
+            # place: the candidates below are then the rounds seen before, and without this the log could not tell
+            # it from a set with none left. One of a stuck kind is listed too, though its kind kept it out first.
+            **(
+                {"held": [r.id for r in fresh if r.review == madereview.DUE]}
+                if hold and again and not chosen.waiting
+                else {}
+            ),
             "weights": dict(weights),
             "factors": {k: round(v, 4) for k, v in chosen.factors.items()},
             "score": round(chosen.score, 4),
