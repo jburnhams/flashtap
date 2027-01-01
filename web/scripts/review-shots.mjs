@@ -1,6 +1,8 @@
 // Screenshots and headless render checks for the round review kit (docs/round-review.md, verification.md §3):
 //   node scripts/review-shots.mjs [--warn-only] <base url of a running server> <kit folder>...
 // Reads each folder's kit.json, writes each round's `shot` path, and emits `<kit>/render-report.json`.
+// Each round is then played with the mouse, answering anyhow, to see that it never stops with no way on, and how it is
+// answered is kept in the report (`board`: boxes to type in, and whether there are keys on the screen for them).
 // Uses the local Chromium Playwright finds (or the one named by CHROMIUM_PATH). Nothing is recorded by the page.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -165,6 +167,99 @@ async function runRenderChecks(page) {
   })
 }
 
+/** What the board offers a mouse now: the way on (Next, Skip), the things an answer is made with, the boxes to type in,
+ * and the buttons that only change or take back what was put. Buttons that say something again are none of these. */
+function boardNow(page) {
+  return page.evaluate(() => {
+    const root = document.querySelector('[data-testid="review-round"]')
+    const out = { next: false, check: -1, answers: [], others: [], plays: [], names: {}, boxes: 0, keys: false }
+    if (!root) return out
+    const shown = el => {
+      const s = getComputedStyle(el)
+      const r = el.getBoundingClientRect()
+      return s.visibility !== 'hidden' && s.display !== 'none' && r.width > 1 && r.height > 1 && !el.closest('.sr-only, [inert], [aria-hidden="true"]')
+    }
+    const free = el => shown(el) && !el.matches(':disabled, [aria-disabled="true"]') && !el.closest('[aria-disabled="true"], fieldset:disabled')
+    const typed = [...root.querySelectorAll('input, textarea')].filter(
+      el => free(el) && !el.readOnly && ['text', 'number', 'search', 'tel', 'textarea'].includes(el.type),
+    )
+    out.boxes = typed.length
+    const named = el => (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim()
+    const all = [...root.querySelectorAll('button, [role="button"], [role="radio"], [role="checkbox"], [role="option"], [role="row"], [role="gridcell"]')]
+    // Ten digits to press are keys, however the board draws them; so is anything it calls a number line or keyboard.
+    const digits = new Set(all.filter(free).map(named).filter(t => /^\d$/.test(t)))
+    out.keys = digits.size >= 10 || root.querySelector('[aria-label="Number line"], [aria-label="Number pad"], [aria-label="Keyboard"]') !== null
+    all.forEach((el, n) => {
+      el.dataset.reviewAt = String(n)
+      if (!free(el)) return
+      const name = named(el)
+      out.names[n] = name.slice(0, 40)
+      if (/^(next|skip)\b/i.test(name)) out.next = true
+      // Something to hear: not an answer, but a board may open only once it has been heard.
+      else if (/^(say|hear|listen|play)\b/i.test(name)) out.plays.push(n)
+      else if (/^(check|done)\b/i.test(name)) out.check = n
+      else if (/^(undo|clear|start again|reset|watch|show|capitals|small letters|bigger numbers|delete|write by hand)\b/i.test(name)) out.others.push(n)
+      else out.answers.push(n)
+    })
+    return out
+  })
+}
+
+const PRESSES = 30 // enough to fill a board and check it twice; one not over by then was still taking answers
+const SETTLES_MS = 9000 // the longest a board may take to walk through a wrong answer before it must take another
+
+/** Plays the round with the mouse, answering anyhow, until it ends. A learner whose answer was wrong was once left with
+ * nothing to press and no Next (the owner, 2027-01-01); a board seen only before it is answered does not show that. */
+async function playOn(page, pressed, board) {
+  let checked = 0
+  let lastWasCheck = false
+  let idle = 0
+  let heard = false
+  for (let n = 0; n < PRESSES; n += 1) {
+    let now = await boardNow(page)
+    for (let waited = 0; waited < SETTLES_MS && !now.next && now.check < 0 && now.answers.length === 0; waited += 300) {
+      await page.waitForTimeout(300)
+      now = await boardNow(page)
+    }
+    // A board may bring out its boxes only once something is heard.
+    if (now.boxes > board.boxes) Object.assign(board, { boxes: now.boxes, keys: now.keys })
+    if (now.next) return []
+    const nothing = now.check < 0 && now.answers.length === 0
+    if (nothing && !heard && pressed.length === 0 && now.plays.length > 0) {
+      heard = true
+      const first = now.plays.find(n => /^play\b/i.test(now.names[n])) ?? now.plays[0]
+      await page.locator(`[data-review-at="${first}"]`).first().click({ timeout: 2000, force: true }).catch(() => {})
+      continue
+    }
+    idle = nothing ? idle + 1 : 0
+    if (nothing && (now.others.length === 0 || idle > 3)) {
+      // A board that could only be typed in has its own finding, from `board`.
+      if (now.boxes > 0) return []
+      // Nothing was ever found to press: a board worked in a way this does not know, which says nothing against it.
+      if (pressed.length === 0) return [{ code: 'NOT_PLAYED', severity: 'warning', message: 'Nothing was found to press, so the round was not played.' }]
+      return [
+        {
+          code: 'STUCK_AFTER_ANSWER',
+          severity: 'error',
+          message: `After ${checked ? `${checked} checked answer(s)` : `${n} press(es)`} there is nothing left to press and no Next: the learner cannot try again or move on.`,
+        },
+      ]
+    }
+    // Check whenever it can be pressed: a wrong answer is the point.
+    // The same answer checked again is no new try, so another is made between two checks. Where there is nothing but
+    // Check (a board typed in), a second press that still leaves it open is enough to show it is not stuck.
+    const again = now.check >= 0 && lastWasCheck
+    if (again && now.answers.length === 0) return []
+    const at = now.check >= 0 && !again ? now.check : nothing ? now.others[0] : now.answers[(n * 7) % now.answers.length]
+    lastWasCheck = at === now.check
+    if (lastWasCheck) checked += 1
+    pressed.push(now.names[at] || 'a thing with no name')
+    await page.locator(`[data-review-at="${at}"]`).first().click({ timeout: 2000, force: true }).catch(() => {})
+    await page.waitForTimeout(250)
+  }
+  return []
+}
+
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
 const page = await browser.newPage({ viewport: { width: 1100, height: 800 }, deviceScaleFactor: 1 })
 
@@ -191,6 +286,8 @@ for (const kit of kits) {
     runtimeErrors = []
     let loaded = true
     let issues = []
+    let board = null
+    let played = null
     try {
       await page.goto(new URL(r.url, base.endsWith('/') ? base : `${base}/`).toString(), { waitUntil: 'networkidle' })
       await page.getByTestId('review-round').waitFor({ timeout: 15000 })
@@ -202,15 +299,29 @@ for (const kit of kits) {
       loaded = false
       issues = [...runtimeErrors, { code: 'ROUND_LOAD_FAILED', severity: 'error', message: String(err) }]
     }
-    const errors = issues.filter(i => i.severity === 'error').length
-    totalErrors += errors
-    roundReports.push({ id: r.id, shot: r.shot, ok: errors === 0, issues })
     if (loaded) {
+      // The picture first: it is the board as a learner meets it, before anything is pressed.
       const file = join(kit, r.shot)
       mkdirSync(dirname(file), { recursive: true })
       await page.screenshot({ path: file, fullPage: true })
       made += 1
+      try {
+        const { boxes, keys } = await boardNow(page)
+        board = { boxes, keys }
+        runtimeErrors = []
+        const pressed = []
+        issues.push(...(await playOn(page, pressed, board)), ...runtimeErrors)
+        // A fault that is only there once answered (two arrows one over the other) shows in no first picture.
+        const after = r.shot.replace(/\.png$/, '-played.png')
+        await page.screenshot({ path: join(kit, after), fullPage: true })
+        played = { pressed, shot: after }
+      } catch (err) {
+        issues.push({ code: 'PLAY_FAILED', severity: 'warning', message: `The round could not be played: ${String(err).slice(0, 200)}` })
+      }
     }
+    const errors = issues.filter(i => i.severity === 'error').length
+    totalErrors += errors
+    roundReports.push({ id: r.id, shot: r.shot, ok: errors === 0, issues, ...(board && { board }), ...(played && { played }) })
   }
   const report = {
     ok: roundReports.every(r => r.ok),

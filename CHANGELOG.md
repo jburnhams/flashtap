@@ -1,5 +1,22 @@
 # Changelog
 
+## 2027-01-01: review plays each round, and the rules for how a round climbs (0.151.0)
+
+**A board that could not be tried again after a miss passed every review, because review only saw it before an answer**
+
+The owner: "Look at how to improve review to pick up issues I raised", and "we need to use the broken versions to improve our
+judging / review agent so it can find these and similar issues". The reviewer's half is strata-agent PR 350.
+
+- `web/scripts/review-shots.mjs`: after a round's picture is taken, the browser answers it anyhow until Next comes. It keeps what
+  it pressed and a second picture (`played`), and the boxes to type in and whether there are keys for them (`board`). A
+  board with nothing left to press and no Next is an error (`STUCK_AFTER_ANSWER`), which the nightly review reports as a
+  major finding. One it cannot work out is a warning. Of 134 kinds of board, 25 locked after a wrong answer before
+  0.147.0 and none does now; only `game_engine`, whose game is over, is reported.
+- `src/flashtap/reviewkit.py`: the skills a kind needs first (`needs`) for a template as for a built-in kind, and `follows`.
+- `AGENTS.md`, "What a round may ask": the owner's rules of today for writers: the smallest first step, multiple choice
+  then one entry then several, everything by mouse, the school year.
+- `tests/unit/test_reviewkit.py`; `docs/round-review.md`.
+
 ## 2027-01-01: a made round of a built-in kind is reviewed at its stored version (0.149.0)
 
 **The nightly review asked for template versions that do not exist, and `rounds report --days` took any number**
