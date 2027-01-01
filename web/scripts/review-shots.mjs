@@ -17,6 +17,11 @@ if (!base || kits.length === 0) {
   process.exit(2)
 }
 
+/** Waits until no quick look is counting 3, 2, 1 to its pictures. */
+function countedDown(page) {
+  return page.waitForFunction(() => !document.querySelector('[data-glimpse="counting"]'), null, { timeout: 15000, polling: 50 }).catch(() => {})
+}
+
 async function runRenderChecks(page) {
   return page.evaluate(() => {
     const issues = []
@@ -311,17 +316,22 @@ for (const kit of kits) {
       await page.waitForTimeout(400) // pictures and the board's own settling
       // A map strata-etch draws when first asked can still be on its way; one that never comes is reported below.
       await page.waitForFunction(() => [...document.images].every(i => i.complete), null, { timeout: 15000 }).catch(() => {})
+      // The picture first: it is the board as a learner meets it, before anything is pressed. A quick look counts 3, 2, 1
+      // before its pictures, and a board taken then showed a big "3" that a reviewer read as the answer given away.
+      await countedDown(page)
+      const hidden = (await page.locator('[data-glimpse="gone"]').count()) > 0
+      const file = join(kit, r.shot)
+      mkdirSync(dirname(file), { recursive: true })
+      await page.screenshot({ path: file, fullPage: true })
+      made += 1
       issues = [...runtimeErrors, ...(await runRenderChecks(page))]
+      // Pictures shown for less time than the board took to settle: the shot has the empty room they leave, as a learner has.
+      if (hidden) issues.push({ code: 'QUICK_LOOK_OVER', severity: 'warning', message: 'The quick look had ended when the screenshot was taken, so its pictures are not in it. They were shown.' })
     } catch (err) {
       loaded = false
       issues = [...runtimeErrors, { code: 'ROUND_LOAD_FAILED', severity: 'error', message: String(err) }]
     }
     if (loaded) {
-      // The picture first: it is the board as a learner meets it, before anything is pressed.
-      const file = join(kit, r.shot)
-      mkdirSync(dirname(file), { recursive: true })
-      await page.screenshot({ path: file, fullPage: true })
-      made += 1
       try {
         const { boxes, keys } = await boardNow(page)
         board = { boxes, keys }
@@ -340,6 +350,7 @@ for (const kit of kits) {
         issues.push(...end.issues, ...runtimeErrors)
         // A fault that is only there once answered (two arrows one over the other) shows in no first picture.
         const after = r.shot.replace(/\.png$/, '-played.png')
+        await countedDown(page) // a wrong answer shows it again
         await page.screenshot({ path: join(kit, after), fullPage: true })
         played = { pressed, shot: after }
       } catch (err) {

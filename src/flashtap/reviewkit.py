@@ -50,6 +50,10 @@ beats on (the options of those are every state the board can reach). A tap says 
 pictures: a tile's `word` is for a screen reader and for saying, and is never printed on it, because that would give the
 answer away.
 
+On every board a small lamp with a word, red "Wait" and then green "Go", says when a tap counts. It is a sign, not a
+button: nothing is pressed there, and it competes with no answer. A quick look counts 3, 2, 1 in large numbers before its
+pictures come: that number is never the answer shown.
+
 Aids: `heard` means the target is only said, never shown, so a right tap is the word understood and not a picture copied;
 `unaided` means no tile is read out, so a tile read is a tile the learner can read. Every tile still says its name when a
 mouse comes over it, on every step, unless the name is the answer: that is how the game works and no fault of a step. A kind is credited

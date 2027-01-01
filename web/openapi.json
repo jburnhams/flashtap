@@ -108,8 +108,13 @@
     "type": "object"
    },
    "ArrangedDisplay": {
-    "description": "Things to count, each placed: a line, an array, a circle or scattered (`strata_python.arrange`), which is how\nhard they are to count. `points` are the middle of each item in the unit square, x across and y down.",
+    "description": "Things to count, each placed: a line, an array, a circle or scattered (`flashtap.laidout`), which is how hard\nthey are to count. `points` are the middle of each item as shares of the picture, x across and y down. A round made\nbefore 0.163.0 says neither `aspect` nor `size`: a square, its things an eighth of it.",
     "properties": {
+     "aspect": {
+      "default": 1,
+      "title": "Aspect",
+      "type": "number"
+     },
      "dots": {
       "default": false,
       "title": "Dots",
@@ -144,13 +149,20 @@
       },
       "title": "Points",
       "type": "array"
+     },
+     "size": {
+      "default": 0.125,
+      "title": "Size",
+      "type": "number"
      }
     },
     "required": [
      "kind",
      "items",
      "points",
-     "dots"
+     "dots",
+     "aspect",
+     "size"
     ],
     "title": "ArrangedDisplay",
     "type": "object"

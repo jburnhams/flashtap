@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from flashtap.templates.export import export_release_bundle, import_release_bundle
+    from flashtap.templates.export import copy_overlays, export_release_bundle, import_release_bundle
     from flashtap.templates.overlays import (
         OVERLAY_SOURCE_LESSON,
         OVERLAY_SOURCE_STORY,
@@ -48,6 +48,7 @@ if TYPE_CHECKING:
 
 _EXPORTS: dict[str, str] = {
     "export_release_bundle": "flashtap.templates.export",
+    "copy_overlays": "flashtap.templates.export",
     "import_release_bundle": "flashtap.templates.export",
     "OVERLAY_SOURCE_LESSON": "flashtap.templates.overlays",
     "OVERLAY_SOURCE_STORY": "flashtap.templates.overlays",
@@ -107,6 +108,7 @@ __all__ = [
     "candidate_key",
     "canonical_skill",
     "check_template_response",
+    "copy_overlays",
     "default_registry",
     "expand_candidates",
     "export_release_bundle",

@@ -256,9 +256,7 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
         print("strata-models does not answer: no clip was made or checked")
     else:
         v = voiced.result()
-        print(f"voice: {v['lines']} lines, {v['made']} clips made, {v['misheard']} heard back as other words")
-        for line, heard in v["misheard_first"].items():
-            print(f"  “{line}” was heard as “{heard}”")
+        print(f"voice: {v['lines']} lines, {v['made']} clips made")
     for d in done:
         c = d.counts()
         if d.size == made.WITHDRAW:
@@ -1545,6 +1543,27 @@ def cmd_templates_import(args: argparse.Namespace) -> int:
     return 1 if (counts["failed"] or failed_overlays) else 0
 
 
+def cmd_templates_copy_overlays(args: argparse.Namespace) -> int:
+    from strata_python.db import local_url
+
+    from flashtap.learners import db as learner_db
+    from flashtap.templates import copy_overlays
+
+    source = learner_db.open_engine()
+    # Always the SQLite file of the folder named, never a configured database: this must not write to a shared one.
+    target = learner_db.open_engine(local_url(args.home, "learners"))
+    try:
+        copied = copy_overlays(source, target)
+    except ValueError as e:
+        print(f"flashtap templates: {e}", file=sys.stderr)
+        return 1
+    finally:
+        source.dispose()
+        target.dispose()
+    print(f"copied {copied} overlay version(s) to {args.home}")
+    return 0
+
+
 def cmd_taxonomy_missing(args: argparse.Namespace) -> int:
     """The key concepts with no picture. Exit 1 only when it cannot ask: gaps are a report."""
     from strata_python.clients.taxonomy import Rejected, TaxonomyClient, Unavailable
@@ -1899,6 +1918,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     tim.add_argument("--json", action="store_true")
     tim.set_defaults(fn=cmd_templates_import)
+    tco = tpsub.add_parser(
+        "copy-overlays", help="copy the stories and lessons, version numbers kept, into another home's empty database"
+    )
+    tco.add_argument("home", help="the other FLASHTAP_HOME folder")
+    tco.set_defaults(fn=cmd_templates_copy_overlays)
     wd = sub.add_parser("words", help="the picture words")
     wsub = wd.add_subparsers(dest="words_cmd", required=True)
     ws = wsub.add_parser(

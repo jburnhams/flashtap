@@ -1380,10 +1380,16 @@ export interface components {
         };
         /**
          * ArrangedDisplay
-         * @description Things to count, each placed: a line, an array, a circle or scattered (`strata_python.arrange`), which is how
-         *     hard they are to count. `points` are the middle of each item in the unit square, x across and y down.
+         * @description Things to count, each placed: a line, an array, a circle or scattered (`flashtap.laidout`), which is how hard
+         *     they are to count. `points` are the middle of each item as shares of the picture, x across and y down. A round made
+         *     before 0.163.0 says neither `aspect` nor `size`: a square, its things an eighth of it.
          */
         ArrangedDisplay: {
+            /**
+             * Aspect
+             * @default 1
+             */
+            aspect: number;
             /**
              * Dots
              * @default false
@@ -1401,6 +1407,11 @@ export interface components {
                 number,
                 number
             ][];
+            /**
+             * Size
+             * @default 0.125
+             */
+            size: number;
         };
         /**
          * ArrayDrawing
