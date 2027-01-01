@@ -15,6 +15,8 @@ Size:
 - `web/play/FitScreen.tsx`: a round is laid out at a range of widths and the one that fills the window best is kept, scaled up
   as well as down; a layout with one thing alone on a line, or a pattern broken over lines, is kept only where nothing else
   comes near it in size. **new** `FitArea` marks the screen it fills. Once a round is pressed it only shrinks.
+  A layout that leaves the question tiny beside two big answers, or runs a tile's words over its edge, scores less.
+  Every Play screen's baseline is drawn again; **new** baselines for a comparison and a pattern board.
 - `web/src/screens/PlayScreen.tsx`, `Layout.tsx`, `web/src/styles/theme.css`: the choices above a round are one row, and the
   round's heading is one line with its result and Next, so the height goes to the round. `BreakScreen.tsx`,
   `ReviewRoundScreen.tsx`, `web/player/PlayerScreen.tsx` use the same area.
