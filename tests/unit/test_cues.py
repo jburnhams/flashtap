@@ -149,7 +149,7 @@ def test_a_round_of_a_version_on_trial_has_that_version_s_cue_and_it_is_voiced(c
                 voice._add_cues(kinds)  # pyright: ignore[reportPrivateUsage]
                 on_trial = voice.fingerprint()
                 kept.quarantine_trial(live.id, reason="over")
-                assert voice.fingerprint() != on_trial  # the kept lines are worked out again when a trial changes
+                assert voice.fingerprint() != on_trial  # the key a saved sweep is kept under
         finally:
             native_body._SPECS_VAR.reset(scoped)  # pyright: ignore[reportPrivateUsage]
         assert "Which has most?" in kinds[live.id]
