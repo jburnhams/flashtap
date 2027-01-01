@@ -25,7 +25,24 @@ from strata_python.templates.trial import is_perfect_review
 MARK = "negative"  # the key in a template's `extensions`: Flashtap's, and no generator's
 AFTER = "follows"  # the other key in `extensions` that is Flashtap's
 # A kind and the easier kind of its skill that comes first, and the right answers the first one needs.
-FOLLOWS: Mapping[str, str] = {"classification": "odd_even", "part_whole": "number_bond", "number_grid": "count_steps"}
+FOLLOWS: Mapping[str, str] = {
+    "calendar_days": "first_day",
+    "classification": "odd_even",
+    "coin_model": "coins_total",
+    "comparison_count": "more_fewer",
+    "find_all_pairs": "number_bond",
+    "fraction_shading": "name_quarter",
+    "measure_compare": "longer",
+    "number_grid": "count_steps",
+    "number_line_marking": "line_for_number",
+    "number_order": "biggest",
+    "odd_pair_total": "odd_even",
+    "part_whole": "number_bond",
+    "pattern_continue": "what_next",
+    "pen_share_counters": "number_bond",
+    "roman_numerals": "roman_number",
+    "rubric_marker": "number_bond",
+}
 FOLLOWS_RIGHT = 3
 FOUND = "negative_steps"  # the key a review\'s own list of them is kept under, in the version\'s review summary
 # Built-in kinds that ask a negative question at every step.

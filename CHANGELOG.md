@@ -10,8 +10,9 @@ some of two digits, to sort into odd and even**
   the two named are never side by side. `distractors.py`, `templates/nudges.py`: the slip of counting the ends in.
 - `src/flashtap/templates/domains/calculation.py`: `NUMERAL_TO_9`, a step of `odd_even` with one single-digit number.
 - `src/flashtap/engine/made.py`: a kind never answered right is not made a step harder than the learner's own, which is
-  how the second step of a round nobody had met came up; a kind waits for the easier kind of its skill.
-- `src/flashtap/engine/marks.py`: **new** `extensions.follows` on a template, and `FOLLOWS` for three known pairs: a
+  how the second step of a round nobody had met came up; a kind waits for the easier kind of its skill;
+  a draft on watch starts at its first step, and is left out where the learner is unlikely to get it right (`first_met`).
+- `src/flashtap/engine/marks.py`: **new** `extensions.follows` on a template, and `FOLLOWS` for the pairs known now: a
   round to sort or type in comes after the one to choose from. `templates/wanted.py`: Verify refuses a bad value.
 - **new** `tests/unit/test_first_steps.py`; `tests/unit/test_made.py`, `test_marks.py`; `docs/night-job.md`, `docs/template-controls.md`.
 

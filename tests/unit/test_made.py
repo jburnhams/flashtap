@@ -170,6 +170,17 @@ def test_plan_takes_a_kinds_own_step_first_and_stays_inside_its_steps() -> None:
     assert made.plan(cands, {}, SHARES, 3)[2].cand.mode == "a"  # the second round of the best kind
 
 
+def test_a_draft_is_first_met_at_its_first_step_and_only_where_likely() -> None:
+    hard = _cand("new", "count_to_5", level=2).model_copy(update={"p_right": 0.22})
+    met = made.first_met(hard, 0.1)
+    assert met is not None
+    assert (met.level, round(met.p_right, 2)) == (0, 0.42)  # two steps easier than it was weighed at
+    assert made.first_met(hard.model_copy(update={"level": 1}), 0.1) is None
+    one = made.first_met(hard.model_copy(update={"level": None, "p_right": 0.7}), 0.1)  # a kind with no steps
+    assert one is not None
+    assert one.level is None
+
+
 def test_plan_makes_no_harder_step_of_a_kind_never_answered_right() -> None:
     cands = [_cand("new", "maths.a", level=0), _cand("met", "maths.b", level=1)]
     slots = made.plan(cands, {"new": 3, "met": 3}, SHARES, 100, unmet={"new"})

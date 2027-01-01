@@ -73,6 +73,7 @@ DAY_STARTS = 4  # local hour: a day runs 04:00 to 04:00, so a late evening count
 BUSIEST_OVER = timedelta(days=30)
 PLAYED_WITHIN = timedelta(days=14)  # a learner away longer gets no new set; the one they have stays
 SPREAD = (0, -1, 1)  # the learner's step first, then one easier, then one harder (never before a right answer)
+LIKELY = 0.4  # a draft nobody has answered right is not made for a learner under this chance at its first step
 PER_STEP = 2  # rounds of one kind at one step, at most: more of a kind is the same question again
 SEED_LIMIT = 2**31
 WITHDRAW, QUICK, FULL = "withdraw", "quick", "full"
@@ -216,6 +217,14 @@ def plan(
         need -= took
         left = {a: s for a, s in left.items() if s}
     return out[:n]
+
+
+def first_met(c: Candidate, step: float) -> Candidate | None:
+    """A draft on watch as a learner who has never answered it right meets it: at its first step, whatever the skills
+    before it suggest, since a new board is new even where the sum is not. `step` is the chance a step is worth. None
+    where even that is unlikely to come right (the owner, 2027-01-01, of rounds made at 15 and 22 in a hundred)."""
+    p = min(0.98, c.p_right + step * (c.level or 0))
+    return None if p < LIKELY else c.model_copy(update={"level": None if c.level is None else 0, "p_right": p})
 
 
 def _face(o: Mapping[str, Any]) -> Any:
@@ -630,6 +639,14 @@ def _night(
     # Held kinds leave first: one that is held and stuck is not made for the hold, so it is not named as stuck and
     # nothing is made in its place.
     free = [c for c in choice.candidates if not night.held(c) and not night.waits(c)]
+    right = {a.mode for a in night.history if a.right}
+    started: list[Candidate] = []
+    for c in free:
+        # A negative kind keeps its own step: an easier one may have too few tiles to be made at all.
+        new = night.tid_of(c) in on_watch and c.mode not in right and not night.negative_at(c, c.level)
+        if (met := first_met(c, picker.STEP) if new else c) is not None:
+            started.append(met)
+    free = started
     night.open, night.stuck = without_stuck(free, as_of(log, now), g, now)
     return night
 
