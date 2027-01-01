@@ -237,6 +237,30 @@ describe('Making rounds again', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('says when a run that was stopped ended, with no counts to give', async () => {
+    server.use(http.get('*/api/v1/made/rebuild', () => HttpResponse.json({ id: 1, state: 'cancelled', size: null, at: '2027-01-02T03:10:00Z', learners: 0, made: 0, carried: 0, dropped: 0, failed: [] })))
+    openApp('/rounds')
+    expect(await screen.findByText(/^It ended on /)).toBeInTheDocument()
+  })
+
+  it('cannot be closed while the rebuild is being asked for', async () => {
+    let answer = () => {}
+    const held = new Promise<void>(done => (answer = done))
+    server.use(
+      http.post('*/api/v1/made/rebuild', async () => {
+        await held
+        return HttpResponse.json({ detail: 'The queue is down.' }, { status: 503 })
+      }),
+    )
+    const { user } = openApp('/rounds')
+    await user.click(await screen.findByRole('button', { name: 'Make again' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Make again' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /close|dismiss/i }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    answer()
+    expect(await screen.findByText(/It may not have started/)).toBeInTheDocument()
+  })
+
   it('can make rounds when there are none', async () => {
     server.use(madeRoundsEmpty)
     const { user } = openApp('/rounds')
