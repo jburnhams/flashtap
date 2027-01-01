@@ -12,6 +12,10 @@ they did and live rounds do not change until a template asks for it.
 - `src/flashtap/templates/families/maths_early_place.py`, `domains/calculation.py`, `counting.py`, `early.py`,
   `structured.py`: `fair` (bonds, pairs, count in steps), `only_ten` (bonds and pairs to 10), `none_share` (how often
   the frame of `count_none` is empty). A variant that would drop one refuses it.
+- `families/fractions_measures_space.py`, `domains/everyday.py`: `add_coins` (Pay exactly with two coins or more) and
+  `units` (which repeating units a pattern step draws).
+- `src/flashtap/templates/runtime.py`, `native_body.py`: a new template's row of pictures is drawn as pictures. The
+  board printed the names ("llama llama") for a template that is no built-in kind, such as bonds to 20.
 - **new** `tests/unit/test_fair_numbers.py`; `tests/unit/test_params_used.py`; `docs/template-controls.md`.
 
 ## 2027-01-01: built-in kinds on watch, at the version that was reviewed (0.142.0)

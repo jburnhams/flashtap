@@ -9,9 +9,13 @@ import pytest
 from pydantic import ValidationError
 from strata_python.templates import BuiltRound, Step, VerificationContext, Wording
 
+from flashtap.mechanics import Mode
 from flashtap.templates.domains import counting
 from flashtap.templates.families import maths_early_place as family
+from flashtap.templates.families.fractions_measures_space import MoneyPickParams
 from flashtap.templates.registry import default_registry
+from flashtap.templates.runtime import build_template_round, built_round_to_api
+from tests import _synthetic as syn
 
 SEEDS = range(300)
 
@@ -79,6 +83,33 @@ def test_a_fair_number_bond_has_two_real_parts() -> None:
         assert not ({10, known} - {10 - known}) & _tiles(r)
 
 
+def test_add_coins_pays_with_two_coins_or_more() -> None:
+    def fewest(**kw: Any) -> int:
+        rounds = _rounds("flashtap.money_pick", kind="pay_exactly", top=1, **kw)
+        return min(len(d["pence"]) for r in rounds for d in r.stimulus["option_drawings"].values())
+
+    assert fewest(add_coins=True) == 2
+    assert fewest() == 1
+
+
+@pytest.mark.parametrize("variant", ["what_next", "missing_in_pattern"])
+def test_units_keeps_a_pattern_to_the_units_named(variant: str) -> None:
+    for r in _rounds("flashtap.pattern_next", variant=variant, units=["ABC"]):
+        row = r.stimulus["show"].split()
+        assert len({p for p in row if p != "?"}) == 3
+        assert row[0] != row[1]
+
+
+def test_a_new_templates_row_of_pictures_is_drawn_not_printed() -> None:
+    def shown(tid: str) -> str:
+        spec = syn.synthetic_templates_for_modes([Mode.BONDS_10])["bonds_10"].model_copy(update={"id": tid})
+        built = build_template_round(None, tid, level=0, seed=3, spec_override=spec)
+        return built_round_to_api(built).stimulus["show"]
+
+    assert shown("bonds_to_twenty") == shown("bonds_10")
+    assert "noto:" in shown("bonds_to_twenty")
+
+
 def test_none_share_sets_how_often_the_frame_is_empty() -> None:
     def empty(**kw: Any) -> float:
         rounds = _rounds("flashtap.early_quantity", variant="count_none", top=5, **kw)
@@ -95,6 +126,7 @@ def test_none_share_sets_how_often_the_frame_is_empty() -> None:
         (family.CalculationParams, {"variant": "bonds_5", "only_ten": True}),
         (family.CountingSequenceParams, {"variant": "count_on", "fair": True}),
         (family.StructuredMathsParams, {"variant": "ten_frame", "fair": True}),
+        (MoneyPickParams, {"kind": "find_coin", "add_coins": True}),
         (family.EarlyQuantityParams, {"variant": "two_parts", "none_share": 0.5}),
     ],
 )

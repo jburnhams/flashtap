@@ -19,9 +19,9 @@ from __future__ import annotations
 import random
 from collections.abc import Callable, Mapping, Sequence
 from itertools import pairwise
-from typing import Any, Literal, TypeVar, cast
+from typing import Any, Literal, Self, TypeVar, cast
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from strata_python.exercises import Verdict, check_labels, check_order
 from strata_python.templates import (
     BuiltOption,
@@ -1065,7 +1065,7 @@ def _coins_text(coins: list[int]) -> str:
     return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + f" and {parts[-1]}"
 
 
-def _split_coins(rng: random.Random, total: int, top: int) -> list[int]:
+def _split_coins(rng: random.Random, total: int, top: int, fewest: int = 1) -> list[int]:
     most = 4 if top >= everyday.PAY_FOUR_COINS else 3
     while True:
         left = total
@@ -1074,7 +1074,7 @@ def _split_coins(rng: random.Random, total: int, top: int) -> list[int]:
             fits = [c for c in everyday.COIN_VALUES if c <= left]
             coins.append(rng.choice(fits))
             left -= coins[-1]
-        if not left:
+        if not left and len(coins) >= fewest:
             return coins
 
 
@@ -1083,6 +1083,16 @@ class MoneyPickParams(BaseModel):
 
     kind: Literal["find_coin", "worth_more", "pay_exactly", "name_coin", "more_pence", "coins_total"]
     top: int | None = None
+    add_coins: bool = Field(
+        default=False,
+        description="Every tile has two coins or more, so none is read off one coin. Only for pay_exactly.",
+    )
+
+    @model_validator(mode="after")
+    def _fits(self) -> Self:
+        if self.add_coins and self.kind != "pay_exactly":
+            raise ValueError(f"{self.kind} takes no `add_coins`: it is for pay_exactly.")
+        return self
 
 
 _EXTRA_MONEY_BUILDERS: Mapping[str, Callable[[random.Random, int], Body]] = {
@@ -1140,7 +1150,7 @@ class MoneyPickGenerator:
             return self._find_coin(rng, choices, p.top)
         if p.kind == "worth_more":
             return self._worth_more(rng, choices, p.top)
-        return self._pay_exactly(rng, choices, p.top)
+        return self._pay_exactly(rng, choices, p.top, p.add_coins)
 
     def _find_coin(self, rng: random.Random, choices: int, top: int | None) -> BuiltRound:
         choices = min(choices, measures.MOST)
@@ -1233,13 +1243,13 @@ class MoneyPickGenerator:
             },
         )
 
-    def _pay_exactly(self, rng: random.Random, choices: int, top: int | None) -> BuiltRound:
+    def _pay_exactly(self, rng: random.Random, choices: int, top: int | None, add_coins: bool) -> BuiltRound:
         level = everyday.PAY_FOUR_COINS if top is None else top
         total = rng.randint(2, 5 if level == everyday.PAY_TO_5 else 10)
         near = [(k, dx.NEAR_NUMBER) for k in dx.near_numbers(total, 2, 10 if level else 5, rng)]
         shown = [(total, ""), *dx.fill(rng, min(choices, 3) - 1, near, range(2, 11), {total})]
         rng.shuffle(shown)
-        sets = {k: _split_coins(rng, k, level) for k, _ in shown}
+        sets = {k: _split_coins(rng, k, level, 2 if add_coins else 1) for k, _ in shown}
         option_drawings: dict[str, dict[str, Any]] = {}
         options: list[BuiltOption] = []
         for k, why in shown:
@@ -1257,7 +1267,9 @@ class MoneyPickGenerator:
             )
         return BuiltRound(
             prompt=f"Pay {total}p.",
-            say=f"Which coin or coins pay {total} pence?",  # one coin can be the whole answer
+            say=f"Which coins pay {total} pence?"
+            if add_coins
+            else f"Which coin or coins pay {total} pence?",  # one coin can be the whole answer
             options=tuple(options),
             answer=f"c{total}",
             key={"option": f"c{total}", "distractors": _distractor_map(options)},
@@ -1537,6 +1549,10 @@ class PatternNextParams(BaseModel):
 
     top: int | None = None
     variant: Literal["what_next", "missing_in_pattern"] = "what_next"
+    units: list[Literal["AB", "AAB", "ABB", "ABC"]] = Field(
+        default_factory=list[Literal["AB", "AAB", "ABB", "ABC"]],
+        description="The repeating units to draw from, over `top`; empty leaves them to `top` (missing_in_pattern: any).",
+    )
 
 
 class PatternNextGenerator:
@@ -1582,9 +1598,11 @@ class PatternNextGenerator:
         p = cast("PatternNextParams", params)
         choices = step.choices or rounds.MIN_CHOICES
         if p.variant == "missing_in_pattern":
-            return _body_to_option_round(p.variant, everyday.missing_in_pattern(rng, choices), blank_labels=True)
+            return _body_to_option_round(
+                p.variant, everyday.missing_in_pattern(rng, choices, p.units), blank_labels=True
+            )
         level = everyday.PATTERN_ABC if p.top is None else p.top
-        unit = everyday.UNITS[rng.choice(_pattern_units(level))]
+        unit = everyday.UNITS[rng.choice(p.units or _pattern_units(level))]
         kinds_count = max(unit) + 1
         pics = [t.picture for t in rng.sample(lexicon.counting_pool(), max(kinds_count + everyday.MOST, 5))]
         pool_in = pics[:kinds_count]
