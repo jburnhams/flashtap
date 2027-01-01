@@ -350,6 +350,8 @@ class StructuredMathsParams(BaseModel):
     def _fits(self) -> Self:
         if self.fair:
             _only_for(self.variant, "fair", _FAIR)
+            if self.top is not None and self.top < 2:
+                raise ValueError("fair needs a top of 2 or more: a smaller whole has no two parts")
         return self
 
 

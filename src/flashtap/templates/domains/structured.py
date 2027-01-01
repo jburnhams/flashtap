@@ -112,7 +112,7 @@ def rekenrek_count(rng: random.Random, choices: int, top: int | None = None) -> 
 
 def number_bond(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
     """The missing part of a bond: the whole and one part shown, the other left as an empty box for the numeral.
-    `fair`: neither part is none or all of it, and neither number shown is a tile."""
+    `fair`: neither part is none or all of it, and neither number shown is a tile (a whole too small to fill the tiles borrows the numbers just past it)."""
     whole = rng.choice((5, 10, 20)) if top is None else top
     known = rng.randint(1, whole - 1) if fair else rng.randint(0, whole)
     missing = whole - known
@@ -124,7 +124,7 @@ def number_bond(rng: random.Random, choices: int, top: int | None = None, *, fai
         options=numeral_tiles(
             missing,
             1 if fair else 0,
-            max(whole - 1, choices + 1) if fair else whole,
+            max(whole - 1, choices + 2) if fair else whole,
             choices,
             rng,
             right,

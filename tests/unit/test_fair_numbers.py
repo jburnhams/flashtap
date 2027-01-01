@@ -49,6 +49,24 @@ def test_a_fair_bond_offers_neither_the_part_shown_nor_the_whole(choices: int) -
     assert any(_numbers(r.prompt)[0] in _tiles(r) for r in _rounds("flashtap.calculation", variant="bonds_10"))
 
 
+@pytest.mark.parametrize("choices", [2, 3, 4])
+def test_a_small_fair_bond_still_fills_its_tiles(choices: int) -> None:
+    for r in _rounds("flashtap.calculation", choices, variant="bonds_5", fair=True):
+        part, whole = _numbers(r.prompt)
+        assert len(_tiles(r)) == len(r.options) == choices
+        assert whole not in _tiles(r)
+        assert part == whole - part or part not in _tiles(r)
+    for top in range(2, 11):
+        for r in _rounds("flashtap.structured_maths", choices, variant="number_bond", top=top, fair=True):
+            assert len(_tiles(r)) == len(r.options) == choices
+            assert top not in _tiles(r)
+
+
+def test_a_fair_bond_refuses_a_whole_with_no_two_parts() -> None:
+    with pytest.raises(ValidationError, match="top of 2 or more"):
+        family.StructuredMathsParams(variant="number_bond", top=1, fair=True)
+
+
 def test_only_ten_makes_ten_every_time() -> None:
     assert {_numbers(r.prompt)[-1] for r in _rounds("flashtap.calculation", variant="bonds_10", only_ten=True)} == {10}
     assert {_numbers(r.prompt)[-1] for r in _rounds("flashtap.calculation", variant="pairs_10", only_ten=True)} == {10}

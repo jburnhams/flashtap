@@ -32,7 +32,7 @@ did. A variant that has no use for one refuses it.
 
 | Param | Where | What it does |
 |---|---|---|
-| `fair` | `bonds_5`, `bonds_10`, `number_bond` | No tile is the part shown, the whole or more than it; a bond never has an empty part |
+| `fair` | `bonds_5`, `bonds_10`, `number_bond` | No tile is the part shown or the whole, and a bond never has an empty part. Tiles stay under the whole, unless it is too small to fill them (up to one more than the number of tiles): then the numbers just past it are borrowed |
 | `fair` | `pairs_5`, `pairs_10` | No two wrong tiles are one pair turned round (2 + 6 and 6 + 2), which rules both out |
 | `fair` | `count_steps` | Every tile is a multiple of the step, so in tens the right one is not the only one ending in 0 |
 | `only_ten` | `bonds_10`, `pairs_10` | Every question makes 10 (by default some make 6 to 9) |

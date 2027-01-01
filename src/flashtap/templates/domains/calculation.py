@@ -207,7 +207,7 @@ def more_or_same(rng: random.Random, choices: int) -> Body:
 
 
 def _bond(rng: random.Random, choices: int, top: int | None, wholes: Sequence[int], fair: bool) -> Body:
-    """`fair`: no tile is the part shown, the whole or more than it, which are ruled out with no bond recalled."""
+    """`fair`: no tile is the part shown or the whole, which are ruled out with no bond recalled."""
     whole = rng.choice(wholes)
     part = rng.randint(1, whole - 1)
     n = whole - part
@@ -217,8 +217,8 @@ def _bond(rng: random.Random, choices: int, top: int | None, wholes: Sequence[in
     # At two tiles the nearest number: the part in the heading as the only other tile is ruled out on sight.
     preferred = [(part, dx.GIVEN), (whole, dx.WHOLE_AMOUNT)] if choices > 2 else []
     if fair:
-        # a whole too small to fill the tiles borrows the numbers just past it
-        shown = _numerals(rng, n, choices, (), 1, max(whole - 1, choices + 1), frozenset({part, whole}))
+        # A whole too small to fill the tiles borrows the numbers just past it: two are kept out, hence + 2.
+        shown = _numerals(rng, n, choices, (), 1, max(whole - 1, choices + 2), frozenset({part, whole}))
     else:
         shown = _numerals(rng, n, choices, preferred, 0, whole + 2)
     return _pick_number(
