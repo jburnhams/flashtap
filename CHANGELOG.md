@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: a round sized again when its face arrives (0.148.1)
+## 2027-01-01: a round sized again when its face arrives (0.153.0)
 
 **A round kept the size worked out before its font had arrived**
 
@@ -13,7 +13,7 @@ fallback face stayed: a first visit on a slow line could show a round smaller th
 - `web/tests/integration/fit-screen.test.tsx`: a face, then a picture, that changes only widths; one that arrives after
   the press; and a round measured again once it has been scaled.
 
-## 2027-01-01: press the thing itself in number rounds (0.149.0)
+## 2027-01-01: press the thing itself in number rounds (0.153.0)
 
 **The owner: "Buttons should be a last resort if images or other round parts can be clicked or interacted with directly"**
 
@@ -29,7 +29,7 @@ fallback face stayed: a first visit on a slow line could show a round smaller th
 - `pyproject.toml`, `uv.lock`, `AGENTS.md`: strata-python 1.18.4, whose sorting round can ask which numbers are prime, or
   are factors of another.
 
-## 2027-01-01: no wrong picture also shows the answer (0.150.0)
+## 2027-01-01: no wrong picture also shows the answer (0.153.0)
 
 **The picture for "dig" is a dog, so it is never beside the dog**
 
@@ -68,7 +68,7 @@ and spot the clash."
   word spelt like the answer is met with "Look at each letter in turn." Tests in `test_hover_names.py`,
   `test_phase4.py`, `test_rounds.py`.
 
-## 2027-01-01: The repaired skill graph, and a count that can close (0.149.0)
+## 2027-01-01: The repaired skill graph, and a count that can close (0.153.0)
 
 **The curriculum bundle is re-synced after the graph repairs, and the skills no round can ask are listed**
 
@@ -98,7 +98,7 @@ and 10, with the list step 9 needs. The repairs themselves are in learning-resea
 - A deployment that has stored a `curriculum_bundle` input snapshot must store the new one for template verification to
   see the new skills.
 
-## 2027-01-01: a made round of a built-in kind is reviewed at its stored version (0.149.0)
+## 2027-01-01: a made round of a built-in kind is reviewed at its stored version (0.153.0)
 
 **The nightly review asked for template versions that do not exist, and `rounds report --days` took any number**
 
@@ -213,6 +213,7 @@ set was partly filled with kinds the learner gets right every time.
   - `tests/unit/test_story_repairs.py`: a test for each of these (the four-event test now has a fifth event). `tests/unit/test_rounds.py`: six more story kinds whose `top` is a place.
 - Correction to the plan: "putting events in order has no round" was not so. Story in order existed as a draft and was broken; it is repaired here.
 - Not in Git: the 17 edited templates (finer skills, the new steps), to load as drafts on the deployed machine.
+
 ## 2027-01-01: first steps that start small (0.148.0)
 
 **The owner found two rounds on watch far too hard to start with: names to read in a line of people, and eight numbers,
@@ -2368,6 +2369,7 @@ silently selects a missing picture's closest match.
   reference and sound decoding checks, map/cardinality checks and lesson-claim derivation/card consistency, using
   the actual packs and public functions. These tests restore the missing gate coverage without excluding code,
   weakening the floor or removing tests; no template-generator or template-ownership source is changed.
+
 ## 2026-12-21 (`track-b-curriculum-templates`)
 
 **Track B Part 1: 17 native `RoundTemplate`s and 8 reusable `Generator`s for unserved and diagnostic literacy, early maths, and science skills**
@@ -2444,6 +2446,7 @@ Jonathan: use the round review agent to put more rounds live, config-driven ones
 **Storybook 11 builds again: `@storybook/builder-vite` is a direct dependency**
 The web group's Storybook 11 imports its Vite builder from `storybook`, but npm nested the copy that `@storybook/react-vite` pulls in out of its reach, so `build-storybook` stopped with "Cannot find package '@storybook/builder-vite'".
 - `web/package.json`, `web/package-lock.json`: `@storybook/builder-vite` 11.0.5 is a dev dependency, the exact version `@storybook/react-vite` 11.0.5 pins, so one copy is installed where Storybook looks. The Storybook build, the web typecheck and the 453 web tests pass.
+
 ## 2026-12-20 (`claude/daily-snapshot`)
 
 **Each shared-log decision names a daily snapshot**
@@ -2587,6 +2590,7 @@ The review of the PR also fixed: a draft kind's "chosen by hand" count (it count
 - `engine/policy.py`: version 61; `Config.live` is the list marked live when the session started, so a replay uses the same; `SetAside.DRAFT` (hard). Utility@60 and before ignore it. The story and lesson kinds are offered again at 61 but are drafts.
 - `flashtap kinds status|publish|draft|seed` and `GET`/`PUT /api/v1/kinds/status`. Sessions already started keep the kinds they began with. A kind picked by hand in Play still plays.
 - `tests/`: draft, live, seed, the routes, the replay of 60; the journey fixture, OpenAPI and types regenerated.
+
 ## 2026-12-15 (skip a kind that fails)
 
 **A kind that cannot be built or saved is skipped, not the session (0.108.3).** Jonathan, after the lesson rounds that did not fit the `mode` column ended learners' sessions with "No rounds kept on this device": a failing round should be skipped.

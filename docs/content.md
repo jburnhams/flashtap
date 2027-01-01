@@ -105,7 +105,7 @@ verification to see new skills.
 teaches which skill, with its exercise variants and scale links, moved here when the research stopped holding anything
 about Flashtap; no code reads it yet.
 
-**What is covered, and what cannot be** (0.149.0, `content/coverage.py`). `flashtap content coverage [--subject S] [--band L0]
+**What is covered, and what cannot be** (0.153.0, `content/coverage.py`). `flashtap content coverage [--subject S] [--band L0]
 [--missing] [--json]` counts each skill of the graph once, by its best practice round: live, on trial, a draft, or none.
 Skills that no round can ask (speech, handwriting, the learner's own writing) are named with their reason in
 `src/flashtap/curriculum/cannot_ask.toml` and counted apart, so the "none" column can reach nothing. Only English for
