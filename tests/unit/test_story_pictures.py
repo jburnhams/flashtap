@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import random
 import urllib.error
 from email.message import Message
 from pathlib import Path
@@ -12,6 +13,7 @@ import pytest
 
 from flashtap import rounds, storypictures
 from flashtap.mechanics import Mode
+from flashtap.templates import native_body
 from flashtap.templates.families import overlays as story_overlays
 from tests import _synthetic as syn
 
@@ -46,13 +48,36 @@ def test_record_lists_the_stories_etch_has_a_picture_of(tmp_path: Path, monkeypa
         storypictures.record("file:///x", [], path)
 
 
-@pytest.mark.parametrize("kind", ["story_answer", "story_heard", "story_notin", "story_who"])
+@pytest.mark.parametrize("kind", ["story_answer", "story_heard", "story_notin", "story_feelings"])
 def test_only_the_easiest_step_of_a_laddered_kind_shows_the_picture(kind: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(storypictures, "shown", lambda story: f"story:{story}")
     with story_overlays.use_overlay_pool(stories=syn.synthetic_story_overlays()):
         easy, harder = (rounds.generate(Mode(kind), choices=n, seed=3) for n in (2, 3))
-    pictured = kind != "story_who"
-    assert easy.show.startswith(storypictures.PREFIX) == pictured
+    assert easy.show.startswith(storypictures.PREFIX)
     assert not harder.show.startswith(storypictures.PREFIX)
-    assert easy.skills[0].skill == (storypictures.PICTURED if pictured else storypictures.PLAIN)
+    assert easy.skills[0].skill == storypictures.PICTURED
     assert harder.skills[0].skill == storypictures.PLAIN
+
+
+@pytest.mark.parametrize("kind", ["story_who", "story_first", "story_truefalse", "story_change"])
+def test_a_two_tile_kind_takes_the_picture_away_on_its_second_step(kind: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Its tiles cannot say which step it is, so the step does (`Level.top`): with no harder step a picture on every
+    round would leave nothing that is evidence of listening alone."""
+    monkeypatch.setattr(storypictures, "shown", lambda story: f"story:{story}")
+    assert [lv.top for lv in rounds.TEMPLATES[Mode(kind)].levels] == [0, 2]
+    with (
+        native_body.use_template_specs(syn.synthetic_story_templates_all_kinds()),
+        story_overlays.use_overlay_pool(stories=syn.synthetic_story_overlays()),
+    ):
+        easy, harder = (rounds.generate(Mode(kind), choices=2, seed=3, level=n) for n in (0, 1))
+    assert easy.show.startswith(storypictures.PREFIX)
+    assert not harder.show.startswith(storypictures.PREFIX)
+    assert len(easy.options) == len(harder.options) == 2
+
+
+def test_a_round_that_asks_how_many_never_shows_the_picture(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(storypictures, "shown", lambda story: f"story:{story}")
+    with story_overlays.use_overlay_pool(stories=syn.synthetic_story_overlays()):
+        for kind in ("count", "compare"):
+            built = story_overlays._build_story_built(kind, random.Random(3), 2, top=0)
+            assert built.stimulus["show"] == story_overlays.SPEAKER_ICON

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2027-01-01: story rounds repaired by cause (0.146.0)
+
+**The story rounds' review findings, each cause fixed once in the generator.** Asked: the first part of phase 6 of the rounds plan: repair the drafted story rounds, which all had a major finding, and build "put events in order". The table of causes, with what is not mended and why, is the **new** `docs/story-rounds.md`. Story and lesson rounds stay on the hold list; nothing here reaches a learner.
+
+- `src/flashtap/templates/families/overlays.py`: a step's place on its ladder picks how long a story it tells (`_rung`, `_shorter`: the shortest third, two thirds, any; it was every story at every step, because the tapped kinds never passed their step on); the generator's new `top` parameter gives that place for a kind whose tiles do not; every tapped kind but the counted ones shows the story's picture on its first step (`_pictured`; it was answer, heard and not-in); `_compare` skips a thing counted twice, `_ordinal` a count a listener would not make, `_problem_fix` a fix or wrong tile no character did; `_feelings` offers a feeling the story says of someone else first; a tile that tells an event is at most `TILE_WORDS` words; put in order lays out `MOST_IN_ORDER` events at most, with capitals.
+- `src/flashtap/rounds.py`: every story kind's version raised (its rounds changed). The nine kinds that always have two tiles have two steps (`_STORY_STEPS`, `_STORY_STEPS_COUNTED`); Story in order is 3, 4 and 4 events (it was 3, 4, 5); cause and scene say "up to".
+- `tests/unit/test_story_repairs.py` (**new**): one test a cause. `tests/unit/test_story_pictures.py`: the two-tile kinds' picture, and none for a count. `tests/unit/test_story_structure.py`: two stand-ins take the new argument.
+- `docs/stories.md`, `AGENTS.md`: point to the new doc. `pyproject.toml`, `uv.lock`: 0.146.0.
+- Correction to the plan: "putting events in order has no round" was not so. Story in order existed as a draft and was broken; it is repaired here.
+- Not in Git: the 19 edited templates (finer skills, the new steps), to load as drafts on the deployed machine.
+
 ## 2027-01-01: a round waits for its review (0.141.0)
 
 **The picker keeps back a round whose agent review has not come back (branch `claude/project-thread-m78tkp`)**

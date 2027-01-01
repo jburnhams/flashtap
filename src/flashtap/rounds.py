@@ -76,12 +76,12 @@ from flashtap.templates.domains import (
 )
 
 
-def _story_body(kind: str, rng: random.Random, choices: int) -> Body:
+def _story_body(kind: str, rng: random.Random, choices: int, top: int | None = None) -> Body:
     from typing import Any, cast
 
     from flashtap.templates.families import overlays as story_lesson_overlays
 
-    return story_lesson_overlays.build_story_body(cast("Any", kind), rng, choices)
+    return story_lesson_overlays.build_story_body(cast("Any", kind), rng, choices, top=top)
 
 
 def _lesson_body(mode: Mode, rng: random.Random, choices: int) -> Body:
@@ -175,6 +175,15 @@ def _words_at(*steps: tuple[int, int]) -> tuple[Level, ...]:
     The step is still said as "n to pick from": the words that open with it are in docs/words.md, not in a reason."""
     return tuple(Level(n, f"{n} to pick from", top) for n, top in steps)
 
+
+# A story kind that always has two tiles climbs in the story, not the tiles (0.142.0): the first step tells one of the
+# shortest stories and shows its picture where it has one, the second tells any story with no picture. `top` is the
+# step's place on the ladder (`overlays._build_story_built`). A kind that asks how many never shows the picture.
+_STORY_STEPS = (
+    Level(2, "a short story with its picture, 2 to pick from", 0),
+    Level(2, "any story, no picture, 2 to pick from", 2),
+)
+_STORY_STEPS_COUNTED = (Level(2, "a short story, 2 to pick from", 0), Level(2, "any story, 2 to pick from", 2))
 
 _HEAR_FIND_STEPS = _words_at((2, 0), (3, 1), (4, 2), (6, 3))
 
@@ -1693,79 +1702,79 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         # Stories (0.88.0): `language.listening.story` (L0.2), over `TemplateOverlay` story records from `stories-heard.toml`.
         Template(
-            Mode.STORY_ANSWER, 1, Mechanic.AUDIO_RESPOND, "Hear a story and answer", "Hear a short story and a question about it, and tap the answer",
+            Mode.STORY_ANSWER, 2, Mechanic.AUDIO_RESPOND, "Hear a story and answer", "Hear a short story and a question about it, and tap the answer",
             (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("answer", rng, ch)), _picks(2, 3), most=3,
         # No read_aloud: a story and its question take longer to say than the board's prompt wait (`PROMPT_AT_MOST`, 4 s), and
         # reading the answers once the wait ran out would cut the story short (CodeRabbit on #168).
         ),
         Template(
-            Mode.STORY_HEARD, 1, Mechanic.AUDIO_RESPOND, "Heard in the story", "Hear a short story and tap which sentence was in it",
+            Mode.STORY_HEARD, 2, Mechanic.AUDIO_RESPOND, "Heard in the story", "Hear a short story and tap which sentence was in it",
             (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("heard", rng, ch)), _picks(2, 3), held_out=True,
             most=3,
         ),
         # Rounds from a story's structure (0.90.0): backed by `flashtap.story_overlay@1` and `TemplateOverlay` records.
         Template(
-            Mode.STORY_FIRST, 1, Mechanic.AUDIO_RESPOND, "Which came first", "Hear a story and tap what happened first",
-            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("first", rng, ch)), _picks(2), most=2,
+            Mode.STORY_FIRST, 2, Mechanic.AUDIO_RESPOND, "Which came first", "Hear a story and tap what happened first",
+            (("language.listening.story", P),), lambda rng, ch, top: _story_body("first", rng, ch, top), _STORY_STEPS, most=2,
         ),
         Template(
-            Mode.STORY_WHO, 1, Mechanic.AUDIO_RESPOND, "Who did it", "Hear a story and tap who did something in it",
-            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("who", rng, ch)), _picks(2), most=2,
+            Mode.STORY_WHO, 2, Mechanic.AUDIO_RESPOND, "Who did it", "Hear a story and tap who did something in it",
+            (("language.listening.story", P),), lambda rng, ch, top: _story_body("who", rng, ch, top), _STORY_STEPS, most=2,
         ),
         Template(
-            Mode.STORY_TRUEFALSE, 1, Mechanic.AUDIO_RESPOND, "True or false story", "Hear a story and a sentence, and tap true or false",
-            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("truefalse", rng, ch)), _picks(2), most=2,
+            Mode.STORY_TRUEFALSE, 2, Mechanic.AUDIO_RESPOND, "True or false story", "Hear a story and a sentence, and tap true or false",
+            (("language.listening.story", P),), lambda rng, ch, top: _story_body("truefalse", rng, ch, top), _STORY_STEPS, most=2,
         ),
         # Four text kinds from the same readings (0.95.0, utility@46), items from strata-python's `stories.rounds`.
         Template(
-            Mode.STORY_GAP, 1, Mechanic.AUDIO_RESPOND, "Fill the story gap", "Hear a story and a sentence with a word missing, and tap the word",
-            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("gap", rng, ch)), _picks(2), most=2,
+            Mode.STORY_GAP, 2, Mechanic.AUDIO_RESPOND, "Fill the story gap", "Hear a story and a sentence with a word missing, and tap the word",
+            (("language.listening.story", P),), lambda rng, ch, top: _story_body("gap", rng, ch, top), _STORY_STEPS, most=2,
         ),
         Template(
-            Mode.STORY_FIX, 1, Mechanic.AUDIO_RESPOND, "Fix the story", "Hear a story with one sentence changed, and tap the sentence that is wrong",
-            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("fix", rng, ch)), _picks(2), most=2,
+            Mode.STORY_FIX, 2, Mechanic.AUDIO_RESPOND, "Fix the story", "Hear a story with one sentence changed, and tap the sentence that is wrong",
+            (("language.listening.story", P),), lambda rng, ch, top: _story_body("fix", rng, ch, top), _STORY_STEPS, most=2,
         ),
         Template(
-            Mode.STORY_CLUE, 1, Mechanic.AUDIO_RESPOND, "Which sentence said it", "Hear a story, then tap the sentence that says a thing",
+            Mode.STORY_CLUE, 2, Mechanic.AUDIO_RESPOND, "Which sentence said it", "Hear a story, then tap the sentence that says a thing",
             (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("clue", rng, ch)), _picks(2, 3), most=3,
         ),
         Template(
-            Mode.STORY_ORDINAL, 1, Mechanic.AUDIO_RESPOND, "Second or third", "Hear a story and tap what happened second or third",
-            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("ordinal", rng, ch)), _picks(2), most=2,
+            Mode.STORY_ORDINAL, 2, Mechanic.AUDIO_RESPOND, "Second or third", "Hear a story and tap what happened second or third",
+            (("language.listening.story", P),), lambda rng, ch, top: _story_body("ordinal", rng, ch, top), _STORY_STEPS, most=2,
         ),
         Template(
-            Mode.STORY_SUM, 1, Mechanic.AUDIO_RESPOND, "How many altogether", "Hear a story and add up what it counted",
+            Mode.STORY_SUM, 2, Mechanic.AUDIO_RESPOND, "How many altogether", "Hear a story and add up what it counted",
             (("maths.calculation.add", P), ("language.listening.story", S), ("maths.number.add_sub.one_step_problems", S)), _plain(lambda rng, ch: _story_body("sum", rng, ch)),
             _picks(2, 3, 4), most=4,
         ),
         Template(
-            Mode.STORY_DIFFERENCE, 1, Mechanic.AUDIO_RESPOND, "How many more", "Hear a story and tap how many more of one thing there were",
+            Mode.STORY_DIFFERENCE, 2, Mechanic.AUDIO_RESPOND, "How many more", "Hear a story and tap how many more of one thing there were",
             (("maths.calculation.subtract", P), ("language.listening.story", S), ("maths.number.add_sub.one_step_problems", S)), _plain(lambda rng, ch: _story_body("difference", rng, ch)),
             _picks(2, 3, 4), most=4,
         ),
         # Three more kinds from the same readings (0.103.0, utility@55), composed here from the reading (no library item): how a
         # character felt, which thing the story never named, and what happened right after an event.
         Template(
-            Mode.STORY_FEELINGS, 1, Mechanic.AUDIO_RESPOND, "How do they feel", "Hear a story and tap how a character felt",
+            Mode.STORY_FEELINGS, 2, Mechanic.AUDIO_RESPOND, "How do they feel", "Hear a story and tap how a character felt",
             (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("feelings", rng, ch)), _picks(2, 3), most=3,
         ),
         Template(
-            Mode.STORY_NOTIN, 1, Mechanic.AUDIO_RESPOND, "Not in the story", "Hear a story and tap the one thing it never named",
+            Mode.STORY_NOTIN, 2, Mechanic.AUDIO_RESPOND, "Not in the story", "Hear a story and tap the one thing it never named",
             (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("notin", rng, ch)), _picks(2, 3), most=3,
         ),
         Template(
-            Mode.STORY_NEXT, 1, Mechanic.AUDIO_RESPOND, "What happens next", "Hear a story and tap what happened right after something",
+            Mode.STORY_NEXT, 2, Mechanic.AUDIO_RESPOND, "What happens next", "Hear a story and tap what happened right after something",
             (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("next", rng, ch)), _picks(2, 3), most=3,
         ),
         # Two kinds from the library's items over the new fix and change links of a reading (0.105.0): what was done about a
         # problem, and how a thing was then and is now.
         Template(
-            Mode.STORY_PROBLEM_FIX, 1, Mechanic.AUDIO_RESPOND, "What did they do about it", "Hear a story and tap what was done about a problem",
-            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("problem_fix", rng, ch)), _picks(2), most=2,
+            Mode.STORY_PROBLEM_FIX, 2, Mechanic.AUDIO_RESPOND, "What did they do about it", "Hear a story and tap what was done about a problem",
+            (("language.listening.story", P),), lambda rng, ch, top: _story_body("problem_fix", rng, ch, top), _STORY_STEPS, most=2,
         ),
         Template(
-            Mode.STORY_CHANGE, 2, Mechanic.AUDIO_RESPOND, "Then and now", "Hear a story and tap how a thing is now that it was another way",
-            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("change", rng, ch)), _picks(2), most=2,
+            Mode.STORY_CHANGE, 3, Mechanic.AUDIO_RESPOND, "Then and now", "Hear a story and tap how a thing is now that it was another way",
+            (("language.listening.story", P),), lambda rng, ch, top: _story_body("change", rng, ch, top), _STORY_STEPS, most=2,
         ),
         # Find it on the map (0.98.0, kinds/maps.py): one step each, since every region of the map is in play; the steps'
         # `choices` are the maps' region counts (the tests hold them to the pack).
@@ -1943,29 +1952,31 @@ TEMPLATES: dict[Mode, Template] = {
             held_out=True, most=4,
         ),
         Template(
-            Mode.STORY_COUNT, 1, Mechanic.AUDIO_RESPOND, "How many in the story", "Hear a story and tap how many there were",
+            Mode.STORY_COUNT, 2, Mechanic.AUDIO_RESPOND, "How many in the story", "Hear a story and tap how many there were",
             (("language.listening.story", P), ("maths.numerals.recognise", S)), _plain(lambda rng, ch: _story_body("count", rng, ch)),
             _picks(2, 3, 4), most=4,
         ),
         Template(
-            Mode.STORY_COMPARE, 1, Mechanic.AUDIO_RESPOND, "More in the story", "Hear a story and tap which there were more of",
-            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("compare", rng, ch)), _picks(2), most=2,
+            Mode.STORY_COMPARE, 2, Mechanic.AUDIO_RESPOND, "More in the story", "Hear a story and tap which there were more of",
+            (("language.listening.story", P),), lambda rng, ch, top: _story_body("compare", rng, ch, top), _STORY_STEPS_COUNTED, most=2,
         ),
         Template(
-            Mode.STORY_ORDER, 2, Mechanic.SEQUENCE, "Story in order", "Hear a story and put what happened in order",
-            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("order", rng, ch)), tuple(Level(n, f"{n} events") for n in (3, 4, 5)),
+            Mode.STORY_ORDER, 3, Mechanic.SEQUENCE, "Story in order", "Hear a story and put what happened in order",
+            (("language.listening.story", P),), lambda rng, ch, top: _story_body("order", rng, ch, top),
+            # Four at most (0.142.0): five labels ran into each other on the board. The last step climbs in the story.
+            (Level(3, "3 events from a short story", 0), Level(4, "4 events", 1), Level(4, "4 events from any story", 2)),
         ),
         Template(
-            Mode.STORY_ROUTE, 2, Mechanic.SEQUENCE, "Where the story went", "Hear a story and put the places in the order they went",
+            Mode.STORY_ROUTE, 3, Mechanic.SEQUENCE, "Where the story went", "Hear a story and put the places in the order they went",
             (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("route", rng, ch)), tuple(Level(n, f"{n} places") for n in (3,)),  # the library gives every place the story visits: the shipped stories visit three
         ),
         Template(
-            Mode.STORY_CAUSE, 1, Mechanic.MATCH_PAIRS, "Cause and effect", "Hear a story and match each cause to what it made happen",
-            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("cause", rng, ch)), tuple(Level(n, f"{n} pairs") for n in (2, 3, 4)),
+            Mode.STORY_CAUSE, 2, Mechanic.MATCH_PAIRS, "Cause and effect", "Hear a story and match each cause to what it made happen",
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("cause", rng, ch)), (Level(2, "2 pairs from a short story"), Level(3, "up to 3 pairs"), Level(4, "up to 4 pairs from any story")),  # most stories tell two causes: a step says the most it lays out
         ),
         Template(
-            Mode.STORY_SCENE, 1, Mechanic.SORT, "Where things were", "Hear a story and put each thing where the story put it",
-            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("scene", rng, ch)), tuple(Level(n, f"{n} things") for n in (2, 3, 4)),
+            Mode.STORY_SCENE, 2, Mechanic.SORT, "Where things were", "Hear a story and put each thing where the story put it",
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("scene", rng, ch)), (Level(2, "2 things from a short story"), Level(3, "up to 3 things"), Level(4, "up to 4 things from any story")),
         ),
         Template(
             Mode.SAME_START, 3, Mechanic.SELECT_ONE, "Same start", "See a picture and find the one that starts the same way",

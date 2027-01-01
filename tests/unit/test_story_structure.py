@@ -282,13 +282,11 @@ def test_who_asks_for_the_actor_of_an_event_in_its_own_words():
 def test_a_tap_round_needs_a_wrong_card_and_a_cause_pair_set_needs_two_different_pairs(monkeypatch):
     ov, _ = _told()[0]
     lone = Item("first", "p", (Card("a", "a"),), ("a",), ())
-    monkeypatch.setattr(story_overlays, "_pick_structure", lambda kind, cache_obj, rng, n, overlay_id=None: (ov, lone))
+    monkeypatch.setattr(story_overlays, "_pick_structure", lambda kind, cache_obj, rng, n, **_: (ov, lone))
     with pytest.raises(CannotBuild):
         story_overlays.build_story_body("first", random.Random(1), 2)
     shared = Item("cause", "p", (Card("c1", "x"), Card("c2", "y")), (("c1", "e"), ("c2", "e")), (), (Card("e", "z"),))
-    monkeypatch.setattr(
-        story_overlays, "_pick_structure", lambda kind, cache_obj, rng, n, overlay_id=None: (ov, shared)
-    )
+    monkeypatch.setattr(story_overlays, "_pick_structure", lambda kind, cache_obj, rng, n, **_: (ov, shared))
     with pytest.raises(CannotBuild):
         story_overlays.build_story_body("cause", random.Random(1), 2)
 
