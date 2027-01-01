@@ -207,10 +207,31 @@ def test_a_stuck_speech_model_is_given_up_on_for_the_night(store: voice.Store, t
         assert check({"template_round": {"say": w}}) == []
     assert len(asked) == voice.HEAR_GIVE_UP
     assert check.result()["unheard"] == len(words)
-    # one answer and it is trusted again
-    check.failed, check.hear = 0, Hearer(store)
-    assert check({"template_round": {"say": "owl"}}) == []
-    assert store.read().clips["owl"].heard == "owl"
+
+
+def test_an_answer_between_failures_keeps_the_speech_model_trusted(store: voice.Store, tmp_path: Path) -> None:
+    good = Hearer(store)
+    asked: list[Path] = []
+
+    def flaky(path: Path) -> str:
+        asked.append(path)
+        if len(asked) % 2:
+            raise OSError("busy")
+        return good(path)
+
+    check = voice.MadeVoice(store, speak=Speaker(tmp_path), hear=flaky)
+    words = ["cow", "duck", "hen", "pig", "fox", "owl", "bee", "ant"]
+    for w in words:
+        check({"template_round": {"say": w}})
+    assert len(asked) == len(words)  # four failures, never three running: it is still asked
+    assert check.result()["unheard"] == 4
+
+
+def test_a_recording_kept_meanwhile_is_not_the_clip_forgotten(store: voice.Store) -> None:
+    made_clip = store.put("duck", sine_wav(0.5, rate=24000), source="generated", voice="bf_emma")
+    store.put("duck", sine_wav(0.6, rate=24000), source="recorded", voice="recording")
+    assert not store.remove("duck", made_clip.file)
+    assert store.read().clips["duck"].source == "recorded"
 
 
 @pytest.fixture

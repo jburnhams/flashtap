@@ -816,12 +816,17 @@ class Store:
 
         self._edit(change)
 
-    def remove(self, line: str) -> bool:
+    def remove(self, line: str, file: str | None = None) -> bool:
+        """Forget a line's clip. With `file`, only while the line still has that clip: checked under the lock, so a
+        recording kept since the caller looked is not the one forgotten."""
         removed = False
 
         def change(m: Manifest) -> None:
             nonlocal removed
-            removed = m.clips.pop(line, None) is not None
+            now = m.clips.get(line)
+            if now is not None and (file is None or now.file == file):
+                del m.clips[line]
+                removed = True
 
         self._edit(change)
         return removed
@@ -1091,7 +1096,7 @@ def check_whole(
     for line in wanted:
         c = store.clip(line)
         if c is not None and c.source == "generated" and not (store.root / c.file).is_file():
-            store.remove(line)
+            store.remove(line, c.file)
     built = build(store, wanted, voice=voice, now=now, speak=speak, whole=True)
     out = Whole(made=built.made)
     heard: dict[str, tuple[str, str]] = {}

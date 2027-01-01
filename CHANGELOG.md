@@ -10,7 +10,7 @@ model. One part differs from the plan on purpose: a clip heard back as other wor
 drop its round yet (`voice.HEARD_DROPS`), until real nights show how often the recogniser, not the clip, is wrong.
 
 - `voice.py`: `build` takes `whole` (no line cut; a clip the line already has is kept whatever its ends);
-  `made_lines` (every line a stored made round says; a template's round is built again for what stays on the server);
+  `made_lines` (every line a stored made round says, read from the round as it is stored);
   `check_whole` (make, then there, length, heard back); `MadeVoice` and `made_voice` (the night's check and its
   counts; None when strata-models does not answer); `Clip.heard` and `Store.note_heard`; `template_lines` split so
   a made round's own aids decide whether tiles are said.
@@ -21,7 +21,8 @@ drop its round yet (`voice.HEARD_DROPS`), until real nights show how often the r
   Review fixes: a clip whose file has gone from the store is made again (a lost recording drops the round), and a
   clip the speech model failed on is asked about once a night, not once for every round that says its line.
   More review fixes: the wait for the recogniser is bounded (`HEAR_WAIT_S`) and it is given up on for the night
-  after three failures running; a made round's lines are read from the round as stored, not from a second build;
+  after three failures running; a made round's lines are read from the round as stored (the first commit built a
+  template's round again for them);
   they now include a run as its replay says it and a sentence's words as they are picked up, which the sweep's
   `round_lines` and `template_lines` still leave to the browser's voice.
 - **New** `tests/unit/test_made_voice.py`; `tests/unit/test_made.py`: the job's result without strata-models.
