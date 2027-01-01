@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: a story step with nothing to tell takes the next place up (0.155.0)
+## 2027-01-01: a story step with nothing to tell takes the next place up (0.156.0)
 
 **A story template whose first step found no story could not be saved**
 
@@ -8,7 +8,24 @@ Asked: the "Which came first" draft did not save on the deployed machine ("no st
 
 - `src/flashtap/templates/families/overlays.py`: `_build_story_built` tries the step's place and then each place above it (`_build_at`, the body it had), so a step with no story at its own place tells a little more where a place above can build one; only a library with no story for the kind at any place still has no round. A step that can build at its place builds what it did.
 - `tests/unit/test_story_repairs.py`: a first step that cannot be told in two sentences is told in up to four.
-- `docs/story-rounds.md`: says so under "From a sentence to a story". `pyproject.toml`, `uv.lock`: 0.155.0.
+- `docs/story-rounds.md`: says so under "From a sentence to a story". `pyproject.toml`, `uv.lock`: 0.156.0.
+## 2027-01-01: review plays each round, and the rules for how a round climbs (0.154.0)
+
+**A board that could not be tried again after a miss passed every review, because review only saw it before an answer**
+
+The owner: "Look at how to improve review to pick up issues I raised", and "we need to use the broken versions to improve our
+judging / review agent so it can find these and similar issues". The reviewer's half is strata-agent PR 350.
+
+- `web/scripts/review-shots.mjs`: after a round's picture is taken, the browser answers it anyhow until Next comes. It keeps what
+  it pressed and a second picture (`played`), and the boxes to type in and whether there are keys for them (`board`). A
+  board with nothing left to press and no Next is an error (`STUCK_AFTER_ANSWER`), which the nightly review reports as a
+  major finding. One it cannot work out is a warning. Of 134 kinds of board, 25 locked after a wrong answer before
+  0.147.0 and none does now; only `game_engine`, whose game is over, is reported.
+- `src/flashtap/reviewkit.py`: the skills a kind needs first (`needs`) for a template as for a built-in kind
+  (prerequisites only, not the parts a wider skill is made of), and `follows`, with the pairs `marks.FOLLOWS` knows.
+- `AGENTS.md`, "What a round may ask": the owner's rules of today for writers: the smallest first step, multiple choice
+  then one entry then several, everything by mouse, the school year.
+- `tests/unit/test_reviewkit.py`; `docs/round-review.md`.
 
 ## 2027-01-01: a round sized again when its face arrives (0.153.0)
 
