@@ -1,5 +1,26 @@
 # Changelog
 
+## 2027-01-01: number rounds that grow gently, and no winning tile (0.154.0)
+
+**A stricter review of 29 gentler number drafts failed most of them: numbers grew too fast, a picture was left alone on a
+second line, and the middle of three tiles was usually right**
+
+- `src/flashtap/templates/domains/calculation.py`, `counting.py`, `structured.py`, `early.py`,
+  `families/maths_early_place.py`: params, off by default: `most` and `most_second` (`add`, `take_away`), `most` and
+  `back` (`count_steps`), `most_part` (`number_bond`), and `plate` (`count_none`: things on a plate or an empty one,
+  since a frame's empty rings look like counters).
+- `src/flashtap/distractors.py` **new** `either_side`: with `fair`, the answer of `number_bond`, `bonds_5`, `bonds_10`,
+  and now `ten_frame` and `doubles` is as likely an end tile as the middle one. Correction: `fair` on the bonds still let
+  the middle tile win about 7 rounds in 10. A stored seed with `fair` builds other tiles than it did.
+- `src/flashtap/mechanics.py` `PlateDisplay`, `templates/helpers.py`, `web/play/Board.tsx` `PlateView`,
+  `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/handlers.ts`, `web/stories/play.stories.tsx` and four
+  new baselines: the plate.
+- `web/play/FitScreen.tsx`: a row of pictures in a sum is laid out so that none is left alone on a line.
+- `src/flashtap/reviewkit.py`: the kit says which easier kind a kind follows, and that a name on hover is no fault.
+- `src/flashtap/templates/reviews.py`: one screenshot the second model could not be asked about is no finding.
+- `docs/template-controls.md`, `docs/round-review.md`; `tests/unit/test_small_steps.py` (**new**),
+  `tests/unit/test_round_reviews.py`, `web/tests/integration/fit-screen.test.tsx`.
+
 ## 2027-01-01: press the thing itself in number rounds (0.149.0)
 
 **The owner: "Buttons should be a last resort if images or other round parts can be clicked or interacted with directly"**
