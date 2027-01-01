@@ -58,6 +58,13 @@ def test_a_sum_is_kept_as_small_as_its_step_says(variant: str, top: int) -> None
     assert max(wholes) == 7
 
 
+@pytest.mark.parametrize(("top", "most", "largest"), [(calculation.DOUBLE_PICTURES, 6, 6), (None, 12, 12), (1, 20, 10)])
+def test_doubles_start_as_small_as_the_step_says(top: int | None, most: int, largest: int) -> None:
+    rounds_made = _built("flashtap.calculation", {"variant": "doubles", "top": top, "fair": True, "most": most})
+    assert {int(o.label) for r in rounds_made for o in r.options if o.correct} == set(range(2, largest + 1, 2))
+    assert all(len(r.options) == 3 for r in rounds_made)
+
+
 def test_adding_in_place_of_taking_away_is_still_a_tile() -> None:
     """The sum is often far over what is left, past the near numbers, and is the mistake the round is there to see."""
     found = [calculation.take_away(random.Random(s), 3, calculation.NUMERALS_TO_20, fair=True) for s in SEEDS]
@@ -200,7 +207,7 @@ def test_with_no_new_param_every_seed_builds_as_it_did(ref: str, variant: str, t
 @pytest.mark.parametrize(
     ("model", "params", "why"),
     [
-        (CalculationParams, {"variant": "doubles", "most": 5}, "takes no `most`"),
+        (CalculationParams, {"variant": "odd_even", "most": 5}, "takes no `most`"),
         (CalculationParams, {"variant": "doubles", "most_second": 5}, "takes no `most_second`"),
         (CountingSequenceParams, {"variant": "count_on", "back": False}, "takes no `back`"),
         (CountingSequenceParams, {"variant": "next_number", "most": 20}, "takes no `most`"),

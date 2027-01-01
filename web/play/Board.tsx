@@ -728,7 +728,10 @@ function TakeAwayView({ items }: { items: TakeAwayItem[] }) {
         item.gone ? (
           <span key={i} className="relative">
             <span className="opacity-40">{pictureNode(item.picture)}</span>
-            <span className="absolute inset-0"><Picture name="noto:cross-mark" label="" className="h-full w-full object-contain" /></span>
+            {/* thin lines, not a cross picture: that one hid the thing it crossed out */}
+            <svg viewBox="0 0 10 10" className="absolute inset-0 h-full w-full stroke-danger" strokeWidth={0.4} strokeLinecap="round">
+              <path d="M1 1 9 9M9 1 1 9" />
+            </svg>
           </span>
         ) : (
           <span key={i}>{pictureNode(item.picture)}</span>

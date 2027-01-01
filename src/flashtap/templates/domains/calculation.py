@@ -296,10 +296,14 @@ def pairs_10(
 
 
 @even
-def doubles(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
-    """`fair`: the double is no more often the biggest tile than any other."""
+def doubles(
+    rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False, most: int | None = None
+) -> Body:
+    """`fair`: the double is no more often the biggest tile than any other. `most` is the largest double asked for; a
+    tile may be past it, or the largest double would always be the biggest tile."""
     top = DOUBLE_TO_20 if top is None else top
-    n = rng.randint(1, 10 if top == DOUBLE_TO_20 else 5)
+    limit = 10 if top == DOUBLE_TO_20 else 5
+    n = rng.randint(1, limit if most is None else min(limit, most // 2))
     thing = _picture_thing(rng)
     pictures = top == DOUBLE_PICTURES
     show = f"{' '.join([thing.picture] * n)}{PAIR * 2}{' '.join([thing.picture] * n)}" if pictures else f"{n} + {n}"
