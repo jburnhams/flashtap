@@ -459,12 +459,6 @@ def make(
                 if there is False
                 else "strata-etch did not say its pictures are there."
             )
-        if not wrong and voiced is not None:
-            # last, since it costs the most: every line as one whole clip, there, of a sensible length and heard back
-            try:
-                wrong.extend(voiced(payload))
-            except Exception as e:  # its lines could not be worked out: the round's fault, not the night's
-                wrong.append(f"Its voice could not be checked: {type(e).__name__}: {e}")
         if wrong:
             out.dropped.setdefault(c.mode, []).extend(wrong)
             failed[(c.mode, slot.level)] += 1
@@ -474,6 +468,17 @@ def make(
         shown = f"{c.mode}|{level}|{payload!r}"
         if shown in seen:
             return
+        if voiced is not None:
+            # last, since it costs the most (after the rounds left out for their tiles or as a repeat, which need no
+            # clip): every line as one whole clip, there, of a sensible length and heard back
+            try:
+                wrong = voiced(payload)
+            except Exception as e:  # its lines could not be worked out: the round's fault, not the night's
+                wrong = [f"Its voice could not be checked: {type(e).__name__}: {e}"]
+            if wrong:
+                out.dropped.setdefault(c.mode, []).extend(wrong)
+                failed[(c.mode, slot.level)] += 1
+                return
         seen.add(shown)
         out.watch += watch
         out.negative += negative

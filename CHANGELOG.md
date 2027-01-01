@@ -25,6 +25,8 @@ drop its round yet (`voice.HEARD_DROPS`), until real nights show how often the r
   template's round again for them);
   they now include a run as its replay says it and a sentence's words as they are picked up, which the sweep's
   `round_lines` and `template_lines` still leave to the browser's voice.
+  Last review fix: the voice check runs after a round is left out for too few tiles or as a repeat, so no clip is
+  made for a round that is not kept.
 - **New** `tests/unit/test_made_voice.py`; `tests/unit/test_made.py`: the job's result without strata-models.
 - `docs/night-job.md`: what is built, and what is left of the voice; `README.md`, `AGENTS.md`.
 - `pyproject.toml`, `uv.lock`: 0.131.0.
