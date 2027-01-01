@@ -49,6 +49,7 @@ from sqlalchemy import CursorResult, delete, func, select, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
+from flashtap import cues
 from flashtap.engine import marks, sessions
 from flashtap.engine.model import Graph, fold
 from flashtap.engine.policy import CLOSED, Candidate, Config, decide
@@ -472,6 +473,13 @@ class _Night:
             c.mode, level, tpl.spec.extensions if tpl is not None else None, self.found_negative.get(self.tid_of(c), ())
         )
 
+    def spoken(self, c: Candidate, payload: Mapping[str, Any]) -> dict[str, Any]:
+        """`payload` with its short cue (`cues.py`) beside it, for the voice check alone: which cue a round gets is
+        settled when it is played, so what is stored is the round and nothing more."""
+        tpl = self.expanded.get(c.mode)
+        found = cues.of(c.template_id or split_candidate_key(c.mode)[0], tpl.spec.extensions if tpl else None)
+        return {**payload, "cue": found[1] if found else ""}
+
     def steady(self, c: Candidate) -> bool:
         return steady_from(set(self.positive_of.get(c.skill, set())), self.history)
 
@@ -544,7 +552,7 @@ def _night(
     hold: Sequence[str],
 ) -> _Night:
     """The build's context for one learner: what the engine weighs for them now, less what is stuck or held."""
-    from flashtap.engine import madereview, picker  # here: they import this module
+    from flashtap.engine import madereview, picker, waits  # here: they import this module
 
     log = store.events(db, learner_id)
     engine = sessions.engine_of(db)
@@ -561,13 +569,14 @@ def _night(
     k = fold(as_of(log, now), g, told=told_as_of(store.told(db, learner_id), now), step_counts=steps)
     with native_body.use_engine_if_unscoped(lambda: engine):
         choice = decide(k, past_of(now, [], log, key, now, 0), config, f"{key}:0", now, templates=templates)
+    weighed = waits.hold_back(choice.candidates, expanded, on_watch, k)
     night = _Night(
         db=db,
         engine=engine,
         expanded=expanded,
         steps=steps,
         config=config,
-        weighed=choice.candidates,
+        weighed=weighed,
         open=[],
         stuck=[],
         log=log,
@@ -580,13 +589,13 @@ def _night(
         review_out=madereview.held(db, now),
     )
     positive: dict[str, set[str]] = {}
-    for x in choice.candidates:
+    for x in weighed:
         if not night.negative_at(x, x.level):
             positive.setdefault(x.skill, set()).add(x.mode)
     night.positive_of = positive
     # Held kinds leave first: one that is held and stuck is not made for the hold, so it is not named as stuck and
     # nothing is made in its place.
-    free = [c for c in choice.candidates if not night.held(c)]
+    free = [c for c in weighed if not night.held(c)]
     night.open, night.stuck = without_stuck(free, as_of(log, now), g, now)
     return night
 
@@ -669,7 +678,7 @@ def make(
             # clip): every line as one whole clip, there, of a sensible length and heard back
             _let_go(db)
             try:
-                wrong = voiced(payload)
+                wrong = voiced(night.spoken(c, payload))
             except Exception as e:  # its lines could not be worked out: the round's fault, not the night's
                 wrong = [f"Its voice could not be checked: {type(e).__name__}: {e}"]
             if wrong:
@@ -914,7 +923,7 @@ def quick(
                 # that comes out as it was keeps the clips the night checked; a new one has its own checked.
                 _let_go(db)
                 try:
-                    wrong = voiced(payload)
+                    wrong = voiced(night.spoken(slot.cand, payload))
                 except Exception as e:
                     wrong = [f"Its voice could not be checked: {type(e).__name__}: {e}"]
                 if wrong:

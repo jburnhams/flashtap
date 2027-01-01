@@ -1,13 +1,13 @@
 # Changelog
 
-## 2027-01-01: story rounds repaired by cause (0.146.0)
+## 2027-01-01: story rounds repaired by cause (0.147.0)
 
 **The story rounds' review findings, each cause fixed once in the generator.** Asked: the first part of phase 6 of the rounds plan: repair the drafted story rounds, which all had a major finding, and build "put events in order". The table of causes, with what is not mended and why, is the **new** `docs/story-rounds.md`. Story and lesson rounds stay on the hold list; nothing here reaches a learner.
 
 - `src/flashtap/templates/families/overlays.py`: a step's place on its ladder picks how long a story it tells (`_rung`, `_shorter`: the shortest third, two thirds, any; it was every story at every step, because the tapped kinds never passed their step on); the generator's new `top` parameter gives that place for a kind whose tiles do not; every tapped kind but the counted ones shows the story's picture on its first step (`_pictured`; it was answer, heard and not-in); `_compare` skips a thing counted twice, `_ordinal` a count a listener would not make, `_problem_fix` a fix or wrong tile no character did; `_feelings` offers a feeling the story says of someone else first; a tile that tells an event is at most `TILE_WORDS` words; put in order lays out `MOST_IN_ORDER` events at most, with capitals.
 - `src/flashtap/rounds.py`: every story kind's version raised (its rounds changed). The nine kinds that always have two tiles have two steps (`_STORY_STEPS`, `_STORY_STEPS_COUNTED`); Story in order is 3, 4 and 4 events (it was 3, 4, 5); cause and scene say "up to".
 - `tests/unit/test_story_repairs.py` (**new**): one test a cause. `tests/unit/test_story_pictures.py`: the two-tile kinds' picture, and none for a count. `tests/unit/test_story_structure.py`: two stand-ins take the new argument.
-- `docs/stories.md`, `AGENTS.md`: point to the new doc. `pyproject.toml`, `uv.lock`: 0.146.0.
+- `docs/stories.md`, `AGENTS.md`: point to the new doc. `pyproject.toml`, `uv.lock`: 0.147.0.
 - After the first review and the owner's answer (same day):
   - **From a sentence to a story.** The owner: five sentences is too many to start on, when the rounds before say one or two. `overlays.py`: a step's place is now one of five (`PLACES`, `_place`, which took over from `_rung`): one or two sentences (`_part`: the sentences the question rests on), up to four, then whole stories from the shortest third, two thirds, any. `rounds.py`: `_told`, `_story`; who, true or false, gap and compare have four steps; answer, heard, feelings and next four (the tile is added on the last); first three; count and difference four; ordinal, change and problem fix keep two whole-story steps. Corrects this entry's lines above where they say a first step tells a short story and a two-tile kind has two steps.
   - **Fix the story and Which sentence said it are retired** (the owner): `rounds.DISABLED`; `engine/template_policy.py` sets a live stored template of a retired kind aside (`_RETIRED_KINDS`; a draft keeps its draft mark, so logged decisions replay as they were); `web/src/api.ts`, `PlayScreen.tsx`, the mocks, `web/stories/play.stories.tsx` and `web/tests/integration/early.test.tsx` drop the two, with their four visual baselines; `tests/unit/test_server.py`, `test_story_rounds.py`.
@@ -16,6 +16,42 @@
   - `tests/unit/test_story_repairs.py`: a test for each of these (the four-event test now has a fifth event). `tests/unit/test_rounds.py`: six more story kinds whose `top` is a place.
 - Correction to the plan: "putting events in order has no round" was not so. Story in order existed as a draft and was broken; it is repaired here.
 - Not in Git: the 17 edited templates (finer skills, the new steps), to load as drafts on the deployed machine.
+## 2027-01-01: a draft waits for the skills before its own (0.146.0)
+
+**A draft on watch is made only for a learner who has shown what the curriculum puts first**
+
+Asked: the owner saw a round choosing between two long words reach a learner on first letters, "way too hard".
+
+- **new** `src/flashtap/engine/waits.py`: the skills before a draft's own, over the whole curriculum and through skills
+  no round asks for. The engine's graph holds only the built-in kinds' skills, and it passes over a prerequisite no live
+  kind teaches, so such a draft seemed to need nothing first.
+- `src/flashtap/engine/made.py`: the night job sets such a draft aside as not yet. The engine and its logged decisions
+  are unchanged, so no new policy version.
+- `tests/unit/test_made.py`: both, and a draft opening once the skills are shown.
+- `AGENTS.md`, `docs/night-job.md`, `pyproject.toml`, `uv.lock`: as built.
+
+## 2027-01-01: a guess moves nothing on its own, and a short cue opens the board (0.145.0)
+
+**The same question again after a miss, two right to leave two tiles, Letters repaired, the clock's quarters held**
+
+Asked for by learning-research `design/flashtap-way-forward.md`, phase 1 steps 2, 5, 7 and 8.
+
+- `src/flashtap/engine/picker.py`: `picker@5`. `follows`: straight after a miss the next round is another of the same kind and step, when the set has one that may be played. One follow-up to a miss, so a second miss lets the day move on; never after a negative round or across two hours away. `Picked.follow`, and `follow` in the decision's log. `engine/policy.py` `Why.FOLLOW` ("same_after_miss") and its sentence; `engine/sessions.py` gives it. A set with no other round of that kind and step plays on as before: the night job does not yet make one for each round.
+- `src/flashtap/engine/model.py`, `engine/policy.py`: `utility@65`. `Params.two_tile_up`: two right first answers in a row before a step up from a round with two tiles, where a guess is right half the time; with more tiles one is still enough. 64 and before keep one (`LUCKY_TAP`) and replay.
+- `src/flashtap/engine/template_policy.py`: `HOLDS`. Quarter past and to waits until O'clock and half past has been steady at its top step once (`Stair.topped`, two right in a row there). A later miss does not shut it again, a grown-up's "can do it" on the hours opens it, and nothing waits for a kind that cannot be played. A learner who had already begun the quarters waits too.
+- `src/flashtap/templates/pool_pick.py` `_letters`, `templates/quiet.py` `READ_TILES`, `templates/registry.py`, `native_body.py`, `runtime.py`: at two and three tiles the pictures' names are read out after the question, and no wrong picture starts with a letter that looks like the answer's or a sound close to it; from four tiles they may, as before. A picture with a second name on another sound is never used. That leaves out the nut (peanut) and the pepper (chilli); the nut was the only picture for N, so Letters asks no N until the word list has another. The rule goes by the number of tiles, so the template in the database needs no change. `rounds.py`: Letters is at version 4.
+- `src/flashtap/mistakes.py`: the mirror-letter mistake is looked for in Letters from its third step, the first that now shows b, d and p together. This is not versioned: a replay of an older decision made while that mistake was open can differ in that one bonus.
+- `tests/unit/`: `test_picker.py`, `test_engine.py`, `test_slow.py`, `test_phase4a_templates.py`, `test_start_sounds.py`, `test_mistakes.py`, `test_server.py`; `tests/fixtures/player-journey.json`. `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/handlers.ts`: the new reason and versions. `docs/night-job.md`, `pyproject.toml`, `uv.lock`.
+- From the review of the pull request: a miss at the end of an earlier sitting no longer uses up the follow-up of a new one; a set played through keeps the same-kind rule; a Letters seed gives the answer it gave before (only nut and pepper are drawn again), so a stored template's board on a screen during the update is marked as shown; `docs/night-job.md` names the reason `same_after_miss`.
+- `src/flashtap/cues.py` (**new**): the plan's three layers of instruction. A sign and a short cue for each of the built-in practice kinds (`NATIVE`), or a template's own (`extensions.cue`, checked on saving as `CUE_INVALID`, `templates/wanted.py`). A kind has a short cue only where the board shows the rest of the question; where the sentence names what to find, or the answer is heard, it has a sign alone and is said whole.
+- `src/flashtap/engine/sessions.py`: `Next.cue`, the decision's sign and short cue with `known` (five rounds of the kind, the last two right first time) and `explain` (its first three rounds, or the round after a miss).
+- `web/play/Board.tsx`, `TemplateBoard.tsx`, `index.ts`, `web/src/screens/PlayScreen.tsx`: `ForCue` and `CueMark` (strata-react's `CueSign` beside the question). The board opens at once on a known kind, when the short cue ends on any other, and as before (after the whole sentence, 4 seconds at most) with no short cue. The whole sentence follows over the open board a sentence at a time, and an answer drops what is left. Correction to 0.135.0: when the 4-second escape opened a board its tiles began to be read out over a sentence still being said; the reading now waits for the sentence.
+- `src/flashtap/voice.py`, `engine/made.py`: short cues are made and checked as clips, in the sweep and for the night's rounds.
+- `tests/unit/test_cues.py`, `web/tests/unit/cues.test.ts`, `web/tests/integration/cues.test.tsx` (**new**), `test_made_voice.py`, `web/strata-visual.config.ts` and four new baselines, `docs/template-controls.md`.
+- From the second review: a wrong tap that leaves the round open stops the rest of the question being said, as a last one did, and leaving a round starts no other sentence of it (`web/play/Board.tsx` `Tried`, `Mechanic`); what a learner knows of a kind leaves out answers struck before the decision, trial rounds and the decision's own answer, and a version on trial or on watch has its own cue, not the live version's (`engine/sessions.py` `_first_answers`, `_cue`), which the sweep voices (`voice.py` `_add_cues`; `fingerprint` now changes with a built-in kind's trial). Tests in `test_cues.py` and `cues.test.tsx`; `mocks/handlers.ts` `nextWithCue` takes changes to the round.
+- Not done: review does not refuse a template with no cue yet; player journeys and rounds played by hand carry none.
+- Not changed: the Flashtap player's own step rule (`player/rule.py` and its twin), which still steps up at two tiles on its journey's `up_after`.
+
 ## 2027-01-01: the reading spine: causes fixed, missing letter rounds written (0.144.0)
 
 **The major findings on early English drafts are fixed by cause, and the three skills with no round have one**
