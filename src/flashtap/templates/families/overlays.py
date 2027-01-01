@@ -532,7 +532,10 @@ def _statements(story: Story) -> list[tuple[str, str, tuple[str, ...]]]:
             elif f.must_say and f.must_say[0] in f.text:
                 out.append((f.text, f.text.replace(f.must_say[0], w, 1), tuple(f.evidence)))
     facts = {f.text for f in story.facts}
-    return [o for o in out if not any(f in o[1] for f in facts)]
+    # A statement that is a sentence of the story word for word only echoes it, most of all where a step tells that
+    # sentence alone. It goes with its false twin, or a fact would only ever be asked as "false".
+    told = {_bare(s.text) for s in story.sentences}
+    return [o for o in out if not any(f in o[1] for f in facts) and _bare(o[0]) not in told]
 
 
 def _truefalse(story: Story, rng: random.Random, n: int) -> Item:
@@ -545,7 +548,12 @@ def _truefalse(story: Story, rng: random.Random, n: int) -> Item:
 
 
 def _gap(story: Story, rng: random.Random, n: int) -> Item:
-    return gap_item(story, seed=rng.randrange(1 << 30))
+    item = gap_item(story, seed=rng.randrange(1 << 30))
+    if all(len(c.text.split()) == 1 for c in item.cards if c.id in _key_ids(item)):
+        return item
+    # What is missing may be two words ("her room"), and then neither the question nor the heading calls it a word.
+    asked = item.prompt.replace("Which word was missing?", "Which words were missing?", 1)
+    return dataclasses.replace(item, prompt=asked)
 
 
 def _fix(story: Story, rng: random.Random, n: int) -> Item:
@@ -599,12 +607,19 @@ def _problem_fix(story: Story, rng: random.Random, n: int) -> Item:
     # did is not lost behind two outcomes.
     joined = {x for r in story.relations if r.kind == "fix" for x in (r.a, r.b)}
     acted = dataclasses.replace(story, events=tuple(e for e in story.events if e.id in doing | joined))
-    item = problem_fix_item(acted, seed=rng.randrange(1 << 30))
+    seed = rng.randrange(1 << 30)
+    item = problem_fix_item(acted, seed=seed)
+    # Another problem's fix is a true thing the story did about a problem, so it is no fair wrong tile. The library is
+    # asked again without them, and with this fix's relation alone so the same seed keeps the same problem: leaving them
+    # out of its two wrong tiles afterwards would lose a story whose later events are fair ones.
+    others = {r.b for r in story.relations if r.kind == "fix"} - _key_ids(item)
+    if others:
+        kept = tuple(r for r in acted.relations if r.kind != "fix" or r.b in _key_ids(item))
+        fair = tuple(e for e in acted.events if e.id not in others)
+        item = problem_fix_item(dataclasses.replace(acted, events=fair, relations=kept), seed=seed)
     if not _key_ids(item) <= doing:
         raise CannotBuild("the fix is not something a character does")
-    # Another problem's fix is a true thing the story did about a problem, so it is no fair wrong tile.
-    others = {r.b for r in story.relations if r.kind == "fix"} - _key_ids(item)
-    cards = tuple(c for c in item.cards if c.id in doing and c.id not in others)
+    cards = tuple(c for c in item.cards if c.id in doing)
     if len(cards) < 2:
         raise CannotBuild("needs another thing a character did to be the wrong answer")
     return dataclasses.replace(item, cards=cards)
@@ -891,10 +906,11 @@ def _question(item: Item) -> str:
     if item.round == "change":
         # `change_item` says how the thing was and asks how it is now. With two tiles, how it was and how it is, that
         # gives the answer to a learner who heard none of the story: the tile not just named. So only the end is asked.
-        was = re.match(r"Then (?P<who>.+?) (?:was|were) .+?\. \S+ (?P<verb>is|are) \S+ now\?$", item.prompt)
-        if not was:
+        # The verb goes by how the thing was told ("Bram was"), not by the pronoun asked with: "they" may be one.
+        was = re.match(r"Then (?P<who>.+?) (?P<was>was|were) ", item.prompt)
+        if not (was and item.prompt.endswith("now?")):
             raise CannotBuild("how a thing changed is not asked in words this round can turn into a question")
-        return f"How {was['verb']} {was['who']} at the end of the story?"
+        return f"How {'is' if was['was'] == 'was' else 'are'} {was['who']} at the end of the story?"
     return item.prompt
 
 
@@ -1174,8 +1190,6 @@ def _tap_built(
         raise CannotBuild("a tile is too long to read for a round that asks for listening")
     if kind == "notin" and len(shown) < NOT_IN_LEAST:
         raise CannotBuild("which one was not in the story needs two that were, or either tile is the odd one")
-    if kind == "truefalse" and _bare(_part(ov, item.evidence, told)) == _bare(item.prompt):
-        raise CannotBuild("the statement to judge is the whole of what was told, word for word")
     said = answers[0].text
     if kind == "clue" and _bare(said) in _bare(item.prompt):
         raise CannotBuild("the question says the answer's own words")
@@ -1196,8 +1210,7 @@ def _tap_built(
         for i, c in enumerate(shown)
     )
     return BuiltRound(
-        # A gap may be two words ("her room"), and then the heading does not call it a word.
-        prompt=f"Listen to the story, then {_LISTEN[kind] if kind != 'gap' or all(len(c.text.split()) == 1 for c in shown) else 'tap the missing words'}.",
+        prompt=f"Listen to the story, then {'tap the missing words' if 'Which words were' in item.prompt else _LISTEN[kind]}.",
         say=_said_item(ov, item, told),
         pictures=(SPEAKER_ICON,),
         options=options,

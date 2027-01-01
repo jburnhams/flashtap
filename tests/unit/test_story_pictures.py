@@ -107,3 +107,14 @@ def test_not_in_the_story_shows_two_that_were() -> None:
     ):
         for seed in range(6):
             assert len(rounds.generate(Mode("story_notin"), choices=2, seed=seed, level=0).options) >= 3
+
+
+def test_the_end_is_asked_in_the_verb_the_thing_was_told_in() -> None:
+    """A name of two words, and a "they" that is one character (the review of PR 450)."""
+    ask = story_overlays._question
+    item = story_overlays.Item("change", "Then Bram Fox was sad. How is Bram Fox now?", (), (), ())
+    assert ask(item) == "How is Bram Fox at the end of the story?"
+    item = story_overlays.Item("change", "Then Bram was sad. How are they now?", (), (), ())
+    assert ask(item) == "How is Bram at the end of the story?"
+    item = story_overlays.Item("change", "Then the leaves were green. What are they now?", (), (), ())
+    assert ask(item) == "How are the leaves at the end of the story?"
