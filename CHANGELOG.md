@@ -12,6 +12,18 @@ Asked for by learning-research `design/flashtap-way-forward.md`, phase 1 ("Open 
 - `web/tests/visual/baselines/`: every shot of a choice board changed (the light is on it; 376 of 696, play, break, counting, the pathway's example and the `screens-play` stories), written with the container's Chromium 159, not the pinned 161.
 - `pyproject.toml`, `uv.lock`: 0.139.0 (0.137.0 and 0.138.0 are other open pull requests'). `docs/night-job.md`.
 
+## 2027-01-01: a give-a-number round's count lines are checked with its voice (0.137.0)
+
+**A made give-a-number round needs clips for "That’s too many." and "That’s not enough."**
+
+A reviewer of a later change found that 0.132.0's doc said every line a made round can say is checked, while these two,
+said after the count, came only from the voice build's sweep, so a missing clip did not drop the round.
+
+- `voice.py`: `GIVE_N_SAID`, in `APP_LINES` as before and now in `made_lines` for a give-a-number round.
+- `docs/night-job.md`: correction to 0.132.0's text: the words around every round alike ("Not yet.", "Try again.",
+  the talk) are the voice build's and drop no round.
+- `tests/unit/test_made_voice.py`; `pyproject.toml`, `uv.lock`: 0.137.0.
+
 ## 2027-01-01: a rushed miss counts for less in the skill estimates (0.136.0)
 
 **The picker's rules, second part begun: a rushed miss in the estimates (branch `claude/project-thread-m78tkp`)**
