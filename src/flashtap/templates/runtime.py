@@ -715,7 +715,11 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
             plates = {opt.id: drawn.plates for opt, drawn in zip(options, seen.options, strict=True) if drawn.plates}
             if plates:
                 stimulus["option_plates"] = plates
-        pieces = [p.model_copy(update={"picture": d.picture}) for p, d in zip(pieces, seen.pieces, strict=True)]
+        pieces = [
+            # the caption too: a day card's first step is its number, and the card is only a word without it
+            p.model_copy(update={"picture": d.picture, "caption": d.caption})
+            for p, d in zip(pieces, seen.pieces, strict=True)
+        ]
         places = [p.model_copy(update={"picture": d.picture}) for p, d in zip(places, seen.places, strict=True)]
     return TemplateRoundOut(
         template_id=shared_out.template_id,

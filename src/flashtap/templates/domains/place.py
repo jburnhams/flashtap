@@ -26,11 +26,12 @@ GIVE_MOST = 5  # the asked-for number: up to five, the range `maths.cardinality.
 PILE_MOST = 10
 
 
-def give(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    """`top` is the most that may be asked for (`GIVE_MOST` without a step); the pile grows to two more than that."""
+def give(rng: random.Random, choices: int, top: int | None = None, *, least: int | None = None) -> Body:
+    """`top` is the most that may be asked for (`GIVE_MOST` without a step) and `least` the fewest; the pile grows to two
+    more than `top`."""
     most = GIVE_MOST if top is None else top
     thing = rng.choice(lexicon.words().countable)
-    n = rng.randint(1, most)
+    n = rng.randint(1 if least is None else least, most)
     pile = min(
         max(PILE_MOST, most + 2), max(n + 2, choices + 1)
     )  # always more than asked for, so "all of them" is never the answer

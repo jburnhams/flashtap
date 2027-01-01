@@ -12,6 +12,13 @@ const tiles = () => within(screen.getByRole('grid', { name: 'Choices' })).getAll
 const lit = () => [...document.querySelectorAll('[data-reading]')].map(el => el.getAttribute('aria-label') ?? el.textContent)
 const tile = (word: string) => screen.getByRole('row', { name: new RegExp(`^${word}(,|$)`) })
 
+/** What the learner points with, as the browser tells it; returns what puts it back. */
+function pointsWith(what: 'mouse' | 'finger') {
+  const real = window.matchMedia
+  window.matchMedia = query => ({ matches: query === '(hover: hover)' && what === 'mouse', media: query, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList
+  return () => { window.matchMedia = real }
+}
+
 describe('Reading the tiles aloud', () => {
   let speech: ReturnType<typeof installFakeSpeech>
   afterEach(() => speech.uninstall())
@@ -53,6 +60,7 @@ describe('Reading the tiles aloud', () => {
   })
 
   it('says a tile from its speaker without choosing it, for a touch screen', async () => {
+    const restore = pointsWith('finger')
     speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
     const { user } = openApp('/?mode=tomorrow')
     await screen.findByRole('heading', { level: 1, name: 'Pretend today is Sunday. What day was yesterday?' })
@@ -61,6 +69,29 @@ describe('Reading the tiles aloud', () => {
     await user.click(await screen.findByRole('button', { name: 'Hear Friday' }))
     expect(speech.texts().at(-1)).toBe('Friday')
     expect(tile('Friday')).toHaveAttribute('data-choice', 'open')
+    restore()
+  })
+
+  it('has no speakers with a mouse, which hears a tile by coming over it', async () => {
+    const restore = pointsWith('mouse')
+    try {
+      speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
+      const { user } = openApp('/?mode=tomorrow')
+      await screen.findByRole('heading', { level: 1, name: 'Pretend today is Sunday. What day was yesterday?' })
+      await waitFor(() => expect(speech.texts().at(-1)).toBe('Pretend today is Sunday. What day was yesterday?'))
+      speech.finish()
+      await waitFor(() => {
+        fireEvent.pointerEnter(tile('Friday'), { pointerType: 'mouse' })
+        expect(speech.texts().at(-1)).toBe('Friday')
+      })
+      expect(screen.queryByRole('button', { name: 'Hear Friday' })).not.toBeInTheDocument()
+      await user.tab() // the keyboard, which has no speaker to press either, comes to the tiles and along them
+      tile('Monday').focus()
+      expect(speech.texts().at(-1)).toBe('Monday')
+      expect(tile('Monday')).toHaveAttribute('data-choice', 'open')
+    } finally {
+      restore()
+    }
   })
 
   it('draws a day’s number under it and a month’s season with its number and name', async () => {

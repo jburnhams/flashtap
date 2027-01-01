@@ -2,13 +2,14 @@
 // - legacy mode: /review/round?mode=<kind>&seed=<n>&level=<step>
 // - DB template: /review/round?template=<id>&version=<v>&seed=<n>&level=<step>
 // The round review kit (src/flashtap/reviewkit.py, docs/round-review.md) takes a screenshot of this page for each sampled
-// round, so a reviewer, human or model, sees the board as drawn. Nothing is recorded: Next does nothing. The board is
+// round, so a reviewer, human or model, sees the board as drawn: it fills a `FitArea` as Play's does, or its tiles wrap
+// as no learner ever sees them (a sixth box alone on a line). Nothing is recorded: Next does nothing. The board is
 // still as to its tiles: the read-aloud that lights each tile in turn is off, or a screenshot catches one outlined and reads as a cue.
 // (A run of parts, Missing number's, is still read and lit in turn: it is the round's own content.)
 import { useMemo } from 'react'
 import { DataView, EmptyState, useLoad, useSearchParam } from 'strata-react'
 import { hearTake, playStep, api, keys, type PlayChoice } from '../api'
-import { Board, RoundSkeleton, TemplateBoard } from '../../play'
+import { Board, FitArea, RoundSkeleton, TemplateBoard } from '../../play'
 import type { Mode, Round } from '../../play'
 
 // A review draws any kind, the held-out ones a grown-up cannot pick included (isPlayChoice would refuse them); the server refuses a name it does not know.
@@ -48,7 +49,7 @@ export function ReviewRoundScreen() {
     return (
       <DataView state={tplRound} isEmpty={() => false} skeleton={<RoundSkeleton />} empty={<EmptyState title="No round">The server made none.</EmptyState>}>
         {r => (
-          <div className="mx-auto grid w-full max-w-7xl gap-6 sm:px-6 lg:px-12" data-testid="review-round">
+          <FitArea className="mx-auto max-w-7xl sm:px-6 lg:px-12" data-testid="review-round">
             <TemplateBoard
               key={`${r.template_id}-${r.template_version}-${r.level}-${r.seed}`}
               round={r}
@@ -58,7 +59,7 @@ export function ReviewRoundScreen() {
               onPlay={playStep(r)}
               onHear={hearTake(r)}
             />
-          </div>
+          </FitArea>
         )}
       </DataView>
     )
@@ -67,9 +68,9 @@ export function ReviewRoundScreen() {
   return (
     <DataView state={round} isEmpty={() => false} skeleton={<RoundSkeleton />} empty={<EmptyState title="No round">The server made none.</EmptyState>}>
       {r => (
-        <div className="mx-auto grid w-full max-w-7xl gap-6 sm:px-6 lg:px-12" data-testid="review-round">
+        <FitArea className="mx-auto max-w-7xl sm:px-6 lg:px-12" data-testid="review-round">
           <StillBoard key={`${r.mode}-${r.seed}`} round={r} />
-        </div>
+        </FitArea>
       )}
     </DataView>
   )

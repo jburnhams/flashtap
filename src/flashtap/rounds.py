@@ -211,9 +211,11 @@ N, PIC, X = dates.CUE_NUMBER, dates.CUE_PICTURE, dates.CUE_NONE
 _CUES = {X: "", N: ", with numbers", PIC: ", with pictures and numbers"}
 
 
-def _dates(*steps: tuple[int, str, int, int]) -> tuple[Level, ...]:
-    """A day or month kind's steps: (choices, what it asks, latest start, cue); the cue is named after the rest."""
-    return tuple(Level(n, says + _CUES[c], top, cue=c) for n, says, top, c in steps)
+def _dates(*steps: tuple[int, str, int, int], numbered: bool = True) -> tuple[Level, ...]:
+    """A day or month kind's steps: (choices, what it asks, latest start, cue); the cue is named after the rest. A kind
+    that is not `numbered` shows a month's picture and no number (`_date_cue_for`)."""
+    named = _CUES if numbered else {X: "", PIC: ", with pictures"}
+    return tuple(Level(n, says + named[c], top, cue=c) for n, says, top, c in steps)
 
 
 ALL, QTR, BARE = clocks.CUE_ALL_NUMBERS, clocks.CUE_QUARTERS, clocks.CUE_NO_NUMBERS
@@ -484,11 +486,11 @@ TEMPLATES: dict[Mode, Template] = {
             cue=dates.cue, read_aloud=True,
         ),
         Template(
-            Mode.MISSING_DAY, 4, Mechanic.FILL_MISSING, "Missing day", "Find the day missing from a run",
+            Mode.MISSING_DAY, 5, Mechanic.FILL_MISSING, "Missing day", "Find the day missing from a run",
             (("maths.time.day_before_after", P), ("maths.time.days_order", S)), _native_build,
-            _aided(_dates((2, "from Monday, 2 to pick from", 0, N), (3, "from Monday, 3 to pick from", 0, N),
-                   (3, "from Monday, 3 to pick from", 0, X), (3, "from any day, 3 to pick from", 6, X),
-                   (4, "from any day, 4 to pick from", 6, X)), until=4),
+            _aided(_dates((2, "from Monday, 2 to pick from", 0, X), (3, "from Monday, 3 to pick from", 0, X),
+                   (3, "inside the week, 3 to pick from", 3, X), (3, "from any day, 3 to pick from", 6, X),
+                   (4, "from any day, 4 to pick from", 6, X), numbered=False), until=4),
             most=7, cue=dates.cue, read_aloud=True,
         ),
         Template(
@@ -509,11 +511,12 @@ TEMPLATES: dict[Mode, Template] = {
             cue=dates.cue, read_aloud=True,
         ),
         Template(
-            Mode.MISSING_MONTH, 3, Mechanic.FILL_MISSING, "Missing month", "Find the month missing from a run",
+            Mode.MISSING_MONTH, 4, Mechanic.FILL_MISSING, "Missing month", "Find the month missing from a run",
             (("maths.time.month_before_after", P), ("maths.time.months_order", S)), _native_build,
             _aided(_dates((2, "from January, 2 to pick from", 0, PIC), (3, "from January, 3 to pick from", 0, PIC),
-                   (3, "from January, 3 to pick from", 0, N), (3, "from January, 3 to pick from", 0, X),
-                   (3, "from any month, 3 to pick from", 11, X), (4, "from any month, 4 to pick from", 11, X)), until=5),
+                   (3, "from January, 3 to pick from", 0, X), (3, "inside the year, 3 to pick from", 8, X),
+                   (3, "from any month, 3 to pick from", 11, X), (4, "from any month, 4 to pick from", 11, X),
+                   numbered=False), until=5),
             cue=dates.cue, read_aloud=True,
         ),
         # Clocks (0.33.0, packs/time.toml, kinds/clocks.py): hear a time and tap its clock. A step's `top` widens the
@@ -1774,8 +1777,10 @@ TEMPLATES: dict[Mode, Template] = {
             (("language.listening.story", P),), _story("feelings"), _told((2, 0), (2, 1), (2, 2), (3, 4)), most=3,
         ),
         Template(
-            Mode.STORY_NOTIN, 2, Mechanic.AUDIO_RESPOND, "Not in the story", "Hear a story and tap the one thing it never named",
-            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("notin", rng, ch)), _picks(2, 3), most=3,
+            # Three tiles at both steps: with two, either is the odd one out (the round review, 1 January). So the step,
+            # not the tiles, says how long a story is told (`Level.top`). Two are still made when two are asked for.
+            Mode.STORY_NOTIN, 3, Mechanic.AUDIO_RESPOND, "Not in the story", "Hear a story and tap the one thing it never named",
+            (("language.listening.story", P),), _story("notin"), _told((3, 2), (3, 4)), most=3,
         ),
         Template(
             Mode.STORY_NEXT, 2, Mechanic.AUDIO_RESPOND, "What happens next", "Hear a story and tap what happened right after something",

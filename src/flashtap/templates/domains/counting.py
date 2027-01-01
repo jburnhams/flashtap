@@ -126,9 +126,20 @@ def _run(run: list[int], gap: int, prompt: str, say: str, n: int, shown: list[tu
 # Count on
 
 
-def count_on(rng: random.Random, choices: int, top: int | None = None) -> Body:
+def count_on(
+    rng: random.Random,
+    choices: int,
+    top: int | None = None,
+    *,
+    fair: bool = False,
+    most: int | None = None,
+    at_end: bool = False,
+) -> Body:
+    """`most` (whole tens) brings the run under the step's own limit, so it can go to 20, then 30, then 50. `at_end`: the
+    number missing is always the last, which asks only for the next one. `fair`: the answer is no more often one tile's
+    place than another's, which with the gap at the end it would be, as the numbers before it are on the board."""
     top = THE_TEN if top is None else top
-    high = 30 if top == ON_TO_30 else 100
+    high = min(most or 100, 30 if top == ON_TO_30 else 100)
     back = top == BACK_TO_100 or (top == THE_TEN and rng.random() < 0.5)
     # The ten the run crosses (every run here crosses one): counting back or with the ten missing, never the top ten,
     # which no run can go past.
@@ -138,7 +149,7 @@ def count_on(rng: random.Random, choices: int, top: int | None = None) -> Body:
         first = ten + gap if back else ten - gap
     else:
         first = rng.randint(ten + 1, min(ten + RUN - 2, high)) if back else rng.randint(ten - RUN + 2, ten - 1)
-        gap = rng.randrange(RUN)
+        gap = RUN - 1 if at_end else rng.randrange(RUN)
     run = [first - i if back else first + i for i in range(RUN)]
     if min(run) < 0 or max(run) > high:  # near 0 or the top: start from the end instead, still across the ten
         run = [x - (min(run) if min(run) < 0 else max(run) - high) for x in run]
@@ -148,7 +159,14 @@ def count_on(rng: random.Random, choices: int, top: int | None = None) -> Body:
     preferred = [(n - 10 * step, dx.WRONG_TEN), *([(n + 10 * step, dx.WRONG_TEN)] if n % 10 == 0 else [])]
     if back:
         preferred.insert(0, (run[gap - 1] + 1 if gap else n + 2, dx.WRONG_WAY))
-    shown = _numerals(rng, n, choices, preferred, 0, high, frozenset(run))  # a number on the board is no free answer
+    if fair:  # past the top too, or the last number there is would always be the biggest tile
+        wrong = dx.either_side(rng, n, min(choices, MOST) - 1, preferred, 0, high + MOST, run)
+        shown = [(n, ""), *wrong]
+        rng.shuffle(shown)
+    else:
+        shown = _numerals(
+            rng, n, choices, preferred, 0, high, frozenset(run)
+        )  # a number on the board is no free answer
     way = "Count back. " if back else ""
     return _run(run, gap, f"{way}Which number is missing?", f"{way}Which number is missing?", n, shown)
 
@@ -182,13 +200,25 @@ def next_number(rng: random.Random, choices: int, top: int | None = None) -> Bod
 # Count in steps
 
 
-def count_steps(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
-    """`fair`: every tile is a multiple of the step, so in tens the right one is not alone in ending in 0."""
+def count_steps(
+    rng: random.Random,
+    choices: int,
+    top: int | None = None,
+    *,
+    fair: bool = False,
+    most: int | None = None,
+    back: bool | None = None,
+) -> Body:
+    """`fair`: every tile is a multiple of the step, so in tens the right one is not alone in ending in 0. `most`: the
+    largest number in the run, so a new step can start small (5 to 25, not to 50). `back`: always or never counted
+    back; left out, only the mixed step is, half the time."""
     top = ANY_STEP if top is None else top
     step = {TENS: 10, TWOS: 2, FIVES: 5}.get(top) or rng.choice((2, 5, 10))
     high = {2: 20, 5: 50, 10: 100}[step] if top != ANY_STEP else {2: 30, 5: 60, 10: 100}[step]
+    if most is not None:
+        high = max(step * (RUN - 1), min(high, most - most % step))  # room for one whole run
     start = rng.randrange(0, high - step * (RUN - 1) + 1, step)  # multiples only, as Year 1 counts them
-    back = top == ANY_STEP and rng.random() < 0.5
+    back = (top == ANY_STEP and rng.random() < 0.5) if back is None else back
     run = [start + step * i for i in range(RUN)]
     if back:
         run.reverse()
@@ -199,7 +229,10 @@ def count_steps(rng: random.Random, choices: int, top: int | None = None, *, fai
     sign = -1 if back else 1
     preferred = [(before + sign, dx.IN_ONES), *((before + sign * s, dx.NEAR_NUMBER) for s in others)]
     if fair:
-        near = sorted((m for m in range(0, high + step, step) if m not in run), key=lambda m: (abs(m - n), m))
+        past = MOST if most is not None else 0  # a short range has too few numbers outside the run to fill the tiles
+        near = sorted(
+            (m for m in range(0, high + step * (1 + past), step) if m not in run), key=lambda m: (abs(m - n), m)
+        )
         wrong = dx.fill(rng, min(choices, MOST) - 1, [(m, dx.NEAR_NUMBER) for m in near], near, {n})
         shown = [(n, ""), *wrong]
         rng.shuffle(shown)

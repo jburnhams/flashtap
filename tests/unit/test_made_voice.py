@@ -1,5 +1,5 @@
-"""Whole voice clips for the rounds made overnight (voice.check_whole, voice.MadeVoice): made uncut, there, of a
-sensible length and played back to the speech model, with strata-models answered by the plugin's stand-in."""
+"""Whole voice clips for the rounds made overnight (voice.check_whole, voice.MadeVoice): made uncut, there and
+of a sensible length, with strata-models answered by the plugin's stand-in."""
 
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
@@ -43,18 +43,6 @@ class Speaker:
         return {"path": str(path), "voice": voice.DEFAULT_VOICE}, None
 
 
-class Hearer:
-    """The speech model: hears each clip as its line unless `as_` says otherwise."""
-
-    def __init__(self, store: voice.Store, as_: dict[str, str] | None = None) -> None:
-        self.store, self.as_, self.asked = store, as_ or {}, list[str]()
-
-    def __call__(self, path: Path) -> str:
-        line = next(x for x, c in self.store.read().clips.items() if self.store.root / c.file == path)
-        self.asked.append(line)
-        return self.as_.get(line, line)
-
-
 def test_a_whole_build_makes_one_clip_a_line_and_keeps_a_parts_clip(store: voice.Store, tmp_path: Path) -> None:
     line = "Find the duck."
     assert voice.split(line) == ("Find", "the duck.")
@@ -72,103 +60,59 @@ def test_a_whole_build_makes_one_clip_a_line_and_keeps_a_parts_clip(store: voice
     assert again.made == []
 
 
-def test_lines_are_made_checked_and_heard_once(store: voice.Store, tmp_path: Path) -> None:
-    speak, hear = Speaker(tmp_path), Hearer(store)
+def test_lines_are_made_and_checked_once(store: voice.Store, tmp_path: Path) -> None:
+    speak = Speaker(tmp_path)
     lines = ["Find the duck.", "duck", "/ʃ/"]
-    first = voice.check_whole(store, [*lines, "duck"], speak=speak, hear=hear)
-    assert first.made == lines
-    assert (first.wrong, first.misheard, first.unheard) == ({}, {}, [])
-    assert hear.asked == ["Find the duck.", "duck"]  # a sound alone is no word to hear back
-    assert store.read().clips["Find the duck."].heard == "Find the duck."
-    assert store.read().clips["/ʃ/"].heard is None
-    again = voice.check_whole(store, lines, speak=speak, hear=hear)
-    assert again.made == []
+    first = voice.check_whole(store, [*lines, "duck"], speak=speak)
+    assert (first.made, first.wrong) == (lines, {})
+    again = voice.check_whole(store, lines, speak=speak)
+    assert (again.made, again.wrong) == ([], {})
     assert len(speak.asked) == 3
-    assert len(hear.asked) == 2  # what was heard is kept with the clip
+
+
+def test_a_manifest_that_kept_what_was_heard_still_reads(store: voice.Store, tmp_path: Path) -> None:
+    """Clips checked before 0.159.0 carry a `heard` field; they are kept, not made again."""
+    import json
+
+    speak = Speaker(tmp_path)
+    voice.check_whole(store, ["ewe"], speak=speak)
+    path = store.root / "manifest.json"
+    old = json.loads(path.read_text(encoding="utf-8"))
+    old["clips"]["ewe"]["heard"] = "you"
+    path.write_text(json.dumps(old), encoding="utf-8")
+    again = voice.check_whole(voice.Store(store.root), ["ewe"], speak=speak)
+    assert (again.made, again.wrong) == ([], {})
 
 
 def test_a_line_with_no_clip_or_a_clip_of_a_wrong_length_is_wrong(store: voice.Store, tmp_path: Path) -> None:
     def refuse(text: str, **params: Any) -> tuple[dict[str, Any], Any]:
         raise RuntimeError("CUDA out of memory")
 
-    out = voice.check_whole(store, ["Find the duck."], speak=refuse, hear=Hearer(store))
+    out = voice.check_whole(store, ["Find the duck."], speak=refuse)
     assert out.wrong == {"Find the duck.": "“Find the duck.” has no clip: CUDA out of memory."}
 
-    long = voice.check_whole(store, ["duck"], speak=Speaker(tmp_path, 9.0), hear=Hearer(store))
+    long = voice.check_whole(store, ["duck"], speak=Speaker(tmp_path, 9.0))
     assert long.wrong == {"duck": "The clip of “duck” is 9 s long; between 0.1 and 4 was expected."}
-    short = voice.check_whole(store, ["cow"], speak=Speaker(tmp_path, 0.02), hear=Hearer(store))
+    short = voice.check_whole(store, ["cow"], speak=Speaker(tmp_path, 0.02))
     assert list(short.wrong) == ["cow"]
-    # a person's recording is theirs: any length, and not played back
+    # a person's recording is theirs: any length
     store.put("hen", sine_wav(8.0, rate=24000), source="recorded", voice="recording")
-    hear = Hearer(store)
-    assert voice.check_whole(store, ["hen"], speak=Speaker(tmp_path), hear=hear).wrong == {}
-    assert hear.asked == []
-
-
-def test_a_line_heard_as_other_words_is_named_and_drops_its_round_only_when_switched_on(
-    store: voice.Store, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    hear = Hearer(store, {"ewe": "you", "Find the Duck!": "find the duck"})
-    out = voice.check_whole(store, ["ewe", "Find the Duck!"], speak=Speaker(tmp_path), hear=hear)
-    assert out.misheard == {"ewe": "you"}  # capitals and punctuation are no difference
-    assert out.wrong == {}
-    monkeypatch.setattr(voice, "HEARD_DROPS", True)
-    again = voice.check_whole(store, ["ewe"], speak=Speaker(tmp_path), hear=hear)
-    assert again.wrong == {"ewe": "“ewe” was heard back as “you”."}
-    assert hear.asked.count("ewe") == 1
-
-
-def test_a_speech_model_that_does_not_answer_leaves_the_line_to_be_heard_another_night(
-    store: voice.Store, tmp_path: Path
-) -> None:
-    def deaf(path: Path) -> str:
-        raise OSError("strata-models is not reachable")
-
-    out = voice.check_whole(store, ["duck"], speak=Speaker(tmp_path), hear=deaf)
-    assert (out.wrong, out.unheard) == ({}, ["duck"])
-    assert store.read().clips["duck"].heard is None
-    hear = Hearer(store)
-    assert voice.check_whole(store, ["duck"], speak=Speaker(tmp_path), hear=hear).unheard == []
-    assert hear.asked == ["duck"]
-
-
-def test_a_clip_the_model_failed_on_is_asked_about_once_a_night(store: voice.Store, tmp_path: Path) -> None:
-    asked: list[Path] = []
-
-    def deaf(path: Path) -> str:
-        asked.append(path)
-        raise OSError("strata-models is not reachable")
-
-    tonight: set[str] = set()
-    for _round in range(3):  # three rounds that say the same line
-        out = voice.check_whole(store, ["duck"], speak=Speaker(tmp_path), hear=deaf, deaf=tonight)
-        assert (out.wrong, out.unheard) == ({}, ["duck"])
-    assert len(asked) == 1
+    assert voice.check_whole(store, ["hen"], speak=Speaker(tmp_path)).wrong == {}
 
 
 def test_a_clip_whose_file_has_gone_is_made_again_and_a_lost_recording_is_wrong(
     store: voice.Store, tmp_path: Path
 ) -> None:
-    speak, hear = Speaker(tmp_path), Hearer(store)
-    voice.check_whole(store, ["duck"], speak=speak, hear=hear)
+    speak = Speaker(tmp_path)
+    voice.check_whole(store, ["duck"], speak=speak)
     (store.root / store.read().clips["duck"].file).unlink()
-    again = voice.check_whole(store, ["duck"], speak=speak, hear=hear)
+    again = voice.check_whole(store, ["duck"], speak=speak)
     assert (again.made, again.wrong) == (["duck"], {})
     assert (store.root / store.read().clips["duck"].file).is_file()
-    assert hear.asked == ["duck", "duck"]  # the new clip is heard back too
     rec = store.put("hen", sine_wav(1.0, rate=24000), source="recorded", voice="recording")
     (store.root / rec.file).unlink()
-    lost = voice.check_whole(store, ["hen"], speak=speak, hear=hear)
+    lost = voice.check_whole(store, ["hen"], speak=speak)
     assert lost.wrong == {"hen": "The clip of “hen” is in the manifest, but its file is missing."}
-
-
-def test_what_was_heard_is_not_kept_for_a_clip_made_again_since(store: voice.Store) -> None:
-    old = store.put("duck", sine_wav(0.5, rate=24000), source="generated", voice="bf_emma")
-    new = store.put("duck", sine_wav(0.6, rate=24000), source="generated", voice="bf_emma")
-    store.note_heard({"duck": (old.file, "duck"), "gone": (old.file, "gone")})
-    assert store.read().clips["duck"].heard is None
-    store.note_heard({"duck": (new.file, "duck")})
-    assert store.read().clips["duck"].heard == "duck"
 
 
 def _sent(**fields: Any) -> dict[str, Any]:
@@ -204,39 +148,6 @@ def test_a_built_in_basket_round_says_them_too() -> None:
         counting = {"round": rounds.generate(Mode.COUNTING, 3, seed=7).model_dump(mode="json")}
     assert {"That’s too many.", "That’s not enough."} <= set(voice.made_lines(basket))
     assert "That’s too many." not in voice.made_lines(counting)
-
-
-def test_a_stuck_speech_model_is_given_up_on_for_the_night(store: voice.Store, tmp_path: Path) -> None:
-    asked: list[Path] = []
-
-    def stuck(path: Path) -> str:
-        asked.append(path)
-        raise TimeoutError("job 1 is still queued")
-
-    check = voice.MadeVoice(store, speak=Speaker(tmp_path), hear=stuck)
-    words = ["cow", "duck", "hen", "pig", "fox"]
-    for w in words:
-        assert check({"template_round": {"say": w}}) == []
-    assert len(asked) == voice.HEAR_GIVE_UP
-    assert check.result()["unheard"] == len(words)
-
-
-def test_an_answer_between_failures_keeps_the_speech_model_trusted(store: voice.Store, tmp_path: Path) -> None:
-    good = Hearer(store)
-    asked: list[Path] = []
-
-    def flaky(path: Path) -> str:
-        asked.append(path)
-        if len(asked) % 2:
-            raise OSError("busy")
-        return good(path)
-
-    check = voice.MadeVoice(store, speak=Speaker(tmp_path), hear=flaky)
-    words = ["cow", "duck", "hen", "pig", "fox", "owl", "bee", "ant"]
-    for w in words:
-        check({"template_round": {"say": w}})
-    assert len(asked) == len(words)  # four failures, never three running: it is still asked
-    assert check.result()["unheard"] == 4
 
 
 def test_a_recording_kept_meanwhile_is_not_the_clip_forgotten(store: voice.Store) -> None:
@@ -297,7 +208,7 @@ def test_the_night_drops_a_round_whose_voice_fails_and_names_it(
     db: Session, store: voice.Store, tmp_path: Path
 ) -> None:
     learner = learners.add_learner(db, "Fox").id
-    check = voice.MadeVoice(store, speak=Speaker(tmp_path), hear=Hearer(store))
+    check = voice.MadeVoice(store, speak=Speaker(tmp_path))
     good = _make(db, learner, voiced=check)
     assert good.status == made.GOOD
     assert good.dropped == {}
@@ -313,16 +224,13 @@ def test_the_night_drops_a_round_whose_voice_fails_and_names_it(
         "checked": True,
         "lines": len(said),
         "made": len(said),
-        "unheard": 0,
-        "misheard": 0,
-        "misheard_first": {},
     }
 
     def refuse(text: str, **params: Any) -> tuple[dict[str, Any], Any]:
         raise RuntimeError("no GPU")
 
     other = learners.add_learner(db, "Owl").id
-    bad = _make(db, other, voiced=voice.MadeVoice(voice.Store(tmp_path / "empty"), speak=refuse, hear=Hearer(store)))
+    bad = _make(db, other, voiced=voice.MadeVoice(voice.Store(tmp_path / "empty"), speak=refuse))
     assert bad.status == made.FAILED
     assert any("has no clip: no GPU." in why for whys in bad.dropped.values() for why in whys)
 
@@ -419,17 +327,14 @@ def test_the_job_voices_the_night_when_strata_models_answers(
     v = job.result["voice"]
     assert v["checked"] is True
     assert v["lines"] == v["made"] > 0
-    # the stand-in hears "Hello world." in every clip: named, and no round dropped for it
-    assert v["misheard"] == sum(j["role"] == "transcribe" for j in fake_models.jobs) > 0
-    assert len(v["misheard_first"]) == min(10, v["misheard"])
+    assert not any(j["role"] == "transcribe" for j in fake_models.jobs)  # the voice is trusted: no clip is played back
     assert job.result["dropped"] == 0
     clips = voice.Store(voice.home()).read().clips
     assert len(clips) == v["lines"]
 
     assert cli.main(["rounds", "make", "--learner", "Fox"]) == 0
     shown = capsys.readouterr().out
-    assert f"voice: {v['lines']} lines, 0 clips made, {v['misheard']} heard back as other words" in shown
-    assert "was heard as “Hello world.”" in shown
+    assert f"voice: {v['lines']} lines, 0 clips made" in shown
 
     fake_models.down = True
     assert voice.made_voice() is None

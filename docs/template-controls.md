@@ -33,15 +33,24 @@ did. A variant that has no use for one refuses it.
 | Param | Where | What it does |
 |---|---|---|
 | `fair` | `bonds_5`, `bonds_10`, `number_bond` | No tile is the part shown or the whole, and a bond never has an empty part. Tiles stay under the whole, unless it is too small to fill them (up to one more than the number of tiles): then the numbers just past it are borrowed |
+| `fair` | `bonds_5`, `bonds_10`, `number_bond`, `ten_frame` | The answer is no more often the middle tile of three than an end one, where there are numbers on both sides |
 | `fair` | `pairs_5`, `pairs_10` | No two wrong tiles are one pair turned round (2 + 6 and 6 + 2), which rules both out |
+| `fair` | `count_on` | The answer is as likely the smallest or the largest tile as one between |
 | `fair` | `count_steps` | Every tile is a multiple of the step, so in tens the right one is not the only one ending in 0 |
-| `fair` | `add`, `take_away` | The answer is as likely to be the biggest or the smallest tile as one between, so neither is a way to win with no sum done |
+| `fair` | `add`, `take_away`, `doubles` | The answer is as likely to be the biggest or the smallest tile as one between, so neither is a way to win with no sum done |
 | `only_ten` | `bonds_10`, `pairs_10` | Every question makes 10 (by default some make 6 to 9) |
 | `add_coins` | `pay_exactly` (`flashtap.money_pick`) | Every tile has two coins or more, so none is read off one coin |
 | `units` | `flashtap.pattern_next` | The repeating units to draw from (`AB`, `AAB`, `ABB`, `ABC`), so a step can have one of its own |
 | `kind: how_many_between` | `flashtap.row_position` | How many animals stand between two named ones in a queue of `top` (3 to 7), with nothing to read. At least one always does |
 | `top: 3` | `odd_even` | One number on its own, 1 to 9: the step between pictures in pairs and numbers to 20 (`top: 2`) |
 | `none_share` | `count_none` | How often the frame is empty; half the rounds when left out |
+| `plate` | `count_none` | Things on a plate, or an empty plate, in place of counters on a frame: its empty rings look like counters. Needs a `top` of 5 at most |
+| `most`, `most_second` | `add`, `take_away` | The largest total (or number taken from) and the largest second number, under the step's own limit, so pictures can go to 5, then 7, then 10 |
+| `most` | `count_steps` | The largest number in the run, so counting in 5s starts at 5 to 25. Never under one whole run: 8 in 2s, 20 in 5s, 40 in 10s |
+| `least` | `give` | The smallest number asked for, beside `top`: a later step never asks for fewer than an easier one |
+| `most`, `at_end` | `count_on` | The largest number in the run, in whole tens from 20; and the number missing is always the last, so a first step asks only what comes next |
+| `back` | `count_steps` | Always or never counted back; left out, only the mixed step is, half the time |
+| `most_part` | `number_bond` | The largest missing part, so a whole of 13 comes in before an answer over 10 |
 
 ## A param that changes nothing
 

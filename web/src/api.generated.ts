@@ -1380,10 +1380,16 @@ export interface components {
         };
         /**
          * ArrangedDisplay
-         * @description Things to count, each placed: a line, an array, a circle or scattered (`strata_python.arrange`), which is how
-         *     hard they are to count. `points` are the middle of each item in the unit square, x across and y down.
+         * @description Things to count, each placed: a line, an array, a circle or scattered (`flashtap.laidout`), which is how hard
+         *     they are to count. `points` are the middle of each item as shares of the picture, x across and y down. A round made
+         *     before 0.163.0 says neither `aspect` nor `size`: a square, its things an eighth of it.
          */
         ArrangedDisplay: {
+            /**
+             * Aspect
+             * @default 1
+             */
+            aspect: number;
             /**
              * Dots
              * @default false
@@ -1401,6 +1407,11 @@ export interface components {
                 number,
                 number
             ][];
+            /**
+             * Size
+             * @default 0.125
+             */
+            size: number;
         };
         /**
          * ArrayDrawing
@@ -3723,6 +3734,19 @@ export interface components {
             };
         };
         /**
+         * PlateDisplay
+         * @description Things on one round plate, or an empty plate, which is how none at all is drawn.
+         */
+        PlateDisplay: {
+            /** Items */
+            items: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "plate";
+        };
+        /**
          * PlayerAttempt
          * @description One round answered on the player: the browser's attempt, with what the player judged it at the time.
          */
@@ -4143,7 +4167,7 @@ export interface components {
                 [key: string]: number;
             };
             /** Display */
-            display: (components["schemas"]["ArrangedDisplay"] | components["schemas"]["TakeAwayDisplay"] | components["schemas"]["RowsDisplay"] | components["schemas"]["PictureRowDisplay"] | components["schemas"]["GroupsDisplay"] | components["schemas"]["SentenceDisplay"]) | null;
+            display: (components["schemas"]["ArrangedDisplay"] | components["schemas"]["TakeAwayDisplay"] | components["schemas"]["RowsDisplay"] | components["schemas"]["PictureRowDisplay"] | components["schemas"]["PlateDisplay"] | components["schemas"]["GroupsDisplay"] | components["schemas"]["SentenceDisplay"]) | null;
             /**
              * Done Feedback
              * @default

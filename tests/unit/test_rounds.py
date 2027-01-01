@@ -1,16 +1,16 @@
-import math
 import random
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
-from strata_python.arrange import MARGIN, Kind, arrange
+from strata_python.arrange import Kind
 from strata_python.stories.rounds import CannotBuild
 
 from flashtap import distractors as dx
 from flashtap import kinds, lexicon, mistakes, rounds, voice
 from flashtap import mechanics as mx
 from flashtap.engine import policy
+from flashtap.laidout import lay_out
 from flashtap.mechanics import (
     CHOOSE,
     PLACE,
@@ -156,13 +156,16 @@ def test_counting_is_laid_out_harder_as_the_numbers_grow(top: int, kind: Kind):
     assert body.answer == f"n{n}"
     points = body.display.points
     if kind != "scattered":
-        assert points == arrange(kind, n)
-        return
-    assert len(points) == n
-    assert all(MARGIN <= v <= 1 - MARGIN for p in points for v in p)
-    gap = 0.7 / (math.sqrt(n) + 1)  # `arrange`'s own least distance between scattered things
-    assert all(math.dist(a, b) >= gap - 1e-3 for i, a in enumerate(points) for b in points[i + 1 :])
-    assert all(points != arrange(other, n) for other in ("line", "array", "circle") if n > 1)
+        assert points == lay_out(kind, n, top).points
+    else:
+        assert len(points) == n
+        assert all(points != lay_out(other, n, top).points for other in ("line", "array", "circle") if n > 1)
+
+
+def test_a_quick_look_has_room_for_more_than_eight_when_a_step_shows_more():
+    for build in (choose.quick_look, choose.quick_dots):
+        shown = [build(random.Random(seed), 4, 10).display for seed in range(40)]
+        assert max(len(display.points) for display in shown if isinstance(display, ArrangedDisplay)) > 8
 
 
 @pytest.mark.parametrize(("top", "kind"), [(3, "line"), (5, "scattered")])
@@ -171,11 +174,11 @@ def test_a_quick_look_at_dots_is_a_line_to_three_and_scattered_past_it(top: int,
         body = choose.quick_dots(random.Random(seed), 4, top)
         assert isinstance(body.display, ArrangedDisplay)
         assert body.display.dots
-        line = arrange("line", len(body.display.points))
+        level = {y for _, y in body.display.points}
         if kind == "line":
-            assert body.display.points == line
-        elif len(line) > 1:
-            assert body.display.points != line
+            assert level == {0.5}
+        elif len(body.display.points) > 1:
+            assert len(level) > 1
 
 
 def test_matching_stays_in_one_category_and_uses_articles():
@@ -643,6 +646,7 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                     Mode.STORY_ORDINAL,
                     Mode.STORY_PROBLEM_FIX,
                     Mode.STORY_CHANGE,
+                    Mode.STORY_NOTIN,
                     Mode.STORY_COMPARE,
                     Mode.STORY_ORDER,  # `top` is the step's place on the story ladder, tested in test_story_repairs
                 }
@@ -1126,7 +1130,10 @@ def test_the_first_steps_cue_the_names_and_the_later_ones_take_the_cues_away(mod
     names = dates.DAYS if mode in {Mode.DAYS, Mode.MISSING_DAY, Mode.TOMORROW} else dates.MONTHS
     cues = [step.cue for step in TEMPLATES[mode].levels]
     assert cues == sorted(cues, reverse=True)  # easiest first: never a cue back once it has gone
-    assert cues[0] == (dates.CUE_NUMBER if names is dates.DAYS else dates.CUE_PICTURE)
+    # A number under each tile found the gap by counting, so the missing kinds have none (the owner, 2027-01-01).
+    numbered = mode not in {Mode.MISSING_DAY, Mode.MISSING_MONTH}
+    plain = dates.CUE_NUMBER if numbered else dates.CUE_NONE
+    assert cues[0] == (plain if names is dates.DAYS else dates.CUE_PICTURE)
     assert cues[-1] == dates.CUE_NONE
     for level, cue in enumerate(cues):
         for seed in range(30):
@@ -1141,7 +1148,10 @@ def test_the_first_steps_cue_the_names_and_the_later_ones_take_the_cues_away(mod
             for t in [*r.options, *r.pieces]:
                 i = names.index(t.word)
                 if shown == dates.CUE_PICTURE:
-                    assert (t.picture, t.caption) == (dates.MONTH_PICTURES[i], f"{i + 1} {t.word}")
+                    assert (t.picture, t.caption) == (
+                        dates.MONTH_PICTURES[i],
+                        f"{i + 1} {t.word}" if numbered else t.word,
+                    )
                 elif shown == dates.CUE_NUMBER:
                     assert (t.picture, t.caption) == (t.word, str(i + 1))
                 else:

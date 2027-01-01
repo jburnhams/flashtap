@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: no rat that could be a mouse, and two reading rounds kept to their step (0.164.0)
+## 2027-01-01: no rat that could be a mouse, and two reading rounds kept to their step (0.167.1)
 
 **The review of tonight's made rounds found a rat that reads as a mouse in a sort by first sound**
 
@@ -15,7 +15,136 @@ Asked: look into the findings on tonight's made rounds, and repair the English d
 - `src/flashtap/templates/authored_choice.py`: the picture goes in `show` too. A template with a built-in kind's id ("Spelled right") is drawn from `show` alone, so its board had no picture. `tests/unit/test_authored_choice.py`: such a template shows it.
 - `src/flashtap/templates/runtime.py`: a round's diagram or scene with no artwork yet is left out of `show`, as a picture is.
 - `tests/unit/test_er_words.py`, `test_place.py`, `test_params_used.py`, `test_start_sounds.py`, `test_phonics.py`, `test_phase4.py`: a test for each.
-- `docs/reading-spine.md`, `docs/template-controls.md`: the findings and the new step. `pyproject.toml`, `uv.lock`: 0.164.0.
+- `docs/reading-spine.md`, `docs/template-controls.md`: the findings and the new step. `pyproject.toml`, `uv.lock`: 0.167.1.
+
+## 2027-01-01: two wrong answers the story review found (0.167.0)
+
+**"Which has more" after one was eaten, and a cause keyed as what came next**
+
+Asked: look into the findings of the round review of the repaired story drafts. Two were real, each a cause in the generator.
+
+- `src/flashtap/templates/families/overlays.py`: `_compare` refuses a counted thing that a later sentence names beside a word of losing or gaining (`COUNT_CHANGES`, `_stems`): three buns, one fell and was eaten, and the key still said buns. `_next` asks "what happened right after" only of two events told in that order in two sentences with no "because", "before" or "after" in them: the reading lists a sentence's events as told, so a cause was keyed as the next event. The same seed can now build a different "what happened next" round; no story round has been played.
+- The same file, from the rest of the 131 findings sorted by cause: how a thing changed is asked of the end alone ("How is the kite at the end of the story?"; the start was named, so the other tile was the answer) and shows no story picture (`UNPICTURED`); "which was not in the story?" has three tiles at both of its steps (`rounds.py`, version 3); a statement to judge is never the one sentence told, word for word; a wrong tile of "what did they do about it?" is never another problem's fix; a gap of two words is headed and asked as "the missing words".
+- `tests/unit/test_story_repairs.py`, `tests/unit/test_story_pictures.py`: tests for the two wrong answers, the change question and the three tiles.
+- `docs/story-rounds.md`: **new** section "After the second review", with every finding sorted by cause and what was and was not done. `pyproject.toml`, `uv.lock`: 0.167.0.
+
+## 2027-01-01: number rounds that grow gently, no winning tile, and review sees the board Play draws (0.165.0)
+
+**Reviews of the gentler number drafts found day cards with no numbers, one box alone on a line, and "how many between"
+that was always one**
+
+- `src/flashtap/templates/runtime.py`: a round made from a stored template keeps each piece's caption. The days and
+  months to put in order had lost the number their first steps give, in play too.
+- `web/src/screens/ReviewRoundScreen.tsx`, `web/play/FitScreen.tsx`: the review page fills a `FitArea` as Play does. It
+  did not, so a reviewer saw tiles wrap as no learner does. Play's layout now also counts the boxes of an arrangement,
+  which it had missed, when it looks for one left alone on a line.
+- `src/flashtap/templates/domains/position.py` `how_many_between`: each number between is as likely as the next (one was
+  two rounds in three of a queue of four). A stored seed builds another queue than it did.
+- `src/flashtap/templates/domains/place.py`, `families/maths_early_place.py`, `docs/template-controls.md`,
+  `tests/unit/test_params_used.py`: `least` for `give`, the smallest number asked for, so "up to 10" can mean 8 to 10. `plate` refuses a `top` below 1,
+  which crashed the round.
+- `src/flashtap/templates/unused_params.py`: compares 60 rounds and not 20, which said `top: 6` changed nothing.
+- `src/flashtap/templates/families/charts_dates_timekeeping.py`, `src/flashtap/rounds.py`, `docs/content.md`,
+  `tests/unit/test_rounds.py`, `web/src/mocks/fixtures.ts`: Missing day and Missing month show no numbers (the owner,
+  2027-01-01), since the gap was found by counting to it; a month keeps its picture. Their numbered step is now a run
+  from anywhere inside the week or year. Missing day is version 5 and Missing month 4.
+- `tests/unit/test_tomorrow.py`: a round copied into a second set takes its payload too. Without it the test failed
+  whenever the random ids listed the copy first.
+- `uv.lock`: strata-python 1.18.6, which lets a picture map of two roads be saved.
+- `tests/unit/test_first_steps.py`, `tests/unit/test_template_pictures.py`, `web/tests/integration/fit-screen.test.tsx`,
+  `web/tests/integration/ReviewRoundScreen.test.tsx`, `web/tests/integration/early.test.tsx` (the plate below had a
+  story and no test).
+
+**A stricter review of 29 gentler number drafts failed most of them: numbers grew too fast, a picture was left alone on a
+second line, and the middle of three tiles was usually right**
+
+- `src/flashtap/templates/domains/calculation.py`, `counting.py`, `structured.py`, `early.py`,
+  `families/maths_early_place.py`: params, off by default: `most` and `most_second` (`add`, `take_away`), `most` and
+  `back` (`count_steps`), `most` and `at_end` (`count_on`: what comes next, to 20, as a first step), `most_part` (`number_bond`), and `plate` (`count_none`: things on a plate or an empty one,
+  since a frame's empty rings look like counters).
+- `src/flashtap/distractors.py` **new** `either_side`: with `fair`, the answer of `number_bond`, `bonds_5`, `bonds_10`,
+  and now `ten_frame` and `doubles` is as likely an end tile as the middle one. Correction: `fair` on the bonds still let
+  the middle tile win about 7 rounds in 10. A stored seed with `fair` builds other tiles than it did.
+- `src/flashtap/mechanics.py` `PlateDisplay`, `templates/helpers.py`, `web/play/Board.tsx` `PlateView`,
+  `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/handlers.ts`, `web/stories/play.stories.tsx` and four
+  new baselines: the plate.
+- `web/play/FitScreen.tsx`: a row of pictures in a sum is laid out so that none is left alone on a line.
+- `src/flashtap/reviewkit.py`: the kit says which easier kind a kind follows, and that a name on hover is no fault.
+- `src/flashtap/templates/reviews.py`: one screenshot the second model could not be asked about is no finding.
+- `docs/template-controls.md`, `docs/round-review.md`; `tests/unit/test_small_steps.py` (**new**),
+  `tests/unit/test_round_reviews.py`, `web/tests/integration/fit-screen.test.tsx`.
+
+## 2027-01-01: stories copied with their version numbers (0.164.0)
+
+**A review of a story round found no story: the copy it was drawn from had numbered them again**
+
+Found by the deployed reviewer. Its throwaway home was filled with `templates export` and `import`, which keep only the
+live version and what is newer, and number them from 1. A round pinned to version 2 was answered 404, with no screenshot.
+
+- **new** `flashtap templates copy-overlays HOME` (`cli.py`, `templates/export.py` `copy_overlays`): every story and lesson,
+  each version under its own number, with the snapshots that pin them, into the empty database of another home. It only ever
+  writes to that folder's own file, never to a configured database. strata-agent uses it from now on.
+- `tests/unit/test_template_overlays.py`; `AGENTS.md`, `docs/round-review.md`.
+- False alarms in the first night's review: `web/scripts/review-shots.mjs` took a quick look's picture during its 3, 2, 1,
+  and the reviewer read the number as the answer given away, so it waits for the pictures; `reviewkit.py` `GUIDE` says that
+  the Wait and Go lamp is a sign, not a button.
+## 2027-01-01: things to count drawn large, and pictures kept in their tiles (0.163.0)
+
+**Quick look and Counting drew each thing 48px wide in a small square**
+
+The owner, of Quick look: "the items are too small. Arguably they should all be same size so as to make consistent but
+size should still be bigger", the space shared out by the most there can be, "maybe 8". Each thing was an eighth of a
+square 384px wide, small enough for the most crowded layout there is. Now the picture is as wide as the round and cut into
+places: eight for a quick look at every step, the step's own most for Counting (half as many again when scattered), and
+each thing fills its place whatever the count, so its size says nothing of how many there are. In the 1440 by 900
+screenshots a quick look's things are over three times as wide as they were.
+
+- `src/flashtap/laidout.py` **new**: the line, array, circle and scatter, with the size things are drawn at; none ever touch,
+  and an array never leaves one by itself. It takes over from `strata_python.arrange`, whose points fit only small things.
+- `src/flashtap/mechanics.py`: `ArrangedDisplay` gains `aspect` and `size`, with what was drawn before as their defaults, so a
+  round already made looks as it did. `web/openapi.json` and `web/src/api.generated.ts` follow.
+- `src/flashtap/templates/domains/choose.py`: counting, quick look and quick dots lay out for the most there can be. A seed gives
+  the same number and answers as before; only where the things are has moved. A quick look played by hand, with no step, is
+  now scattered as its steps to five are.
+- `web/play/Board.tsx`: `Arranged` draws them, dots too. Each is no bigger than itself: the layers it was placed by reached past the
+  picture, and the round was measured as that wide and drawn smaller for it.
+- `web/src/mocks/`, `web/stories/play.stories.tsx`: Quick look's sample rounds had no layout, as live ones do, so its screenshots
+  showed large pictures that Play never drew; they are laid out now. New stories: five in a quick look (and on a phone),
+  counting in a line.
+
+**A picture hung out of its tile when the tile had a speaker**
+
+The owner, with a photo of "Which one is pink?": "The speaker item is pushing pictures out of the box". The browser set the
+picture on a line of text up to 160px tall; with the speaker's strip above it there was less room than that, and it slid
+down, 8 to 35px past the tile's edge at the four window sizes measured. It is now 11px or more inside at each.
+
+- `web/src/styles/theme.css`: a tile's picture is a block, not a letter on a line.
+- `web/play/Board.tsx`: with a mouse a tile has no speaker, as coming over it says its name, so its picture has that room
+  too and does not shrink when the board opens. A touch screen keeps them. A tile come to with the keyboard says its name.
+- `web/stories/play.stories.tsx`: pictures with speakers, wide and on a phone. Speech never ends under the visual suite, so no
+  screenshot had ever shown a speaker; in these it ends at once.
+- `web/tests/integration/read-aloud.test.tsx`: speakers by touch, none by mouse, names by keyboard.
+
+**Tests**
+
+- `tests/unit/test_laidout.py` **new**, `tests/unit/test_rounds.py`, `web/tests/integration/counting.test.tsx`,
+  `tests/fixtures/player-journey.json` (a counting picture's new layout).
+
+
+## 2027-01-01: the night job no longer plays its clips back to a recogniser (0.159.0)
+
+**A made clip is trusted to say its words; the night still checks it is there and of a sensible length**
+
+One night named 335 lines as "heard back as other words". The owner: the voice is trusted, and is more accurate than the
+recogniser. The check never dropped a round, and it cost a `transcribe` call for every new clip.
+
+- `src/flashtap/voice.py`: gone are the play-back in `check_whole` and `MadeVoice`, `misheard`, `HEARD_DROPS`, the
+  waits for a stuck recogniser, `Store.note_heard` and `Clip.heard`. A voice manifest that has `heard` still reads, and
+  its clips are kept.
+- The job's `voice` result loses `misheard`, `misheard_first` and `unheard`; `src/flashtap/cli.py`: `rounds make` prints
+  the lines and the clips made.
+- `src/flashtap/engine/made.py` (a comment), `docs/night-job.md`, `tests/unit/test_made_voice.py`.
+- `pyproject.toml`, `uv.lock`: 0.159.0.
 
 ## 2027-01-01: a story step with nothing to tell takes the next place up (0.156.0)
 
@@ -26,6 +155,7 @@ Asked: the "Which came first" draft did not save on the deployed machine ("no st
 - `src/flashtap/templates/families/overlays.py`: `_build_story_built` tries the step's place and then each place above it (`_build_at`, the body it had), so a step with no story at its own place tells a little more where a place above can build one; only a library with no story for the kind at any place still has no round. A step that can build at its place builds what it did.
 - `tests/unit/test_story_repairs.py`: a first step that cannot be told in two sentences is told in up to four.
 - `docs/story-rounds.md`: says so under "From a sentence to a story". `pyproject.toml`, `uv.lock`: 0.156.0.
+
 ## 2027-01-01: review plays each round, and the rules for how a round climbs (0.154.0)
 
 **A board that could not be tried again after a miss passed every review, because review only saw it before an answer**
