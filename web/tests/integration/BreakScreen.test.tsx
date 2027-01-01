@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { learnersError, nextUnreachable } from '../../src/mocks/handlers'
 import { openApp, screen } from '../utils/render'
 import { mock, server } from '../utils/server'
-import { RIGHT_CEILING, rightFrom } from '../../src/screens/BreakScreen'
+import { RIGHT_CEILING, rightFrom, roundsFrom } from '../../src/screens/BreakScreen'
 
 const FOX = 'a'.repeat(32)
 const tile = (word: string) => new RegExp(`^${word}(,|$)`)
@@ -66,6 +66,7 @@ describe('Break, Play inside another app', () => {
   it('reads how many right the link asks for, and gives such a break six rounds at most', () => {
     expect([rightFrom('3'), rightFrom(''), rightFrom('0'), rightFrom('x'), rightFrom('1.5')]).toEqual([3, 0, 0, 0, 0])
     expect(RIGHT_CEILING).toBe(6)
+    expect([roundsFrom('abc', RIGHT_CEILING), roundsFrom('0', RIGHT_CEILING), roundsFrom('4', RIGHT_CEILING), roundsFrom('')]).toEqual([6, 6, 4, 3])
   })
 
   it('ends when the engine offers a break or ends the session', async () => {

@@ -34,10 +34,10 @@ export const RIGHT_CEILING = 6
 /** The message the page around this one is sent when the break is over. */
 export const DONE = { type: 'tubes:done' }
 
-/** The rounds the link asks for: a whole number from 1, else ROUNDS. */
-export function roundsFrom(raw: string): number {
+/** The rounds the link asks for: a whole number from 1, else `fallback` (ROUNDS, or the ceiling of a break that ends on rights). */
+export function roundsFrom(raw: string, fallback = ROUNDS): number {
   const n = Number(raw)
-  return Number.isInteger(n) && n >= 1 ? n : ROUNDS
+  return Number.isInteger(n) && n >= 1 ? n : fallback
 }
 
 /** The right first answers the link asks for: a whole number from 1, else 0 (the break ends on rounds alone). */
@@ -78,7 +78,7 @@ function Break({ settings, learner, who, mode }: { settings: Settings; learner: 
   const [rawRounds] = useSearchParam<string>('rounds', { default: '' })
   const [rawRight] = useSearchParam<string>('right', { default: '' })
   const right = rightFrom(rawRight)
-  const rounds = right && !rawRounds ? RIGHT_CEILING : roundsFrom(rawRounds)
+  const rounds = roundsFrom(rawRounds, right ? RIGHT_CEILING : ROUNDS) // a `rounds=` that is no number is as none
   const [played, setPlayed] = useState(0)
   const [over, setOver] = useState(false)
   const [session] = useState(newId)

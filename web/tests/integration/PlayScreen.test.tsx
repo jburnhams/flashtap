@@ -147,7 +147,7 @@ describe('Play', () => {
 
     it('takes taps after a while even if the prompt never ends', async () => {
       speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
-      // the clock is the one true external here: only the 20 s wait is shortened, every other timer runs as it does
+      // the clock is the one true external here: only the wait for the prompt (`PROMPT_AT_MOST`) is shortened, every other timer runs as it does
       const real = globalThis.setTimeout
       const spy = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void, ms?: number, ...args: unknown[]) => real(fn, ms === PROMPT_AT_MOST ? 10 : ms, ...args)) as typeof setTimeout)
       try {

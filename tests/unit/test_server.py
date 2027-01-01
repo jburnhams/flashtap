@@ -107,7 +107,8 @@ def test_round_query_overrides_and_no_limit_on_tries(client):
 def test_a_round_at_a_step_of_difficulty(client):
     r = client.get("/api/round", params={"mode": "counting", "level": 0, "seed": 5}).json()
     assert (r["level"], r["choices"]) == (0, rounds.TEMPLATES[Mode.COUNTING].levels[0].choices)
-    assert r == {**rounds.at_level(Mode.COUNTING, 0, 5).model_dump(mode="json"), "tries": r["tries"]}  # the setting's
+    made = rounds.at_level(Mode.COUNTING, 0, 5)
+    assert r == {**made.model_dump(mode="json"), "tries": rounds.tries_allowed(2, made)}  # the setting's default
     assert client.get("/api/round", params={"mode": "counting", "seed": 5}).json()["level"] is None  # by hand: no step
     both = client.get("/api/round", params={"mode": "counting", "level": 0, "choices": 3})
     assert both.status_code == 400

@@ -1695,7 +1695,7 @@ TEMPLATES: dict[Mode, Template] = {
         Template(
             Mode.STORY_ANSWER, 1, Mechanic.AUDIO_RESPOND, "Hear a story and answer", "Hear a short story and a question about it, and tap the answer",
             (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("answer", rng, ch)), _picks(2, 3), most=3,
-        # No read_aloud: a story and its question take longer to say than the board's prompt wait (`PROMPT_AT_MOST`, 20 s), and
+        # No read_aloud: a story and its question take longer to say than the board's prompt wait (`PROMPT_AT_MOST`, 4 s), and
         # reading the answers once the wait ran out would cut the story short (CodeRabbit on #168).
         ),
         Template(
