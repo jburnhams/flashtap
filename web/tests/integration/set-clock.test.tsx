@@ -53,18 +53,6 @@ describe('Set the clock', () => {
     expect(screen.getByRole('img', { name: '1:00' })).toBeInTheDocument()
   })
 
-  it('asks how it was once set right, for a learner whose faces are asked', async () => {
-    mock.settings = { ...mock.settings, rate_every: 1 }
-    const { user } = openApp(`/?mode=set_hours&learner=${'a'.repeat(32)}`)
-    await screen.findByRole('heading', { level: 1, name: 'Set the clock to one o’clock.' })
-    screen.getByRole('slider', { name: 'Hour hand' }).focus()
-    await user.keyboard('{ArrowRight}')
-    await user.click(screen.getByRole('button', { name: 'Check' }))
-    await user.click(await screen.findByRole('button', { name: /^Next/ }))
-    expect(await screen.findByRole('heading', { name: 'How was the last round?' })).toBeInTheDocument()
-    expectOneFilledButton()
-  })
-
   it('draws a station clock to set, with no numbers', async () => {
     server.use(stationClock)
     openApp('/')

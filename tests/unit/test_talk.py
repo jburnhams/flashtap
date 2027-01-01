@@ -38,14 +38,13 @@ class Writer:
         ("right", "Brilliant, {name}!", None),
         ("right", "You got it!", None),
         ("retry", "Have another look.", None),
-        ("pick", "Your turn to choose. Which one next?", None),
         ("break", "Fancy a rest?", None),
         ("intro.counting", "Now for some counting.", None),
         ("right", "There are 5!", "numbers would state an answer"),
         ("retry", "That was wrong, try again.", "the word 'wrong'"),
         ("right", "Good girl!", "the word 'girl'"),
         ("right", "Well done, he did it!", "the word 'he'"),
-        ("pick", "Ready? Which one next?", "a question inside it"),
+        ("break", "Tired? Time for a break?", "a question inside it"),
         ("start", "Ready to play?", "a question where none is asked"),
         ("break", "Time to rest.", "not a question"),
         ("right", "Yes {name}, {name}!", "the name more than once"),
@@ -104,8 +103,8 @@ def test_a_moment_that_fails_is_named_and_the_rest_are_written(store: talk.Store
     assert set(r.failed) == {"right"}
     assert r.added == {"retry": 1}
     assert r.short == ["retry"]  # answered, but one line does not fill the pool: asked again later
-    bad = talk.write(store, ["pick"], ask=lambda _p, _q: {"json": {"words": []}})
-    assert "lines" in bad.failed["pick"]
+    bad = talk.write(store, ["break"], ask=lambda _p, _q: {"json": {"words": []}})
+    assert "lines" in bad.failed["break"]
 
 
 def test_write_stops_between_moments_when_asked(store: talk.Store):

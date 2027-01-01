@@ -105,7 +105,7 @@ function Break({ settings, learner, who, mode }: { settings: Settings; learner: 
         <FitArea>
           <RunningScore className="justify-self-end" />
           <ScoreRead skeleton={<RoundSkeleton />}>
-            {mode === 'next' && who ? <Planned learner={who} embedded={embedded} /> : mode !== 'next' && <Game mode={mode} learner={who} session={who ? session : ''} rateEvery={settings.rate_every} embedded={embedded} />}
+            {mode === 'next' && who ? <Planned learner={who} embedded={embedded} /> : mode !== 'next' && <Game mode={mode} learner={who} session={who ? session : ''} embedded={embedded} />}
           </ScoreRead>
         </FitArea>
     </Settle.Provider>

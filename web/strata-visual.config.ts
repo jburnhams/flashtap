@@ -11,7 +11,7 @@
 // `npm run test:visual` builds both and compares; `npm run test:visual:update` writes new
 // baselines. Look at a diff in tests/visual/output/ before accepting it.
 import { defineVisualConfig } from 'strata-react/visual'
-import { handlers, nextRated, nextTemplate, nextWithCue } from './src/mocks/handlers'
+import { handlers, nextTemplate, nextWithCue } from './src/mocks/handlers'
 import { FOX, OWL } from './src/mocks/learners'
 import { sampleCompareRound, samplePatternRound } from './src/mocks/templates'
 
@@ -68,21 +68,6 @@ export default defineVisualConfig({
               await page.getByRole('row', { name: '3', exact: true }).click()
               await page.getByRole('button', { name: 'Next' }).click()
               await page.getByText('That’s the break over.', { exact: false }).waitFor()
-            },
-          },
-        },
-      },
-      {
-        // The three faces under a finished round, asked every few rounds (Settings, Sessions).
-        name: 'rated',
-        path: `/?mode=next&learner=${FOX}`,
-        states: {
-          faces: {
-            handlers: [nextRated],
-            setup: async page => {
-              await page.getByRole('row', { name: 'cow', exact: true }).click()
-              await page.getByRole('button', { name: 'Next' }).click() // the faces have a screen of their own, after the round
-              await page.getByRole('heading', { name: 'How was the last round?' }).waitFor()
             },
           },
         },

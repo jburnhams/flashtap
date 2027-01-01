@@ -11,9 +11,9 @@ import { createOutbox, createTypedApi, fetchJson, withBase, type Delivery } from
 // a list ranked lowest first.
 import type { paths as ApiPaths, Schema } from './api.generated'
 // A round's own shapes are the shared play UI's (../play/round.ts), which both players draw from.
-import type { Answered, Face, FirstAnswer, Listed, Made, Mechanic, Mode, Option, Piece, Place, Round, RoundDisplay, TakeAwayItem, TemplateRoundOut, TileGroup } from '../play/round'
+import type { Answered, FirstAnswer, Listed, Made, Mechanic, Mode, Option, Piece, Place, Round, RoundDisplay, TakeAwayItem, TemplateRoundOut, TileGroup } from '../play/round'
 export { isLesson, PLACE_MECHANICS } from '../play/round'
-export type { Face, FirstAnswer, Listed, Made, Mechanic, Mode, Option, Piece, Place, Round, RoundDisplay, TakeAwayItem, TemplateRoundOut, TileGroup }
+export type { FirstAnswer, Listed, Made, Mechanic, Mode, Option, Piece, Place, Round, RoundDisplay, TakeAwayItem, TemplateRoundOut, TileGroup }
 
 /** The kinds of round, as the server lists them (src/flashtap/mechanics.py `Mode`), Mixed last. */
 // The kinds a grown-up picks from: the transfer kinds are left out, being held out of practice (0.13.0).
@@ -84,7 +84,6 @@ export type Rebuild = Schema<'RebuildOut'>
 export type GameOut = Schema<'GameOut'>
 /** `GET /api/v1/learners/{id}/games`: where a learner is in one game. */
 export type GameStanding = Schema<'GameStanding'>
-/** The three faces after a round: liked it, all right, did not. */
 /** A grown-up's observation of one skill, labelled with who said it (src/flashtap/learners/evidence.py `Told`). */
 export type Told = Schema<'Told'>
 export type OverrideIn = Schema<'OverrideIn'>
@@ -292,23 +291,16 @@ export const exportUrl = (id: string) => withBase(`${paths.learners}/${encodeURI
 // The server's own limits (src/flashtap/rounds.py), checked here too so the field says why before sending.
 export const limits = { minChoices: 2, maxChoices: 8, maxNextAfter: 10 } as const
 
-// Answers and faces wait on the device until the server takes them (spec §14: "queue events offline; server
+// Answers wait on the device until the server takes them (spec §14: "queue events offline; server
 // reconciles idempotently"). Every attempt carries its own event id, which the server dedupes on, so an answer sent
-// twice (its acknowledgement lost) is logged once; a face names the answer it follows, so it is sent after it and is
+// twice (its acknowledgement lost) is logged once; a drawing names the answer it follows, so it is sent after it and is
 // not sent at all if the answer was refused. The queue outlives the page: what a closed tab left is sent the next time
 // the app opens (Layout starts it). STAND-IN: src/outbox.tsx until strata-react's release.
 export const answers = createOutbox({ name: 'flashtap-answers' })
 
-/** Keeps an answered round to send; `delivered` says how its first try went, so Play goes on without the server.
- * `after` is the pick its round came from, which the server must have first. */
-export function keepAttempt(a: AttemptIn, label: string, after?: string): Promise<Delivery> {
-  return answers.add({ method: 'POST', path: paths.attempts, json: a, id: a.event_id, label, after }).delivered
-}
-
-/** Keeps a learner's pick from a choice of two to send, so the picked round is played without waiting for the server
- * (the choice came with both rounds). */
-export function keepPick(session: string, seq: number, offer: number, id: string, label: string): Promise<Delivery> {
-  return answers.add({ method: 'POST', path: `${paths.sessions}/${encodeURIComponent(session)}/decisions/${seq}/pick`, json: { offer }, id, label }).delivered
+/** Keeps an answered round to send; `delivered` says how its first try went, so Play goes on without the server. */
+export function keepAttempt(a: AttemptIn, label: string): Promise<Delivery> {
+  return answers.add({ method: 'POST', path: paths.attempts, json: a, id: a.event_id, label }).delivered
 }
 
 /** The most a recording may take of the device's queue (it shares a few MB of storage with the answers); a bigger one
@@ -319,11 +311,6 @@ export const MAX_INK_CHARS = 500_000
 export function keepInk(eventId: string, ink: NonNullable<Answered['ink']>, label: string): void {
   if (!ink.events.length || JSON.stringify(ink).length > MAX_INK_CHARS) return
   void answers.add({ method: 'PUT', path: `${paths.attempts}/${encodeURIComponent(eventId)}/ink`, json: ink, after: eventId, label })
-}
-
-/** Keeps a face to send after the answer it rates. */
-export function keepRating(eventId: string, value: Face, label: string): Promise<Delivery> {
-  return answers.add({ method: 'POST', path: `${paths.attempts}/${encodeURIComponent(eventId)}/rating`, json: { value, scale: 'enjoyment' }, after: eventId, label }).delivered
 }
 
 /** The `onHear` of a `TemplateBoard`: the words of one take (POST /api/v1/templates/{id}/hear), null when it could not

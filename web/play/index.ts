@@ -5,7 +5,7 @@ export { Board, CueMark, ForCue, type Cue, LookCount, NextAfter, pickMarks, pict
 export { FitArea, FitScreen } from './FitScreen'
 export { Rounds, type Played, type RoundSource } from './Rounds'
 export { TemplateBoard, templateRoundToRound, type TemplateBoardProps, type TemplateCheckResult } from './TemplateBoard'
-export { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type Mechanic, type Mode, type OnAnswered, type Option, type Piece, type Place, type Round, type RoundDisplay, type TakeAwayItem, type TemplateRoundOut, type TileGroup } from './round'
+export { PLACE_MECHANICS, type Answered, type FirstAnswer, type Mechanic, type Mode, type OnAnswered, type Option, type Piece, type Place, type Round, type RoundDisplay, type TakeAwayItem, type TemplateRoundOut, type TileGroup } from './round'
 export { FIXED, ProvideTalk, resetTalk, talkOf, useTalk, type Pools, type Talk } from './talk'
 export { LANG, partsOf, ProvideVoice, segments, useVoice, type Clips, type Voice } from './voice'
 export { Demonstrate, EXAMPLES, NEEDS_DEMO, STEP_MS, WatchFirst } from './WatchFirst'

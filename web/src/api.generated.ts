@@ -2214,8 +2214,6 @@ export interface components {
         FlashtapSettings: {
             /** Break Every */
             break_every: number;
-            /** Choice Every */
-            choice_every: number;
             /** Choices */
             choices: number;
             /** Games Every */
@@ -2242,8 +2240,6 @@ export interface components {
             picker: "on" | "off";
             /** Picker Weights */
             picker_weights: string;
-            /** Rate Every */
-            rate_every: number;
             /** Session Minutes */
             session_minutes: number;
             /** Session Rounds */

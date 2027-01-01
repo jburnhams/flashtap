@@ -276,7 +276,6 @@ def test_going_round_again_takes_the_first_that_may_be_played_and_is_no_gentle_o
 
 @pytest.fixture
 def client(db_env: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    monkeypatch.setenv("FLASHTAP_CHOICE_EVERY", "0")  # a plain round each time
     monkeypatch.setenv("FLASHTAP_GAMES_EVERY", "0")
     specs = syn.synthetic_templates_for_modes(MODES)
     syn.seed_synthetic_db(
@@ -819,7 +818,6 @@ CLEAN = {
 @pytest.fixture
 def watched(db_env: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     """The four live kinds and a ready draft, `colours_new`, that has never been live."""
-    monkeypatch.setenv("FLASHTAP_CHOICE_EVERY", "0")
     monkeypatch.setenv("FLASHTAP_GAMES_EVERY", "0")
     monkeypatch.setenv("FLASHTAP_SESSION_ROUNDS", "60")
     monkeypatch.setenv("FLASHTAP_BREAK_EVERY", "0")

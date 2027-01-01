@@ -56,7 +56,7 @@ def test_a_line_is_said_with_its_clip_or_a_head_and_tail_as_the_web_app_joins_th
         ("Are there more cows or more ducks, or the same?", ("Are there more cows or more ducks, or the same?",)),
         ("There are 3 ducks.", ("There are", "3 ducks.")),
         ("What number comes after 83?", ("What number comes after", "83?")),
-        ("Counting or Listen?", ("Counting or", "Listen?")),  # a choice of two: a head and a tail per kind
+        ("Counting or Listen?", ("Counting or", "Listen?")),  # two names: a head and a tail
         ("eleven minutes past two", ("eleven minutes past two",)),  # all one phrase: never cut inside a time
         ("The right one was 3 and 7.", ("The right one was 3 and 7.",)),  # a head with a number is said once
         ("No, 3 and 4 make 7.", ("No, 3 and 4 make 7.",)),
@@ -106,7 +106,8 @@ def test_lines_hold_every_sound_once_after_the_sentences(voice_lines):
     sounds = [x for x in said if voice.phoneme_of(x) and not blend.parse(x)]  # blends sit among the sentences
     assert said[-len(sounds) :] == sounds
     assert len(sounds) == len(set(sounds)) == 45
-    assert {"Try again.", "Counting or Listen?"} <= set(said)  # the app's own sentences and a choice of two
+    assert "Try again." in said  # the app's own sentences
+    assert not any(x.startswith("Counting or ") for x in said)  # nothing offers two kinds to choose from
     for mode in (Mode.SOUNDS, Mode.LISTEN, Mode.COUNTING):  # and every line of a round the sweep made
         assert set(voice.round_lines(rounds.generate(mode, 4, 0))) <= set(said)
     assert "/ʃ/" in said
@@ -153,8 +154,6 @@ def test_a_build_for_some_kinds_makes_only_their_lines_and_every_sound(voice_lin
     assert [x for x in every if x in set(both)] == both  # in the full list's order
     assert set(voice.kept().kinds[Mode.COUNTING.value]) <= set(counting)
     assert not set(voice.kept().kinds[Mode.CLOCK_MINUTES.value]) <= set(both)
-    assert "Counting or Listen?" in both
-    assert "Counting or Listen?" not in counting
     assert {"Try again.", "/ʃ/"} <= set(counting)  # the app's own sentences and every sound, whatever the kinds
     assert voice.wanted([], [Mode.COUNTING])[: len(counting)] == counting  # then the talk
 

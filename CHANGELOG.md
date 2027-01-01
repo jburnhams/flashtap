@@ -1,5 +1,26 @@
 # Changelog
 
+## 2027-01-01: the two questions between rounds are gone (0.166.0)
+
+**"How was the last round?" and "Which one next?" are no longer asked**
+
+The owner: "remove the "how was last round" and "choose which one next", neither is useful". Every fourth round put three
+faces on a screen of their own, and every fifth offered two kinds to choose from. A round now goes straight on to the next,
+on Play, in a break and when a grown-up picks the kind. This takes back the faces' own screen of 2026-12-30.
+
+- `web/play/Board.tsx`, `TemplateBoard.tsx`, `Rounds.tsx`, `index.ts`, `round.ts`, `talk.ts`, `web/player/source.ts`: the faces and
+  `onRated`, `rate` and `rateEvery` are gone, and so is the line that asked which of two.
+- `web/src/screens/PlayScreen.tsx`, `BreakScreen.tsx`, `web/src/api.ts`: no choice of two, and nothing waits behind a pick.
+- `src/flashtap/settings.py`, `server/app.py`, `web/src/screens/SettingsScreen.tsx`: the settings `choice_every` and `rate_every` are
+  gone. A saved value of either is ignored. `web/openapi.json` and `web/src/api.generated.ts` follow.
+- `src/flashtap/engine/held.py`: a session planned with choices is not resumed on a reload; a new one starts.
+- `src/flashtap/voice.py`, `talk.py`: the clips for both questions and for every pair of kinds ("Counting or Listen?") are no longer
+  wanted, nor the written lines that asked. `player/journey.py`: a comment. `tests/fixtures/player-journey.json`: written again.
+- Kept: the engine's `Config` fields and its choice and rating code, so older sessions replay; the pick and rating routes, for
+  any still waiting on a device; and the faces and picks already given, on a learner's Engagement tab.
+- Tests, stories and the visual suite: those of the two screens are gone. New: a session that offered choices is not resumed.
+- `README.md`, `AGENTS.md`, `docs/`: say so.
+
 ## 2027-01-01: things to count drawn large, and pictures kept in their tiles (0.163.0)
 
 **Quick look and Counting drew each thing 48px wide in a small square**
