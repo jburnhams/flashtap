@@ -14,7 +14,7 @@ from strata_python.contracts import ApiModel
 from flashtap.engine import made, watch
 from flashtap.learners.models import Decision, MadeRound, MadeSet
 
-NOTE_CHARS = 500  # what `watch_events.note` holds
+NOTE_CHARS = watch.NOTE_MAX  # what `watch_events.note` holds
 
 
 class MadeRow(ApiModel):
@@ -48,6 +48,7 @@ class NotThisOut(ApiModel):
     mode: str
     pulled: bool  # it was on watch, and is back to draft
     withdrawn: int  # rounds taken out of the sets
+    version: int | None = None  # the version pulled, when one was
 
 
 def rows(db: Session) -> list[MadeRow]:
@@ -102,5 +103,13 @@ def not_this(engine: Engine, db: Session, body: NotThisIn, now: datetime) -> Not
     if row is None:
         raise KeyError("That round is not one made ahead, so there is nothing to withdraw.")
     note = body.note.strip() or None
-    done = watch.not_this(engine, db, row.template_id, now, note=note, mode=row.mode)
-    return NotThisOut(template_id=row.template_id, mode=row.mode, pulled=done["pulled"], withdrawn=done["withdrawn"])
+    # At the round's own version: refusing a round of an earlier version pulls no later one that is on watch now.
+    version = row.version if row.template_id is not None else None
+    done = watch.not_this(engine, db, row.template_id, now, note=note, mode=row.mode, version=version)
+    return NotThisOut(
+        template_id=row.template_id,
+        mode=row.mode,
+        pulled=done["pulled"],
+        withdrawn=done["withdrawn"],
+        version=done["version"],
+    )

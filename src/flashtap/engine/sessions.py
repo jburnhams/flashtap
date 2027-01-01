@@ -46,7 +46,7 @@ from flashtap.engine.replay import as_of, likes_from, past_of, replay
 from flashtap.games import GameOut
 from flashtap.learners import store
 from flashtap.learners.evidence import told_as_of
-from flashtap.learners.models import Decision, Sitting, utc
+from flashtap.learners.models import Decision, MadeRound, Sitting, utc
 from flashtap.learners.store import Conflict, Event, IdText, now
 from flashtap.mechanics import Mode, Round
 from flashtap.pictures import ready
@@ -394,12 +394,26 @@ def _taken_back(names: tuple[str, str], config: Config, live: list[str] | None) 
     return live is not None and config.live is not None and any(n in config.live and n not in live for n in names)
 
 
+def _pulled_since(db: Session, row: Decision) -> bool:
+    """Whether a decision's round was made on watch and its template has been pulled at that version since: a round
+    kept for a reload is then not shown again."""
+    from flashtap.engine import watch  # here: it reads the picker, which imports this module
+
+    made_id = (row.picker or {}).get("made")
+    r = db.get(MadeRound, str(made_id)) if made_id else None
+    if r is None or not r.watch or r.template_id is None:
+        return False
+    return watch.pulled_at(db).get(r.template_id, 0) >= r.version
+
+
 def playable(db: Session, decision_id: str, config: Config, live: list[str] | None) -> bool:
     """Whether a decision made earlier can still be played and its answer judged: its round still builds, its template
     is not retired, a trial is still on trial at that version, and a kind live when the session started (`config.live`)
     has not since been taken back (`live`: the kinds live now)."""
     row = db.get(Decision, decision_id)
     if row is None:
+        return False
+    if _pulled_since(db, row):
         return False
     d = store.logged(row)
     templates = load_runtime_templates(_engine_of(db), include_retired=True)
@@ -502,7 +516,6 @@ def _picked(
 ) -> "tuple[Picked, Choice] | None":
     from flashtap import settings
     from flashtap.engine import made, marks, picker, watch
-    from flashtap.learners.models import MadeRound
 
     current = made.current(db, learner_id)
     if current is None:

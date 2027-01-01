@@ -112,6 +112,8 @@ export const mock = {
   talk: structuredClone(talkFixed) as TalkOut,
   /** The rounds made ahead and unplayed. "Not this" takes a template's or a kind's out. */
   madeRounds: structuredClone(madeRounds) as MadeRow[],
+  /** How many times the list of made rounds was read. */
+  madeRequests: 0,
   /** Each "Not this" sent, in order. */
   notThis: [] as { made?: string; decision?: string; note: string }[],
 }
@@ -136,6 +138,7 @@ export function resetMock() {
   mock.storyWrites = []
   mock.madeRounds = structuredClone(madeRounds)
   mock.notThis = []
+  mock.madeRequests = 0
   mock.scores = { ...scores }
   mock.attempts = []
   mock.struck = []
@@ -211,7 +214,10 @@ export function roundFor(mode: string | null): Round {
 }
 
 export const handlers = [
-  http.get(at(`${paths.made}/rounds`), () => HttpResponse.json(mock.madeRounds)),
+  http.get(at(`${paths.made}/rounds`), () => {
+    mock.madeRequests += 1
+    return HttpResponse.json(mock.madeRounds)
+  }),
   http.post(at(`${paths.made}/not-this`), async ({ request }) => {
     const body = (await request.json()) as { made?: string; decision?: string; note: string }
     mock.notThis.push(body)
@@ -219,7 +225,7 @@ export const handlers = [
     const row = mock.madeRounds.find(r => r.made === body.made)
     const before = mock.madeRounds.length
     if (row) mock.madeRounds = mock.madeRounds.filter(r => (row.template_id ? r.template_id !== row.template_id : r.mode !== row.mode))
-    return HttpResponse.json({ template_id: row?.template_id ?? null, mode: row?.mode ?? 'counting', pulled: row?.watch ?? false, withdrawn: row?.watch ? 0 : before - mock.madeRounds.length })
+    return HttpResponse.json({ template_id: row?.template_id ?? null, mode: row?.mode ?? 'counting', pulled: row?.watch ?? false, withdrawn: row?.watch ? 0 : before - mock.madeRounds.length, version: row?.watch ? row.version : null })
   }),
   http.post('/_events', () => new HttpResponse(null, { status: 204 })), // the client log's collector, at the site's root
   http.get(at(paths.pictureLibrary), () => HttpResponse.json({ url: '', pictures: {} })),
@@ -869,6 +875,8 @@ export const madeRoundsEmpty = http.get(at(`${paths.made}/rounds`), () => HttpRe
 export const madeRoundsLoading = http.get(at(`${paths.made}/rounds`), async () => { await delay('infinite'); return HttpResponse.json(null) })
 export const madeRoundsError = http.get(at(`${paths.made}/rounds`), down)
 export const notThisError = http.post(at(`${paths.made}/not-this`), down)
+/** A withdrawal whose reply takes a while: the dialog is not to be closed under it. */
+export const notThisSlow = http.post(at(`${paths.made}/not-this`), async () => { await delay(150); return HttpResponse.json({ template_id: null, mode: 'counting', pulled: false, withdrawn: 2, version: null }) })
 /** A choice of two first, Counting or Listen, asking for the faces after the one picked; then the end. */
 export const nextChoice = planned(['pick:counting/listen', 'end'])
 /** A Matching round that asks how it was once it is over. */

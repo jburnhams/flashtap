@@ -3304,6 +3304,8 @@ export interface components {
             pulled: boolean;
             /** Template Id */
             template_id: string | null;
+            /** Version */
+            version: number | null;
             /** Withdrawn */
             withdrawn: number;
         };

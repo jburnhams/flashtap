@@ -357,6 +357,9 @@ def cmd_rounds_not_this(args: argparse.Namespace) -> int:
     from flashtap.engine import watch
     from flashtap.learners import db, store
 
+    if args.note is not None and len(args.note) > watch.NOTE_MAX:
+        print(f"flashtap rounds: A note is at most {watch.NOTE_MAX} characters.", file=sys.stderr)
+        return 1
     engine = db.open_engine()
     try:
         with Session(engine) as s:

@@ -23,6 +23,13 @@ change: retiring the trial machinery.
   item in the navigation.
 - **new** `tests/unit/test_tomorrow.py`, **new** `web/tests/integration/RoundsScreen.test.tsx`;
   `web/tests/integration/TemplateBoard.test.tsx`, `web/tests/README.md`.
+- After review: "Not this" acts at the refused round's own version (a later version on watch is not pulled for it,
+  and the verdict sent back names the version pulled); a pull by a grown-up while the night job is checking a
+  template keeps it from going live; a round kept for a reload is not shown again once its template is pulled
+  (`sessions._pulled_since`); `watch.mend` clears the watch mark of a template that is live, at the start of every
+  settling; an over-long `--note` is refused before anything changes; in Play the control is keyed by its decision,
+  steps past a round of the same kind already fetched, and the dialog cannot be closed while its request is out
+  and no longer says nothing was withdrawn when the reply was lost. **new** `web/tests/unit/notthis.test.ts`.
 - `docs/night-job.md`, `docs/implementation-plan.md`, `AGENTS.md`, `pyproject.toml`, `uv.lock`: as built, 0.139.0.
 
 ## 2027-01-01: play makes a template live or pulls it (0.139.0)

@@ -240,6 +240,13 @@ app `web/src/NotThis.tsx`, the Rounds page (`screens/RoundsScreen.tsx`, `/rounds
 | In play | Beside "Why this round" on a round from a made set only: a control that answers to a press held for a second and a half (a tap does nothing; a longer hold is as good, so no exact timing is asked), then a sum of two numbers from 6 to 9 to type, then the note. Play moves on with nothing answered |
 | What it does | The unplayed rounds of that template, or of that built-in kind, leave every set at once. A template on watch is pulled as above; a live template and a built-in kind stay, and are made again the next night. Each use is logged in `watch_events` with the note and the counts, and a pull of a strata-agent draft goes back to its authoring run (`verdicts.tell`) |
 
+Limits, as built: a round already on screen when its template is withdrawn is still answered or left by the
+learner; the decision after an answered round is fetched while the learner looks at how they did, so a round of the
+same kind fetched then is stepped past by Play unseen, not withdrawn; the preview of a lesson round draws the template
+at that step and seed, not the skill the set's round was built for (stories and lessons are on the hold list by
+default, so none is made); where Next counts down by itself, "Not this" on a round already answered has only that
+long.
+
 The hold is a stand-in for strata-react's `HoldToConfirmButton`, which is exported only from `strata-react/game`
 (strata-react issue 763).
 

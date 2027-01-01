@@ -6,9 +6,10 @@
 //
 // HoldToConfirmButton in strata-react/game does the hold, but that entry needs the games' optional peers, which
 // Flashtap does not install; this stand-in is the hold alone and is named in docs/implementation-plan.md.
+import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
 import { AsyncButton, Button, Dialog, Field, Input, useAsyncAction } from 'strata-react'
-import { api } from './api'
+import { api, keys, type Next } from './api'
 
 export const HOLD_MS = 1500
 
@@ -23,19 +24,31 @@ export function NotThisDialog({ which, gate, name, onDone, onClose }: { which: W
   const [sum] = useState(newSum)
   const [typed, setTyped] = useState('')
   const [note, setNote] = useState('')
+  const queryClient = useQueryClient()
   const withdraw = useAsyncAction(
     async () => {
-      await api.notThis(which, note)
+      try {
+        await api.notThis(which, note)
+      } catch (e) {
+        // A reply that never came says nothing about what the server kept: the list is read again, to show it.
+        void queryClient.invalidateQueries({ queryKey: keys.madeRounds })
+        throw e
+      }
       onDone()
     },
     { validate: () => (gate && Number(typed.trim()) !== sum.a + sum.b ? { sum: 'That is not the answer. This step is for a grown-up.' } : undefined) },
   )
+  // Not closed while the withdrawal is out: its reply would then land on whatever was opened next.
+  const busy = withdraw.phase === 'pending'
+  const close = () => {
+    if (!busy) onClose()
+  }
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
     void withdraw.run()
   }
   return (
-    <Dialog open onOpenChange={onClose} title="Not this round?" description={`${name}: its rounds not yet played leave every set now. One still being watched goes back to be repaired.`}>
+    <Dialog open onOpenChange={close} title="Not this round?" description={`${name}: its rounds not yet played leave every set now. One still being watched goes back to be repaired.`}>
       <form onSubmit={onSubmit} noValidate className="grid gap-5">
         {gate && (
           <Field label={`For a grown-up: what is ${sum.a} + ${sum.b}?`} error={withdraw.fieldErrors.sum}>
@@ -47,13 +60,20 @@ export function NotThisDialog({ which, gate, name, onDone, onClose }: { which: W
         </Field>
         <div className="flex flex-wrap items-center gap-3">
           <AsyncButton type="submit" variant="default" phase={withdraw.phase} error={withdraw.error} labels={{ idle: 'Withdraw it', pending: 'Withdrawing…', done: 'Withdrawn' }} />
-          <Button onClick={onClose}>Keep it</Button>
-          {withdraw.phase === 'error' && <p className="type-body-sm text-danger">{withdraw.error} Nothing was withdrawn.</p>}
+          <Button onClick={close} disabled={busy}>Keep it</Button>
+          {withdraw.phase === 'error' && <p className="type-body-sm text-danger">{withdraw.error} It may not have been withdrawn: look at tomorrow’s rounds to see.</p>}
         </div>
       </form>
     </Dialog>
   )
 }
+
+/** What a decision's round is made from: its template, or its built-in kind. */
+const source = (n: Next) => n.template_round?.template_id ?? n.round?.mode ?? null
+
+/** Whether the decision fetched ahead, if any, is a round from the same template or kind as the one withdrawn: it was
+ * marked as played when it was chosen, so the withdrawal could not take it, and Play steps past it unseen. */
+export const fromSame = (after: Next | undefined, withdrawn: Next) => after?.action === 'round' && source(after) !== null && source(after) === source(withdrawn)
 
 /** The corner control in Play: held for `HOLD_MS`, it opens the dialog with its sum. A tap does nothing. */
 export function NotThisHold({ decision, name, onDone }: { decision: string; name: string; onDone: () => void }) {

@@ -263,8 +263,9 @@ def add_learner_routes(
         eng = database(app).engine()
         done = tomorrow.not_this(eng, db, body, datetime.now(UTC))
         prior = templates_api.stored_template(eng, done.template_id) if done.pulled and done.template_id else None
-        if prior is not None:
-            judged = templates_api.judged_withdrawal(eng, prior, prior.latest_version, "other", body.note)
+        if prior is not None and done.version is not None:
+            # The version that was pulled, not whatever is latest by now: the verdict is about that one.
+            judged = templates_api.judged_withdrawal(eng, prior, done.version, "other", body.note)
             verdicts.tell(job_queue(app), judged)
         return done
 

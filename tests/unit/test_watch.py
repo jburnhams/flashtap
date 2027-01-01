@@ -141,7 +141,7 @@ def test_not_this_withdraws_the_rounds_and_pulls_a_template_on_watch(
     TemplateStore(engine, TEMPLATES).set_status(NEW, "reviewed")
     with _db(watched) as db:
         done = watch.not_this(engine, db, NEW, store.now(), note="the picture is wrong")
-        assert done == {"template_id": NEW, "pulled": True, "withdrawn": 0}
+        assert done == {"template_id": NEW, "pulled": True, "withdrawn": 0, "version": 1}
         kinds = [(e.event, e.reason, e.note) for e in watch.events(db)]
         assert (watch.PULLED, watch.BY_A_GROWN_UP, "the picture is wrong") in kinds
         assert weekly.report(db, store.now() + timedelta(minutes=1)).not_this == 1
@@ -152,6 +152,8 @@ def test_not_this_withdraws_the_rounds_and_pulls_a_template_on_watch(
     assert not any("on_watch" in d["rationale"] for d in played)
     assert cli.main(["rounds", "not-this", "nothing"]) == 1
     assert "no template" in capsys.readouterr().err
+    assert cli.main(["rounds", "not-this", "shapes", "--note", "x" * 501]) == 1  # refused before anything is changed
+    assert "at most 500 characters" in capsys.readouterr().err
     assert cli.main(["rounds", "not-this", "shapes", "--note", "too easy"]) == 0
     assert "shapes: " in capsys.readouterr().out
     assert _status(watched, "shapes") == "live"
@@ -254,7 +256,7 @@ def test_not_this_leaves_a_draft_that_was_never_made_ready_to_go_on_watch(watche
     engine = _engine(watched)
     with _db(watched) as db:
         done = watch.not_this(engine, db, NEW, store.now())
-        assert done == {"template_id": NEW, "pulled": False, "withdrawn": 0}
+        assert done == {"template_id": NEW, "pulled": False, "withdrawn": 0, "version": None}
         assert watch.pulled_at(db) == {}
     assert _status(watched) == "draft"
     _watch_set(watched, _learner(watched))  # still made on watch
@@ -307,15 +309,84 @@ def test_a_template_published_by_hand_meanwhile_is_not_published_over(watched: T
         assert watch.overdue(db, engine, store.now() + timedelta(days=30)) == {}  # live: no longer on watch
 
 
-def test_the_record_of_a_step_is_written_again_when_its_commit_fails(watched: TestClient) -> None:
-    tries: list[int] = []
+def test_the_record_of_a_step_is_written_again_when_its_commit_fails(
+    watched: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _played_on_watch(watched)
+    monkeypatch.setattr(watch, "LIVE_ANSWERS", 3)
+    monkeypatch.setattr(watch, "ALPHA", 0.2)
+    engine = _engine(watched)
+    failed: list[int] = []
     with _db(watched) as db:
+        commit, note = db.commit, watch._note  # pyright: ignore[reportPrivateUsage]
+        noted: list[str] = []
 
-        def add() -> None:
-            tries.append(1)
-            if len(tries) == 1:
+        def noting(*args: object, **more: object) -> None:
+            noted.append(str(args[3]))
+            note(*args, **more)  # pyright: ignore[reportArgumentType]
+
+        def once() -> None:  # the commit of the record itself fails the first time, after the store has published
+            if not failed and watch.LIVE in noted:
+                failed.append(1)
                 raise RuntimeError("the connection dropped")
-            watch._note(db, NEW, 1, watch.LIVE, store.now())  # pyright: ignore[reportPrivateUsage]
+            commit()
 
-        watch._keep(db, add)  # pyright: ignore[reportPrivateUsage]
-        assert [e.event for e in watch.events(db)] == [watch.LIVE]
+        monkeypatch.setattr(watch, "_note", noting)
+        monkeypatch.setattr(db, "commit", once)
+        assert watch.settle(engine, db, store.now())[watch.LIVE] == [NEW]
+        assert failed == [1]
+        assert [e.event for e in watch.events(db)] == [watch.ENTERED, watch.LIVE]
+        assert not db.scalars(select(MadeRound.id).where(MadeRound.template_id == NEW, MadeRound.watch)).all()
+    assert _status(watched) == "live"
+
+
+def test_a_round_kept_for_a_reload_is_not_shown_again_once_its_template_is_pulled(watched: TestClient) -> None:
+    from flashtap.engine import sessions
+    from flashtap.learners.models import Decision
+
+    learner = _learner(watched)
+    _watch_set(watched, learner)
+    played = _play(watched, learner, _session(watched, learner), range(20))
+    shown = next(d["id"] for d in played if "on_watch" in d["rationale"])
+    other = next(d["id"] for d in played if "on_watch" not in d["rationale"])
+    engine = _engine(watched)
+    with _db(watched) as db:
+        rows = {i: db.get(Decision, i) for i in (shown, other)}
+        assert not any(sessions._pulled_since(db, r) for r in rows.values() if r is not None)  # pyright: ignore[reportPrivateUsage]
+        assert watch.not_this(engine, db, NEW, store.now())["pulled"]
+        assert sessions._pulled_since(db, rows[shown])  # pyright: ignore[reportPrivateUsage, reportArgumentType]
+        assert not sessions._pulled_since(db, rows[other])  # pyright: ignore[reportPrivateUsage, reportArgumentType]
+        assert not sessions.playable(db, shown, Config(choices=3, tries=2), None)
+
+
+def test_not_this_in_the_middle_of_a_check_keeps_the_template_from_going_live(watched: TestClient) -> None:
+    _played_on_watch(watched)
+    engine = _engine(watched)
+    with _db(watched) as db:
+        # The grown-up's pull lands after the night job read what is on watch and before it publishes.
+        assert watch.pull(engine, db, NEW, store.now(), reason=watch.BY_A_GROWN_UP)
+        assert watch._go_live(engine, db, Standing(NEW, 1, 15, 15, 0.5), store.now(), None) is None  # pyright: ignore[reportPrivateUsage]
+    assert _status(watched) == "draft"
+
+
+def test_settling_clears_the_watch_mark_of_a_template_published_by_hand(
+    watched: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    learner = _learner(watched)
+    _watch_set(watched, learner)
+    engine = _engine(watched)
+    marked = select(MadeRound.id).where(MadeRound.template_id == NEW, MadeRound.watch)
+    with _db(watched) as db:
+        assert db.scalars(marked).all()
+        assert watch.mend(db, engine) == 0  # still a draft: its rounds stay on watch
+        TemplateStore(engine, TEMPLATES).publish(NEW, 1)
+
+        def broken(_db: object, _engine: object) -> int:
+            raise RuntimeError("no connection")
+
+        with monkeypatch.context() as m:  # a failure to clear them does not stop the night's settling
+            m.setattr(watch, "mend", broken)
+            assert watch.settle(engine, db, store.now())[watch.LIVE] == []
+        assert db.scalars(marked).all()
+        watch.settle(engine, db, store.now())
+        assert not db.scalars(marked).all()  # or play would refuse the rounds of a live template

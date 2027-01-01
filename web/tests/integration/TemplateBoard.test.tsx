@@ -8,6 +8,7 @@ import { ProvideVoice } from '../../play/voice'
 import { NextAfter, TemplateBoard, templateRoundToRound, type TemplateRoundOut } from '../../play'
 import { answers, hearTake, keepInk, MAX_INK_CHARS, paths, playStep, type Next } from '../../src/api'
 import { samplePyramidRound, sampleScienceRound } from '../../src/mocks/templates'
+import { HOLD_MS } from '../../src/NotThis'
 import game from '../utils/game-round.json'
 import { fireEvent } from '@testing-library/react'
 import { openApp, screen, waitFor } from '../utils/render'
@@ -308,9 +309,18 @@ describe('TemplateBoard', () => {
       skill: 'maths.number.add_sub.add_within_20', skill_title: 'Add within 20', rationale: ['made_ahead'], why: 'Made for today.',
     }
     server.use(http.post(`*${paths.sessions}/:id/next`, () => HttpResponse.json(made)))
-    const { unmount } = openApp(`/?mode=next&learner=${'a'.repeat(32)}`)
-    expect(await screen.findByRole('heading', { level: 1, name: samplePyramidRound.prompt })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'For a grown-up: hold to withdraw this round' })).toBeInTheDocument()
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { unmount, user } = openApp(`/?mode=next&learner=${'a'.repeat(32)}`, { user: { advanceTimers: vi.advanceTimersByTime } })
+    try {
+      expect(await screen.findByRole('heading', { level: 1, name: samplePyramidRound.prompt })).toBeInTheDocument()
+      const corner = screen.getByRole('button', { name: 'For a grown-up: hold to withdraw this round' })
+      await user.pointer({ keys: '[MouseLeft>]', target: corner })
+      vi.advanceTimersByTime(HOLD_MS + 50)
+      expect(await screen.findByRole('dialog', { name: 'Not this round?' })).toHaveTextContent(/number pyramid: its rounds not yet played/)
+      await user.pointer({ keys: '[/MouseLeft]' })
+    } finally {
+      vi.useRealTimers()
+    }
     unmount()
   })
 

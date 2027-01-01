@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HOLD_MS } from '../../src/NotThis'
-import { madeRoundsEmpty, madeRoundsError, madeRoundsLoading, nextMade, notThisError } from '../../src/mocks/handlers'
+import { madeRoundsEmpty, madeRoundsError, madeRoundsLoading, nextMade, notThisError, notThisSlow } from '../../src/mocks/handlers'
 import { roundLink } from '../../src/screens/RoundsScreen'
 import { openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
@@ -50,8 +50,23 @@ describe('Rounds', () => {
     expect(mock.notThis).toEqual([])
     server.use(notThisError)
     await user.click(screen.getByRole('button', { name: 'Not this counting, step 2' }))
+    const asked = mock.madeRequests
     await user.click(screen.getByRole('button', { name: 'Withdraw it' }))
-    expect(await screen.findByText(/Nothing was withdrawn\./)).toBeInTheDocument()
+    // A reply that never came does not say nothing was kept: the page says so and reads the list again.
+    expect(await screen.findByText(/It may not have been withdrawn: look at tomorrow’s rounds to see\./)).toBeInTheDocument()
+    await waitFor(() => expect(mock.madeRequests).toBeGreaterThan(asked))
+  })
+
+  it('cannot be closed while the withdrawal is out', async () => {
+    server.use(notThisSlow)
+    const { user } = openApp('/rounds')
+    await user.click(await screen.findByRole('button', { name: 'Not this counting, step 2' }))
+    await user.click(screen.getByRole('button', { name: 'Withdraw it' }))
+    expect(screen.getByRole('button', { name: 'Keep it' })).toBeDisabled()
+    await user.keyboard('{Escape}')
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /close|dismiss/i }))
+    expect(screen.getByRole('dialog', { name: 'Not this round?' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
   it('says when no rounds are made yet, shows a skeleton while loading and the reason on a server error', async () => {
@@ -109,5 +124,27 @@ describe('Not this round, in Play', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Put 3 ducks in the basket.' })).toBeInTheDocument()
     expect(mock.notThis).toEqual([{ decision: 'd0'.padEnd(32, '0'), note: '' }])
     expect(mock.attempts).toEqual([])
+  })
+
+  it('steps past a round of the same kind that was already fetched for after the one withdrawn', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    mock.plan = ['counting', 'counting', 'give', 'end']
+    server.use(nextMade)
+    const { user } = openApp(`/?mode=next&learner=${FOX}`, { user: { advanceTimers: vi.advanceTimersByTime } })
+    await screen.findByRole('heading', { level: 1, name: 'How many apples are there?' })
+    await user.click(screen.getByRole('row', { name: /^3(,|$)/ }))
+    await waitFor(() => expect(mock.nextRequests).toContain(1)) // the answer is in, and the round after is fetched
+    const corner = screen.getByRole('button', { name: 'For a grown-up: hold to withdraw this round' })
+    await user.pointer({ keys: '[MouseLeft>]', target: corner })
+    vi.advanceTimersByTime(HOLD_MS + 50)
+    const dialog = await screen.findByRole('dialog', { name: 'Not this round?' })
+    await user.pointer({ keys: '[/MouseLeft]' })
+    const sum = within(dialog).getByLabelText(/For a grown-up: what is \d \+ \d\?/)
+    const [a, b] = sum.closest('div')!.parentElement!.textContent!.match(/\d/g)!.map(Number) as [number, number]
+    await user.type(sum, String(a + b))
+    await user.click(within(dialog).getByRole('button', { name: 'Withdraw it' }))
+    // The second Counting round was chosen before the withdrawal, so nothing took it out: Play goes by it unseen.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Put 3 ducks in the basket.' })).toBeInTheDocument()
+    expect(mock.nextRequests).toContain(2)
   })
 })

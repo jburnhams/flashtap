@@ -38,6 +38,7 @@ from flashtap.learners.models import Attempt, Decision, MadeRound, Tombstone, Wa
 log_ = logging.getLogger(__name__)
 
 ENTERED, LIVE, PULLED, NOT_THIS = "entered", "live", "pulled", "not_this"
+NOTE_MAX = 500  # `WatchEvent.note`: the route and the command both refuse a longer one before anything is changed
 LIVE_ANSWERS = 15  # counted answers before a template can be made live
 PULL_ANSWERS = 6  # and before it can be pulled for doing no better than chance
 ALPHA = 0.05  # "clearly above chance": guessing alone does this well less often than one time in twenty
@@ -246,11 +247,13 @@ def overdue(db: Session, engine: Engine, now: datetime) -> dict[str, datetime]:
 # What is done about it.
 
 
-def withdraw(db: Session, template_id: str | None, mode: str | None = None) -> int:
-    """Take a template's unplayed rounds (or, with no template, a built-in kind's) out of every learner's set. They
-    keep their rows, which the log points to."""
-    which = MadeRound.template_id == template_id if template_id is not None else MadeRound.mode == mode
-    done = db.execute(update(MadeRound).where(which, MadeRound.state == "unplayed").values(state="withdrawn"))
+def withdraw(db: Session, template_id: str | None, mode: str | None = None, version: int | None = None) -> int:
+    """Take a template's unplayed rounds (or, with no template, a built-in kind's) out of every learner's set, only
+    those of `version` when one is given. They keep their rows, which the log points to."""
+    which = [MadeRound.template_id == template_id if template_id is not None else MadeRound.mode == mode]
+    if version is not None and template_id is not None:
+        which.append(MadeRound.version == version)
+    done = db.execute(update(MadeRound).where(*which, MadeRound.state == "unplayed").values(state="withdrawn"))
     return int(cast("CursorResult[Any]", done).rowcount or 0)
 
 
@@ -329,6 +332,7 @@ def _go_live(engine: Engine, db: Session, s: Standing, now: datetime, voice_stor
         or row.status not in marks.NEVER_LIVE
         or row.live_version is not None
         or row.latest_version != s.version
+        or pulled_at(db).get(s.template_id, 0) >= s.version  # a grown-up's "Not this" while it was being checked
     ):
         return None
     # No built-in kind is ever on watch (`made.watching`), so there is no kind status to keep in step.
@@ -349,6 +353,26 @@ def _go_live(engine: Engine, db: Session, s: Standing, now: datetime, voice_stor
     _keep(db, add)
     log_.info("made live by play: template=%s version=%d %s", s.template_id, s.version, s.counts())
     return LIVE
+
+
+def mend(db: Session, engine: Engine) -> int:
+    """Clear the watch mark on the made rounds of a template that is live at their version. `_go_live` does it as it
+    publishes, but the store's publish and that write are two commits, and a publish by hand clears nothing: with
+    the mark left on, play would refuse the rounds. Run at the start of every `settle`."""
+    store = TemplateStore(engine, models.TEMPLATES)
+    marked = db.execute(select(MadeRound.template_id, MadeRound.version).where(MadeRound.watch)).all()
+    n = 0
+    for tid, version in sorted({(str(t), v) for t, v in marked if t is not None}):
+        row = store.get_template(tid)
+        if row is not None and row.live_version == version:
+            done = db.execute(
+                update(MadeRound)
+                .where(MadeRound.template_id == tid, MadeRound.version == version, MadeRound.watch)
+                .values(watch=False)
+            )
+            n += int(cast("CursorResult[Any]", done).rowcount or 0)
+    db.commit()
+    return n
 
 
 def on_watch(db: Session, engine: Engine) -> dict[str, int]:
@@ -375,6 +399,11 @@ def settle(
     """Make live or pull every template on watch whose answers say so. One template's failure does not stop the
     rest: it stays on watch and tomorrow night looks again."""
     out: dict[str, list[str]] = {LIVE: [], PULLED: [], WAITS: []}
+    try:
+        mend(db, engine)
+    except Exception:
+        db.rollback()
+        log_.exception("the watch marks of live templates could not be cleared")
     for tid, s in sorted(standings(db, on_watch(db, engine)).items()):
         try:
             what = verdict(s)
@@ -400,10 +429,13 @@ def not_this(
     *,
     note: str | None = None,
     mode: str | None = None,
+    version: int | None = None,
 ) -> dict[str, Any]:
     """A grown-up's "Not this": the template's unplayed rounds leave every set at once, and one on watch is pulled.
     A live template stays live (taking it down is the Templates page's job), as does a built-in kind, named by
-    `mode` with no template, and a draft never made is left as it is; the use is logged either way."""
+    `mode` with no template, and a draft never made is left as it is; the use is logged either way. `version` is
+    the version of the round that was refused, when the caller knows it: a later version on watch by now is not
+    pulled for what an earlier one showed. The answer's `version` is the one pulled, or None."""
     row = TemplateStore(engine, models.TEMPLATES).get_template(template_id) if template_id is not None else None
     if row is None and (template_id is not None or mode is None):
         raise KeyError(f"There is no template {template_id!r}.")
@@ -411,16 +443,23 @@ def not_this(
     # would keep it from ever going on watch at this version.
     # At the version that is on watch: a repaired version saved in between is not the one refused.
     watching = on_watch(db, engine)
+    at = watching.get(row.id) if row is not None else None
     was_pulled = (
         row is not None
-        and row.id in watching
-        and pull(engine, db, row.id, now, reason=BY_A_GROWN_UP, note=note, version=watching[row.id])
+        and at is not None
+        and version in (None, at)
+        and pull(engine, db, row.id, now, reason=BY_A_GROWN_UP, note=note, version=at)
     )
-    withdrawn = 0 if was_pulled else withdraw(db, template_id, mode)
-    name, version = (row.id, row.latest_version) if row is not None else (str(mode), 0)
-    _note(db, name, version, NOT_THIS, now, note=note, counts={"pulled": was_pulled, "withdrawn": withdrawn})
+    withdrawn = 0 if was_pulled else withdraw(db, template_id, mode, version)
+    name, noted = (row.id, version or row.latest_version) if row is not None else (str(mode), 0)
+    _note(db, name, noted, NOT_THIS, now, note=note, counts={"pulled": was_pulled, "withdrawn": withdrawn})
     db.commit()
-    return {"template_id": template_id, "pulled": was_pulled, "withdrawn": withdrawn}
+    return {
+        "template_id": template_id,
+        "pulled": was_pulled,
+        "withdrawn": withdrawn,
+        "version": at if was_pulled else None,
+    }
 
 
 def rows(db: Session, engine: Engine, now: datetime) -> Sequence[tuple[Standing, datetime | None, bool]]:

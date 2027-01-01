@@ -8,7 +8,7 @@ from flashtap.learners import store
 from flashtap.learners.models import MadeRound
 from tests.unit.test_picker import _db, _learner, _next, _session, _watch_set
 from tests.unit.test_picker import watched as watched  # the four live kinds and a ready draft, `colours_new`
-from tests.unit.test_watch import NEW, _status
+from tests.unit.test_watch import NEW, _engine, _status
 
 
 def test_the_rounds_made_are_listed_once_each_with_the_newest_templates_first(watched: TestClient) -> None:
@@ -38,7 +38,7 @@ def test_not_this_on_a_made_round_pulls_a_template_on_watch(watched: TestClient)
     row = next(r for r in watched.get("/api/v1/made/rounds").json() if r["template_id"] == NEW)
     done = watched.post("/api/v1/made/not-this", json={"made": row["made"], "note": " the picture is wrong "})
     assert done.status_code == 200, done.text
-    assert done.json() == {"template_id": NEW, "mode": row["mode"], "pulled": True, "withdrawn": 0}
+    assert done.json() == {"template_id": NEW, "mode": row["mode"], "pulled": True, "withdrawn": 0, "version": 1}
     assert _status(watched) == "draft"
     assert not [r for r in watched.get("/api/v1/made/rounds").json() if r["template_id"] == NEW]
     with _db(watched) as db:
@@ -66,3 +66,20 @@ def test_not_this_needs_a_round_that_was_made(watched: TestClient) -> None:
         assert refused.status_code == 404
         assert "not one made ahead" in refused.json()["detail"]
     assert watched.post("/api/v1/made/not-this", json={"note": "x" * 501}).status_code == 422
+
+
+def test_not_this_on_a_round_of_an_earlier_version_pulls_no_later_one(watched: TestClient) -> None:
+    from sqlalchemy import update
+
+    _watch_set(watched, _learner(watched))
+    rows = [r for r in watched.get("/api/v1/made/rounds").json() if r["template_id"] == NEW]
+    with _db(watched) as db:  # one of them as a round made from the version before the one on watch now
+        db.execute(update(MadeRound).where(MadeRound.id == rows[0]["made"]).values(version=0))
+        db.commit()
+    done = watched.post("/api/v1/made/not-this", json={"made": rows[0]["made"]}).json()
+    assert (done["pulled"], done["withdrawn"], done["version"]) == (False, 1, None)
+    with _db(watched) as db:
+        assert watch.on_watch(db, _engine(watched)) == {NEW: 1}
+        assert not [e for e in watch.events(db) if e.event == watch.PULLED]
+    left = [r for r in watched.get("/api/v1/made/rounds").json() if r["template_id"] == NEW]
+    assert len(left) == len(rows) - 1  # the later version's rounds stay in the sets

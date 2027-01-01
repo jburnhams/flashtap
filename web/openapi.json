@@ -5513,6 +5513,17 @@
       ],
       "title": "Template Id"
      },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     },
      "withdrawn": {
       "title": "Withdrawn",
       "type": "integer"
@@ -5522,7 +5533,8 @@
      "template_id",
      "mode",
      "pulled",
-     "withdrawn"
+     "withdrawn",
+     "version"
     ],
     "title": "NotThisOut",
     "type": "object"
