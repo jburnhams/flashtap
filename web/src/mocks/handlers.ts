@@ -768,10 +768,20 @@ export const storyQuestionRound = http.get(at(paths.round), () => {
 export const matchingHeard = http.get(at(paths.round), () =>
   HttpResponse.json({ ...roundFor('matching'), prompt: 'Listen, then tap the picture.', say: 'Find the cow.', show: 'noto:speaker-high-volume', level: 2 }))
 /** Counting with the pictures placed (0.127.0): scattered apples, and dots in a circle. */
-const arranged = (item: string, points: [number, number][], dots = false) => http.get(at(paths.round), () =>
-  HttpResponse.json({ ...roundFor('counting'), show: points.map(() => item).join(' '), display: { kind: 'arranged', items: points.map(() => item), points, dots } }))
-export const scatteredCount = arranged('noto:red-apple', [[0.2, 0.1], [0.65, 0.12], [0.92, 0.3], [0.4, 0.35], [0.1, 0.45], [0.7, 0.55], [0.25, 0.7], [0.9, 0.75], [0.5, 0.85], [0.08, 0.92]])
-export const circleOfDots = arranged('\u{1F535}', [[0.5, 0.1], [0.85, 0.3], [0.85, 0.7], [0.5, 0.9], [0.15, 0.7], [0.15, 0.3]], true)
+const arranged = (mode: 'counting' | 'quick_look', item: string, points: [number, number][], how: object) => http.get(at(paths.round), () =>
+  HttpResponse.json({ ...roundFor(mode), ...(mode === 'quick_look' ? { exposure_ms: 3_600_000 } : {}), show: points.map(() => item).join(' '), display: { kind: 'arranged', items: points.map(() => item), points, dots: false, ...how } }))
+// Laid out by flashtap.laidout, as the server does.
+export const scatteredCount = arranged('counting', 'noto:red-apple', [[0.0605, 0.1417], [0.3185, 0.1356], [0.4319, 0.1265], [0.558, 0.1119], [0.1796, 0.3636], [0.571, 0.3882], [0.9436, 0.387], [0.9314, 0.6174], [0.065, 0.8843], [0.9446, 0.8902]], { aspect: 2, size: 0.105 })
+export const lineToCount = arranged('counting', 'noto:red-apple', [[0.1, 0.5], [0.3, 0.5], [0.5, 0.5], [0.7, 0.5], [0.9, 0.5]], { aspect: 5, size: 0.168 })
+export const quickLookFive = arranged('quick_look', 'noto:duck', [[0.1112, 0.2153], [0.6211, 0.2834], [0.887, 0.2712], [0.1139, 0.7529], [0.8661, 0.7238]], { aspect: 2, size: 0.21 })
+export const circleOfDots = arranged('counting', '\u{1F535}', [[0.5, 0.1525], [0.8198, 0.272], [0.8174, 0.7303], [0.5, 0.8475], [0.1802, 0.728], [0.1826, 0.2697]], { aspect: 2, size: 0.1525, dots: true })
+/** Which one is pink: six pictures, each with a speaker of its own once the board opens. */
+export const whichIsPink = http.get(at(paths.round), () => HttpResponse.json({
+  ...roundFor('matching'), choices: 6, prompt: 'Which one is pink?', say: 'Which one is pink?', show: '', say_on_hover: true, answer: 'pig',
+  options: ['dress', 'key', 'leopard', 'tractor', 'star', 'pig'].map(w => ({ ...roundFor('matching').options[0]!, id: w, word: w, picture: `noto:${w}`, correct: w === 'pig' })),
+}))
+/** A round made before 0.154.0, as a learner's device may still hold: small things in a square, with no size given. */
+export const roundMadeBefore = arranged('counting', 'noto:red-apple', [[0.2, 0.1], [0.65, 0.12], [0.4, 0.5]], {})
 export const learnersLoading = http.get(at(paths.learners), async () => { await delay('infinite'); return HttpResponse.json(null) })
 export const learnersError = http.get(at(paths.learners), down)
 export const learnersNone = http.get(at(paths.learners), () => HttpResponse.json([]))

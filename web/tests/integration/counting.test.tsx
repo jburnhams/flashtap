@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { circleOfDots, countGroups, scatteredCount, wordToNumber } from '../../src/mocks/handlers'
+import { circleOfDots, lineToCount, roundMadeBefore, countGroups, scatteredCount, wordToNumber } from '../../src/mocks/handlers'
 import { server } from '../utils/server'
 import { openApp, screen, waitFor, within } from '../utils/render'
 
@@ -46,6 +46,17 @@ describe('counting pictures laid out', () => {
     openApp('/?mode=counting')
     expect(await screen.findByRole('heading', { level: 1, name: 'How many apples are there?' })).toBeInTheDocument()
     await waitFor(() => expect(document.querySelectorAll('[data-arranged] > span')).toHaveLength(10))
+  })
+
+  it('draws each as large as the most there can be leave room for, and small ones made before as they were', async () => {
+    const widths = () => [...document.querySelectorAll<HTMLElement>('[data-arranged] > span > span > span')].map(el => el.style.width)
+    server.use(lineToCount)
+    const view = openApp('/?mode=counting')
+    await waitFor(() => expect(widths()).toEqual(Array(5).fill('16.8%')))
+    view.unmount()
+    server.use(roundMadeBefore)
+    openApp('/?mode=counting')
+    await waitFor(() => expect(widths()).toEqual(Array(3).fill('12.5%')))
   })
 
   it('draws plain dots as a dot arrangement', async () => {

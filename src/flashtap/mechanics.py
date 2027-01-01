@@ -743,13 +743,16 @@ class SentenceDisplay(ApiModel):
 
 
 class ArrangedDisplay(ApiModel):
-    """Things to count, each placed: a line, an array, a circle or scattered (`strata_python.arrange`), which is how
-    hard they are to count. `points` are the middle of each item in the unit square, x across and y down."""
+    """Things to count, each placed: a line, an array, a circle or scattered (`flashtap.laidout`), which is how hard
+    they are to count. `points` are the middle of each item as shares of the picture, x across and y down. A round made
+    before 0.154.0 says neither `aspect` nor `size`: a square, its things an eighth of it."""
 
     kind: Literal["arranged"] = "arranged"
     items: list[str]
     points: list[tuple[float, float]]
     dots: bool = False  # plain dots, no thing to name: the board draws them itself
+    aspect: float = 1  # how many times wider the picture is than it is tall
+    size: float = 0.125  # how wide each thing is drawn, as a share of the picture's width
 
 
 RoundDisplay = Annotated[

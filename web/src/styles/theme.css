@@ -51,6 +51,9 @@
   width: 100%;
 }
 .type-picture:not(.picture-lead) > img.tile-picture {
+  /* Not a letter on a line: its line is up to 160px tall, and in a tile with less room than that the picture was set on
+     it lower down, out through the bottom of the tile (the owner, 2027-01-01). */
+  display: block;
   width: 100%;
   height: 100%;
 }

@@ -39,7 +39,7 @@
 
 import { ArrowRight, Check } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ArrayGrid, BranchingKey, CircuitBench, DaylightModel, FoodWeb, ParticleBox, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, Dialog, ChoiceGrid, CueSign, CycleWheel, DotArrangement, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, ReadyLight, SayAgain, SayPicture, SentenceBuilder, CAPITAL_KEY, STOP_KEY, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useShowing, useSpeaking, type ChoiceState, type CueSignName, type ClockTime, type PlaceState } from 'strata-react'
+import { ArrayGrid, BranchingKey, CircuitBench, DaylightModel, FoodWeb, ParticleBox, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, Dialog, ChoiceGrid, CueSign, CycleWheel, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, ReadyLight, SayAgain, SayPicture, SentenceBuilder, CAPITAL_KEY, STOP_KEY, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useShowing, useSpeaking, type ChoiceState, type CueSignName, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type Taps, type TileGroup } from './round'
 import { Picture } from './Picture'
 import { FitScreen } from './FitScreen'
@@ -498,8 +498,9 @@ function Choose({ round, prompted = false, quiet = prompted, onNext, onAnswered,
         beckon={seen && !waiting}
         renderCaption={round.options.some(o => o.caption) ? o => o.caption : undefined}
         onHover={reading.hover && (o => reading.hover?.(o.word))}
-        // A touch screen has no hover: each tile has a speaker of its own on a step that lets tiles be heard.
-        onHear={reading.hover && (o => reading.hover?.(o.word))}
+        // A touch screen has no hover: each tile has a speaker of its own on a step that lets tiles be heard. A mouse
+        // hears a tile by coming over it, so there the picture has the speaker's room (the owner, 2027-01-01).
+        onHear={hovers() ? undefined : reading.hover && (o => reading.hover?.(o.word))}
         reading={reading.reading}
       />
       </>
@@ -722,6 +723,9 @@ function TakeAwayView({ items }: { items: TakeAwayItem[] }) {
 
 const SPEAKER = 'noto:speaker-high-volume'
 
+/** Whether what the learner points with can come over a tile without pressing it: a mouse, not a finger. */
+const hovers = () => typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover)').matches
+
 /** A round's `show` as pictures: names are drawn with `Picture` one line tall, anything else is text as it was (0.56.0). */
 function ShownMap({ name }: { name: string }) {
   const src = useContext(Addresses).picture(name)
@@ -820,16 +824,26 @@ function GroupsView({ groups }: { groups: string[][] }) {
   )
 }
 
-/** Things to count where the server placed them: the line, array, circle or scatter is part of the question. */
+/**
+ * Things to count where the server placed them: the line, array, circle or scatter is part of the question. The picture
+ * is as wide as the round and each thing the share of it the server gives (flashtap.laidout): room for the most there can
+ * be, so they are large, and one size whatever the count (the owner, 2027-01-01). `cqi` and not a percentage, since a
+ * quick look (`Glimpse`) is only as wide as what is in it.
+ */
 function Arranged({ display }: { display: Extract<RoundDisplay, { kind: 'arranged' }> }) {
-  const box = 'w-96 max-w-full justify-self-center'
-  if (display.dots) return <DotArrangement dots={display.points} label="Some dots" className={box} />
+  // A round made before 0.154.0 gives no size: its points are for small things in a square, which is kept small.
+  const { points, dots, aspect = 1, size = 0.125 } = display
+  const width = aspect === 1 ? 'min(100cqi, 24rem)' : '100cqi'
   return (
-    <div className={cn('relative aspect-square type-title', box)} data-arranged aria-hidden>
+    <div className="relative type-title" style={{ width, aspectRatio: aspect }} data-arranged role={dots ? 'img' : undefined} aria-label={dots ? 'Some dots' : undefined} aria-hidden={!dots || undefined}>
       {display.items.map((item, i) => (
         // Placed by a transform of a full-size layer, in percentages of the box, so no size needs measuring.
-        <span key={i} className="pointer-events-none absolute inset-0" style={{ transform: `translate(${(display.points[i]![0] - 0.5) * 100}%, ${(display.points[i]![1] - 0.5) * 100}%)` }}>
-          <span className="flex size-full items-center justify-center">{pictureNode(item, 'aspect-square w-1/8 object-contain')}</span>
+        <span key={i} className="pointer-events-none absolute inset-0" style={{ transform: `translate(${(points[i]![0] - 0.5) * 100}%, ${(points[i]![1] - 0.5) * 100}%)` }}>
+          <span className="flex size-full items-center justify-center">
+            <span className="flex aspect-square items-center justify-center" style={{ width: `${size * 100}%` }}>
+              {dots ? <span className="size-full rounded-pill bg-primary" /> : pictureNode(item, 'size-full object-contain')}
+            </span>
+          </span>
         </span>
       ))}
     </div>
@@ -1427,8 +1441,9 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
   const picture = round.display?.kind === 'arranged'
     ? <Arranged display={round.display} />
     : <div className="type-picture picture-lead justify-self-center break-words text-center" aria-hidden>{showNode(round.show)}</div>
-  if (round.exposure_ms === null) return picture
-  return <Glimpse ms={round.exposure_ms} count={count} again={again} peeks={peeks} gone="The pictures have gone." onLook={onLook}>{picture}</Glimpse>
+  const seen = round.exposure_ms === null ? picture
+    : <Glimpse ms={round.exposure_ms} count={count} again={again} peeks={peeks} gone="The pictures have gone." onLook={onLook}>{picture}</Glimpse>
+  return round.display?.kind === 'arranged' ? <div className="w-full min-w-0" style={{ containerType: 'inline-size' }}>{seen}</div> : seen
 }
 
 const placeMarks = { held: 'Picked up', right: 'Right', wrong: 'Not yet' }

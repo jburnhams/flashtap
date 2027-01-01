@@ -28,11 +28,12 @@ import math
 import random
 from dataclasses import replace
 
-from strata_python.arrange import Kind, arrange
+from strata_python.arrange import Kind
 
 from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.kinds import SPEAKER, Body
+from flashtap.laidout import lay_out
 from flashtap.mechanics import ArrangedDisplay, InvalidRound, Option, TileGroup
 
 
@@ -118,10 +119,13 @@ def _counted(top: int | None) -> tuple[int, tuple[int, int]]:
     return top, (SMALL_NUMBERS if top < SMALL_NUMBERS[1] else TWENTY if top > NUMBERS[1] else NUMBERS)
 
 
-def _arranged(picture: str, n: int, kind: Kind, rng: random.Random) -> ArrangedDisplay:
-    """`n` of `picture` laid out as `kind`; drawn last, so the number and the options a seed gives do not move."""
-    points = arrange(kind, n, seed=rng.randrange(1 << 30))
-    return ArrangedDisplay(items=[picture] * n, points=points, dots=picture == DOT)
+def _arranged(picture: str, n: int, room: int, kind: Kind, rng: random.Random, rows: int = 1) -> ArrangedDisplay:
+    """`n` of `picture` laid out as `kind`, as large as `room` of them would be, so every round of a step draws
+    its things one size; drawn last, so the number and the options a seed gives do not move."""
+    laid = lay_out(kind, n, room, seed=rng.randrange(1 << 30), rows=rows)
+    return ArrangedDisplay(
+        items=[picture] * n, points=laid.points, dots=picture == DOT, aspect=laid.aspect, size=laid.size
+    )
 
 
 def _count_layout(top: int | None) -> Kind:
@@ -134,9 +138,20 @@ def _count_layout(top: int | None) -> Kind:
     return "circle" if top <= 10 else "scattered"
 
 
+# A quick look always leaves room for eight, in two rows, whatever its step shows: the same size at every step (the owner,
+# 2027-01-01: "divide by max number possibly (maybe 8 dunno?)"). On a wide screen five need two rows anyway.
+GLANCE_ROOM = 8
+
+
 def _glance_layout(top: int | None) -> Kind:
     """A quick look starts in a line and then has no order to lean on."""
-    return "line" if top is None or top <= 3 else "scattered"
+    return "line" if top is not None and top <= 3 else "scattered"
+
+
+def _count_room(most: int, kind: Kind) -> int:
+    """How many places a counting picture is cut into: half as many again for scattered things, which fill an array's rows
+    when there is a thing for every place."""
+    return math.ceil(most * 1.5) if kind == "scattered" else most
 
 
 def counting(rng: random.Random, choices: int, top: int | None = None) -> Body:
@@ -152,7 +167,9 @@ def counting(rng: random.Random, choices: int, top: int | None = None) -> Body:
         ),
         answer=f"n{n}",
     )
-    return replace(body, display=_arranged(thing.picture, n, _count_layout(top), rng))
+    return replace(
+        body, display=_arranged(thing.picture, n, _count_room(most, _count_layout(top)), _count_layout(top), rng)
+    )
 
 
 QUICK_LOOK_MS = 1500  # long enough to see up to five, too short to point and count them one by one
@@ -175,7 +192,7 @@ def quick_look(rng: random.Random, choices: int, top: int | None = None) -> Body
         ),
         answer=f"n{n}",
     )
-    return replace(body, display=_arranged(thing.picture, n, _glance_layout(top), rng))
+    return replace(body, display=_arranged(thing.picture, n, GLANCE_ROOM, _glance_layout(top), rng, rows=2))
 
 
 MISSING_RANGE = (0, 10)  # numerals 0 to 10: the first pack's slice (maths.numerals.zero is in it)
@@ -362,7 +379,7 @@ def quick_dots(rng: random.Random, choices: int, top: int | None = None) -> Body
         ),
         answer=f"n{n}",
     )
-    return replace(body, display=_arranged(DOT, n, _glance_layout(top), rng))
+    return replace(body, display=_arranged(DOT, n, GLANCE_ROOM, _glance_layout(top), rng, rows=2))
 
 
 def one_more(rng: random.Random, choices: int, top: int | None = None) -> Body:
