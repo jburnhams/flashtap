@@ -264,6 +264,7 @@ def test_the_night_job_makes_every_due_set_and_is_due_once_a_night(
     assert "Fox: made " in shown
     assert "unplayed (" in shown
     assert "Hen: no set yet" in shown
+    assert "; review: " in shown
 
     # a set that fails is named in the job's result, and the set before stays
     monkeypatch.setenv("FLASHTAP_MADE_FLOOR", "500")

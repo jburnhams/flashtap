@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: whole voice clips for the rounds made overnight (0.131.0)
+## 2027-01-01: whole voice clips for the rounds made overnight (0.132.0)
 
 **Every line of a made round is one whole clip, made and checked by the night job**
 
@@ -31,8 +31,33 @@ drop its round yet (`voice.HEARD_DROPS`), until real nights show how often the r
   stamp, which is the next night when the suite runs in the hour before three, so it failed then.
 - **New** `tests/unit/test_made_voice.py`; `tests/unit/test_made.py`: the job's result without strata-models.
 - `docs/night-job.md`: what is built, and what is left of the voice; `README.md`, `AGENTS.md`.
-- `pyproject.toml`, `uv.lock`: 0.131.0.
+- `pyproject.toml`, `uv.lock`: 0.132.0.
 
+## 2027-01-01: some made rounds are reviewed before play (0.131.0)
+
+**Every made round of a template nobody has answered, and one in ten of the rest, waits for strata-agent's round review**
+
+Learning-research `design/flashtap-way-forward.md`, phase 2, night job step 8, "An agent review of some". The
+reviewer is strata-agent's round review, which sees the board; a first version of this change read rounds as words
+with a model of Flashtap's own, and the owner had it taken out the same day ("don't duplicate it with a worse
+version"). Rounds on watch are reviewed in full, as are rounds of a template nobody has answered. `docs/night-job.md` says what
+is left. strata-agent's review of the first push found seven points, all taken: a withdrawing finding past the
+twelfth was cut before it counted; a finding on the whole kind now withdraws every waiting round of the template, not
+only those the kit held; rounds made for one target skill are not drawn, since a kit cannot rebuild them; reasons are
+listed once; `--rounds` without a template is refused.
+
+- **New** `engine/madereview.py`: `choose` draws the rounds when a set is made; `due` lists the rounds waiting by
+  template and version, with nothing of a learner; `record` keeps a review's findings on each round it covered and
+  withdraws a round with a blocker, a major or a doubted key; `held` names the templates kept out of the next night.
+- `engine/made.py`: `make` leaves out what `held` names and calls `choose` on the new set.
+- `reviewkit.py`: `make_template(exact=)` puts the named rounds (step and seed) in a kit in place of a sample.
+- `cli.py`: `kinds kit --rounds`; **new** `rounds due [--json]` and `rounds reviewed FILE`; `rounds made` says how a
+  set's reviews stand.
+- `server/app.py`: **new** `GET /api/v1/made/reviews/due` and `POST /api/v1/made/reviews`; `web/openapi.json` and
+  `web/src/api.generated.ts` follow.
+- `learners/models.py` and **new** migration `7e0655679608`: `made_rounds.review`, `review_notes`, `reviewed_at`.
+- `docs/night-job.md`, `docs/round-review.md`, `docs/data-protection.md`, `README.md`, `AGENTS.md`.
+- **New** `tests/unit/test_madereview.py`.
 ## 2026-12-31: ready drafts on watch, the hold list and negative rounds (0.130.0)
 
 **The night job makes ready drafts on watch and limits negative rounds; the picker keeps both from opening a sitting (branch `claude/project-thread-xphr86`)**
