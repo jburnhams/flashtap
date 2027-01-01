@@ -195,6 +195,18 @@ def test_a_kind_put_on_hold_is_neither_shown_again_nor_chosen(client: TestClient
         on_hold = db.get_one(Sitting, session).config["held"]
         assert mode in on_hold
         assert "story_order" in on_hold  # a group's built-in kinds
+    assert on_hold[mode] == 1  # from the decision after, so the first replays with its own kind still open
+    config = Config(choices=3, tries=1, held=on_hold)
+    assert mode not in config.as_at(0).held
+    assert config.as_at(1) is config
+
+
+def test_mixed_says_so_when_everything_is_on_hold(client: TestClient) -> None:
+    settings.SETTINGS.save({"made_hold": "*"})
+    r = client.get("/api/round", params={"mode": "mixed"})
+    assert r.status_code == 400
+    assert "on hold" in r.json()["detail"]
+    assert client.get("/api/round", params={"mode": "counting"}).status_code == 200  # by name, to see if it is mended
 
 
 def test_a_round_that_moves_on_while_being_checked_is_checked_again(client: TestClient, db_env: str) -> None:
@@ -340,7 +352,15 @@ def test_whether_an_earlier_decision_can_still_be_played(
         tid = made.template_id or split_candidate_key(made.mode)[0]
         version = made.version if version_on_trial == "same" else -1
         spec = SimpleNamespace(generator=SimpleNamespace(ref="flashtap.native@1"))  # what the hold list reads
-        template = SimpleNamespace(status=status, trial_version=version, trial_meta={"run_id": run}, spec=spec)
+        template = SimpleNamespace(
+            id=tid,
+            key=tid,
+            dynamic_skills=False,
+            status=status,
+            trial_version=version,
+            trial_meta={"run_id": run},
+            spec=spec,
+        )
         monkeypatch.setattr(sessions, "load_runtime_templates", lambda *_, **__: {tid: template})
         monkeypatch.setattr(sessions, "is_trial_rationale", lambda _: trial)
         monkeypatch.setattr(sessions, "_build_for", lambda *_, **__: None)

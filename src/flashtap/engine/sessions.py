@@ -729,7 +729,7 @@ def next_decision(
     # The hold list keeps a kind out of everything the engine plays, not only out of the night's set. Read at each
     # decision, so a kind held during a session stops there; one let go is back from the next session.
     if stopped := [i for i in _on_hold(templates) if i not in config.held]:
-        config = config.model_copy(update={"held": [*config.held, *stopped]})
+        config = config.model_copy(update={"held": {**config.held, **dict.fromkeys(stopped, seq)}})
         sitting.config = config.model_dump()
 
     step_counts = step_counts_of(expand_candidates(templates))

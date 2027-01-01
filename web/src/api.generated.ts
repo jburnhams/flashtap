@@ -1813,7 +1813,9 @@ export interface components {
             /** Games */
             games?: components["schemas"]["GameSlot"][];
             /** Held */
-            held?: string[];
+            held?: {
+                [key: string]: number;
+            };
             /** Live */
             live?: string[] | null;
             /**

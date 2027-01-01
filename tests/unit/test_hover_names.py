@@ -3,9 +3,11 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
-from flashtap.templates.quiet import Tile, names_said
+from flashtap.templates.quiet import Tile, names_said, tiles_of
 
 DUCK, FISH = Tile("duck", "noto:duck", False), Tile("fish", "noto:fish", False)
 THREE, FOUR = Tile("3", "3", False), Tile("4", "4", False)
@@ -38,6 +40,7 @@ def test_names_are_said_unless_there_is_a_reason_not_to():
             ),
             "maths.geometry.name_2d",
         ),
+        ("Find the ox.", (Tile("ox", "noto:ox", False), FISH), "language.vocabulary.receptive"),  # however short
         ("Find 3.", (THREE, FOUR), "maths.numerals.recognise"),  # so is the numeral
         ("Which word is this?", (Tile("cat", "cat", False),), "literacy.reading.words"),  # reading it is the question
         ("Which has more?", (Tile("3 ducks", "noto:duck noto:duck noto:duck", False),), "maths.comparison.more"),
@@ -52,3 +55,8 @@ def test_a_name_that_answers_is_not_said(said: str, tiles: tuple[Tile, ...], ski
 def test_a_step_can_turn_it_on_but_spellings_of_one_another_stay_quiet():
     assert on("Find the duck.", DUCK, authored=True)
     assert not on("Find the duck.", DUCK, authored=True, quiet=True)
+
+
+def test_a_tile_with_no_picture_prints_its_words_so_it_is_read_not_heard():
+    tiles = tiles_of([SimpleNamespace(id=w, word=w, picture=None) for w in ("snow", "cow")], {})
+    assert not on("Which word is this?", *tiles, skill="literacy.phonics.decode")

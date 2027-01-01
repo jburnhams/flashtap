@@ -385,12 +385,12 @@ function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onChe
   )
 }
 
-function SetClockVerifier({ round, clock, onNext, onAnswered, onRated, onCheck }: TemplateBoardProps & { clock: NonNullable<Round['clock']> }) {
+function SetClockVerifier({ round, clock, onNext, onAnswered, onRated, onCheck, still }: TemplateBoardProps & { clock: NonNullable<Round['clock']> }) {
   const [time, setTime] = useState<ClockTime>({ hours: clock.hours, minutes: clock.minutes })
   const turn = useVerifierTurn(round, onAnswered)
   const done = turn.over !== null
   return (
-    <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated}>
+    <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated} still={still}>
       <div className="grid justify-items-center gap-4">
         <SetClock
           value={time}
@@ -409,13 +409,13 @@ function SetClockVerifier({ round, clock, onNext, onAnswered, onRated, onCheck }
   )
 }
 
-function ChartBuilderVerifier({ round, chart, onNext, onAnswered, onRated, onCheck }: TemplateBoardProps & { chart: NonNullable<Round['chart']> }) {
+function ChartBuilderVerifier({ round, chart, onNext, onAnswered, onRated, onCheck, still }: TemplateBoardProps & { chart: NonNullable<Round['chart']> }) {
   const [counts, setCounts] = useState<Record<string, number>>({})
   const turn = useVerifierTurn(round, onAnswered)
   const done = turn.over !== null
   const pictures = Object.fromEntries(chart.categories.map(c => [c.id, c.picture]))
   return (
-    <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated}>
+    <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated} still={still}>
       <div className="grid justify-items-center gap-4">
         <ChartBuilder
           label={chart.title}
@@ -434,12 +434,12 @@ function ChartBuilderVerifier({ round, chart, onNext, onAnswered, onRated, onChe
   )
 }
 
-function StampGridVerifier({ round, stamps, onNext, onAnswered, onRated, onCheck }: TemplateBoardProps & { stamps: NonNullable<Round['stamps']> }) {
+function StampGridVerifier({ round, stamps, onNext, onAnswered, onRated, onCheck, still }: TemplateBoardProps & { stamps: NonNullable<Round['stamps']> }) {
   const [cells, setCells] = useState<(string | null)[][]>(() => stamps.start.map(row => [...row].map(c => (c === '#' ? stamps.stamp : null))))
   const turn = useVerifierTurn(round, onAnswered)
   const done = turn.over !== null
   return (
-    <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated}>
+    <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated} still={still}>
       <div className="grid justify-items-center gap-4">
         <StampGrid
           label={stamps.title}
@@ -457,13 +457,13 @@ function StampGridVerifier({ round, stamps, onNext, onAnswered, onRated, onCheck
   )
 }
 
-function StepSequencerVerifier({ round, sequencer, onNext, onAnswered, onRated, onCheck }: TemplateBoardProps & { sequencer: NonNullable<Round['sequencer']> }) {
+function StepSequencerVerifier({ round, sequencer, onNext, onAnswered, onRated, onCheck, still }: TemplateBoardProps & { sequencer: NonNullable<Round['sequencer']> }) {
   const [steps, setSteps] = useState<boolean[][]>(() => sequencer.target.map(() => Array.from({ length: sequencer.steps }, () => false)))
   const turn = useVerifierTurn(round, onAnswered)
   const done = turn.over !== null
   const pattern = steps.map(row => row.map(on => (on ? '#' : '.')).join('')).join('/')
   return (
-    <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated}>
+    <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated} still={still}>
       <div className="grid justify-items-center gap-4">
         <StepSequencer label={sequencer.title} rows={sequencer.rows} steps={steps} onChange={done || turn.checking ? () => undefined : setSteps} className="w-full max-w-xl" />
         {!done && <Button variant="default" disabled={turn.checking || !onCheck} onClick={() => void turn.submit({ pattern }, onCheck!)}>Check</Button>}
@@ -472,13 +472,13 @@ function StepSequencerVerifier({ round, sequencer, onNext, onAnswered, onRated, 
   )
 }
 
-function ColourMixerVerifier({ round, mixer, onNext, onAnswered, onRated, onCheck }: TemplateBoardProps & { mixer: NonNullable<Round['mixer']> }) {
+function ColourMixerVerifier({ round, mixer, onNext, onAnswered, onRated, onCheck, still }: TemplateBoardProps & { mixer: NonNullable<Round['mixer']> }) {
   const [chosen, setChosen] = useState<string[]>([])
   const turn = useVerifierTurn(round, onAnswered)
   const done = turn.over !== null
   const pick = (key: string) => setChosen(now => (now.includes(key) ? now.filter(k => k !== key) : now.length < 2 ? [...now, key] : now))
   return (
-    <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated}>
+    <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated} still={still}>
       <div className="grid justify-items-center gap-4">
         <ColourMixer
           label={mixer.title}
@@ -496,10 +496,10 @@ function ColourMixerVerifier({ round, mixer, onNext, onAnswered, onRated, onChec
   )
 }
 
-function PlanVerifier({ round, plan, onNext, onAnswered, onRated, onCheck }: TemplateBoardProps & { plan: PlanStimulus }) {
+function PlanVerifier({ round, plan, onNext, onAnswered, onRated, onCheck, still }: TemplateBoardProps & { plan: PlanStimulus }) {
   const turn = useVerifierTurn(round, onAnswered)
   return (
-    <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated}>
+    <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated} still={still}>
       <PlanBoard
         key={`${round.template_id}-${round.template_version}-${round.seed}-${round.level}`}
         plan={plan}
@@ -516,12 +516,12 @@ function PlanVerifier({ round, plan, onNext, onAnswered, onRated, onCheck }: Tem
   )
 }
 
-function VerifierFallback({ round, onNext, onAnswered, onRated, onCheck }: TemplateBoardProps) {
+function VerifierFallback({ round, onNext, onAnswered, onRated, onCheck, still }: TemplateBoardProps) {
   const [answer, setAnswer] = useState('')
   const turn = useVerifierTurn(round, onAnswered)
   const done = turn.over !== null
   return (
-    <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated}>
+    <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated} still={still}>
       {!done && (
         <TypingPad>
         <div className="mx-auto flex flex-wrap items-end justify-center gap-3">

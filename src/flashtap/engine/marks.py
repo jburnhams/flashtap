@@ -114,10 +114,12 @@ def held(hold: Sequence[str], mode: str, template_id: str | None = None, generat
 
 
 def held_now(hold: Sequence[str], templates: Mapping[str, "RuntimeTemplate"]) -> list[str]:
-    """Every template and built-in kind the hold list names, by id: what the engine leaves out of a session
+    """Every template, one skill of a template (`template:skill`) and built-in kind the hold list names, by id: what the engine leaves out of a session
     (`sessions.next_decision`), so a held kind is not played in the set's place either (the owner, 2027-01-01: "hold
     all with issues now and future until fixed")."""
     if not hold:
         return []
-    made_by = {tid: t.spec.generator.ref for tid, t in templates.items()}
+    from flashtap.templates.runtime import expand_candidates  # here: it imports this package
+
+    made_by = {i: t.spec.generator.ref for t in expand_candidates(templates) for i in (t.id, t.key)}
     return sorted(i for i in {*made_by, *(x.value for x in Mode)} if held(hold, i, None, made_by.get(i)))

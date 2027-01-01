@@ -1146,11 +1146,11 @@
       "type": "array"
      },
      "held": {
-      "items": {
-       "type": "string"
+      "additionalProperties": {
+       "type": "integer"
       },
       "title": "Held",
-      "type": "array"
+      "type": "object"
      },
      "live": {
       "anyOf": [

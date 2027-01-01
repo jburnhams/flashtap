@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: rounds fill the screen, every board speaks, and a miss can be tried again (0.146.0)
+## 2027-01-01: rounds fill the screen, every board speaks, and a miss can be tried again (0.147.0)
 
 **Play drew rounds too small, the exercise boards were silent, Next cut off the ending and a wrong pattern was a dead end
 (branch `claude/project-thread-3but6d`)**
@@ -53,11 +53,27 @@ The hold list (the owner: "hold all with issues now and future until fixed"):
   left out of everything the engine plays (its own rounds, the choice of two, a round kept for a reload), of Mixed and of
   a player's journey. Corrects 0.130.0, where the list only stopped the night job, so a held kind was still played as the
   engine's own round. One asked for by name is still served. Stories and lessons are on the list by default.
+  One skill of a template (`template:skill`) can be named too. `engine/policy.py` `Config.held` keeps the decision each was held
+  from (`as_at`), so the ones before it replay as they ran.
 
 - Tests: **new** `web/tests/integration/board-voice.test.tsx`, `tests/unit/test_hover_names.py`; `test_rounds.py`, `test_reviewkit.py`,
   `test_voice_templates.py`; `fit-screen`, `PlayScreen`, `watch-first`, `test_made_voice.py`,
   `test_jobs.py`. **new** route `board` in `web/strata-visual.config.ts`; baselines of every Play screen change.
 - Not done: what a board says of a wrong answer is in the browser's voice the first time, until its clip is made.
+
+## 2027-01-01: a draft waits for the skills before its own (0.146.0)
+
+**A draft on watch is made only for a learner who has shown what the curriculum puts first**
+
+Asked: the owner saw a round choosing between two long words reach a learner on first letters, "way too hard".
+
+- **new** `src/flashtap/engine/waits.py`: the skills before a draft's own, over the whole curriculum and through skills
+  no round asks for. The engine's graph holds only the built-in kinds' skills, and it passes over a prerequisite no live
+  kind teaches, so such a draft seemed to need nothing first.
+- `src/flashtap/engine/made.py`: the night job sets such a draft aside as not yet. The engine and its logged decisions
+  are unchanged, so no new policy version.
+- `tests/unit/test_made.py`: both, and a draft opening once the skills are shown.
+- `AGENTS.md`, `docs/night-job.md`, `pyproject.toml`, `uv.lock`: as built.
 
 ## 2027-01-01: a guess moves nothing on its own, and a short cue opens the board (0.145.0)
 

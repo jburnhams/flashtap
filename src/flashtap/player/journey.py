@@ -129,7 +129,9 @@ def config(live: list[str] | None = None) -> Config:
         unvoiced=voice.unvoiced(voice.Store(voice.home()).read()),
         # the kinds marked live (`kindstatus.live_modes`) and not on hold: a draft is not put in a journey
         live=None if live is None else [i for i in live if not marks.held(hold, i)],
-        held=marks.held_now(hold, {}),  # the same where nothing has been marked live yet: every built-in kind is
+        held=dict.fromkeys(
+            marks.held_now(hold, {}), 0
+        ),  # the same where nothing has been marked live yet: every built-in kind is
     )
 
 

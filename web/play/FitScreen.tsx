@@ -92,7 +92,7 @@ export function FitScreen({ children }: { children: ReactNode }) {
     const fit = (again: boolean) => {
       const room = roomFor(box)
       const width = parseFloat(el.style.width) || room.width
-      const now = [room.width, window.innerHeight, el.offsetHeight].join()
+      const now = [room.width, Math.round(room.height), el.offsetHeight].join()
       if (now === drawn) return
       let best = width
       if (again || !drawn) {
@@ -109,12 +109,13 @@ export function FitScreen({ children }: { children: ReactNode }) {
       el.style.transformOrigin = 'top left'
       el.style.transform = `translateX(${Math.max(0, (room.width - size.width * scale) / 2)}px) scale(${scale})`
       box.style.height = `${size.height * scale}px`
-      drawn = [room.width, window.innerHeight, el.offsetHeight].join()
+      drawn = [room.width, Math.round(roomFor(box).height), el.offsetHeight].join()
     }
     const press = () => { pressed = true }
     const resized = () => fit(true)
     const watch = new ResizeObserver(() => fit(!pressed))
     watch.observe(el)
+    watch.observe(box.closest('[data-fit-area]')!) // what is above or below the round may come, go or wrap
     el.addEventListener('pointerdown', press, true)
     el.addEventListener('keydown', press, true)
     window.addEventListener('resize', resized)

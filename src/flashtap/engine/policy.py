@@ -369,8 +369,9 @@ class Config(BaseModel):
     # one when a decision fails and decides again), set aside as `disabled` so the learner skips it, not the session.
     broken: list[str] = Field(default_factory=list[str])
     # The kinds and templates on the hold list (`marks.held_now`), set aside as `disabled` too; added to at each decision
-    # (`sessions.next_decision`), so a session begun before 0.146.0, which has none, replays as it ran.
-    held: list[str] = Field(default_factory=list[str])
+    # (`sessions.next_decision`) with that decision's number, so the ones before it replay without (`as_at`), and a
+    # session begun before 0.147.0, which has none, replays as it ran.
+    held: dict[str, int] = Field(default_factory=dict[str, int])
     # utility@63 on: WIP caps and immutable session-start snapshot of active canary trial slots (`review-and-trial.md`).
     # 0 since the two-stage trial was retired (0.143.0): nothing draws one unless a logged session says otherwise.
     trial_max_active: int = Field(default=0, ge=0, le=20)
@@ -381,6 +382,11 @@ class Config(BaseModel):
     def game_rounds(self, seq: int) -> int:
         """The rounds that games had taken the place of when decision `seq` was made."""
         return sum(g.rounds for g in self.games if g.seq < seq)
+
+    def as_at(self, seq: int) -> "Config":
+        """The config decision `seq` was made with: a kind put on hold later in the session was still open to it."""
+        then = {i: since for i, since in self.held.items() if since <= seq}
+        return self if len(then) == len(self.held) else self.model_copy(update={"held": then})
 
 
 class Candidate(BaseModel):

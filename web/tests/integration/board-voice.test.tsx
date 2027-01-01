@@ -19,8 +19,14 @@ const wrong = { correct: false, score: 0, reason: 'wrong_item', message: 'Look a
 const right = { correct: true, score: 1, reason: null }
 
 let speech: FakeSpeech
-beforeEach(() => { speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }]) })
-afterEach(() => speech.uninstall())
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true }) // time still passes for what waits on the page; `later` jumps it
+  speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
+})
+afterEach(() => {
+  speech.uninstall()
+  vi.useRealTimers()
+})
 const said = () => speech.said.map(s => s.text)
 const lastClip = () => speech.said.at(-1)?.clip
 
@@ -32,16 +38,17 @@ function open(round: TemplateRoundOut, props: Partial<TemplateBoardProps> = {}) 
       </ProvideVoice>
     </NextAfter.Provider>
   )
-  return { user: userEvent.setup(), ...renderRoutes([{ index: true, element: el }]) }
+  return { user: userEvent.setup({ advanceTimers: ms => vi.advanceTimersByTime(ms) }), ...renderRoutes([{ index: true, element: el }]) }
 }
-const finish = () => act(async () => { speech.finish(); await new Promise(r => setTimeout(r, 60)) })
+const later = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+const finish = () => act(async () => { speech.finish(); await vi.advanceTimersByTimeAsync(60) })
 
 describe('the voice of an exercise board', () => {
   it('asks the question as it opens, from its clip, and heads the round with it once', async () => {
     open(samplePatternRound)
     await waitFor(() => expect(said()).toEqual(['What comes next?']))
     expect(lastClip()).toContain('What comes next?.wav')
-    expect(screen.getAllByText('What comes next?').filter(el => !el.classList.contains('sr-only'))).toHaveLength(1)
+    expect(screen.getAllByRole('heading', { name: 'What comes next?' })).toHaveLength(1)
   })
 
   it('says each button as a mouse comes over it, never over the question, and nothing as it is pressed', async () => {
@@ -115,6 +122,21 @@ describe('the voice of an exercise board', () => {
     expect(await screen.findByText('That’s right.')).toBeInTheDocument()
   })
 
+  it('never loses a result to a name: nothing is said over while one waits its turn', async () => {
+    const { user } = open(sampleCompareRound, { onCheck: async () => wrong })
+    await finish()
+    await user.click(screen.getByRole('button', { name: 'ducks' }))
+    await finish()
+    fireEvent.pointerOver(screen.getByRole('button', { name: 'fish' }), { pointerType: 'mouse' }) // its name is being said
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    await screen.findByText('Look again.')
+    const before = said().length
+    fireEvent.pointerOver(screen.getByRole('button', { name: 'Same' }), { pointerType: 'mouse' })
+    expect(said()).toHaveLength(before)
+    await finish()
+    expect(said().at(-1)).toContain('Look again.')
+  })
+
   it('goes on by itself only when the last words and the last of the showing are over', async () => {
     const onNext = vi.fn()
     const { user } = open(sampleCompareRound, { onNext, onCheck: async () => right })
@@ -126,12 +148,12 @@ describe('the voice of an exercise board', () => {
     await screen.findByText('That’s right.')
     await finish()
     const before = said().length
-    await act(() => new Promise(r => setTimeout(r, 1300)))
+    await later(1300)
     expect(onNext).not.toHaveBeenCalled()
     expect(said()).toHaveLength(before) // the cheer waits for the showing too
     act(shown)
     await waitFor(() => expect(said().length).toBeGreaterThan(before))
-    await act(() => new Promise(r => setTimeout(r, 1300)))
+    await later(1300)
     expect(onNext).not.toHaveBeenCalled()
     for (let i = 0; i < 4; i++) await finish()
     await waitFor(() => expect(onNext).toHaveBeenCalledTimes(1), { timeout: 3000 })

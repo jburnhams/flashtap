@@ -87,6 +87,7 @@ from flashtap.templates import native_body, overlays_api, seed
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 LANDING = os.path.join(os.path.dirname(os.path.abspath(__file__)), "landing.html")
+MIXED_DRAWS = 200  # goes at a kind that is not on hold, each another seed: more than enough while one is open
 RESERVE_MOST = 20  # rounds a device may ask to keep at once (GET /api/rounds)
 PORT = 8361  # python-app-template's 8360 plus one, so both can run on one machine
 
@@ -117,11 +118,13 @@ def _mixed(mode: Mode, make: Callable[[], Round]) -> Round:
     served: that is how a grown-up sees whether it is mended."""
     hold = marks.parse_hold(settings.made_hold())
     r = make()
-    for _ in range(40 if mode is Mode.MIXED and hold else 0):
+    if mode is not Mode.MIXED or not hold:
+        return r
+    for _ in range(MIXED_DRAWS):
         if not marks.held(hold, r.mode.value):
-            break
+            return r
         r = make()
-    return r
+    raise ValueError("Every kind of round Mixed could draw is on hold.")
 
 
 def create_app() -> FastAPI:

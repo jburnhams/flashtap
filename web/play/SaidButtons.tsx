@@ -1,6 +1,6 @@
 import { useRef, type PointerEvent, type ReactNode } from 'react'
 import { isSpeaking } from 'strata-react'
-import { useVoice } from './voice'
+import { isQueued, useVoice } from './voice'
 
 const BUTTONS = 'button, [role=button], [role=radio], [role=checkbox], [role=option], [role=row]'
 /** Not said when a finger presses them: what pressing them brings is said instead. */
@@ -42,7 +42,8 @@ export function SaidButtons({ on, children }: { on: boolean; children: ReactNode
   const mine = useRef(false) // a name is being said: the next may cut it off, as nothing else may be
   const say = (thing: Element | null) => {
     const words = thing && wordsOn(thing)
-    if (!on || !words || (isSpeaking() && !mine.current)) return
+    // A line waiting its turn is a round's result: a name said now would drop it.
+    if (!on || !words || isQueued() || (isSpeaking() && !mine.current)) return
     mine.current = true
     voice.say(words, () => { mine.current = false })
     mine.current = isSpeaking()

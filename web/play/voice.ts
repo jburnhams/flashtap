@@ -101,10 +101,11 @@ export function partsOf(text: string, voice: Clips | undefined): SpeechPart[] {
 function reportMissing(text: string, voice: Clips | undefined, seen?: Set<string>, onMissing?: () => void): void {
   if (!voice) return
   for (const line of linesOf(text, voice.clips)) {
-    if (voice.clips[line] || seen?.has(line)) continue
+    if (voice.clips[line]) continue
+    onMissing?.() // each time: the one who reads the list again decides how often
+    if (seen?.has(line)) continue
     seen?.add(line)
     logClientEvent('error', `No voice clip: ${line}`)
-    onMissing?.()
   }
 }
 
@@ -139,6 +140,9 @@ const waits = (next: typeof waiting) => {
   waiting = next
   for (const w of watchers) w()
 }
+
+/** Whether a line is waiting to be said, for a handler; `useQueued` is for what is drawn. */
+export const isQueued = () => waiting !== undefined
 
 /** Whether a line is still to be said (`sayAfter`): what moves on by itself waits for it, as for one being said. */
 export function useQueued(): boolean {

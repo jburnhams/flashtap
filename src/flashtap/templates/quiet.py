@@ -80,13 +80,50 @@ class _Named(Protocol):
 # Skills whose printed tiles are what is to be read, and those among them where the tiles only say the answer.
 READING = ("literacy.", "maths.numerals.recognise", "maths.numerals.same", "maths.numerals.words")
 NOT_READING = ("literacy.letters.alphabet_order",)
-_SMALL = frozenset({"the", "and", "for", "its", "one", "picture", "group", "same", "different"})
+_SMALL = frozenset(
+    [
+        "the",
+        "and",
+        "for",
+        "its",
+        "one",
+        "picture",
+        "group",
+        "same",
+        "different",
+        "am",
+        "an",
+        "as",
+        "at",
+        "be",
+        "by",
+        "do",
+        "go",
+        "he",
+        "if",
+        "in",
+        "is",
+        "it",
+        "me",
+        "my",
+        "no",
+        "of",
+        "on",
+        "or",
+        "so",
+        "to",
+        "up",
+        "us",
+        "we",
+    ]
+)  # by hand, not by length: an ox is a name
 _DRAWN = ("clocks", "drawings", "fractions", "groups", "plates")
 
 
 def _names(text: str) -> set[str]:
     """The words of a name or a question that can give a tile away, singular: "Find all the circles" names "circle"."""
-    return {w.removesuffix("s") for w in re.findall(r"[a-z]{3,}|\d+", text.casefold())} - _SMALL
+    words = set(re.findall(r"[a-z]{2,}|\d+", text.casefold())) - _SMALL
+    return {w.removesuffix("s") for w in words} - _SMALL
 
 
 def _printed(tile: Tile) -> bool:
@@ -126,10 +163,11 @@ def names_said(
 
 
 def tiles_of(tiles: Iterable[_Named], stimulus: Mapping[str, Any]) -> list[Tile]:
-    """A template round's tiles: what is drawn on one in place of its picture is in the stimulus, by its id."""
+    """A template round's tiles: what is drawn on one in place of its picture is in the stimulus, by its id.
+    One with no picture prints its words."""
     found = (stimulus.get(f"{of}_{what}") for of in ("option", "piece") for what in _DRAWN)
     drawn = {i for by_id in found if by_id for i, drawing in cast("Mapping[str, object]", by_id).items() if drawing}
-    return [Tile(t.word, t.picture or "", t.id in drawn or getattr(t, "clock", None) is not None) for t in tiles]
+    return [Tile(t.word, t.picture or t.word, t.id in drawn or getattr(t, "clock", None) is not None) for t in tiles]
 
 
 def with_names(r: Round, *, quiet: bool = False) -> Round:
