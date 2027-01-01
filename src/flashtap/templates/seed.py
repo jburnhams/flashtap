@@ -297,8 +297,6 @@ def build_verification_context(
         for region in live.regions if live.image else ():  # each place coloured in, to be named
             picture = etchmaps.coloured(live, region.label)
             etch_assets[picture] = EtchAsset(name=picture, look="educational")
-    for n in map(str, range(1, 7)):  # a numbered tile (`grapheme_sound`'s sounds to hear) is the board's own text
-        etch_assets.setdefault(n, EtchAsset(name=n, look="educational"))
     for name, asset in library_assets((*wordsource.kept().values(), *wordsource.kept_sounds().values())).items():
         etch_assets.setdefault(name, asset)
     clips: frozenset[str] | None = None

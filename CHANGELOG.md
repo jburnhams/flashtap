@@ -12,7 +12,7 @@ Asked: phase 4 of learning-research `design/flashtap-way-forward.md`. The table 
   word, or a robot's sound to judge); registered in `track_b/__init__.py`.
 - `templates/track_b/literacy.py`: `grapheme_sound` takes `wrong` (`apart` or `near`) and never offers a sound the
   letters also make; `cluster_decode` prefers words with another cluster.
-- `templates/seed.py`: a numbered tile's number is no missing picture, which had kept every `grapheme_sound` template
+- `templates/wanted.py`: a numbered tile's number is no missing picture, which had kept every `grapheme_sound` template
   with `graphemes` from verifying.
 - `templates/domains/phonics.py`, `phase4.py`, `er_words.py`, `spelling.py`, `opposites.py`, `place.py`: the causes in
   the table. `distractors.py`: **new** `SOUNDS_RIGHT`. `families/wave3_choose_literacy.py`: `spelling_choice` takes `top`.

@@ -7,12 +7,14 @@ import random
 from typing import Any
 
 import pytest
+from sqlalchemy import create_engine
 from strata_python.templates import BuiltRound, Step, VerificationContext, Wording
 
 from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.templates.registry import default_registry
 from flashtap.templates.track_b import first_letters as fl
+from tests import _synthetic as syn
 
 PHASE_2 = ("s", "a", "t", "p", "i", "n", "m", "d", "g", "o", "c", "k", "ck", "e", "u", "r", "h", "b", "f", "ff", "l", "ll", "ss")  # fmt: skip
 PHASE_3 = ("j", "v", "w", "x", "y", "z", "qu", "ch", "sh", "th", "ng", "ai", "ee", "igh", "oa", "oo", "ar", "or", "ur", "ow", "oi", "ear", "air", "ure", "er")  # fmt: skip
@@ -168,3 +170,16 @@ def test_a_wrong_tap_on_th_is_told_both_its_sounds() -> None:
     }
     assert told
     assert all("th makes /θ/ or /ð/" in t for t in told)
+
+
+def test_a_template_of_numbered_sound_tiles_verifies(db_env: str) -> None:
+    from flashtap.templates.api import verify_spec
+
+    spec = next(t for t in syn.synthetic_templates_for_all_generators() if t.id == "syn_grapheme_sound")
+    sounds = spec.model_dump(mode="json")
+    sounds["generator"]["params"] = {"graphemes": list(PHASE_2), "wrong": "apart"}
+    engine = create_engine(db_env)
+    try:
+        assert verify_spec(engine, sounds, seeds=20).ok
+    finally:
+        engine.dispose()
