@@ -546,13 +546,14 @@ function PlanView({ map }: { map: NonNullable<Round['map']> }) {
   )
 }
 
-/** A globe facing a dot, only to look at: strata-etch's picture, or strata-react's own globe where there is no Etch. */
+/** A globe facing a dot, only to look at: strata-etch's picture, or strata-react's own globe where there is no Etch or it does not answer. */
 function GlobeView({ label, lat, lon, className }: { label: string; lat: number; lon: number; className?: string }) {
   const drawn = useContext(Addresses).picture(`map:world by=continents view=globe centre=${lat},${lon} dot=true`)
+  const [failed, setFailed] = useState<string | null>(null)
   return (
     <div role="img" aria-label={label} className={className}>
-      {drawn ? (
-        <img src={drawn} alt="" className="aspect-square w-full" />
+      {drawn && drawn !== failed ? (
+        <img src={drawn} alt="" className="aspect-square w-full" onError={() => setFailed(drawn)} />
       ) : (
         // It already faces the dot, so its turning buttons are left out.
         <div inert className="[&_div:has(>button)]:hidden [&_[data-land]]:fill-success/50">

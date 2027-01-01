@@ -129,6 +129,9 @@ describe('TemplateBoard', () => {
     const globe = await screen.findByRole('img', { name: 'A dot on a globe' })
     const asked = new URL(globe.querySelector('img')!.getAttribute('src')!, 'http://x').searchParams.get('name')
     expect(asked).toBe('map:world by=continents view=globe centre=10,20 dot=true')
+    // A picture that fails to load leaves the round a globe to look at.
+    fireEvent.error(globe.querySelector('img')!)
+    expect(globe.querySelector('[data-marker="dot"]')).not.toBeNull()
   })
 
   it('draws the globe of a template round facing its dot, with nothing to turn', async () => {
