@@ -200,3 +200,37 @@ export const sampleVerifyFail: VerificationReport = {
   snapshots: { curriculum_bundle: 'c4f19af5146541f4' },
   snapshot_pins: {},
 }
+
+/** One of strata-react's exercise boards, its row a phone's two lines: eight shapes shown and three to put in. */
+export const samplePatternRound: TemplateRoundOut = {
+  ...samplePyramidRound,
+  template_id: 'pattern_continue',
+  candidate_key: 'pattern_continue',
+  skills: [{ skill: 'maths.algebra.patterns.repeating', role: 'primary' }],
+  prompt: 'What comes next?',
+  say: 'What comes next?',
+  answer: 'pebble,triangle,triangle',
+  stimulus: {
+    kind: 'pattern_continue',
+    mode: 'repeat',
+    input: 'bank',
+    instruction: 'What comes next?',
+    rows: [{ shown: ['triangle', 'triangle', 'circle', 'triangle', 'triangle', 'circle', 'triangle', 'triangle'].map(shape => ({ token: shape, shape, colour: shape === 'circle' ? 'blue' : 'yellow' })), ask: 3 }],
+    bank: [{ token: 'triangle', shape: 'triangle', colour: 'yellow' }, { token: 'circle', shape: 'circle', colour: 'blue' }],
+  },
+}
+
+/** Another: two groups to compare, with a button for each answer. */
+export const sampleCompareRound: TemplateRoundOut = {
+  ...samplePyramidRound,
+  template_id: 'comparison_count',
+  candidate_key: 'comparison_count',
+  skills: [{ skill: 'maths.counting.compare', role: 'primary' }],
+  prompt: 'Which has more?',
+  say: 'Which has more?',
+  answer: '',
+  stimulus: {
+    kind: 'comparison_count', op: 'compare', direction: 'more', prompt: 'Which has more?', dimension: null, ids: [['a'], ['b']], difference: null, signs: [], require_all: false, where: null, target: null, choose: false,
+    scene: [{ id: 'a', label: 'ducks', items: 3, magnitude: null, attributes: {} }, { id: 'b', label: 'fish', items: 5, magnitude: null, attributes: {} }],
+  },
+}

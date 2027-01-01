@@ -288,7 +288,7 @@ def test_a_template_rounds_lines_come_from_the_round_built_again(db_env: str) ->
             assert set(said) == {x for x in voice.template_lines(built, spec.steps[level]) if x}
             assert any(x.startswith("The right one was the ") for x in said)  # what the record does not send
             words = {o.word for o in built.built.options}
-            assert (words <= set(said)) == (level == 1)  # tiles are said on hover at the second step only
+            assert words <= set(said)  # tiles say their names on hover at every step
     finally:
         engine.dispose()
 
@@ -435,3 +435,42 @@ def test_the_job_voices_the_night_when_strata_models_answers(
     assert voice.made_voice() is None
     assert cli.main(["rounds", "make", "--learner", "Fox"]) == 0
     assert "strata-models does not answer: no clip was made or checked" in capsys.readouterr().out
+
+
+def _board(stimulus: dict[str, Any]) -> list[str]:
+    return voice.made_lines(
+        {"template_round": {"interaction": "verifier_check", "say": "What comes next?", "stimulus": stimulus}}
+    )
+
+
+def test_a_boards_tiles_and_its_own_instruction_are_said() -> None:
+    assert _board(
+        {
+            "kind": "pattern_continue",
+            "instruction": "Put in the next three.",
+            "rows": [{"shown": [{"token": "t", "shape": "triangle", "colour": "yellow"}], "ask": 3}],
+            "bank": [
+                {"token": "red", "colour": "red"},
+                {"token": "duck", "count": 2},
+                {"token": "star", "colour": "blue"},
+            ],
+        }
+    ) == ["What comes next?", "Put in the next three.", "yellow triangle", "red", "2 duck", "blue star"]
+
+
+def test_a_boards_labels_are_said_but_not_its_numbers_or_passages() -> None:
+    long = "a label that is as long as a sentence"
+    said = _board(
+        {
+            "kind": "comparison_count",
+            "prompt": "What comes next?",
+            "scene": [{"label": "ducks"}, {"label": "7"}, {"name": long}],
+        }
+    )
+    assert said == ["What comes next?", "ducks"]
+    assert _board({"show": "duck", "label": "ducks"}) == ["What comes next?"]  # not a board of its own
+
+
+def test_only_lines_no_clip_says_are_unmade(store: voice.Store, tmp_path: Path) -> None:
+    voice.build(store, ["Look again."], speak=Speaker(tmp_path))
+    assert voice.unmade(store, ["Look again. Keep counting.", "Keep counting."]) == ["Keep counting."]

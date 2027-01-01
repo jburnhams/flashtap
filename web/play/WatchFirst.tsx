@@ -6,7 +6,7 @@ import { createContext, useEffect, useState } from 'react'
 import { Button, PageHeader, PlaceBoard } from 'strata-react'
 import { Picture } from './Picture'
 import type { Mechanic } from './round'
-import { useVoice } from './voice'
+import { useSaidOnce } from './voice'
 import { PICTURE } from './Board'
 
 /** Whether boards under it show a demonstration first, and for whom (a learner's id or name); empty: none. */
@@ -73,8 +73,7 @@ export function WatchFirst({ who, mechanic, mode = mechanic, onDone }: { who: st
     return place ? [[p.id, place.id] as const] : []
   })
   const [made, setMade] = useState(0)
-  const voice = useVoice()
-  useEffect(() => { if (voice.ready) voice.say(example.say) }, [voice, example.say])
+  useSaidOnce(example.say, v => { v.say(example.say) })
   useEffect(() => {
     if (made >= moves.length) return
     const timer = setTimeout(() => setMade(n => n + 1), STEP_MS)
