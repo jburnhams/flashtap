@@ -40,6 +40,7 @@ from flashtap.engine.policy import (
     Why,
     decide,
     explain,
+    from_template,
     is_trial_rationale,
 )
 from flashtap.engine.replay import as_of, likes_from, past_of, replay
@@ -302,7 +303,7 @@ def _out(
             d.template_id,
             d.target_skill,
             d.snapshots,
-            force_template=is_trial_rationale(d.rationale),
+            force_template=from_template(d.rationale),
         )
     offers: list[OfferOut] | None = None
     if d.action is Action.CHOICE and d.offers is not None:
@@ -512,7 +513,7 @@ def playable(db: Session, decision_id: str, config: Config, live: list[str] | No
                 o.template_id,
                 o.target_skill,
                 o.snapshots,
-                force_template=trial,
+                force_template=from_template(o.rationale),
             )
         except Exception as e:  # whatever stops it being built stops it being judged
             log_.warning("a held %s round can no longer be played: %s: %s", o.mode, type(e).__name__, e)
@@ -630,7 +631,9 @@ def _picked(
             return None
         r = p.row
         tpl = templates.get(r.template_id or split_candidate_key(r.mode)[0])
-        content = rounds.content_of(Mode(r.mode)) if r.mode in _MODE_VALUES_S else {}
+        # A built-in kind stored as a template's round was made from its stored version, not the built-in one.
+        stored = r.mode in _MODE_VALUES_S and "template_round" in r.payload
+        content = rounds.content_of(Mode(r.mode)) if r.mode in _MODE_VALUES_S and not stored else {}
         snapshots = dict(tpl.snapshots) if tpl is not None and r.template_id is not None else None
         try:
             built = _build_for(
@@ -645,6 +648,7 @@ def _picked(
                 r.template_id,
                 r.target_skill,
                 snapshots,
+                force_template=stored,
             )
             same = _as_made(r.payload, *built)
         except Exception as e:
@@ -656,6 +660,7 @@ def _picked(
             continue
         why = [
             Why.MADE,
+            *([Why.STORED] if stored else []),
             *([Why.WATCH] if r.watch else []),
             *([Why.GENTLE] if p.opener else []),
             *([Why.AGAIN] if p.again else []),

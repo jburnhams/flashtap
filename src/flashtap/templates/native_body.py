@@ -310,6 +310,13 @@ def _restore_show(mode: Mode, built: BuiltRound) -> str:
     return raw
 
 
+def show_as_kind(built: BuiltRound) -> str | None:
+    """What a new template's round shows, drawn as the built-in kind its generator names in `mode` draws it; None when
+    it names none."""
+    kind = built.stimulus.get("mode")
+    return _restore_show(Mode(kind), built) if kind in Mode._value2member_map_ else None
+
+
 def _restore_option_picture(
     opt_id: str,
     opt_pic: str | None,

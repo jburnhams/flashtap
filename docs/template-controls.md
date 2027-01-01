@@ -25,6 +25,24 @@ The generators that draw their own questions: the families, the Track B generato
 `flashtap.particle_state`. Not `pool_pick`, `robot_plan`, `authored_*` or `sentence_build`, whose lines and content are
 the template's already, nor `strata.maths.*`, which belong to strata-python.
 
+## Number rounds that can be tapped without the maths
+
+Params of the early number, money and pattern generators, off by default, so a stored seed builds as it
+did. A variant that has no use for one refuses it.
+
+| Param | Where | What it does |
+|---|---|---|
+| `fair` | `bonds_5`, `bonds_10`, `number_bond` | No tile is the part shown or the whole, and a bond never has an empty part. Tiles stay under the whole, unless it is too small to fill them (up to one more than the number of tiles): then the numbers just past it are borrowed |
+| `fair` | `pairs_5`, `pairs_10` | No two wrong tiles are one pair turned round (2 + 6 and 6 + 2), which rules both out |
+| `fair` | `count_steps` | Every tile is a multiple of the step, so in tens the right one is not the only one ending in 0 |
+| `fair` | `add`, `take_away` | The answer is as likely to be the biggest or the smallest tile as one between, so neither is a way to win with no sum done |
+| `only_ten` | `bonds_10`, `pairs_10` | Every question makes 10 (by default some make 6 to 9) |
+| `add_coins` | `pay_exactly` (`flashtap.money_pick`) | Every tile has two coins or more, so none is read off one coin |
+| `units` | `flashtap.pattern_next` | The repeating units to draw from (`AB`, `AAB`, `ABB`, `ABC`), so a step can have one of its own |
+| `kind: how_many_between` | `flashtap.row_position` | How many animals stand between two named ones in a queue of `top` (3 to 7), with nothing to read. At least one always does |
+| `top: 3` | `odd_even` | One number on its own, 1 to 9: the step between pictures in pairs and numbers to 20 (`top: 2`) |
+| `none_share` | `count_none` | How often the frame is empty; half the rounds when left out |
+
 ## A param that changes nothing
 
 Checking or saving a template warns `PARAM_CHANGES_NOTHING` for each step's param whose rounds are those of leaving it

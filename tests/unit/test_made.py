@@ -13,7 +13,7 @@ from strata_python.templates import RoundTemplate
 from strata_python.templates.store import TemplateStore
 
 from flashtap.content import bundle
-from flashtap.engine import made, marks, model, picker, waits
+from flashtap.engine import made, marks, model, picker, template_policy, waits
 from flashtap.engine.policy import Candidate, Config, SetAside, Why
 from flashtap.learners import models, store
 from flashtap.learners.models import MadeRound, MadeSet
@@ -175,6 +175,23 @@ def test_plan_takes_a_kinds_own_step_first_and_stays_inside_its_steps() -> None:
     assert made.plan(cands, {}, SHARES, 3)[2].cand.mode == "a"  # the second round of the best kind
 
 
+def test_a_draft_is_first_met_at_its_first_step_and_only_where_likely() -> None:
+    hard = _cand("new", "count_to_5", level=2).model_copy(update={"p_right": 0.22})
+    met = made.first_met(hard, 0.1)
+    assert met is not None
+    assert (met.level, round(met.p_right, 2)) == (0, 0.42)  # two steps easier than it was weighed at
+    assert made.first_met(hard.model_copy(update={"level": 1}), 0.1) is None
+    one = made.first_met(hard.model_copy(update={"level": None, "p_right": 0.7}), 0.1)  # a kind with no steps
+    assert one is not None
+    assert one.level is None
+
+
+def test_plan_makes_no_harder_step_of_a_kind_never_answered_right() -> None:
+    cands = [_cand("new", "maths.a", level=0), _cand("met", "maths.b", level=1)]
+    slots = made.plan(cands, {"new": 3, "met": 3}, SHARES, 100, unmet={"new"})
+    assert {(s.cand.mode, s.level) for s in slots} == {("new", 0), ("met", 1), ("met", 0), ("met", 2)}
+
+
 def test_plan_uses_an_area_with_no_share_only_when_the_rest_run_out() -> None:
     cands = [_cand("a", "maths.a", level=None), _cand("m", "music.m", level=None)]
     shares = made.parse_shares("number=1")
@@ -302,7 +319,7 @@ def test_kinds_that_do_not_build_are_dropped_and_the_rest_fill_the_set(
 
     real = sessions.build_round
 
-    def build(s: Session, mode: str, choices: int, seed: int | None, *rest: Any) -> Any:
+    def build(s: Session, mode: str, choices: int, seed: int | None, *rest: Any, **kw: Any) -> Any:
         if mode == Mode.COUNTING.value:
             raise ValueError("no pool")
         if mode == Mode.COLOURS.value:
@@ -325,7 +342,7 @@ def test_kinds_that_do_not_build_are_dropped_and_the_rest_fill_the_set(
                 prompt=r.prompt,
                 say=r.say,
             )
-        return real(s, mode, choices, seed, *rest)
+        return real(s, mode, choices, seed, *rest, **kw)
 
     monkeypatch.setattr(sessions, "build_round", build)
     learner = _learner(db)
@@ -354,8 +371,8 @@ def test_a_round_that_no_longer_builds_the_same_is_made_again_not_carried(
     before = {r.id for r in made.rounds_of(db, first.set_id)}
     real = sessions.build_round
 
-    def reworded(*args: Any) -> Any:
-        r, tr = real(*args)
+    def reworded(*args: Any, **kw: Any) -> Any:
+        r, tr = real(*args, **kw)
         assert r is not None
         return r.model_copy(update={"prompt": r.prompt + "!"}), tr
 
@@ -800,8 +817,8 @@ def test_quick_makes_again_only_what_no_longer_builds_as_it_was_made(
     _play(db, shapes[0])
     real = sessions.build_round
 
-    def build(s: Session, mode: str, *rest: Any) -> Any:
-        r, tr = real(s, mode, *rest)
+    def build(s: Session, mode: str, *rest: Any, **kw: Any) -> Any:
+        r, tr = real(s, mode, *rest, **kw)
         if mode == kind and r is not None:
             r = r.model_copy(update={"prompt": f"{r.prompt} {added[0]}"})  # the template's line was fixed
         return r, tr
@@ -977,3 +994,46 @@ def test_adding_a_learner_queues_their_first_set_and_the_rebuild_runs_by_hand(
     bad = q.get(step.id)
     assert bad is not None
     assert (bad.state, bad.result["failed"]) == ("done", ["A rebuild is one of withdraw, quick, full, not 'huge'."])
+
+
+# What a ready draft does to the other kinds while it is weighed.
+
+
+def _tpl(tid: str, primary: str, *also: str, status: str = "live", wait: tuple[str, ...] = ()) -> Any:
+    from types import SimpleNamespace
+
+    return SimpleNamespace(
+        id=tid, status=status, pack_primary_skill=primary, pack_skills=(primary, *also), pack_wait_on_skills=wait
+    )
+
+
+def test_a_draft_on_watch_closes_no_live_kind_and_no_two_drafts_close_each_other() -> None:
+    g = model.graph()
+    whole, ten = "maths.composition.part_whole", "maths.composition.bonds_to_10"
+    assert whole in g.before[ten]
+    watched = frozenset({whole, ten})
+
+    def waits(tpl: Any, taught: frozenset[str] = frozenset(), seen: frozenset[str] = watched) -> frozenset[str]:
+        return template_policy._needs(tpl, g, taught, {}, 0, seen)  # pyright: ignore[reportPrivateUsage]
+
+    split = _tpl("split", whole, ten, status=marks.WEIGHED)  # credits bonds to 10 as well
+    bonds = _tpl("bonds", ten, status=marks.WEIGHED)
+    assert ten not in waits(split)
+    assert whole in waits(bonds)  # new rounds still come in the graph's order
+    assert not waits(_tpl("live", ten))  # a live kind waits on nothing only a draft teaches
+    assert whole in waits(_tpl("live", ten), frozenset({whole}), frozenset())  # as on any live kind
+
+
+def test_a_night_is_never_narrowed_to_a_taste_of_a_harder_band(
+    drafts: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[bool] = []
+    real = made.decide
+
+    def spy(*a: Any, **kw: Any) -> Any:
+        asked.append(kw["taste"])
+        return real(*a, **kw)
+
+    monkeypatch.setattr(made, "decide", spy)
+    _night(drafts, _learner(drafts))
+    assert asked == [False]
