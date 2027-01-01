@@ -1,6 +1,5 @@
 # Changelog
 
-<<<<<<< HEAD
 ## 2027-01-01: a round waits for its review (0.139.0)
 
 **The picker keeps back a round whose agent review has not come back (branch `claude/project-thread-m78tkp`)**
@@ -19,9 +18,7 @@ agent review is reviewed before a learner sees it. Until now a `due` round staye
   Corrects the module's note that `due` rounds always stay in play.
 - `tests/unit/test_picker.py`: the hold in `choose`, and through play with and without a reviewer at work.
 - `docs/night-job.md`: the review table's row and "Not built yet".
-- Not in it: the plan's exception for a round from a quick rebuild, which may be played before its review. The
-  rebuild is not on main yet.
-=======
+
 ## 2027-01-01: the stuck rule at night, a first set, and the rebuild by hand (0.138.0)
 
 **The night job leaves a stuck kind out and makes what it rests on; adding a learner queues their first set; a rebuild runs in three sizes**
@@ -72,7 +69,6 @@ said after the count, came only from the voice build's sweep, so a missing clip 
 - `docs/night-job.md`: correction to 0.132.0's text: the words around every round alike ("Not yet.", "Try again.",
   the talk) are the voice build's and drop no round.
 - `tests/unit/test_made_voice.py`; `pyproject.toml`, `uv.lock`: 0.137.0.
->>>>>>> origin/main
 
 ## 2027-01-01: a rushed miss counts for less in the skill estimates (0.136.0)
 
