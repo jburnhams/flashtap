@@ -581,8 +581,9 @@ def make(
         for row in rounds_of(db, last.id, UNPLAYED):
             db.delete(row)
     madereview.choose(db, set_id)  # which of them strata-agent reviews before play
+    # A template in a set on watch for the first time: its three weeks start here, kept with the set itself.
+    watch.note_entered(db, now, commit=False)
     db.commit()
-    watch.note_entered(db, now)  # a template in a set on watch for the first time: its three weeks start here
     return out
 
 

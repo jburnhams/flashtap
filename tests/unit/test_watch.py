@@ -76,6 +76,8 @@ def test_a_template_on_watch_is_made_live_by_its_first_answers(
         assert watch.on_watch(db, engine) == {NEW: 1}
         (s,) = watch.standings(db, {NEW: 1}).values()
         assert (s.answers, s.right, s.chance, s.left_out) == (3, 3, 0.5, 0)
+        marked = select(MadeRound.id).where(MadeRound.template_id == NEW, MadeRound.watch)
+        assert db.scalars(marked).all()  # the rounds already in the set carry the watch mark
         assert watch.standings(db, {}) == {}
         assert watch.standings(db, {"shapes": 1})["shapes"].answers == 0  # never made on watch
         assert watch.settle(engine, db, store.now()) == {
@@ -94,6 +96,7 @@ def test_a_template_on_watch_is_made_live_by_its_first_answers(
     assert _status(watched) == "live"
     with _db(watched) as db:
         assert watch.on_watch(db, engine) == {}
+        assert not db.scalars(marked).all()  # cleared on the same rows, or play would refuse them now it is live
         (event,) = [e for e in watch.events(db) if e.event == watch.LIVE]
         assert event.counts == {"answers": 3, "right": 3, "chance": 0.5, "left_out": 0}
         w = weekly.report(db, store.now() + timedelta(minutes=1))

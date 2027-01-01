@@ -203,9 +203,11 @@ def entered(db: Session) -> dict[tuple[str, int], datetime]:
     }
 
 
-def note_entered(db: Session, now: datetime) -> list[str]:
+def note_entered(db: Session, now: datetime, *, commit: bool = True) -> list[str]:
     """Record the templates that are in a set on watch for the first time. Run whenever a set is made
-    (`made.make`), by the night job or by hand, so the three weeks run from that night."""
+    (`made.make`), by the night job or by hand, so the three weeks run from that night. `made.make` passes
+    `commit=False` so the entries are kept with the set, in its one commit: a failure here after the set was
+    kept would be recorded as a failed night beside a good set."""
     known = entered(db)
     fresh = sorted(
         {
@@ -216,7 +218,8 @@ def note_entered(db: Session, now: datetime) -> list[str]:
     )
     for tid, version in fresh:
         _note(db, tid, version, ENTERED, now)
-    db.commit()
+    if commit:
+        db.commit()
     return [tid for tid, _ in fresh]
 
 
@@ -403,8 +406,10 @@ def not_this(
         raise KeyError(f"There is no template {template_id!r}.")
     # Pulled only when it is on watch. A draft that has never been in a set loses nothing to play here, and a pull
     # would keep it from ever going on watch at this version.
-    was_pulled = template_id in on_watch(db, engine) and pull(
-        engine, db, template_id, now, reason=BY_A_GROWN_UP, note=note
+    # At the version that is on watch: a repaired version saved in between is not the one refused.
+    watching = on_watch(db, engine)
+    was_pulled = template_id in watching and pull(
+        engine, db, template_id, now, reason=BY_A_GROWN_UP, note=note, version=watching[template_id]
     )
     withdrawn = 0 if was_pulled else withdraw(db, template_id)
     _note(db, template_id, row.latest_version, NOT_THIS, now, note=note, counts={"pulled": was_pulled})
