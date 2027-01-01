@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HOLD_MS } from '../../src/NotThis'
-import { madeRoundsEmpty, madeRoundsError, madeRoundsLoading, nextMade, notThisError, notThisSlow } from '../../src/mocks/handlers'
+import { madeRoundsEmpty, madeRoundsError, madeRoundsLoading, nextMade, nextMadeHeld, notThisError, notThisSlow } from '../../src/mocks/handlers'
 import { roundLink } from '../../src/screens/RoundsScreen'
 import { openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
@@ -146,5 +146,30 @@ describe('Not this round, in Play', () => {
     // The second Counting round was chosen before the withdrawal, so nothing took it out: Play goes by it unseen.
     expect(await screen.findByRole('heading', { level: 1, name: 'Put 3 ducks in the basket.' })).toBeInTheDocument()
     expect(mock.nextRequests).toContain(2)
+  })
+
+  it('waits for a round after this one that is still on its way, and steps past it too', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    mock.plan = ['counting', 'counting', 'give', 'end']
+    let arrive = () => {}
+    const held = new Promise<void>(resolve => { arrive = resolve })
+    server.use(nextMadeHeld(held))
+    const { user } = openApp(`/?mode=next&learner=${FOX}`, { user: { advanceTimers: vi.advanceTimersByTime } })
+    await screen.findByRole('heading', { level: 1, name: 'How many apples are there?' })
+    await user.click(screen.getByRole('row', { name: /^3(,|$)/ }))
+    await waitFor(() => expect(mock.nextRequests).toContain(1)) // asked for, and not answered yet
+    const corner = screen.getByRole('button', { name: 'For a grown-up: hold to withdraw this round' })
+    await user.pointer({ keys: '[MouseLeft>]', target: corner })
+    vi.advanceTimersByTime(HOLD_MS + 50)
+    const dialog = await screen.findByRole('dialog', { name: 'Not this round?' })
+    await user.pointer({ keys: '[/MouseLeft]' })
+    const sum = within(dialog).getByLabelText(/For a grown-up: what is \d \+ \d\?/)
+    const [a, b] = sum.closest('div')!.parentElement!.textContent!.match(/\d/g)!.map(Number) as [number, number]
+    await user.type(sum, String(a + b))
+    await user.click(within(dialog).getByRole('button', { name: 'Withdraw it' }))
+    await waitFor(() => expect(mock.notThis).toHaveLength(1))
+    arrive() // the second Counting round lands only now, after the withdrawal
+    expect(await screen.findByRole('heading', { level: 1, name: 'Put 3 ducks in the basket.' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1, name: 'How many apples are there?' })).not.toBeInTheDocument()
   })
 })

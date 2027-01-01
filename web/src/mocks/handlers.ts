@@ -871,6 +871,13 @@ export const nextMade = http.post(at(`${paths.sessions}/:id/next`), async ({ req
   const d = decisionFor(seq)
   return HttpResponse.json(d.action === 'round' ? { ...d, policy: 'picker@3', rationale: ['made_ahead'] } : d)
 })
+/** The same, with the reply for the second round kept back until `gate` opens. */
+export const nextMadeHeld = (gate: Promise<void>) => http.post(at(`${paths.sessions}/:id/next`), async ({ request }) => {
+  const { seq } = (await request.json()) as { seq: number }
+  mock.nextRequests.push(seq)
+  if (seq === 1) await gate
+  return HttpResponse.json({ ...decisionFor(seq), policy: 'picker@3', rationale: ['made_ahead'] })
+})
 export const madeRoundsEmpty = http.get(at(`${paths.made}/rounds`), () => HttpResponse.json([]))
 export const madeRoundsLoading = http.get(at(`${paths.made}/rounds`), async () => { await delay('infinite'); return HttpResponse.json(null) })
 export const madeRoundsError = http.get(at(`${paths.made}/rounds`), down)

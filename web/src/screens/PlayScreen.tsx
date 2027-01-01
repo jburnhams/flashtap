@@ -627,14 +627,20 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
   }
   // After a grown-up's "Not this": on, and past a round of the same template already fetched for after this one.
   // Keyed by its decision: a dialog left open when Play moves on closes, and cannot withdraw the round after.
-  const notThis = (d: Next, name: string) => <NotThisHold key={d.id} decision={d.id} name={name} onDone={() => past(d)} />
-  const past = (d: Next) => onward(fromSame(queryClient.getQueryData<Next>(keys.next(session.id, seq + 1)), d) ? 2 : 1)
+  const notThis = (d: Next, name: string) => <NotThisHold key={d.id} decision={d.id} name={name} onDone={() => void past(d)} />
+  // The decision after this one may be on its way (`ahead`): its reply is waited for, as long as any reply is, so a
+  // round chosen before the withdrawal is seen here and stepped past, not shown when it lands.
+  const fetching = useRef<Promise<unknown>>(Promise.resolve())
+  const past = async (d: Next) => {
+    await Promise.race([fetching.current, new Promise(resolve => { setTimeout(resolve, REPLY_AT_MOST) })])
+    onward(fromSame(queryClient.getQueryData<Next>(keys.next(session.id, seq + 1)), d) ? 2 : 1)
+  }
   const last = useRef('') // the last answer kept: a face is offered only after one
   const tally = useTally()
   // Once the server has the answer, the decision after it is asked for while the learner looks at how they did, so
   // Next has it already. One that fails leaves nothing kept, and Next asks again.
   const ahead = (delivered: Promise<Delivery>) => {
-    void delivered.then(d => {
+    fetching.current = delivered.then(d => {
       if (d === 'sent') return queryClient.prefetchQuery({ queryKey: keys.next(session.id, seq + 1), queryFn: async () => api.next(session.id, seq + 1, await games), staleTime: Infinity, retry: false })
     })
   }
