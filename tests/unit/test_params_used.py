@@ -37,7 +37,7 @@ NO_TOP = {
     "flashtap.measure_pick": "how_many_cubes which_balance how_full next_longer long_or_short",
     "flashtap.money_pick": "name_coin more_pence coins_total",
     "flashtap.pattern_next": "missing_in_pattern",
-    "flashtap.phase4": "cluster_sounds_picture long_word_for_picture",
+    "flashtap.phase4": "cluster_sounds_picture",
     "flashtap.phonics_blend": "beats_picture odd_rhyme",
     "flashtap.phonics_letters": "double_count word_with_letters two_sounds_letters",
     "flashtap.phonics_words": "missing_word",

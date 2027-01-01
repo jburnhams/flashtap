@@ -213,3 +213,19 @@ def test_a_word_with_a_cluster_at_each_end_waits_for_the_later_steps(monkeypatch
             assert {o.word for o in first.options} == {"frog", "cat"}
     finally:
         phase4.clusters.cache_clear()
+
+
+def test_the_first_long_words_to_find_have_one_letter_for_each_vowel() -> None:
+    for seed in range(40):
+        body = phase4.long_word_for_picture(random.Random(seed), 3, phase4.ONE_LETTER_VOWELS)
+        by_word = {t.word: t for t in lexicon.words().segmented}
+        vowels = [g.grapheme for o in body.options for g in by_word[o.word].sounds if g.grapheme[0] in "aeiou"]
+        assert len(body.options) == 3
+        assert all(len(v) == 1 for v in vowels)
+    every = {
+        next(
+            o.word for o in phase4.long_word_for_picture(random.Random(seed), 3, phase4.ANY_VOWELS).options if o.correct
+        )
+        for seed in range(80)
+    }
+    assert every & {"feather", "tractor", "scooter"}  # the later steps have the rest
