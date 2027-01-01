@@ -1,5 +1,18 @@
 # Changelog
 
+## 2027-01-01: two wrong answers the story review found (0.167.0)
+
+**"Which has more" after one was eaten, and a cause keyed as what came next**
+
+Asked: look into the findings of the round review of the repaired story drafts. Two were real, each a cause in the generator.
+
+- `src/flashtap/templates/families/overlays.py`: `_compare` refuses a counted thing that a later sentence names beside a word of losing or gaining (`COUNT_CHANGES`, `_stems`): three buns, one fell and was eaten, and the key still said buns. `_next` asks "what happened right after" only of two events told in that order in two sentences with no "because", "before" or "after" in them: the reading lists a sentence's events as told, so a cause was keyed as the next event. The same seed can now build a different "what happened next" round; no story round has been played.
+- The same file, from the rest of the 131 findings sorted by cause: how a thing changed is asked of the end alone ("How is the kite at the end of the story?"; the start was named, so the other tile was the answer) and shows no story picture (`UNPICTURED`); "which was not in the story?" has three tiles at both of its steps (`rounds.py`, version 3); a statement to judge is never the one sentence told, word for word; a wrong tile of "what did they do about it?" is never another problem's fix; a gap of two words is headed and asked as "the missing words".
+- `tests/unit/test_story_repairs.py`, `tests/unit/test_story_pictures.py`: tests for the two wrong answers, the change question and the three tiles.
+- After a review of the same code on another branch: `_problem_fix` keeps the problem it asks about when that event is also an earlier problem's fix, and only a gap round is headed "tap the missing words" (a story that says "Which words were" aloud no longer changes another kind's heading). `tests/unit/test_story_repairs.py`: a test of each.
+- `src/flashtap/laidout.py`: a ring of things is worked out once for each count and room (`_ring_of`, cached). The search took 47 ms a round, and checking a counting template asks for thousands of rounds, so a unit test took over 300 s under load and failed the checks on main and on every branch; it now takes under 10 s.
+- `docs/story-rounds.md`: **new** section "After the second review", with every finding sorted by cause and what was and was not done. `pyproject.toml`, `uv.lock`: 0.167.0.
+
 ## 2027-01-01: number rounds that grow gently, no winning tile, and review sees the board Play draws (0.165.0)
 
 **Reviews of the gentler number drafts found day cards with no numbers, one box alone on a line, and "how many between"
@@ -127,6 +140,7 @@ Asked: the "Which came first" draft did not save on the deployed machine ("no st
 - `src/flashtap/templates/families/overlays.py`: `_build_story_built` tries the step's place and then each place above it (`_build_at`, the body it had), so a step with no story at its own place tells a little more where a place above can build one; only a library with no story for the kind at any place still has no round. A step that can build at its place builds what it did.
 - `tests/unit/test_story_repairs.py`: a first step that cannot be told in two sentences is told in up to four.
 - `docs/story-rounds.md`: says so under "From a sentence to a story". `pyproject.toml`, `uv.lock`: 0.156.0.
+
 ## 2027-01-01: review plays each round, and the rules for how a round climbs (0.154.0)
 
 **A board that could not be tried again after a miss passed every review, because review only saw it before an answer**

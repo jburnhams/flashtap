@@ -171,6 +171,37 @@ def test_more_of_is_not_asked_of_a_thing_counted_twice() -> None:
     assert story_overlays._compare(shared, random.Random(1), 2).round == "compare"
 
 
+def test_more_of_is_not_asked_of_a_thing_the_story_goes_on_to_lose() -> None:
+    """Three buns, then one fell and an ant ate it: the key still said buns (the round review, 1 January)."""
+    story_overlays._compare(POND, random.Random(0), 4)
+    lost = dataclasses.replace(POND, sentences=(*POND.sentences, sm.Sentence(id="s9", text="An oar fell in the pond.")))
+    with pytest.raises(CannotBuild, match="goes on to change"):
+        story_overlays._compare(lost, random.Random(0), 4)
+    # No one rule takes a plural off, so a word is matched on every word it may be the plural of.
+    for plural, single in (("shoes", "shoe"), ("houses", "house"), ("foxes", "fox"), ("berries", "berry")):
+        assert story_overlays._stems(plural) & story_overlays._stems(single)
+    assert not story_overlays._stems("buns") & story_overlays._stems("bus")
+
+
+def test_right_after_is_asked_only_of_events_told_in_that_order() -> None:
+    """In "Pip pushed a green boat because it was wet" the second event is the cause, not what came next."""
+    told = [s.id for s in POND.sentences]
+    for seed in range(20):
+        item = story_overlays._next(POND, random.Random(seed), 4)
+        now, after = item.evidence
+        assert told.index(now) < told.index(after)
+    turned = tuple(
+        dataclasses.replace(s, text="Pip pushed a green boat because it was wet.") if s.id == "s3" else s
+        for s in POND.sentences
+    )
+    for seed in range(20):
+        item = story_overlays._next(dataclasses.replace(POND, sentences=turned), random.Random(seed), 4)
+        assert "s3" not in item.evidence
+    one = tuple(dataclasses.replace(e, sentence="s1") for e in POND.events)
+    with pytest.raises(CannotBuild, match="one after the other"):
+        story_overlays._next(dataclasses.replace(POND, events=one), random.Random(0), 4)
+
+
 def test_second_or_third_counts_what_a_listener_hears() -> None:
     assert story_overlays._ordinal(POND, random.Random(1), 2).round == "ordinal"
     aside = sm.Sentence(id="s5", text="The sun was warm all day long.", paragraph="p1")
@@ -282,3 +313,29 @@ def test_the_two_retired_kinds_are_never_offered() -> None:
     assert not retired & set(rounds.ENABLED_PRACTICE)
     # A live stored template of a retired kind is set aside too (tests/unit/test_engine.py plays that through).
     assert {m.value for m in rounds.DISABLED} == template_policy._RETIRED_KINDS
+
+
+def test_an_event_that_mends_one_problem_and_is_the_next_keeps_both_askable() -> None:
+    """A fix can itself go wrong and be mended. Leaving other problems' fixes out of the wrong tiles must not take away
+    the problem being asked about, which is the first problem's fix."""
+    mend = next(r for r in POND.relations if r.kind == "fix")
+    chained = dataclasses.replace(POND, relations=(*POND.relations, dataclasses.replace(mend, a=mend.b, b="e4")))
+    keys: set[str] = set()
+    for seed in range(20):
+        item = story_overlays._problem_fix(chained, random.Random(seed), 2)
+        keys |= story_overlays._key_ids(item)
+        assert not ({c.id for c in item.cards} - story_overlays._key_ids(item)) & {mend.b, "e4"}
+    assert keys == {mend.b, "e4"}
+
+
+def test_words_a_character_says_never_change_the_heading() -> None:
+    """Only a gap round whose missing piece is two words is headed "tap the missing words"; an event that says "Which
+    words were missing?" aloud keeps its own kind's heading."""
+    item = story_overlays._next(POND, random.Random(1), 2)
+    said = dataclasses.replace(item, prompt=f'Pip asked, "Which words were missing?" {item.prompt}')
+    other = story_overlays._tap_built("next", POND_OV, said, random.Random(1), 2)
+    assert "missing words" not in other.prompt
+    gap = story_overlays._tap_built(
+        "gap", POND_OV, dataclasses.replace(said, prompt="Which words were missing? x"), random.Random(1), 2
+    )
+    assert gap.prompt == "Listen to the story, then tap the missing words."
