@@ -38,6 +38,8 @@ Outside the database:
 - `captures/` in the data folder holds pen recordings, a learner's handwriting (`learners/ink.py`). They are never
   scored or exported, and are deleted with the learner.
 - A spoken round sends each take to strata-models to be transcribed. Flashtap does not keep the audio.
+- Some rounds made ahead are reviewed by strata-agent before play (`engine/madereview.py`): it is told a template, a
+  step and a seed, with nothing of the learner the round was made for. What it found is kept on the round.
 - The voice folder holds clips that say each nickname, and any sound a grown-up recorded (`docs/deploying.md`).
 - The browser keeps answers until the server has taken them, and a few rounds made ahead.
 - The optional player (`docs/player.md`) is a copy on the owner's Cloudflare account: nicknames, a salted hash of each

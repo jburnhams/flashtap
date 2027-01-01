@@ -42,6 +42,7 @@ import threading
 from collections import defaultdict
 from collections.abc import AsyncGenerator, Callable, Sequence
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -71,7 +72,7 @@ from flashtap import (
     voice,
     wordsource,
 )
-from flashtap.engine import appraisal, held, learned, model, outline, sessions
+from flashtap.engine import appraisal, held, learned, madereview, model, outline, sessions
 from flashtap.engine.policy import Action, Config
 from flashtap.learners import db as learner_db
 from flashtap.learners import ink, store
@@ -238,6 +239,17 @@ def add_learner_routes(
         row = store.rename_learner(s, learner_id, body.nickname)
         jobs.queue_learner_build(job_queue(app))
         return row
+
+    # The review of made rounds (`engine/madereview.py`): strata-agent's round review asks which rounds wait, and
+    # hands back what it found. Nothing of a learner goes either way.
+    @app.get("/api/v1/made/reviews/due", response_model=list[madereview.Wanted])
+    def made_reviews_due(db: Db) -> list[madereview.Wanted]:
+        return madereview.due(db)
+
+    @app.post("/api/v1/made/reviews", response_model=madereview.RecordedOut)
+    def made_reviews(reviews: list[madereview.Review], db: Db) -> madereview.RecordedOut:
+        done = madereview.record(db, datetime.now(UTC), reviews)
+        return madereview.RecordedOut(**done.counts(), dropped=done.dropped)
 
     @app.get("/api/v1/learners/{learner_id}/talk", response_model=talk.TalkOut)
     def get_talk(learner_id: str, s: Db) -> talk.TalkOut:  # pyright: ignore[reportUnusedFunction]

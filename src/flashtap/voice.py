@@ -11,6 +11,8 @@ clips (strata-react's `speak(parts)`) and the browser says only what has no clip
   both are tested against `web/tests/fixtures/voice-segments.json`), so a clip is found by the sentence's own text.
   A sentence that ends in a noun is made as two clips, its head and the noun phrase (`split`, 0.45.0), and a
   player joins them (`parts`; see "slots" below).
+- **Rounds made overnight** (`engine/made.py`) say every line as one whole clip, with no join (`check_whole`,
+  0.130.0): the night job makes them and checks each is there, of a sensible length and heard back.
 - **Which lines** (`lines()`): what every template says and answers over a sweep of seeds, choices and steps of difficulty, the sentences the
   web app builds around them (`web/play/turns.ts`, `web/play/Board.tsx`; kept in step by hand, see `APP_LINES`), and each
   sound of the phonics inventory, with each kind's own sentences (`lines_for`: the server's voice build makes only the
@@ -40,9 +42,9 @@ import logging
 import multiprocessing
 import os
 import re
-from collections.abc import Callable, Container, Iterable
+from collections.abc import Callable, Container, Iterable, Mapping
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from functools import cache, partial
 from itertools import repeat
@@ -54,6 +56,7 @@ from strata_python import files, oslib
 from strata_python.clients.models import RoleSettings, Unavailable, role_settings
 from strata_python.contracts import ApiModel
 from strata_python.wav import read_wav
+from strata_python.wer import word_errors
 
 from flashtap import blend, lexicon, rounds, settings, talk, wordsource
 from flashtap.mechanics import InvalidRound, Mechanic
@@ -677,6 +680,7 @@ class Clip(BaseModel):
     edge: float | None = None  # seconds of silence asked for at each end (`PART_EDGE` for a part); None: the service's
     seconds: float
     made: str  # ISO date and time
+    heard: str | None = None  # what the speech model heard in it (`check_whole`); None: not played back to it yet
 
 
 class Manifest(BaseModel):
@@ -800,12 +804,29 @@ class Store:
         self._edit(change)
         return kept
 
-    def remove(self, line: str) -> bool:
+    def note_heard(self, heard: dict[str, tuple[str, str]]) -> None:
+        """Keep what the speech model heard in each line's clip (line -> the clip's file and the words), in one write.
+        A clip made again since it was played back has another file, and keeps no word of the old one."""
+
+        def change(m: Manifest) -> None:
+            for line, (file, words) in heard.items():
+                now = m.clips.get(line)
+                if now is not None and now.file == file:
+                    m.clips[line] = now.model_copy(update={"heard": words})
+
+        self._edit(change)
+
+    def remove(self, line: str, file: str | None = None) -> bool:
+        """Forget a line's clip. With `file`, only while the line still has that clip: checked under the lock, so a
+        recording kept since the caller looked is not the one forgotten."""
         removed = False
 
         def change(m: Manifest) -> None:
             nonlocal removed
-            removed = m.clips.pop(line, None) is not None
+            now = m.clips.get(line)
+            if now is not None and (file is None or now.file == file):
+                del m.clips[line]
+                removed = True
 
         self._edit(change)
         return removed
@@ -863,6 +884,7 @@ def build(
     speak: Speak = _speak_default,
     say: Callable[[str], None] = lambda _: None,
     stop: Callable[[], bool] = lambda: False,
+    whole: bool = False,
 ) -> Built:
     """Make the missing clips of `wanted` with strata-models. A clip is remade when it is in another voice, from another
     model or other model settings than `now` (the speak role's as the service reports them, `models.role_settings`), or
@@ -871,10 +893,14 @@ def build(
     once it says yes the rest are
     `left`, so a job stops between clips, never inside one. `wanted` are lines as said: each is made as `split` cuts
     it (`made`), and `made`, `kept`, `failed` and `left` name the clips; a part is made with `PART_EDGE` of silence
-    at its ends, so its join is a word gap, and a clip made with other ends is made again."""
+    at its ends, so its join is a word gap, and a clip made with other ends is made again.
+
+    With `whole` (a round made overnight, `check_whole`) no line is cut: each is one clip with the service's own ends.
+    A clip the line already has is kept whatever its ends, since the same words may be a part of another line, and
+    the two builds would otherwise make it again in turn every night."""
     out = Built()
     have = store.read().clips
-    edges = clip_edges(wanted)
+    edges = dict.fromkeys(wanted) if whole else clip_edges(wanted)
     # blends last: they are joined from the sounds' clips, which this same build may be making just before
     todo = sorted(edges, key=lambda x: blend.parse(x) is not None)
     for i, line in enumerate(todo):
@@ -901,7 +927,8 @@ def build(
             continue
         ph = phoneme_of(line)
         edge = edges[line]
-        if old is not None and old.voice == voice and not force and not _stale(old, now) and old.edge == edge:
+        same_ends = whole or old is None or old.edge == edge
+        if old is not None and old.voice == voice and not force and not _stale(old, now) and same_ends:
             out.kept.append(line)
             continue
         params: dict[str, Any] = {"voice": voice, "language": LANGUAGE, "seed": 0}
@@ -933,6 +960,243 @@ def build(
             out.failed[line] = str(e) or type(e).__name__
             say(f"FAILED {line}: {out.failed[line]}")
     return out
+
+
+# ---- whole clips for rounds made overnight --------------------------------------------------------------------------
+#
+# A round made by the night job (`engine/made.py`) says every line as one clip (the owner, 2026-12-31: learning-research
+# `design/flashtap-way-forward.md`, phase 2 step 6): no head joined to a closing noun. A player already says a line's
+# own clip before any join (`parts`), so making the whole clip is all it takes. Step 7's checks on the clips are here
+# too: there, of a sensible length, and played back to the speech model.
+
+MIN_CLIP_S = 0.1  # shorter is a click or an empty file, not a word
+CLIP_S = 3.0  # the longest a clip of no words may run (a sound, a pause at each end)
+WORD_S = 1.0  # and what each word may add: a slow, clear word is about half of this
+# Whether a line the speech model heard as other words drops its round. Not yet: a single word out of any sentence is
+# the hardest thing for a recogniser ("ewe", "pear", "4"), and those lines are most of a reading round, so what it
+# mishears is counted and named in the job's result until real nights say how often it is the clip that is wrong.
+HEARD_DROPS = False
+
+Hear = Callable[[Path], str]
+
+
+HEAR_WAIT_S = 120.0  # a clip of a few seconds is heard in about one; past this the recogniser is stuck, not busy
+HEAR_GIVE_UP = 3  # clips in a row the recogniser may fail on before the night stops asking it
+
+
+class GaveUp(Exception):
+    """The speech model was not asked: it has failed too often tonight (`MadeVoice`)."""
+
+
+def _hear_default(path: Path) -> str:
+    """What strata-models' `transcribe` role hears in a clip. The wait is bounded: a job left queued or running would
+    otherwise hold the night job, and every job behind it, for good."""
+    from strata_python.clients import models
+
+    heard = models.run("transcribe", {"path": str(path.resolve()), "language": "en"}, APP, timeout=HEAR_WAIT_S)
+    return models.Transcript.from_json(heard).text
+
+
+def _run_again(run: Iterable[str]) -> str:
+    """A run as the board says it when its replay is tapped: one line (`runSaid` in web/play/turns.ts)."""
+    return ", ".join(RUN_GAP_SAID if p == "?" else p for p in run)
+
+
+def _sent_lines(tr: Mapping[str, Any]) -> Iterable[str]:
+    """`template_lines` read from a template's round as it is stored and sent, which holds everything it says (the
+    right tile, each tile's answer and the reveal included): building it again would cost a second read of its
+    snapshots, and make a good round depend on a second build."""
+    from flashtap.templates.sentence_build import CAPITAL, STOP
+
+    stim: Mapping[str, Any] = tr.get("stimulus") or {}
+    options: list[Mapping[str, Any]] = tr.get("options") or []
+    tiles: list[Mapping[str, Any]] = [*options, *(tr.get("pieces") or []), *(tr.get("places") or [])]
+    yield from _cut(tr.get("say") or tr.get("prompt") or "")
+    yield from _cut(tr.get("hear") or "")
+    for o in options:
+        yield from _cut(o.get("feedback") or "")
+    right = next((o for o in options if o.get("correct")), None)
+    if right is not None:
+        word = str(right.get("word") or "")
+        yield from _cut(right.get("reveal") or f"The right one was {word if word.isdigit() else f'the {word}'}.")
+    yield from _cut(tr.get("done_feedback") or "")
+    yield from _cut(str(stim.get("miss") or ""))
+    yield from (RUN_GAP_SAID if p == "?" else str(p) for p in stim.get("run") or ())
+    if (tr.get("read_aloud") or tr.get("say_on_hover")) and not stim.get(QUIET_TILES):
+        yield from (str(t.get("word") or "") for t in tiles)
+    if stim.get("builder"):  # a sentence's word is said as it is picked up, whatever the aids (Board.tsx `onSayWord`)
+        pieces: list[Mapping[str, Any]] = tr.get("pieces") or []
+        yield from (str(p.get("word") or "") for p in pieces if p.get("id") not in (CAPITAL, STOP))
+    if tr.get("interaction") == Mechanic.GIVE_N and tr.get("places"):
+        basket = tr["places"][0].get("word")
+        yield from (f"You put {n} in {basket}." for n in range(len(tr.get("pieces") or []) + 1))
+
+
+def made_lines(payload: Mapping[str, Any]) -> list[str]:
+    """Every line a made round can say, once each, in order: `payload` is a made round as stored
+    (`{"round": ...}` or `{"template_round": ...}`). More than the sweep's `round_lines`: a run is also said as one
+    line when its replay is tapped, and a sentence's words as they are picked up, and a made round must have a clip
+    for both."""
+    if (r := payload.get("round")) is not None:
+        native = rounds.Round.model_validate(r)
+        said, run = round_lines(native), native.run
+    else:
+        tr: Mapping[str, Any] = payload["template_round"]
+        stim: Mapping[str, Any] = tr.get("stimulus") or {}
+        said, run = _sent_lines(tr), [str(p) for p in stim.get("run") or ()]
+    return list(dict.fromkeys(x for x in (*said, *([_run_again(run)] if run else [])) if x.strip()))
+
+
+def _hearable(line: str, c: Clip) -> bool:
+    """A clip the speech model can be asked about: made words. Not a lone sound or sounds run together, which are no
+    words, and not a person's recording, which is theirs to get right."""
+    return c.source == "generated" and phoneme_of(line) is None and blend.parse(line) is None
+
+
+def clip_problem(line: str, c: Clip) -> str | None:
+    """What is wrong with the length of a line's clip, as a sentence, or None."""
+    longest = CLIP_S + WORD_S * len(line.split())
+    if c.source == "recorded" or MIN_CLIP_S <= c.seconds <= longest:
+        return None
+    return f"The clip of “{line}” is {c.seconds:g} s long; between {MIN_CLIP_S:g} and {longest:g} was expected."
+
+
+def misheard(line: str, c: Clip) -> bool:
+    """Whether the speech model heard other words in the clip than the line's. Not played back yet is not misheard."""
+    return c.heard is not None and _hearable(line, c) and word_errors(line, c.heard).errors > 0
+
+
+@dataclass
+class Whole:
+    """What `check_whole` found for some lines."""
+
+    made: list[str] = field(default_factory=list[str])
+    wrong: dict[str, str] = field(default_factory=dict[str, str])  # line -> why its round cannot be played
+    misheard: dict[str, str] = field(default_factory=dict[str, str])  # line -> what the speech model heard instead
+    unheard: list[str] = field(default_factory=list[str])  # the speech model did not answer for these
+
+
+def check_whole(
+    store: Store,
+    lines: Iterable[str],
+    *,
+    voice: str = DEFAULT_VOICE,
+    now: RoleSettings | None = None,
+    speak: Speak = _speak_default,
+    hear: Hear = _hear_default,
+    deaf: set[str] | None = None,
+) -> Whole:
+    """Make each of `lines` as one whole clip where it has none (`build` with `whole`), then check every one: there,
+    of a sensible length (`clip_problem`), and heard back by the speech model as its own words. What was heard is kept
+    on the clip, so a clip is played back once, and a line said on an earlier night costs nothing. A clip whose file
+    has gone from the store is made again first: the manifest alone would pass it, and play would find nothing to say.
+    `deaf` holds the clips the speech model failed on (by file) and is added to: with the same set given for a whole
+    night, a clip is tried once, not once for every round that says its line while the model is down."""
+    wanted = list(dict.fromkeys(lines))
+    for line in wanted:
+        c = store.clip(line)
+        if c is not None and c.source == "generated" and not (store.root / c.file).is_file():
+            store.remove(line, c.file)
+    built = build(store, wanted, voice=voice, now=now, speak=speak, whole=True)
+    out = Whole(made=built.made)
+    heard: dict[str, tuple[str, str]] = {}
+    clips = dict(store.read().clips)
+    for line in wanted:
+        c = clips.get(line)
+        if c is None:
+            out.wrong[line] = f"“{line}” has no clip: {built.failed.get(line, 'it was not made')}."
+            continue
+        if (short := clip_problem(line, c)) is not None:
+            out.wrong[line] = short
+            continue
+        if not (store.root / c.file).is_file():  # a recording whose file has gone: nothing here can make it again
+            out.wrong[line] = f"The clip of “{line}” is in the manifest, but its file is missing."
+            continue
+        if c.heard is None and _hearable(line, c):
+            if deaf is not None and c.file in deaf:
+                out.unheard.append(line)
+                continue
+            try:
+                c = c.model_copy(update={"heard": hear(store.root / c.file)})
+            except Exception as e:  # the recogniser is down or refused the file: the clip is there, so the round plays
+                if not isinstance(e, GaveUp):  # said once, when it gave up, not for every line after
+                    log.warning("could not hear back “%s”: %s", line, e)
+                out.unheard.append(line)
+                if deaf is not None:
+                    deaf.add(c.file)
+                continue
+            heard[line] = (c.file, c.heard or "")
+        if misheard(line, c):
+            out.misheard[line] = c.heard or ""
+            if HEARD_DROPS:
+                out.wrong[line] = f"“{line}” was heard back as “{c.heard}”."
+    if heard:
+        store.note_heard(heard)
+    return out
+
+
+@dataclass
+class MadeVoice:
+    """The night job's check of a made round's voice (`made.make`'s `voiced`): called with each round, it makes and
+    checks the round's clips and answers what is wrong with them, and keeps the night's counts for the job's result."""
+
+    store: Store
+    now: RoleSettings | None = None
+    speak: Speak = _speak_default
+    hear: Hear = _hear_default
+    lines: set[str] = field(default_factory=set[str])
+    made: set[str] = field(default_factory=set[str])
+    misheard: dict[str, str] = field(default_factory=dict[str, str])
+    unheard: set[str] = field(default_factory=set[str])
+    deaf: set[str] = field(default_factory=set[str])  # clips the speech model failed on tonight: not asked again
+    failed: int = 0  # how many clips in a row it has failed on
+
+    def _hear(self, path: Path) -> str:
+        """`hear`, until it has failed `HEAR_GIVE_UP` times running: a recogniser that is stuck costs `HEAR_WAIT_S` a
+        clip, which over a night's lines is hours, so the rest are left unheard for another night."""
+        if self.failed >= HEAR_GIVE_UP:
+            raise GaveUp
+        try:
+            heard = self.hear(path)
+        except Exception:
+            self.failed += 1
+            if self.failed == HEAR_GIVE_UP:
+                log.error("the speech model failed on %d clips running: no more are played back tonight", self.failed)
+            raise
+        self.failed = 0
+        return heard
+
+    def __call__(self, payload: Mapping[str, Any]) -> list[str]:
+        said = made_lines(payload)
+        found = check_whole(self.store, said, now=self.now, speak=self.speak, hear=self._hear, deaf=self.deaf)
+        self.lines.update(said)
+        self.made.update(found.made)
+        self.misheard.update(found.misheard)
+        self.unheard.update(found.unheard)
+        return list(found.wrong.values())
+
+    def result(self) -> dict[str, Any]:
+        """For the job's result: how many lines the night's rounds say, how many clips were made for them tonight,
+        and what the speech model heard differently (a few named, to listen to)."""
+        return {
+            "checked": True,
+            "lines": len(self.lines),
+            "made": len(self.made),
+            "unheard": len(self.unheard),
+            "misheard": len(self.misheard),
+            "misheard_first": dict(sorted(self.misheard.items())[:10]),
+        }
+
+
+def made_voice() -> MadeVoice | None:
+    """The check for tonight, or None when strata-models does not answer: no clip can be made or heard then, and the
+    rounds are still made, to be said as they are today (a head and a noun joined, or the browser's voice) until a
+    night when it is back."""
+    from strata_python.clients import models
+
+    if not models.available():
+        return None
+    return MadeVoice(Store(home()), speak_settings())
 
 
 # ---- what the web app reads -----------------------------------------------------------------------------------------

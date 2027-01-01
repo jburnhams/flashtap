@@ -178,7 +178,7 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
 
     from sqlalchemy.orm import Session
 
-    from flashtap import kindstatus, settings
+    from flashtap import kindstatus, settings, voice
     from flashtap.engine import made, marks, model
     from flashtap.learners import db, store
     from flashtap.player import journey
@@ -196,6 +196,7 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
                     print(f"no learner {args.learner}: `flashtap learners list` names them", file=sys.stderr)
                     return 1
             live = templates_api.live_ids(engine)
+            voiced = voice.made_voice()
             done = made.make_all(
                 s,
                 model.graph(),
@@ -206,9 +207,17 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
                 shares=made.parse_shares(settings.made_shares()),
                 hold=marks.parse_hold(settings.made_hold()),
                 only=only,
+                voiced=voiced,
             )
     finally:
         engine.dispose()
+    if voiced is None:
+        print("strata-models does not answer: no clip was made or checked")
+    else:
+        v = voiced.result()
+        print(f"voice: {v['lines']} lines, {v['made']} clips made, {v['misheard']} heard back as other words")
+        for line, heard in v["misheard_first"].items():
+            print(f"  “{line}” was heard as “{heard}”")
     for d in done:
         c = d.counts()
         print(f"{names[d.learner_id]}: {d.status}, {c['made']} made, {c['carried']} carried, {c['dropped']} dropped")
@@ -219,6 +228,66 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
     if not done:
         print("no learner is due a set")
     return 1 if any(d.status == made.FAILED for d in done) else 0
+
+
+def cmd_rounds_due(args: argparse.Namespace) -> int:
+    """The made rounds waiting for a review (`engine/madereview.py`), by template: what strata-agent's round review
+    reads to know which kits to make."""
+    import json
+
+    from sqlalchemy.orm import Session
+
+    from flashtap.engine import madereview
+    from flashtap.learners import db
+
+    _utf8()
+    engine = db.open_engine()
+    try:
+        with Session(engine) as s:
+            wanted = madereview.due(s)
+    finally:
+        engine.dispose()
+    if args.json:
+        print(json.dumps([w.model_dump() for w in wanted]))
+        return 0
+    for w in wanted:
+        print(f"{w.template_id}@{w.version}: {len(w.rounds)} rounds ({w.rounds_arg})")
+    if not wanted:
+        print("no made round is waiting for a review")
+    return 0
+
+
+def cmd_rounds_reviewed(args: argparse.Namespace) -> int:
+    """Take in reviews of made rounds (`madereview.record`): a JSON list of reviews, each naming its template, version,
+    the rounds its kit held and the findings."""
+    import json
+    from datetime import UTC, datetime
+    from pathlib import Path
+
+    from pydantic import TypeAdapter, ValidationError
+    from sqlalchemy.orm import Session
+
+    from flashtap.engine import madereview
+    from flashtap.learners import db
+
+    _utf8()
+    try:
+        raw = json.loads(Path(args.file).read_text(encoding="utf-8"))
+        reviews = TypeAdapter(list[madereview.Review]).validate_python(raw)
+    except (OSError, ValueError, ValidationError) as e:
+        print(f"flashtap rounds: {e}", file=sys.stderr)
+        return 2
+    engine = db.open_engine()
+    try:
+        with Session(engine) as s:
+            done = madereview.record(s, datetime.now(UTC), reviews)
+    finally:
+        engine.dispose()
+    c = done.counts()
+    print(f"{c['clean']} clean, {c['minor']} with minor findings, {c['major']} withdrawn, {c['unknown']} not waiting")
+    for key, why in sorted(done.dropped.items()):
+        print(f"  withdrawn {key}: {why[0]}")
+    return 0
 
 
 def cmd_rounds_made(args: argparse.Namespace) -> int:
@@ -241,12 +310,25 @@ def cmd_rounds_made(args: argparse.Namespace) -> int:
             rows = made.rounds_of(s, cur.id, made.UNPLAYED)
             left = Counter(r.area for r in rows)
             areas = ", ".join(f"{a} {n}" for a, n in sorted(left.items())) or "none"
+            read = Counter(r.review for r in made.rounds_of(s, cur.id) if r.review)
+            reviews = "; review: " + ", ".join(f"{k} {n}" for k, n in sorted(read.items())) if read else ""
             marked = f"; {sum(r.watch for r in rows)} on watch, {sum(r.negative for r in rows)} negative"
             print(
-                f"{x.nickname}: made {cur.made_at.date().isoformat()}, {sum(left.values())} unplayed ({areas}{marked})"
+                f"{x.nickname}: made {cur.made_at.date().isoformat()}, {sum(left.values())} unplayed ({areas}{marked}){reviews}"
             )
     engine.dispose()
     return 0
+
+
+def _exact_rounds(text: str) -> list[tuple[int, int]]:
+    """`0:123,1:456` as (step, seed) for `kinds kit --rounds`."""
+    out: list[tuple[int, int]] = []
+    for part in text.split(","):
+        bits = part.strip().split(":")
+        if len(bits) != 2 or not all(b.isascii() and b.isdigit() for b in bits):
+            raise argparse.ArgumentTypeError(f"{part!r} is not step:seed")
+        out.append((int(bits[0]), int(bits[1])))
+    return out
 
 
 def cmd_kinds_mark(args: argparse.Namespace) -> int:
@@ -302,6 +384,9 @@ def cmd_kinds_kit(args: argparse.Namespace) -> int:
     from flashtap.learners import models
 
     _utf8()
+    if args.rounds is not None and not (args.template or args.template_file):
+        print("--rounds names rounds of a template: give --template or --template-file", file=sys.stderr)
+        return 2
     out = Path(args.out)
     if args.template and args.template_file:
         print("flashtap kinds: pass --template or --template-file, not both", file=sys.stderr)
@@ -315,7 +400,7 @@ def cmd_kinds_kit(args: argparse.Namespace) -> int:
             return 2
         eng = learner_db.open_engine()
         try:
-            folder = reviewkit.make_template(spec, out, seeds=args.seeds, engine=eng)
+            folder = reviewkit.make_template(spec, out, seeds=args.seeds, engine=eng, exact=args.rounds)
         except (OSError, ValueError, KeyError) as e:
             print(f"flashtap kinds: {e}", file=sys.stderr)
             return 2
@@ -342,7 +427,13 @@ def cmd_kinds_kit(args: argparse.Namespace) -> int:
                 print(f"flashtap kinds: no version {chosen_ver} for template {tid!r}", file=sys.stderr)
                 return 2
             folder = reviewkit.make_template(
-                stored.spec, out, version=stored.version, status=row.status, seeds=args.seeds, engine=eng
+                stored.spec,
+                out,
+                version=stored.version,
+                status=row.status,
+                seeds=args.seeds,
+                engine=eng,
+                exact=args.rounds,
             )
         except (OSError, ValueError, KeyError) as e:
             print(f"flashtap kinds: {e}", file=sys.stderr)
@@ -1402,6 +1493,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     rm = rdsub.add_parser("make", help="make the next set now; exit 1 if a learner's set failed")
     rm.add_argument("--learner", help="a nickname or id; without it, every learner who is due a set")
     rm.set_defaults(fn=cmd_rounds_make)
+    ru = rdsub.add_parser("due", help="the made rounds waiting for a review, by template")
+    ru.add_argument("--json", action="store_true", help="as JSON, for strata-agent's round review")
+    ru.set_defaults(fn=cmd_rounds_due)
+    rv = rdsub.add_parser("reviewed", help="take in reviews of made rounds from a JSON file")
+    rv.add_argument("file", help="a JSON list of reviews (engine/madereview.py `Review`)")
+    rv.set_defaults(fn=cmd_rounds_reviewed)
     rl = rdsub.add_parser("made", help="each learner's set in play and what is left of it")
     rl.set_defaults(fn=cmd_rounds_made)
     en = sub.add_parser("engine", help="the adaptive engine")
@@ -1574,6 +1671,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     kk.add_argument("--template-file", help="a RoundTemplate JSON file to kit without a Mode entry")
     kk.add_argument("--out", required=True, help="folder to write <kind>/kit.json into")
     kk.add_argument("--seeds", type=_seeds, default=3, help="rounds per step (1 to 8)")
+    kk.add_argument(
+        "--rounds",
+        type=_exact_rounds,
+        help="with --template or --template-file: these very rounds in place of a sample, as step:seed, comma separated",
+    )
     kk.set_defaults(fn=cmd_kinds_kit)
     km = ksub.add_parser("mark", help="mark an answer to a round of a review kit with its generator's check")
     km.add_argument("kit", help="the kit folder (holding kit.json)")

@@ -25,6 +25,8 @@ What a night does for one learner (`make`):
    it builds exactly as it did; otherwise it goes.
 8. **When the night fails**: fewer rounds than the floor is a failed set, kept only as a record. The last good set
    stays as it was.
+9. **Some wait for a review** (`engine/madereview.py`): the rounds are marked `due` here, for strata-agent's round
+   review to ask for and answer. A template with a major finding is not made the next night.
 """
 
 import math
@@ -364,6 +366,7 @@ def make(
     shares: Mapping[str, float],
     pictures: Callable[[Mapping[str, Any]], bool | None] | None = None,
     hold: Sequence[str] = (),
+    voiced: Callable[[Mapping[str, Any]], list[str]] | None = None,
 ) -> Made:
     """Make `learner_id`'s next set and commit it. `pictures` says whether every picture a built round draws is
     there, or None when that could not be found out (`ready.answer` on the served shapes by default)."""
@@ -384,6 +387,10 @@ def make(
     k = fold(as_of(log, now), g, told=told_as_of(store.told(db, learner_id), now), step_counts=steps)
     with native_body.use_engine_if_unscoped(lambda: engine):
         choice = decide(k, past_of(now, [], log, set_id, now, 0), config, f"{set_id}:0", now, templates=templates)
+    # A template a review found a major fault in last night sits this night out (`madereview.held`).
+    from flashtap.engine import madereview  # here: it imports this module
+
+    out_tonight = madereview.held(db, now)
 
     def tid_of(c: Candidate) -> str:
         return c.template_id or split_candidate_key(c.mode)[0]
@@ -399,7 +406,9 @@ def make(
     open_ = [
         c
         for c in choice.candidates
-        if c.set_aside is None and not marks.held(hold, c.mode, c.template_id, generator_of(c))
+        if c.set_aside is None
+        and not marks.held(hold, c.mode, c.template_id, generator_of(c))
+        and (c.template_id or c.mode) not in out_tonight
     ]
     n = wanted(log, now, factor=factor, floor=floor)
     out = Made(learner_id=learner_id, set_id=set_id, status=GOOD, wanted=n)
@@ -467,6 +476,17 @@ def make(
         shown = f"{c.mode}|{level}|{payload!r}"
         if shown in seen:
             return
+        if voiced is not None:
+            # last, since it costs the most (after the rounds left out for their tiles or as a repeat, which need no
+            # clip): every line as one whole clip, there, of a sensible length and heard back
+            try:
+                wrong = voiced(payload)
+            except Exception as e:  # its lines could not be worked out: the round's fault, not the night's
+                wrong = [f"Its voice could not be checked: {type(e).__name__}: {e}"]
+            if wrong:
+                out.dropped.setdefault(c.mode, []).extend(wrong)
+                failed[(c.mode, slot.level)] += 1
+                return
         seen.add(shown)
         out.watch += watch
         out.negative += negative
@@ -547,6 +567,7 @@ def make(
         # withdrawn rounds keep their rows, which the log points to.
         for row in rounds_of(db, last.id, UNPLAYED):
             db.delete(row)
+    madereview.choose(db, set_id)  # which of them strata-agent reviews before play
     db.commit()
     return out
 
@@ -571,6 +592,7 @@ def make_all(
     shares: Mapping[str, float],
     only: Sequence[str] | None = None,
     hold: Sequence[str] = (),
+    voiced: Callable[[Mapping[str, Any]], list[str]] | None = None,
 ) -> list[Made]:
     """A set for every learner who is due one (or for `only`). One learner's failure does not stop the others: whatever
     goes wrong for one (their log, a template, the engine's choice) is that learner's failed night, recorded where it
@@ -578,7 +600,9 @@ def make_all(
     out: list[Made] = []
     for lid in only if only is not None else due(db, now):
         try:
-            out.append(make(db, lid, g, config, now, factor=factor, floor=floor, shares=shares, hold=hold))
+            out.append(
+                make(db, lid, g, config, now, factor=factor, floor=floor, shares=shares, hold=hold, voiced=voiced)
+            )
         except Exception as e:
             db.rollback()
             failed = Made(

@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: guessing pays less (0.131.0)
+## 2027-01-01: guessing pays less (0.134.0)
 
 **A break ends on right first answers, no spare try at two tiles, a shorter wait for the board and a settle after a miss**
 
@@ -26,6 +26,93 @@ instruction and the rules for when a board opens (they need a short cue stored o
   `PlayScreen.test.tsx` (the settle), `tests/unit/test_settings.py`, `tests/unit/test_server.py` (the defaults, one
   try at two tiles).
 - `README.md`, `docs/overview.md`, `docs/night-job.md`.
+
+## 2027-01-01: a missed round comes back, and one session a day (0.133.0)
+
+**The picker's rules, first part: a missed round back once, a round seen before counting for less, a gentle opener by time away alone (branch `claude/project-thread-m78tkp`)**
+
+Asked for as the picker's remaining rules in learning-research `design/flashtap-way-forward.md`, phase 2 ("A made
+round is shown once. The exception...", "One session a day"). Still to come: a rushed miss in the skill estimates
+and known kinds made only when a review is due.
+
+- `src/flashtap/engine/picker.py`: policy `picker@3`. `shown` reads a learner's showings from the decisions' logs,
+  `due_back` names the rounds missed today on a first showing with one try, once five other rounds are answered, and
+  `pick` adds them to the candidates; the log and `Picked` say `back`. `answers` counts an answer to a round seen
+  before half (`REPEAT_WEIGHT`). `first_showings` is for whoever counts answers towards making a template live.
+  `choose` no longer takes `opening`: the opener is by two hours away alone.
+- `src/flashtap/engine/sessions.py`: no `opening`; the reason `missed_before` on a round that came back.
+- `src/flashtap/engine/policy.py`: `Why.BACK` and its sentence.
+- `src/flashtap/engine/held.py`: `_opens_cold`: a round the picker made ahead that is first loaded after two hours
+  away, and is not a gentle one, is put back in the set and the session started afresh, so its first round is
+  gentle. Correction: 0.129.0 made the first round of every session gentle, which the plan does not ask for.
+- `tests/unit/test_picker.py`: tests for each; `web/openapi.json`, `web/src/api.generated.ts`: the new reason.
+- After review: a considered miss on a round seen before still leans the next round easier (`Answer.rushed`, not
+  the weight, says a miss was rushed); when the round due back may not be played (its kind is stuck) the set goes
+  round instead of the engine choosing; a round made ahead and put back unseen leaves its decision marked `unseen`,
+  which `shown` leaves out, and the made round's `played_at` as it was (the log's `before`), so a round due back is
+  still due; `shown` reads three values from each log, once per decision; the rate factor aims a half-counting
+  round at the chance that brings the day to the target.
+- `docs/night-job.md`, `pyproject.toml`, `uv.lock`.
+
+## 2027-01-01: whole voice clips for the rounds made overnight (0.132.0)
+
+**Every line of a made round is one whole clip, made and checked by the night job**
+
+Carrying on with learning-research `design/flashtap-way-forward.md`, phase 2 steps 6 and 7: no line of a made round
+is joined from a head and a closing noun, and every clip is there, of a sensible length and heard back by the speech
+model. One part differs from the plan on purpose: a clip heard back as other words is counted and named, and does not
+drop its round yet (`voice.HEARD_DROPS`), until real nights show how often the recogniser, not the clip, is wrong.
+
+- `voice.py`: `build` takes `whole` (no line cut; a clip the line already has is kept whatever its ends);
+  `made_lines` (every line a stored made round says, read from the round as it is stored);
+  `check_whole` (make, then there, length, heard back); `MadeVoice` and `made_voice` (the night's check and its
+  counts; None when strata-models does not answer); `Clip.heard` and `Store.note_heard`; `template_lines` split so
+  a made round's own aids decide whether tiles are said.
+- `engine/made.py`: `make` and `make_all` take `voiced`, the last check on a round; a round whose lines cannot be
+  worked out is dropped, not the night.
+- `jobs.py`: `rounds_make` runs the check and reports `voice` in its result. `cli.py`: `flashtap rounds make` does
+  the same and prints the counts and the first lines misheard.
+  Review fixes: a clip whose file has gone from the store is made again (a lost recording drops the round), and a
+  clip the speech model failed on is asked about once a night, not once for every round that says its line.
+  More review fixes: the wait for the recogniser is bounded (`HEAR_WAIT_S`) and it is given up on for the night
+  after three failures running; a made round's lines are read from the round as stored (the first commit built a
+  template's round again for them);
+  they now include a run as its replay says it and a sentence's words as they are picked up, which the sweep's
+  `round_lines` and `template_lines` still leave to the browser's voice.
+  Last review fix: the voice check runs after a round is left out for too few tiles or as a repeat, so no clip is
+  made for a round that is not kept.
+  Correction to 0.127.0's test of the night job being due once a night: it asked an hour after the real clock's
+  stamp, which is the next night when the suite runs in the hour before three, so it failed then.
+- **New** `tests/unit/test_made_voice.py`; `tests/unit/test_made.py`: the job's result without strata-models.
+- `docs/night-job.md`: what is built, and what is left of the voice; `README.md`, `AGENTS.md`.
+- `pyproject.toml`, `uv.lock`: 0.132.0.
+
+## 2027-01-01: some made rounds are reviewed before play (0.131.0)
+
+**Every made round of a template nobody has answered, and one in ten of the rest, waits for strata-agent's round review**
+
+Learning-research `design/flashtap-way-forward.md`, phase 2, night job step 8, "An agent review of some". The
+reviewer is strata-agent's round review, which sees the board; a first version of this change read rounds as words
+with a model of Flashtap's own, and the owner had it taken out the same day ("don't duplicate it with a worse
+version"). Rounds on watch are reviewed in full, as are rounds of a template nobody has answered. `docs/night-job.md` says what
+is left. strata-agent's review of the first push found seven points, all taken: a withdrawing finding past the
+twelfth was cut before it counted; a finding on the whole kind now withdraws every waiting round of the template, not
+only those the kit held; rounds made for one target skill are not drawn, since a kit cannot rebuild them; reasons are
+listed once; `--rounds` without a template is refused.
+
+- **New** `engine/madereview.py`: `choose` draws the rounds when a set is made; `due` lists the rounds waiting by
+  template and version, with nothing of a learner; `record` keeps a review's findings on each round it covered and
+  withdraws a round with a blocker, a major or a doubted key; `held` names the templates kept out of the next night.
+- `engine/made.py`: `make` leaves out what `held` names and calls `choose` on the new set.
+- `reviewkit.py`: `make_template(exact=)` puts the named rounds (step and seed) in a kit in place of a sample.
+- `cli.py`: `kinds kit --rounds`; **new** `rounds due [--json]` and `rounds reviewed FILE`; `rounds made` says how a
+  set's reviews stand.
+- `server/app.py`: **new** `GET /api/v1/made/reviews/due` and `POST /api/v1/made/reviews`; `web/openapi.json` and
+  `web/src/api.generated.ts` follow.
+- `learners/models.py` and **new** migration `7e0655679608`: `made_rounds.review`, `review_notes`, `reviewed_at`.
+- `docs/night-job.md`, `docs/round-review.md`, `docs/data-protection.md`, `README.md`, `AGENTS.md`.
+- **New** `tests/unit/test_madereview.py`.
+
 ## 2026-12-31: ready drafts on watch, the hold list and negative rounds (0.130.0)
 
 **The night job makes ready drafts on watch and limits negative rounds; the picker keeps both from opening a sitting (branch `claude/project-thread-xphr86`)**

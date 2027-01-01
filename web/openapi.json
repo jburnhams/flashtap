@@ -2022,6 +2022,43 @@
     "title": "FillDrawing",
     "type": "object"
    },
+   "Finding": {
+    "description": "One finding of the round review, as it writes them: `round` is a round id of the kit, or \"kind\".",
+    "properties": {
+     "body": {
+      "default": "",
+      "title": "Body",
+      "type": "string"
+     },
+     "category": {
+      "default": "other",
+      "title": "Category",
+      "type": "string"
+     },
+     "evidence": {
+      "default": "",
+      "title": "Evidence",
+      "type": "string"
+     },
+     "round": {
+      "default": "kind",
+      "title": "Round",
+      "type": "string"
+     },
+     "severity": {
+      "default": "minor",
+      "title": "Severity",
+      "type": "string"
+     },
+     "title": {
+      "default": "",
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "title": "Finding",
+    "type": "object"
+   },
    "FirstAnswer": {
     "description": "The first answer given: one option's id (a one-tap round), a placement, or a verifier/template response.",
     "properties": {
@@ -7565,6 +7602,45 @@
     "title": "RatingIn",
     "type": "object"
    },
+   "RecordedOut": {
+    "properties": {
+     "clean": {
+      "title": "Clean",
+      "type": "integer"
+     },
+     "dropped": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Dropped",
+      "type": "object"
+     },
+     "major": {
+      "title": "Major",
+      "type": "integer"
+     },
+     "minor": {
+      "title": "Minor",
+      "type": "integer"
+     },
+     "unknown": {
+      "title": "Unknown",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "clean",
+     "minor",
+     "major",
+     "unknown",
+     "dropped"
+    ],
+    "title": "RecordedOut",
+    "type": "object"
+   },
    "RefinementBriefOut": {
     "description": "Anonymized quarantine handoff brief ready for `strata-agent` `round_template` refinement.",
     "properties": {
@@ -7761,6 +7837,66 @@
      "last"
     ],
     "title": "Resume",
+    "type": "object"
+   },
+   "Review": {
+    "description": "One finished review of a kit of made rounds. `rounds` are the ones the kit held: a round not named was not\nreviewed and stays due, so a kit cut short credits nothing it did not show.",
+    "properties": {
+     "findings": {
+      "items": {
+       "$ref": "#/components/schemas/Finding"
+      },
+      "title": "Findings",
+      "type": "array"
+     },
+     "model": {
+      "default": "",
+      "title": "Model",
+      "type": "string"
+     },
+     "rounds": {
+      "items": {
+       "$ref": "#/components/schemas/RoundRef"
+      },
+      "title": "Rounds",
+      "type": "array"
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
+     },
+     "solver_disagreed": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Solver Disagreed",
+      "type": "array"
+     },
+     "template_id": {
+      "title": "Template Id",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "template_id",
+     "version",
+     "rounds"
+    ],
+    "title": "Review",
     "type": "object"
    },
    "RingPicture": {
@@ -8367,6 +8503,25 @@
      "say_on_hover"
     ],
     "title": "Round",
+    "type": "object"
+   },
+   "RoundRef": {
+    "description": "What rebuilds one made round of a template version: its step and seed (a step sets its own tiles).",
+    "properties": {
+     "level": {
+      "title": "Level",
+      "type": "integer"
+     },
+     "seed": {
+      "title": "Seed",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "level",
+     "seed"
+    ],
+    "title": "RoundRef",
     "type": "object"
    },
    "RowsDisplay": {
@@ -12066,6 +12221,38 @@
     "title": "VoiceOut",
     "type": "object"
    },
+   "Wanted": {
+    "description": "The rounds of one template version waiting for a review. `rounds_arg` is them as `flashtap kinds kit --rounds`\ntakes them, so the reviewer's side builds no string of its own.",
+    "properties": {
+     "rounds": {
+      "items": {
+       "$ref": "#/components/schemas/RoundRef"
+      },
+      "title": "Rounds",
+      "type": "array"
+     },
+     "rounds_arg": {
+      "title": "Rounds Arg",
+      "type": "string"
+     },
+     "template_id": {
+      "title": "Template Id",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "template_id",
+     "version",
+     "rounds",
+     "rounds_arg"
+    ],
+    "title": "Wanted",
+    "type": "object"
+   },
    "Why": {
     "description": "Rationale codes (§15 \"validated item + rationale codes\"): what a decision is for.",
     "enum": [
@@ -12098,6 +12285,7 @@
      "made_ahead",
      "on_watch",
      "gentle_opener",
+     "missed_before",
      "seen_again"
     ],
     "title": "Why",
@@ -13896,6 +14084,70 @@
      }
     },
     "summary": "Get Talk"
+   }
+  },
+  "/api/v1/made/reviews": {
+   "post": {
+    "operationId": "made_reviews_api_v1_made_reviews_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "items": {
+         "$ref": "#/components/schemas/Review"
+        },
+        "title": "Reviews",
+        "type": "array"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RecordedOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Made Reviews"
+   }
+  },
+  "/api/v1/made/reviews/due": {
+   "get": {
+    "operationId": "made_reviews_due_api_v1_made_reviews_due_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Wanted"
+         },
+         "title": "Response Made Reviews Due Api V1 Made Reviews Due Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Made Reviews Due"
    }
   },
   "/api/v1/overlays": {
