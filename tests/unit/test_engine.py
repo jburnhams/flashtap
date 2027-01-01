@@ -83,6 +83,7 @@ LAST = "maths.cardinality.last_number"
 GIVE = "maths.cardinality.give_n"
 NUMERAL = "maths.numerals.recognise"
 ONE_TO_ONE = "maths.counting.one_to_one"
+FORWARDS = "maths.verbal_count.forwards"
 FIRST_STEPS = (
     "language.matching.picture",
     "language.matching.colour",
@@ -142,11 +143,12 @@ def event(
 
 
 def test_graph_closes_strong_prerequisites_over_the_skills_the_rounds_assess() -> None:
-    assert {COUNT, ONE_TO_ONE, "maths.verbal_count.forwards"} <= G.before[LAST]
-    assert G.before[GIVE] >= G.before[LAST] | {LAST}
+    assert FORWARDS in G.before[COUNT]
+    assert G.before[GIVE] >= G.before[COUNT] | {COUNT}
+    assert not {ONE_TO_ONE, LAST} & G.before[GIVE]  # parts of counting, not steps on the way to it
     assert GIVE in G.after[COUNT]
-    assert G.depth(ONE_TO_ONE) == 0
-    assert G.depth(GIVE) == 3
+    assert G.depth(FORWARDS) == 0
+    assert G.depth(GIVE) == 2
     small = model.graph(skills=[GIVE, COUNT])  # a chain through a skill left out still links its ends
     assert small.before == {GIVE: frozenset({COUNT}), COUNT: frozenset()}
     assert small.after[COUNT] == frozenset({GIVE})
@@ -155,8 +157,8 @@ def test_graph_closes_strong_prerequisites_over_the_skills_the_rounds_assess() -
 def test_a_right_answer_places_unseen_prerequisites_and_a_wrong_one_unseen_dependents() -> None:
     k = fold([event(Mode.GIVE)], G)
     assert k.p(GIVE) > 0.5
-    assert k.p(LAST) == pytest.approx(0.9 * k.p(GIVE))  # unseen: inferred from the graph
-    assert k.state(LAST).own == 0
+    assert k.p(FORWARDS) == pytest.approx(0.9 * k.p(GIVE))  # unseen: inferred from the graph
+    assert k.state(FORWARDS).own == 0
 
     k = fold([event(Mode.COUNTING), event(Mode.COUNTING, right=False, at=T0 + timedelta(minutes=1))], G)
     assert k.state(COUNT).own == 2
@@ -337,11 +339,11 @@ def test_a_known_gap_in_a_prerequisite_sets_a_round_aside() -> None:
     ]
     log += [event(Mode.SORT_SOUNDS, right=False, at=T0 + timedelta(minutes=9))]
     k = fold(log, G, told=started())
-    k.state("literacy.letters.identify").own = 2  # as if seen twice and still not known
-    k.state("literacy.letters.identify").p = 0.1
+    k.state(COUNT).own = 2  # as if seen twice and still not known
+    k.state(COUNT).p = 0.1
     cands = {x.mode: x for x in decide(k, past(), CONFIG, "s:0", T0).candidates}
-    assert cands[Mode.CAPITALS].set_aside is SetAside.PREREQUISITE
-    assert cands[Mode.CAPITALS].probability == 0.0
+    assert cands[Mode.GIVE].set_aside is SetAside.PREREQUISITE
+    assert cands[Mode.GIVE].probability == 0.0
     assert cands[Mode.MATCHING].set_aside is None
 
 
@@ -1340,9 +1342,10 @@ def test_what_a_learner_likes_nudges_the_kinds_offered(db_session: Session, fox:
     assert liked[Mode.COUNTING].enjoyment == pytest.approx(plain[Mode.COUNTING].enjoyment + POLICY.weights.liked)
     assert liked[Mode.COUNTING].probability > plain[Mode.COUNTING].probability
     assert liked[Mode.LISTEN].liked == 0.0
-    picks = [decide(k, past(), CONFIG, f"s:{i}", T0, likes={"counting": 1.0}) for i in range(600)]
-    assert any(Why.LIKED in c.rationale for c in picks if c.mode == Mode.COUNTING)
-    assert all(Why.LIKED not in c.rationale for c in picks if c.mode != Mode.COUNTING)
+    # A kind that is often picked here: Counting comes up about once in 150, so a run without one said nothing.
+    picks = [decide(k, past(), CONFIG, f"s:{i}", T0, likes={"ten_frame": 1.0}) for i in range(60)]
+    assert any(Why.LIKED in c.rationale for c in picks if c.mode == Mode.TEN_FRAME)
+    assert all(Why.LIKED not in c.rationale for c in picks if c.mode != Mode.TEN_FRAME)
     assert explain(next(c for c in picks if Why.LIKED in c.rationale), {}, CONFIG, 0).count("They have liked") == 1
 
 
@@ -1374,9 +1377,7 @@ def test_a_grown_ups_override_places_a_skill_and_its_neighbours(db_session: Sess
     assert k.p(COUNT) == TOLD_P["can"]
     assert k.state(COUNT).told
     assert k.state(COUNT).own == 0
-    assert k.p(ONE_TO_ONE) == pytest.approx(
-        Params().imply * TOLD_P["can"]
-    )  # a prerequisite lifted, as by a right answer
+    assert k.p(FORWARDS) == pytest.approx(Params().imply * TOLD_P["can"])  # a prerequisite lifted, as by a right answer
     shown = event(Mode.MISSING, at=T0 - timedelta(hours=1))  # numerals shown, so a miss in Counting counts
     after = fold([shown, event(Mode.COUNTING, right=False, at=T0 + timedelta(minutes=1))], G, told=[can])
     assert after.p(COUNT) < TOLD_P["can"]  # an answer after it moves it on

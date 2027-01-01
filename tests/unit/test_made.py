@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from strata_python.templates import RoundTemplate
 from strata_python.templates.store import TemplateStore
 
+from flashtap.content import bundle
 from flashtap.engine import made, marks, model, picker, sessions, template_policy, waits
 from flashtap.engine.policy import Candidate, Config, SetAside, Why
 from flashtap.engine.template_policy import step_counts_of
@@ -21,6 +22,7 @@ from flashtap.learners.models import MadeRound, MadeSet
 from flashtap.mechanics import Mode
 from flashtap.templates import native_body
 from flashtap.templates.runtime import RuntimeTemplate, load_runtime_templates
+from flashtap.templates.seed import pack_skill
 from tests import _synthetic as syn
 
 NOW = datetime(2026, 6, 1, 3, 0, tzinfo=UTC)
@@ -588,6 +590,19 @@ def test_a_waiting_draft_opens_once_the_skills_before_it_are_shown() -> None:
     assert waits.unmet(draft, frozenset({phase3}), lambda _: False) == [phase3]
     assert waits.unmet(draft, frozenset({phase3}), lambda _: True) == []
     assert waits.unmet(draft, frozenset(), lambda _: False) == []  # nothing asks for it, so nobody could show it
+
+
+def test_a_draft_waits_in_teaching_order_and_never_in_a_circle() -> None:
+    """The curriculum's `facilitates` counts where it runs in band order, and no two skills wait for each other."""
+    # usual order, not a need: a learner could read "sh" from shop signs first
+    assert "literacy.gpc.grapheme_from_sound" in waits.before("literacy.gpc.consonant_digraphs")
+    skills = bundle.load().skills
+    band = {s.id: s.band for s in skills}
+    track = "maths.number.numerals.number_track"
+    assert band[track] > band["maths.number.verbal.one_more_less"]
+    assert track not in waits.before("maths.verbal_count.one_more")  # from a later band: a help only
+    names = {pack_skill(s.id) for s in skills}
+    assert not [(s, p) for s in names for p in waits.before(s) if s in waits.before(p)]
 
 
 def test_steps_a_review_named_count_as_negative_when_the_writer_left_the_mark_out(drafts: Session) -> None:
