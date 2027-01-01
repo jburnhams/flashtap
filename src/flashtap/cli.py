@@ -179,7 +179,7 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
 
     from sqlalchemy.orm import Session
 
-    from flashtap import kindstatus, settings
+    from flashtap import kindstatus, settings, voice
     from flashtap.engine import made, marks, model
     from flashtap.learners import db, store
     from flashtap.player import journey
@@ -198,6 +198,8 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
                     return 1
             live = templates_api.live_ids(engine)
             size: str = getattr(args, "size", made.FULL)
+            # Taking rounds out makes no clip, so strata-models is not asked.
+            voiced = voice.made_voice() if size != made.WITHDRAW else None
             try:
                 done = made.rebuild(
                     s,
@@ -211,12 +213,22 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
                     floor=settings.made_floor(),
                     shares=made.parse_shares(settings.made_shares()),
                     hold=marks.parse_hold(settings.made_hold()),
+                    voiced=voiced,
                 )
             except ValueError as e:
                 print(str(e), file=sys.stderr)
                 return 1
     finally:
         engine.dispose()
+    if size == made.WITHDRAW:
+        pass
+    elif voiced is None:
+        print("strata-models does not answer: no clip was made or checked")
+    else:
+        v = voiced.result()
+        print(f"voice: {v['lines']} lines, {v['made']} clips made, {v['misheard']} heard back as other words")
+        for line, heard in v["misheard_first"].items():
+            print(f"  “{line}” was heard as “{heard}”")
     for d in done:
         c = d.counts()
         if d.size == made.WITHDRAW:

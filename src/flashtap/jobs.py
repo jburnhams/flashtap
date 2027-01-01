@@ -323,6 +323,12 @@ def rounds_make(job: Job) -> dict[str, Any]:
         with Session(engine) as s:
             live = templates_api.live_ids(engine)
             config = journey.config(live if live is not None else kindstatus.live_modes(s))
+            # Taking rounds out makes no clip, so strata-models is not asked.
+            voiced = voice.made_voice() if size != made.WITHDRAW else None
+            if voiced is None and size != made.WITHDRAW:
+                logging.getLogger(__name__).error(
+                    "strata-models does not answer: tonight's rounds keep the clips they have"
+                )
             try:
                 done = made.rebuild(
                     s,
@@ -336,6 +342,7 @@ def rounds_make(job: Job) -> dict[str, Any]:
                     floor=settings.made_floor(),
                     shares=made.parse_shares(settings.made_shares()),
                     hold=marks.parse_hold(settings.made_hold()),
+                    voiced=voiced,
                 )
             except ValueError as e:
                 # A size or a list of templates that cannot be run is the same at every retry: say so and stop.
@@ -348,6 +355,7 @@ def rounds_make(job: Job) -> dict[str, Any]:
                     "size": size,
                     "withdrawn": 0,
                     "stuck": [],
+                    "voice": {"checked": False},
                 }
     finally:
         engine.dispose()
@@ -371,6 +379,7 @@ def rounds_make(job: Job) -> dict[str, Any]:
         "size": size,
         "withdrawn": sum(d.withdrawn for d in done),
         "stuck": sorted({k for d in done for k in d.stuck}),
+        "voice": voiced.result() if voiced is not None else {"checked": False},
     }
 
 

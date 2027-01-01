@@ -237,6 +237,7 @@ def test_the_night_job_makes_every_due_set_and_is_due_once_a_night(
     assert done.result["learners"] == 1
     assert done.result["made"] >= 6
     assert done.result["failed"] == []
+    assert done.result["voice"] == {"checked": False}  # no strata-models here: the rounds are made all the same
     db.expire_all()
     assert made.current(db, fox) is not None
     last = jobs.last_made()
@@ -811,6 +812,20 @@ def test_a_new_learners_first_set_is_the_quick_size(db: Session) -> None:
     rows = made.rounds_of(db, out.set_id)
     assert len(rows) == out.made >= 6
     assert all(r.quick for r in rows)
+    # The clips of a first set are checked as the night's are: with none that pass, no round is made.
+    heard: list[Any] = []
+
+    def voiced(payload: Any) -> list[str]:
+        heard.append(payload)
+        return ["Its clip is not there."]
+
+    none = _quick(db, _learner(db, "Hen"), voiced=voiced)
+    assert (none.status, none.made) == (made.FAILED, 0)
+    assert heard
+    # A set checked again makes no new round, so it asks for no clip.
+    heard.clear()
+    assert _quick(db, learner, voiced=voiced).made == 0
+    assert heard == []
 
 
 def test_rebuild_runs_each_size_and_a_failure_leaves_the_set_as_it_was(db: Session) -> None:

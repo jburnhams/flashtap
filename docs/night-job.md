@@ -65,6 +65,43 @@ the policy `picker@1` and the reason `made_ahead`.
 | The log | On the decision: the set and round, the predicted chance, the day's rate and answers so far, the weights, each factor, the score, and every candidate with its chance and score (factors for the best ten) | "Every choice is logged" |
 | If it fails | Any error in the picker is logged and the engine's round is played. `flashtap set picker off` turns it off | |
 
+## Built (0.132.0): every line as one whole clip, checked
+
+Code: `voice.py` (`made_lines`, `build`'s `whole`, `check_whole`, `MadeVoice`); `made.make`'s `voiced`.
+
+The last check on a made round is its voice (plan steps 6 and 7). Every line the round can say (the question, what the
+speaker replays, each tile's answer, the reveal after a miss, tile names where they are read out, a run as its replay
+says it, a sentence's words as they are picked up), read from the round as it is stored, is made as one clip,
+with no head joined to a closing noun. Clips are kept by their text, so a line said on an earlier night, or already
+voiced whole by the voice build, is not made again, unless the voice, the speak model or its settings have changed
+since, or the clip's file has gone from the store. Both players say a line's own clip before any join, so nothing in
+play changes for this.
+
+| Check | A round is dropped when |
+| --- | --- |
+| There | a line has no clip (strata-models refused it or failed) |
+| Length | a made clip is under 0.1 s, or over 3 s plus 1 s for each word |
+| Heard back | not yet: see below |
+
+Each new clip of words is played back to strata-models' `transcribe` role once, and what it heard is kept on the clip
+(`heard` in the voice manifest). A line heard as other words (capitals and punctuation aside) is counted and the first
+ten are named in the job's result and by `flashtap rounds make`. It does **not** drop the round yet
+(`voice.HEARD_DROPS`): a recogniser is weakest on one word out of any sentence, which is most of what a reading round
+says, and how often it is the clip that is wrong has to be seen on real nights first. A lone sound, a blend and a
+person's recording are not played back. A recording is never judged on its length either.
+
+The job's result gains `voice`: `checked`, `lines` (said by the night's rounds), `made` (clips made tonight),
+`misheard`, `misheard_first` and `unheard` (the recogniser did not answer: the clip is not asked about again that
+night, and is tried the next time a night's round says its line). The recogniser is given two minutes a clip, and after
+three clips in a row with no answer no more are played back that night, so a stuck recogniser cannot hold the job.
+
+When strata-models does not answer as the job starts, `voice` is `{"checked": false}`: the rounds are still made and
+are said as they are today (a head and a noun joined, or the browser's voice). A set is not failed for it, so one
+night without the GPU does not leave a learner on yesterday's rounds.
+
+The voice build's sweep of everything a template could say still runs: the present engine still builds rounds in play
+for a learner with no set, and those need its clips.
+
 ## Built (0.130.0): ready drafts on watch, the hold list and negative rounds
 
 Code: `src/flashtap/engine/marks.py`; the columns `made_rounds.watch` and `made_rounds.negative`; the setting
@@ -114,7 +151,7 @@ uv run flashtap rounds reviewed FILE       # take in a JSON list of reviews
 uv run flashtap rounds made                # also says how each set's reviews stand
 ```
 
-## Built (0.132.0): the stuck rule at night, a first set, and the rebuild by hand
+## Built (0.134.0): the stuck rule at night, a first set, and the rebuild by hand
 
 Code: `engine/made.py` (`without_stuck`, `withdraw`, `quick`, `rebuild`); the column `made_rounds.quick`; the job
 `rounds_make` with the options `size` and `templates`; `flashtap rounds rebuild`.
@@ -161,9 +198,9 @@ In the plan's order. Each is a later change.
   three-week limit; "Not this round" on the play screen; the page of tomorrow's rounds; retiring the trial machinery;
   a voice build for a draft when it first goes on watch (its lines are spoken by the browser's voice until one runs).
   The built-in negative kinds keep their two-tile steps in play by the engine; in a made set those steps are left out.
-- **Voice in full**: every line of a made round as one whole clip, heard back by the speech model.
-- **Checks**: clips present and of a sensible length; the three layers of instruction; wrong tiles that differ in
-  meaning, not only in look.
+- **Voice**: a misheard clip dropping its round, once real nights say how to set that check; the voice build's
+  sweep retired with the present engine.
+- **Checks**: the three layers of instruction; wrong tiles that differ in meaning, not only in look.
 - **The agent review, in full**: holding an unreviewed round out of play; rounds of the kinds that
   are no stored template; rounds made for one skill of a story or lesson overlay (the kit takes no target skill).
   strata-agent runs the review (`strata-agent round-review --made`); its nightly run is set up where it is deployed.

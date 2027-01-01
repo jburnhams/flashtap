@@ -566,6 +566,7 @@ def make(
     pictures: Callable[[Mapping[str, Any]], bool | None] | None = None,
     hold: Sequence[str] = (),
     quick: bool = False,
+    voiced: Callable[[Mapping[str, Any]], list[str]] | None = None,
 ) -> Made:
     """Make `learner_id`'s next set and commit it. `pictures` says whether every picture a built round draws is
     there, or None when that could not be found out (`ready.answer` on the served shapes by default). `quick` marks
@@ -617,6 +618,17 @@ def make(
         shown = f"{c.mode}|{slot.level}|{payload!r}"
         if shown in seen:
             return
+        if voiced is not None:
+            # last, since it costs the most (after the rounds left out for their tiles or as a repeat, which need no
+            # clip): every line as one whole clip, there, of a sensible length and heard back
+            try:
+                wrong = voiced(payload)
+            except Exception as e:  # its lines could not be worked out: the round's fault, not the night's
+                wrong = [f"Its voice could not be checked: {type(e).__name__}: {e}"]
+            if wrong:
+                out.dropped.setdefault(c.mode, []).extend(wrong)
+                failed[(c.mode, slot.level)] += 1
+                return
         seen.add(shown)
         out.watch += watch
         out.negative += negative
@@ -704,6 +716,7 @@ def make_all(
     shares: Mapping[str, float],
     only: Sequence[str] | None = None,
     hold: Sequence[str] = (),
+    voiced: Callable[[Mapping[str, Any]], list[str]] | None = None,
 ) -> list[Made]:
     """A set for every learner who is due one (or for `only`). One learner's failure does not stop the others: whatever
     goes wrong for one (their log, a template, the engine's choice) is that learner's failed night, recorded where it
@@ -711,7 +724,9 @@ def make_all(
     out: list[Made] = []
     for lid in only if only is not None else due(db, now):
         try:
-            out.append(make(db, lid, g, config, now, factor=factor, floor=floor, shares=shares, hold=hold))
+            out.append(
+                make(db, lid, g, config, now, factor=factor, floor=floor, shares=shares, hold=hold, voiced=voiced)
+            )
         except Exception as e:
             db.rollback()
             failed = Made(
@@ -781,6 +796,7 @@ def quick(
     shares: Mapping[str, float],
     pictures: Callable[[Mapping[str, Any]], bool | None] | None = None,
     hold: Sequence[str] = (),
+    voiced: Callable[[Mapping[str, Any]], list[str]] | None = None,
 ) -> Made:
     """The quick size: every unplayed round of the set in play (or only the named kinds') is built again as it was
     made. One that builds the same and still passes the checks stays. One that does not (its template, a picture or
@@ -803,6 +819,7 @@ def quick(
             pictures=pictures,
             hold=hold,
             quick=True,
+            voiced=voiced,
         )
         out.size = QUICK
         return out
@@ -830,6 +847,12 @@ def quick(
                 why = [f"{type(e).__name__}: {e}"]
                 continue
             shown = f"{slot.cand.mode}|{slot.level}|{payload!r}"
+            if not wrong and voiced is not None and payload != was:
+                # A round that comes out as it was keeps the clips the night checked; a new one has its own checked.
+                try:
+                    wrong = voiced(payload)
+                except Exception as e:
+                    wrong = [f"Its voice could not be checked: {type(e).__name__}: {e}"]
             if wrong:
                 why = wrong
             elif shown not in seen or (was is not None and payload == was):
@@ -910,6 +933,7 @@ def rebuild(
     floor: int,
     shares: Mapping[str, float],
     hold: Sequence[str] = (),
+    voiced: Callable[[Mapping[str, Any]], list[str]] | None = None,
 ) -> list[Made]:
     """The job by hand in one of three sizes (`SIZES`), for `only` or for everyone it applies to: withdraw and quick
     for every learner, full for every learner who is due a set. A rebuild that fails for a learner leaves their set
@@ -919,7 +943,9 @@ def rebuild(
     if size == WITHDRAW and not names:
         raise ValueError("Name the templates to withdraw.")
     if size == FULL:
-        return make_all(db, g, config, now, factor=factor, floor=floor, shares=shares, only=only, hold=hold)
+        return make_all(
+            db, g, config, now, factor=factor, floor=floor, shares=shares, only=only, hold=hold, voiced=voiced
+        )
     out: list[Made] = []
     for lid in only if only is not None else [x.id for x in store.list_learners(db)]:
         try:
@@ -927,7 +953,19 @@ def rebuild(
                 out.append(withdraw(db, lid, names))
             else:
                 out.append(
-                    quick(db, lid, g, config, now, names=names, factor=factor, floor=floor, shares=shares, hold=hold)
+                    quick(
+                        db,
+                        lid,
+                        g,
+                        config,
+                        now,
+                        names=names,
+                        factor=factor,
+                        floor=floor,
+                        shares=shares,
+                        hold=hold,
+                        voiced=voiced,
+                    )
                 )
         except Exception as e:
             db.rollback()
