@@ -139,3 +139,19 @@ def _synthetic_specs():
         syn.synthetic_templates_for_modes([Mode.LETTERS, Mode.ODD_START, Mode.OO_SOUND, Mode.SAME_OO, Mode.SAME_START])
     ):
         yield
+
+
+def test_a_letters_seed_keeps_its_answer_where_that_picture_is_still_used() -> None:
+    """A board from a stored template is marked by building it again, so leaving pictures out must not move the rest."""
+    import random
+
+    from flashtap import lexicon
+    from flashtap.templates import pool_pick
+
+    words = lexicon.words().letter_words
+    for seed in range(200):
+        first = random.Random(seed).choice(words)
+        answer = pool_pick._letters(random.Random(seed), None, 3, "").answer  # pyright: ignore[reportPrivateUsage]
+        if not (first.aliases and first.ambiguous):
+            assert answer == first
+        assert not (answer.aliases and answer.ambiguous)

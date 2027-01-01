@@ -11,7 +11,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from strata_python.testing import FakeModels, sine_wav
 
-from flashtap import cli, jobs, voice
+from flashtap import cli, cues, jobs, voice
 from flashtap.engine import made, model
 from flashtap.engine.policy import Config
 from flashtap.learners import store as learners
@@ -301,7 +301,9 @@ def test_the_night_drops_a_round_whose_voice_fails_and_names_it(
     assert good.status == made.GOOD
     assert good.dropped == {}
     rows = made.rounds_of(db, good.set_id)
+    # the round's own lines, and its kind's short cue, which the stored round does not carry
     said = {x for r in rows for x in voice.made_lines(r.payload)}
+    said |= {c[1] for r in rows if (c := cues.of(r.mode)) and c[1]}
     assert said == check.lines
     clips = store.read().clips
     assert said <= set(clips)

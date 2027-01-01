@@ -2003,6 +2003,25 @@ export interface components {
             /** Skills */
             skills: components["schemas"]["SkillRow"][];
         };
+        /**
+         * Cue
+         * @description A round's sign and short cue, and how much of its instructions this learner needs now.
+         */
+        Cue: {
+            /** Explain */
+            explain: boolean;
+            /** Known */
+            known: boolean;
+            /** Label */
+            label: string;
+            /** Say */
+            say: string;
+            /**
+             * Sign
+             * @enum {string}
+             */
+            sign: "same" | "different" | "listen" | "say" | "most" | "fewest" | "next" | "count" | "find" | "order" | "match" | "sort";
+        };
         /** Day */
         Day: {
             /** Date */
@@ -3233,6 +3252,7 @@ export interface components {
             at: string;
             /** Candidates */
             candidates: components["schemas"]["Candidate"][];
+            cue?: components["schemas"]["Cue"] | null;
             game?: components["schemas"]["GameOut"] | null;
             /** Id */
             id: string;

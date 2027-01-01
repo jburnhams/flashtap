@@ -1046,6 +1046,13 @@ def test_a_miss_is_followed_by_another_round_of_the_same_kind_and_step() -> None
     assert drawn([ok, a("shapes", 0, False, 1)]) != {"same"}  # another step of the kind is not the same question
     # One follow-up to a miss: a second miss of the kind and step lets the day move on.
     assert picker.follows([a("shapes", 1, False, 2), a("shapes", 1, False, 1)], NOW) is None
+    # A miss at the end of an earlier sitting was followed by nothing, so it does not use up this one's.
+    assert picker.follows([a("shapes", 1, False, 180), a("shapes", 1, False, 1)], NOW) == ("shapes", 1)
+    # A set played through keeps the rule: another of the kind and step, though it was not the longest unplayed.
+    missed = [ok, a("shapes", 1, False, 1)]
+    found = picker.choose([rows[1], rows[2], rows[0]], missed, NOW, "s:0", shares=SHARES, weights=WEIGHTS, again=True)
+    assert found is not None
+    assert found[0].id == "same"
     # Not across sittings, and never a negative round, which does not follow a miss.
     assert picker.follows([a("shapes", 1, False, 180)], NOW) is None
     assert picker.follows([a("shapes", 1, False, 1, negative=True)], NOW) is None

@@ -18,7 +18,7 @@ from typing import Any, cast
 
 from strata_python.templates import EtchAsset, VerificationContext, VerificationIssue
 
-from flashtap import artwork
+from flashtap import artwork, cues
 from flashtap.engine import marks
 
 KINDS = ("picture", "diagram", "scene")
@@ -89,6 +89,18 @@ def underspecified(spec: Mapping[str, Any]) -> list[VerificationIssue]:
                 message=str(e),
             )
         )
+    try:
+        cues.declared(cast("Mapping[str, Any]", spec.get("extensions") or {}))
+    except ValueError as e:
+        out.append(
+            VerificationIssue(
+                code="CUE_INVALID",
+                severity="error",
+                stage="references",
+                path=f"/extensions/{cues.MARK}",
+                message=str(e),
+            )
+        )
     return out + [
         VerificationIssue(
             code="ASSET_UNDESCRIBED",
@@ -102,12 +114,12 @@ def underspecified(spec: Mapping[str, Any]) -> list[VerificationIssue]:
     ]
 
 
-OURS = frozenset({"assets", marks.MARK})
+OURS = frozenset({"assets", marks.MARK, cues.MARK})
 
 
 def for_verifier(spec: dict[str, Any]) -> dict[str, Any]:
     """`spec` without `extensions.assets`, which is this module's, and the `negative` mark (`engine/marks.py`), which
-    the night job and the picker read: neither is a generator's, and a generator refuses a key it does not know."""
+    the night job and the picker read, and the `cue` (`cues.py`), which Play reads: none is a generator's, and a generator refuses a key it does not know."""
     extensions = cast("dict[str, Any]", spec.get("extensions") or {})
     if not OURS & extensions.keys():
         return spec

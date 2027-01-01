@@ -665,7 +665,7 @@ class Policy:
     # 62 (0.123.0): DB-backed round templates (`template_policy.py`) drive candidates, skills, `transfer_for`, `area`, `scheduling`, and `steps` with `(template_id, target_skill)` candidate/stair keys via `strata_python.recommend`; 1..61 stay strictly frozen for replay.
     # 63 (0.124.0): WIP-capped, easiest-first `trial` canary scheduling (`T1 calibration -> T2 ramp`, max 1 per sitting, never first round, never frustrated, `Attempt.trial=True` BKT isolation); 1..62 stay strictly frozen for replay.
     # 64 (0.136.0): a rushed miss (learners/taps.py) moves a skill's estimate three tenths as far as a considered one (`model.Params.rushed`); 63 and before fold every miss whole, so they replay.
-    # 65 (0.142.0): two right in a row before a step up from a two-tile round (`model.Params.two_tile_up`), and the clock's quarters held until the hours are steady at their top step (`template_policy.HOLDS`); 64 and before step up on one, so they replay.
+    # 65 (0.144.0): two right in a row before a step up from a two-tile round (`model.Params.two_tile_up`), and the clock's quarters held until the hours are steady at their top step (`template_policy.HOLDS`); 64 and before step up on one, so they replay.
     version: int = 65
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often

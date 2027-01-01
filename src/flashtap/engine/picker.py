@@ -43,7 +43,7 @@ from flashtap.learners.models import Attempt, Decision, MadeRound, Tombstone, ut
 from flashtap.learners.store import Event
 from flashtap.settings import PICKER_WEIGHTS
 
-# 4 (0.142.0): a miss is followed at once by another round of the same kind and step (`follows`).
+# 4 (0.144.0): a miss is followed at once by another round of the same kind and step (`follows`).
 # 3 (0.133.0): a missed round comes back, a round seen before counts for less, one session a day.
 POLICY = "picker@4"
 TARGET = 0.75  # the share of right first answers a day should come to
@@ -296,7 +296,13 @@ def follows(history: Sequence[Answer], now: datetime) -> tuple[str, int | None] 
     if not history or history[-1].right or history[-1].negative or now - history[-1].at >= GAP:
         return None
     last = history[-1]
-    if len(history) > 1 and not history[-2].right and (history[-2].mode, history[-2].level) == (last.mode, last.level):
+    before = history[-2] if len(history) > 1 else None
+    if (
+        before is not None
+        and not before.right
+        and (before.mode, before.level) == (last.mode, last.level)
+        and last.at - before.at < GAP  # a miss at the end of an earlier sitting was followed by nothing
+    ):
         return None
     return last.mode, last.level
 
@@ -441,10 +447,10 @@ def choose(
     may = [s for s in scored if not (s.negative and (crowded or first)) and not (s.watch and first)]
     may = may or [s for s in scored if not (s.negative and crowded)] or scored
     # Straight after a miss, another round of the same kind and step when the set has one that may be played.
-    after = None if again else follows(history, now)
+    after = follows(history, now)
     same_again = [s for s in may if (s.mode, s.level) == after and not s.negative] if after else []
     if again:
-        ranked = may  # in the order given: least recently played first
+        ranked = same_again or may  # in the order given: least recently played first
     elif same_again:
         ranked = sorted(same_again, key=lambda s: (-s.score, s.id))
     elif opener:

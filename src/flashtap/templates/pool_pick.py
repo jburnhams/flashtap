@@ -212,12 +212,21 @@ def _letters(rng: random.Random, top: int | None, choices: int, why: str) -> Sce
     and not the picture or a fine difference. A picture with a second name on another sound is never used: a learner
     who says "peanut" for the nut is right about what they see."""
     del top, why
-    words = tuple(t for t in lexicon.words().letter_words if not (t.aliases and t.ambiguous))
+    words = lexicon.words().letter_words
+
+    def twice_named(t: Thing) -> bool:
+        return bool(t.aliases and t.ambiguous)
+
+    # Left out after each draw, not before it, so a seed gives the answer it gave before they were: a board from a
+    # stored template that was on a screen while this changed is marked as it was shown.
     answer = rng.choice(words)
+    while twice_named(answer):
+        answer = rng.choice(words)
     letter = answer.letter or ""
     phoneme = answer.onset.phoneme if answer.onset else ""
     others = [t for t in words if not t.starts_with(phoneme)]
     rng.shuffle(others)
+    others = [t for t in others if not twice_named(t)]
     look = set(dx.confusable_graphemes(letter.lower()))
     near = set(dx.phonological_neighbours(phoneme))
     preferred = [(t, dx.CONFUSABLE_GRAPHEME) for t in others if t.onset and t.onset.grapheme in look]

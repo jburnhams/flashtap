@@ -1421,6 +1421,54 @@
     "title": "ContentSummary",
     "type": "object"
    },
+   "Cue": {
+    "description": "A round's sign and short cue, and how much of its instructions this learner needs now.",
+    "properties": {
+     "explain": {
+      "title": "Explain",
+      "type": "boolean"
+     },
+     "known": {
+      "title": "Known",
+      "type": "boolean"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "say": {
+      "title": "Say",
+      "type": "string"
+     },
+     "sign": {
+      "enum": [
+       "same",
+       "different",
+       "listen",
+       "say",
+       "most",
+       "fewest",
+       "next",
+       "count",
+       "find",
+       "order",
+       "match",
+       "sort"
+      ],
+      "title": "Sign",
+      "type": "string"
+     }
+    },
+    "required": [
+     "sign",
+     "label",
+     "say",
+     "known",
+     "explain"
+    ],
+    "title": "Cue",
+    "type": "object"
+   },
    "Day": {
     "properties": {
      "date": {
@@ -5286,6 +5334,16 @@
       },
       "title": "Candidates",
       "type": "array"
+     },
+     "cue": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Cue"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "game": {
       "anyOf": [

@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
-from flashtap import rounds, served
+from flashtap import cues, rounds, served
 from flashtap.engine import held, shared, simulate
 from flashtap.engine.evaluate import Score, scores
 from flashtap.engine.model import Graph, fold
@@ -46,7 +46,7 @@ from flashtap.engine.replay import as_of, likes_from, past_of, replay
 from flashtap.games import GameOut
 from flashtap.learners import store
 from flashtap.learners.evidence import told_as_of
-from flashtap.learners.models import Decision, MadeRound, Sitting, utc
+from flashtap.learners.models import Attempt, Decision, MadeRound, Sitting, utc
 from flashtap.learners.store import Conflict, Event, IdText, now
 from flashtap.mechanics import Mode, Round
 from flashtap.pictures import ready
@@ -131,6 +131,9 @@ class Next(BaseModel):
     offers: list[OfferOut] | None = None  # a choice's two rounds; `round` is the picked one's once picked
     picked: int | None = None
     rate: bool = False  # ask how the round was (three faces) once it is over
+    # the round's sign and short cue, and how much of its sentence this learner still needs (`cues.py`); None: the
+    # sentence is said whole and then the board opens
+    cue: cues.Cue | None = None
     game: GameOut | None = None  # a stand-alone game offered before the round (`games.py`)
 
 
@@ -226,6 +229,41 @@ build_round = _build_for
 engine_of = _engine_of
 
 
+def _first_answers(db: Session, d: Logged, mode: str) -> list[bool]:
+    """Whether the learner's latest first answers to this kind before decision `d` were right, oldest first: as many as
+    `cues` asks about. Read up to the decision's own time, so the decision built again later says the same."""
+    learner = select(Sitting.learner_id).where(Sitting.id == d.session_id).scalar_subquery()
+    latest = db.scalars(
+        select(Attempt.first_correct)
+        .where(Attempt.learner_id == learner, Attempt.mode == mode, Attempt.answered_at <= d.at)
+        .order_by(Attempt.answered_at.desc(), Attempt.event_id)
+        .limit(cues.KNOWN_ROUNDS)
+    )
+    return list(latest)[::-1]
+
+
+def _cue(
+    db: Session,
+    d: Logged,
+    r: Round | None,
+    tr: TemplateRoundOut | None,
+    templates: Mapping[str, "RuntimeTemplate"] | None,
+) -> cues.Cue | None:
+    shown = r or tr
+    if shown is None:
+        return None
+    mode = r.mode.value if r is not None else tr.template_id if tr is not None else ""
+    tpl = (templates or {}).get(mode)
+    return cues.for_round(
+        mode,
+        tpl.spec.extensions if tpl is not None else None,
+        prompt=shown.prompt,
+        hear=shown.hear,
+        lead=shown.lead,
+        first_answers=_first_answers(db, d, tr.candidate_key if tr is not None else mode),
+    )
+
+
 def _out(
     db: Session,
     d: Logged,
@@ -312,6 +350,7 @@ def _out(
         offers=offers,
         picked=d.picked,
         rate=d.rate,
+        cue=_cue(db, d, r, tr, templates),
     )
 
 

@@ -1481,7 +1481,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@61",  # 0.109.0: frozen legacy replay version before utility@62 DB-backed templates
             "utility@62",  # 0.123.0: frozen DB-backed replay version before utility@63 canary trials
             "utility@63",  # 0.133.0: no longer the current version, so it replays (a rushed miss counts for less from 64)
-            "utility@64",  # 0.142.0: no longer the current version, so it replays (two right to leave a two-tile step came at 65)
+            "utility@64",  # 0.144.0: no longer the current version, so it replays (two right to leave a two-tile step came at 65)
             "utility@59",  # 0.107.0: no longer the current version, so it replays (the story and lesson kinds stopped being offered at 60)
             "utility@58",  # 0.106.0: no longer the current version, so it replays (a stuck skill, a cap on one kind and a novelty bonus came at 59)
             "utility@55",  # 0.103.0: no longer the current version, so it replays (the five held-back story kinds opened at 56)
