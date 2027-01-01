@@ -712,6 +712,16 @@ def test_the_first_step_of_which_word_is_it_keeps_to_three_letter_words():
     assert any(len(o.word) > 4 for s in range(50) for o in ph.word_for_picture(random.Random(s), 3).options)
 
 
+def test_the_middle_step_of_which_word_is_it_has_no_clusters():
+    vowels = ph.VOWEL_LETTERS
+    spelt = {t.word: [g.grapheme for g in t.sounds] for t in ph._things()}  # pyright: ignore[reportPrivateUsage]
+    words = {o.word for s in range(200) for o in ph.word_for_picture(random.Random(s), 3, top=1).options}
+    for word in words:
+        assert "x" not in word
+        assert "".join("v" if g[0] in vowels else "c" for g in spelt[word]).count("cc") == 0, word
+    assert any(len(w) > 3 for w in words)  # wider than the first step: a letter pair is one sound
+
+
 def test_the_later_steps_of_cluster_counting_ask_endings_half_the_time():
     asked = [phase4.count_cluster_sounds(random.Random(seed), 3, phase4.AT_START_OR_END).hear for seed in range(300)]
     ends = {t.word for t in phase4.clusters(phase4.AT_START_OR_END) if phase4._run(t, True)}

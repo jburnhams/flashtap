@@ -38,6 +38,7 @@ class Thing:
     sounds: tuple[GPC, ...] = ()
     sentences: tuple[str, ...] = ()  # said before Hear and find's question (packs/sentences.toml, sentences.py)
     level: int = 0  # 0 every kind may use it; 1 to 3 only Matching, Hear and find and Listen, from a step that opens it
+    start_unsure: bool = False  # confusable with a word whose first sound is not known
     age: float = 0  # years a sound word (soundwords.py) is usually learnt at; 0 for a packaged word
 
     @property
@@ -79,8 +80,9 @@ class Thing:
     @property
     def ambiguous(self) -> bool:
         """Its names, or those of words it is confusable with, do not all start with the same sound, so a first-sound
-        question could take it either way."""
-        return len(self.onsets) > 1
+        question could take it either way. A confusable word whose first sound is not known counts as another one: the
+        live list had no sounds for "mouse", so a rat drawn much like one was sorted under r."""
+        return len(self.onsets) > 1 or self.start_unsure
 
     def starts_with(self, phoneme: str) -> bool:
         return phoneme in self.onsets
@@ -264,6 +266,7 @@ def words() -> Lexicon:
                 *(_alias_onset(a, r) for a in w.aliases),
                 *(g for cid in sorted(confusables_by_id[w.id] - {w.id}) if (g := onset_by_id.get(cid)) is not None),
             ),
+            start_unsure=any(onset_by_id.get(cid) is None for cid in confusables_by_id[w.id] - {w.id}),
             confusable_ids=frozenset(id_map[cid] for cid in confusables_by_id[w.id] - {w.id} if cid in id_map),
             colour=w.colour or None,
             shape=w.shape or None,

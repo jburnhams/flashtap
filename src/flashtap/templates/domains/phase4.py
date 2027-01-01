@@ -74,13 +74,14 @@ UNCLEAR_PICTURES = frozenset({"shelf", "stand"})
 
 @cache
 def clusters(top: int) -> tuple[Thing, ...]:
-    """One-syllable words with a cluster at the start, and from the second step at the end too."""
+    """One-syllable words with a cluster at the start, and from the second step at the end too. A word with one at each
+    end (stamp, frost) is two clusters to read, so the first step leaves it out."""
     return tuple(
         t
         for t in _segmented()
         if _vowels(t) == 1
         and t.word not in UNCLEAR_PICTURES
-        and (_run(t, False) or (top >= AT_START_OR_END and _run(t, True)))
+        and (_run(t, False) or _run(t, True) if top >= AT_START_OR_END else _run(t, False) and not _run(t, True))
     )
 
 

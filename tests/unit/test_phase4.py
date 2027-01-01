@@ -5,7 +5,8 @@ import random
 import pytest
 
 from flashtap import distractors as dx
-from flashtap import rounds
+from flashtap import lexicon, rounds
+from flashtap.content.model import GPC
 from flashtap.lexicon import Thing
 from flashtap.mechanics import Mode
 from flashtap.templates.domains import phase4
@@ -190,3 +191,21 @@ def _synthetic_specs():
         )
     ):
         yield
+
+
+def test_a_word_with_a_cluster_at_each_end_waits_for_the_later_steps(monkeypatch: pytest.MonkeyPatch) -> None:
+    def gpc(letter: str) -> GPC:
+        return GPC(grapheme=letter, phoneme=letter, example=letter)
+
+    def word(w: str) -> lexicon.Thing:
+        return lexicon.Thing(
+            id=w, picture=w, word=w, category="things", article="a", onset=gpc(w[0]), sounds=tuple(map(gpc, w))
+        )
+
+    monkeypatch.setattr(phase4, "_segmented", lambda: (word("frog"), word("stamp"), word("nest"), word("cat")))
+    phase4.clusters.cache_clear()
+    try:
+        assert [t.word for t in phase4.clusters(phase4.AT_START)] == ["frog"]
+        assert [t.word for t in phase4.clusters(phase4.AT_START_OR_END)] == ["frog", "stamp", "nest"]
+    finally:
+        phase4.clusters.cache_clear()

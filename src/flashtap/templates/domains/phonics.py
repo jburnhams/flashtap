@@ -35,6 +35,7 @@ import random
 from collections.abc import Callable, Sequence
 from difflib import SequenceMatcher
 from functools import cache
+from itertools import pairwise
 
 from flashtap import blend, lexicon
 from flashtap import distractors as dx
@@ -814,16 +815,32 @@ def _short_words() -> tuple[Thing, ...]:
     return tuple(t for t in _things() if len(t.sounds) == len(t.word) == 3 and "x" not in t.word)
 
 
+@cache
+def _plain_words() -> tuple[Thing, ...]:
+    """One vowel sound and no two consonant sounds together, a letter pair being one sound (cat, ship, duck; not frog,
+    nest or fox, whose x says two): every word a learner who has met no cluster can read."""
+    return tuple(
+        t
+        for t in _things()
+        if sum(g.grapheme[0] in VOWEL_LETTERS for g in t.sounds) == 1
+        and "x" not in t.word
+        and not any(
+            a.grapheme[0] not in VOWEL_LETTERS and b.grapheme[0] not in VOWEL_LETTERS for a, b in pairwise(t.sounds)
+        )
+    )
+
+
 def word_for_picture(rng: random.Random, choices: int, own: tuple[Thing, ...] = (), top: int | None = None) -> Body:
     """Read the word the other way round: the picture is given, and its word is found among written ones that start
     the same or rhyme with it. `top` 0 keeps to three-letter words, right and wrong: a first step that asked "picnic"
-    beside "paint" was not one. Anything else is every word, as before."""
+    beside "paint" was not one. 1 is words with no cluster in them ("frog" is another skill's). Anything else is every
+    word, as before."""
     if own:
         things = own
         answer, mates = _own_draw(rng, choices, own)
         alike = tuple(o for o in own if o is not answer and o.word[-2:] == answer.word[-2:] and o not in mates)
     else:
-        things = _short_words() if top == 0 else _things()
+        things = _short_words() if top == 0 else _plain_words() if top == 1 else _things()
         answer = rng.choice(things)
         mates = [t for t in _letter_mates(answer) if t in things]
         alike = tuple(t for t in _rhymes(answer) if t in things)
