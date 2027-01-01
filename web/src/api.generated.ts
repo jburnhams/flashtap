@@ -1875,6 +1875,25 @@ export interface components {
             /** Skills */
             skills: components["schemas"]["SkillRow"][];
         };
+        /**
+         * Cue
+         * @description A round's sign and short cue, and how much of its instructions this learner needs now.
+         */
+        Cue: {
+            /** Explain */
+            explain: boolean;
+            /** Known */
+            known: boolean;
+            /** Label */
+            label: string;
+            /** Say */
+            say: string;
+            /**
+             * Sign
+             * @enum {string}
+             */
+            sign: "same" | "different" | "listen" | "say" | "most" | "fewest" | "next" | "count" | "find" | "order" | "match" | "sort";
+        };
         /** Day */
         Day: {
             /** Date */
@@ -3101,6 +3120,7 @@ export interface components {
             at: string;
             /** Candidates */
             candidates: components["schemas"]["Candidate"][];
+            cue?: components["schemas"]["Cue"] | null;
             game?: components["schemas"]["GameOut"] | null;
             /** Id */
             id: string;
@@ -4002,7 +4022,7 @@ export interface components {
             learner_id?: string | null;
             /**
              * Policy
-             * @default utility@64
+             * @default utility@65
              */
             policy: string;
             simulated?: components["schemas"]["SimulatedIn"] | null;
@@ -5609,7 +5629,7 @@ export interface components {
          * @description Rationale codes (§15 "validated item + rationale codes"): what a decision is for.
          * @enum {string}
          */
-        Why: "placement_probe" | "introduce" | "practise" | "spaced_review" | "consolidate" | "diagnostic_contrast" | "easier_after_misses" | "exploration" | "break_due" | "frustration_break" | "session_cap_rounds" | "session_cap_minutes" | "offered_choice" | "liked" | "step_up" | "step_down" | "misconception_probe" | "transfer_probe" | "longer_run" | "eased_after_slow" | "breather" | "variety_override" | "taste_of_harder" | "warm_up" | "trial_calibration" | "trial_ramp" | "made_ahead" | "on_watch" | "gentle_opener" | "missed_before" | "seen_again";
+        Why: "placement_probe" | "introduce" | "practise" | "spaced_review" | "consolidate" | "diagnostic_contrast" | "easier_after_misses" | "exploration" | "break_due" | "frustration_break" | "session_cap_rounds" | "session_cap_minutes" | "offered_choice" | "liked" | "step_up" | "step_down" | "misconception_probe" | "transfer_probe" | "longer_run" | "eased_after_slow" | "breather" | "variety_override" | "taste_of_harder" | "warm_up" | "trial_calibration" | "trial_ramp" | "made_ahead" | "on_watch" | "gentle_opener" | "missed_before" | "same_after_miss" | "seen_again";
         /**
          * Step
          * @description One step of a kind's difficulty, in a grown-up's words.

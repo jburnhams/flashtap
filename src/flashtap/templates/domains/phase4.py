@@ -26,7 +26,16 @@ from flashtap.content.model import GPC
 from flashtap.kinds import Body
 from flashtap.lexicon import Thing
 from flashtap.mechanics import InvalidRound, Option
-from flashtap.templates.domains.phonics import MOST, VOWEL_LETTERS, counted, letters, picture_options, rime, said
+from flashtap.templates.domains.phonics import (
+    MOST,
+    VOWEL_LETTERS,
+    counted,
+    letters,
+    nearest,
+    picture_options,
+    rime,
+    said,
+)
 
 # `top` for the cluster kinds: 0 a cluster at the start of the word (frog, star); 1 at the end too (nest, milk).
 AT_START, AT_START_OR_END = 0, 1
@@ -58,11 +67,19 @@ def _run(t: Thing, end: bool) -> bool:
     )
 
 
+# Never asked: the picture is of something else to anyone who does not know the word ("stand" is a boy).
+UNCLEAR_PICTURES = frozenset({"stand"})
+
+
 @cache
 def clusters(top: int) -> tuple[Thing, ...]:
     """One-syllable words with a cluster at the start, and from the second step at the end too."""
     return tuple(
-        t for t in _segmented() if _vowels(t) == 1 and (_run(t, False) or (top >= AT_START_OR_END and _run(t, True)))
+        t
+        for t in _segmented()
+        if _vowels(t) == 1
+        and t.word not in UNCLEAR_PICTURES
+        and (_run(t, False) or (top >= AT_START_OR_END and _run(t, True)))
     )
 
 
@@ -70,6 +87,14 @@ def clusters(top: int) -> tuple[Thing, ...]:
 def long_words() -> tuple[Thing, ...]:
     """Words of two syllables or more: those with two vowel sounds or more."""
     return tuple(t for t in _segmented() if _vowels(t) >= 2)
+
+
+def _cluster_word(rng: random.Random, top: int) -> Thing:
+    """A word for a cluster round. Most words have theirs at the start, so a step that has the end too picks which end
+    first: from the whole list a learner hardly met one (nest, milk)."""
+    words = clusters(top)
+    ending = [t for t in words if _run(t, True)] if top >= AT_START_OR_END else []
+    return rng.choice(ending if ending and rng.random() < 0.5 else words)
 
 
 def _cuts(t: Thing) -> list[int]:
@@ -143,7 +168,7 @@ def _look_alikes(rng: random.Random, answer: Thing, choices: int, pool: tuple[Th
 
 def read_cluster(rng: random.Random, choices: int, top: int | None = None) -> Body:
     top = AT_START_OR_END if top is None else top
-    answer = rng.choice(clusters(top))
+    answer = _cluster_word(rng, top)
     return Body(
         prompt="Read the word, then tap its picture.",  # the word is printed and never said: reading it is the skill
         show=answer.word,
@@ -154,7 +179,7 @@ def read_cluster(rng: random.Random, choices: int, top: int | None = None) -> Bo
 
 def cluster_word_for_picture(rng: random.Random, choices: int) -> Body:
     """Read a cluster word the other way round: the picture is given and its word found among written ones."""
-    answer = rng.choice(clusters(AT_START_OR_END))
+    answer = _cluster_word(rng, AT_START_OR_END)
     return _word_for_picture(answer, _look_alikes(rng, answer, choices, _segmented()))
 
 
@@ -241,10 +266,10 @@ def cluster_sounds_picture(rng: random.Random, choices: int) -> Body:
 
 
 def _long_choices(rng: random.Random, answer: Thing, choices: int) -> list[tuple[Thing, str]]:
-    """The answer and its wrong words, shuffled: another long word first (length is no clue, and two choices are both long), then a same-start word."""
+    """The answer and its wrong words, shuffled: the long words spelt most like it first (length is no clue, and a word
+    with nothing in common is ruled out by one letter), with one that starts the same after the first."""
     pool = _segmented()
-    longs = [(t, dx.RANDOM) for t in long_words() if t.id != answer.id]
-    rng.shuffle(longs)
+    longs = nearest(rng, answer, long_words())
     starts = [(t, dx.SAME_START) for t in pool if t.id != answer.id and t.word[0] == answer.word[0]]
     rng.shuffle(starts)
     wrong = dx.fill(rng, min(choices, MOST) - 1, longs[:1] + starts[:1] + longs[1:], pool, {answer})

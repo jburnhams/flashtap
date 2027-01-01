@@ -1,7 +1,7 @@
 """The engine's draw: which of the open candidates is played, and every one's chance of it.
 
 A softmax of the scores, mixed with a small uniform share that goes to each area alike and then to each kind in it, so a
-subject with many kinds is not put forward more often for having them. From utility@53 until 0.148.0 this was
+subject with many kinds is not put forward more often for having them. From utility@53 until 0.153.0 this was
 `strata_python.recommend.decide`; the plan (learning-research design/flashtap-way-forward.md, phase 2) takes Flashtap
 off that recommender, since the draw was all it gave. The arithmetic, its order and the seed are kept exactly as they
 were, because a replay of any decision since utility@53 must make the same draw: change none of them without a new

@@ -199,6 +199,7 @@ from flashtap.engine.features import Learned
 from flashtap.engine.features import score as learned_score
 from flashtap.engine.model import (
     CALM_STAIR,
+    LUCKY_TAP,
     QUICK_STAIR,
     SHAPE,
     SHAPES,
@@ -268,6 +269,7 @@ class Why(StrEnum):
     WATCH = "on_watch"  # a made round of a ready draft that has never been live (`engine/marks.py`)
     GENTLE = "gentle_opener"  # the first question after time away: a likely right answer on a kind they know
     BACK = "missed_before"  # missed earlier today with no second try: back once, after a few other rounds
+    FOLLOW = "same_after_miss"  # another round of the kind and step just missed, straight after it (picker@5)
     AGAIN = "seen_again"  # the day's set had been played through, so a round shown before came round
 
 
@@ -651,7 +653,7 @@ class Policy:
     # 50 (0.99.0): put seasons or a life cycle in order round a ring (`seasons_ring`, `life_ring`), the first science kinds.
     # 51 (0.100.0): make a tally or a pictogram a count at a time (`make_tally`, `make_pictogram`), the first chart-building kinds.
     # 52 (0.101.0): steer a robot on a grid, make a picture match across a line, mix two paints and predict float or sink (`kinds/robot.py`, `mirror.py`, `paints.py`, `floating.py`), each with a held-out form.
-    # 53 (0.101.1): the draw is made by `_engine_draw` (`draw.py`; the shared recommender's until 0.148.0, which draws alike): the same chances,
+    # 53 (0.101.1): the draw is made by `_engine_draw` (`draw.py`; the shared recommender's until 0.153.0, which draws alike): the same chances,
     # so a session plays alike, but a different draw for a given key; 52 and before keep their own and replay.
     # 54 (0.102.0): tap a beat, hear which sound is higher or louder and switch on a rhythm (`kinds/beats.py`, `tones.py`, `rhythm.py`), each with a held-out form.
     # 55 (0.103.0): how a character felt, the thing a story never named and what happened right after an event (`story_feelings`, `story_notin`, `story_next`), each credited with the story skill.
@@ -664,7 +666,8 @@ class Policy:
     # 62 (0.123.0): DB-backed round templates (`template_policy.py`) drive candidates, skills, `transfer_for`, `area`, `scheduling`, and `steps` with `(template_id, target_skill)` candidate/stair keys; 1..61 stay strictly frozen for replay.
     # 63 (0.124.0): WIP-capped, easiest-first `trial` canary scheduling (`T1 calibration -> T2 ramp`, max 1 per sitting, never first round, never frustrated, `Attempt.trial=True` BKT isolation); 1..62 stay strictly frozen for replay.
     # 64 (0.136.0): a rushed miss (learners/taps.py) moves a skill's estimate three tenths as far as a considered one (`model.Params.rushed`); 63 and before fold every miss whole, so they replay.
-    version: int = 64
+    # 65 (0.145.0): two right in a row before a step up from a two-tile round (`model.Params.two_tile_up`), and the clock's quarters held until the hours are steady at their top step (`template_policy.HOLDS`); 64 and before step up on one, so they replay.
+    version: int = 65
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -675,11 +678,13 @@ class Policy:
 
     @property
     def params(self) -> Params:
-        """The learner model's numbers this version folds with: a rushed miss counting less from 64, timing from 13, the calm climb from 10, a
+        """The learner model's numbers this version folds with: two right in a row to leave a two-tile step from 65, a rushed miss counting less from 64, timing from 13, the calm climb from 10, a
         step on every answer from 9, three up and two down before. Replay and the simulation both fold with them, so
         an older version is remade and scored as it was."""
-        if self.version >= RUSHED_FROM:
+        if self.version >= TWO_TILES_FROM:
             return Params()
+        if self.version >= RUSHED_FROM:
+            return Params(**LUCKY_TAP)
         if self.version >= MIX_FROM:
             return Params(**WHOLE_MISS)
         if self.version >= CALM_FROM:
@@ -1122,6 +1127,7 @@ QUICK_FROM = 9  # the first version whose stairs move on every first answer
 CALM_FROM = 10  # the first version whose stairs climb more slowly while the learner is struggling anywhere
 LONGER_FROM = 11  # the first version that plays a run going well past its set length
 RUSHED_FROM = 64  # the first version whose estimates move less on a rushed miss (`model.Params.rushed`)
+TWO_TILES_FROM = 65  # the first version that asks two right in a row to leave a two-tile step
 MIX_FROM = 13  # the first version that reads answer times on the stairs and mixes breathers into a run
 LEARNED_FROM = 14  # the first version that weighs the learning terms by a fit, when the session has one
 TIME_FROM = 15  # the first version with the days and months kinds
@@ -1584,6 +1590,7 @@ REPLAYS = frozenset(OFFERS) | {
     f"utility@{TEMPLATES_FROM}",
     f"utility@{TRIALS_FROM}",
     f"utility@{RUSHED_FROM}",
+    f"utility@{TWO_TILES_FROM}",
 }  # logged policies the current code remakes exactly
 
 
@@ -2172,6 +2179,7 @@ _SAY: dict[Why, str] = {
     Why.WATCH: "A new round, being watched as it is first played.",
     Why.GENTLE: "The first after some time away, so one that is likely to go right.",
     Why.BACK: "Missed earlier today with no second go, so it is back once more.",
+    Why.FOLLOW: "The last one of this kind was missed, so here is another at the same step straight away.",
     Why.AGAIN: "No round made for today is left to play for the first time, so this one has come round again.",
 }
 

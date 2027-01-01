@@ -17,9 +17,9 @@ For each learner who has played in the last 14 days, or who has no set yet:
 | Step | What happens | Plan step |
 | --- | --- | --- |
 | How many | `made_factor` (2) times the most rounds answered in one day of the last 30, never under `made_floor` (40). A day runs 04:00 to 04:00 local time | 1 |
-| Which rounds | The kinds and steps the present engine would weigh for the learner now (its candidates that are not set aside), less those far from the band of their own area: see "which rounds, in what order" (0.146.0) | 2 |
+| Which rounds | The kinds and steps the present engine would weigh for the learner now (its candidates that are not set aside), less those far from the band of their own area: see "which rounds, in what order" (0.151.0) | 2 |
 | Shares | `made_shares`: reading 35, number 30, measures 10, stories 10, world 10, other 5. An area short of rounds passes the rest of its share on; an area with no share is used only when the others run out. Areas are read from the skill id (`made.AREAS`) | 3 |
-| Spread | Each kind at the learner's step, one below and one above, where it has them (until 0.145.0 the whole set was a step low: the engine's warm-up for a session's first round was read as the learner's step). Two rounds of a kind at a step, or more when few kinds are open | 4 |
+| Spread | Each kind at the learner's step, one below and one above, where it has them (until 0.150.0 the whole set was a step low: the engine's warm-up for a session's first round was read as the learner's step). Two rounds of a kind at a step, or more when few kinds are open | 4 |
 | Fixed | Each round is built once and stored as it will be sent, with what rebuilds it | 5 |
 | Checks | Tile ids differ; tiles look different; a choose round has one right tile; a prompt and a spoken line; every picture is there (`pictures/ready.py`; where strata-etch is set and does not answer, the round is dropped, not passed). A failed round is dropped, counted against its kind, and its place filled from the rest of the plan | 7, in part |
 | Carry over | An unplayed round of the last good set stays when its kind and step are still wanted and it builds exactly as before | 10 |
@@ -49,7 +49,8 @@ settings `picker` (on or off) and `picker_weights`.
 
 The engine still decides when a session breaks, ends or offers a choice of two, and still plays its own canary
 trials. Where it would play a round and the learner has a good set, the picker's round is played in its place, with
-the policy `picker@5` (`picker@4` in 0.141.0, `picker@3` in 0.133.0, `picker@2` in 0.130.0, `picker@1` before) and the reason `made_ahead`.
+the policy `picker@6` (`picker@5` in 0.145.0, `picker@4` in 0.141.0, `picker@3` in 0.133.0, `picker@2` in 0.130.0, `picker@1` before) and the reason `made_ahead`, with
+`same_after_miss` beside it where the round follows a miss of its kind and step.
 
 | Part | What happens | Plan |
 | --- | --- | --- |
@@ -117,9 +118,9 @@ Code: `src/flashtap/engine/marks.py`; the columns `made_rounds.watch` and `made_
 | Part | What happens |
 | --- | --- |
 | Ready | A template that has never been live, is no built-in kind, and whose latest version has a clean review: nothing found, or minor points only on a version revised since an earlier review (`templates/reviews.py` applies that rule when it keeps a review). No trial slot and no approval |
-| On watch | The night job weighs a ready draft as it weighs a live kind, so the pathway, its prerequisites and its voice decide whether this learner may meet it. Its rounds are marked on watch: at most a fifth of the set, and three rounds of one template until it has six answers from anyone |
+| On watch | The night job weighs a ready draft as it weighs a live kind, so the pathway, its prerequisites and its voice decide whether this learner may meet it. Since 0.146.0 it also waits for every skill the curriculum puts before its own (`engine/waits.py`), one that only another draft teaches included: the engine passes over a prerequisite no live kind teaches, which let a hard spelling round reach a learner on first letters. Its rounds are marked on watch: at most a fifth of the set, and three rounds of one template until it has six answers from anyone |
 | The hold list | `made_hold` (default `stories,lessons`): templates, kinds and groups the night job never makes, live or draft, whatever their review says. A name may use `*`; the groups are `stories` (kinds named `story_...`, and templates of the story overlay generator) and `lessons` (`lesson_...`, the lesson overlay generator); `none` holds nothing. A held area's share passes to the others |
-| The negative mark | A template carries `extensions.negative`: `true` for every step, or the list of steps, counted from 0, that ask for the one that is not, is different or is wrong. Verify refuses any other value (`NEGATIVE_MARK_INVALID`). The built-in kinds Odd start, Odd rhyme, Fix the story and Not in the story carry it in code (`marks.NATIVE_NEGATIVE`) |
+| The negative mark | A template carries `extensions.negative`: `true` for every step, or the list of steps, counted from 0, that ask for the one that is not, is different or is wrong. Verify refuses any other value (`NEGATIVE_MARK_INVALID`). The built-in kinds Odd start, Odd rhyme, Fix the story and Not in the story carry it in code (`marks.NATIVE_NEGATIVE`). Since 0.144.0 the steps a review named (`negative_steps`) count too, when the writer left the mark out |
 | Negative rounds in a set | At most a tenth. One is made only with three tiles or more, and only once the learner is steady (five answers, 80% of them right, the latest counting most) on a kind that asks the same skill as a positive question, where there is one |
 | In play | A round on watch is played while its template is still the version made, not retired, not made live, and not held; its decision carries the reason `on_watch`. Its answer is judged and counted like any other |
 | The picker (since `picker@2`) | A negative round is not played within five rounds of another, nor straight after a miss. Neither a negative round nor one on watch opens a session or follows two hours away. Each rule gives way only when it would leave nothing in the set to play, since nothing is built during play. The log keeps both marks for the pick and for every candidate |
@@ -169,7 +170,7 @@ Code: `engine/made.py` (`without_stuck`, `withdraw`, `quick`, `rebuild`); the co
 | Part | What happens | Plan |
 | --- | --- | --- |
 | Stuck at night | A kind the picker's rule calls stuck is not made. The kinds on the skills it rests on (the skill graph's prerequisites) are made in its place: one the engine had only spaced out joins the plan, and each is weighed at least as the stuck kind was. A kind the engine has closed, or one on the hold list, stays out. The set's counts keep how many kinds were stuck, and the job's result and the command name them | "A stuck rule" |
-| Known at night | A kind the engine would play at its top step, with 19 of its last 20 first answers right, is made only when the engine says its review is due, or to open a sitting with (0.146.0) (`spaced_review`: the skill is mastered and its recall has faded). Fewer than 20 answers is not known. A known kind that a stuck kind rests on is still made, one named in a quick rebuild is made, and when the other kinds cannot fill the set the known ones do. The set's counts keep how many were left out, and the job's result and the command name them (`made.without_known`) | "Known rounds go to spaced review only" |
+| Known at night | A kind the engine would play at its top step, with 19 of its last 20 first answers right, is made only when the engine says its review is due, or to open a sitting with (0.151.0) (`spaced_review`: the skill is mastered and its recall has faded). Fewer than 20 answers is not known. A known kind that a stuck kind rests on is still made, one named in a quick rebuild is made, and when the other kinds cannot fill the set the known ones do. The set's counts keep how many were left out, and the job's result and the command name them (`made.without_known`) | "Known rounds go to spaced review only" |
 | A first set | Adding a learner queues the quick size for them, which for a learner with no set makes a whole one at the step their record starts at, so there is something checked to play before the first night. If it fails the engine serves them and the night tries again | 1 |
 | Withdraw | The named kinds leave the set in play at once: unplayed rounds are removed; a played round keeps its row and is marked withdrawn, so it is never picked again, even when the set goes round. Nothing is made | 12 |
 | Quick | Every unplayed round of the set in play (or only the named kinds') is built again from what it stores. One that builds the same and passes the checks stays. One that does not (its template, a picture or a line changed) is made again with a fresh seed, up to three, checked, and put in its place in the same set; with none that passes, it goes. A round of a kind no longer played, held or stuck goes. A round keeps its on-watch and negative marks. A named kind the set has no unplayed round of gets two at the learner's step. A round it makes is marked `quick`, and the next night makes it again and does not carry it | 12 |
@@ -188,7 +189,7 @@ uv run flashtap rounds rebuild full --learner Fox                       # as `ro
 `--template` takes a kind or a template id and may be given more than once. The same runs as a job: `rounds_make`
 with `{"size": "quick", "templates": [...], "learners": [...]}`.
 
-The button is on the Rounds page (0.147.0, below). Not in this part: the agent review a quick round waits for (no round is reviewed by an agent yet, so the mark only stops the round being carried).
+The button is on the Rounds page (0.152.0, below). Not in this part: the agent review a quick round waits for (no round is reviewed by an agent yet, so the mark only stops the round being carried).
 Withdraw lasts for the set in play: the next night makes the kind again unless its template was fixed or taken back.
 
 ## Built (0.134.0): the weekly report
@@ -256,10 +257,10 @@ long.
 The hold is a stand-in for strata-react's `HoldToConfirmButton`, which is exported only from `strata-react/game`
 (strata-react issue 763).
 
-## Built (0.146.0): which rounds, in what order, and rounds to open with
+## Built (0.151.0): which rounds, in what order, and rounds to open with
 
 Code: `engine/aim.py` (the bands, the soft edge, the waves and the order); `made._Night.openers` and the column
-`made_rounds.opener`; `picker@5`.
+`made_rounds.opener`; `picker@6`.
 
 | Part | What happens | Plan |
 | --- | --- | --- |
@@ -271,7 +272,7 @@ Code: `engine/aim.py` (the bands, the soft edge, the waves and the order); `made
 
 The chances of the soft edge (1, 0.5, 0.1, 0.02) and the quarter are first guesses, not from play.
 
-## Built (0.147.0): the rebuild's button, and how the last run went
+## Built (0.152.0): the rebuild's button, and how the last run went
 
 Code: `engine/tomorrow.py` (`rebuild`, `latest`); `GET` and `POST /api/v1/made/rebuild`; `web/src/Rebuild.tsx` on the
 Rounds page.
@@ -297,16 +298,23 @@ In the plan's order. Each is a later change.
   are no stored template; rounds made for one skill of a story or lesson overlay (the kit takes no target skill).
   strata-agent runs the review (`strata-agent round-review --made`); its nightly run is set up where it is deployed.
   Rounds a quick rebuild makes are not drawn for a review until the next night carries them.
-- **After the shared recommender** (0.148.0: the draw is `engine/draw.py`, no decision is copied to its log): dropping
+- **After the shared recommender** (0.153.0: the draw is `engine/draw.py`, no decision is copied to its log): dropping
   that log's three tables, which still hold the copies made before, when the owner says so.
 - **The learned fit**, and the tap measures beyond the summary of 0.128.0.
 
-## Phase 1 beside it: guessing pays less (0.135.0, 0.140.0)
+## Phase 1 beside it: guessing pays less (0.135.0, 0.140.0, 0.145.0)
 
 Built: a break that ends on right first answers (`/break?right=3`, six rounds at most), `tries` 2 by default (one tap
 at two tiles), the board open after 4 seconds at most, `settle_ms` after a wrong tap, and the ready light on a choice
 board (0.140.0: red "Wait" while a tap cannot count, green "Go" once it can, a pulse for each press it could not
-take, the settle after a miss included; the arrangement boards have none yet). Not built yet, in the
-plan's order: the same-kind question straight after a miss, the three layers of instruction with the rules for when a
-board opens, two right in a row to leave a two-tile step, the Letters repair and
-holding Clock quarters. The `negative` mark is built (0.130.0, above).
+take, the settle after a miss included; the arrangement boards have none yet).
+Built in 0.145.0: the three layers of instruction (`src/flashtap/cues.py`: a sign beside every question, a short cue of
+a few words where the board shows the rest, the whole sentence on a kind's first three rounds and after a miss) and
+when a board opens: at once on a known kind (five rounds, the last two right), once the short cue is said on any other,
+and once the whole sentence is said where the answer is in the words or a sound. Rounds from a player journey and
+rounds played by hand carry no cue and play as before. Not built: review refusing a template with no cue (few have one
+yet), and the pause for a burst of taps on red, which waits for two weeks of counts.
+Also in 0.145.0: another round of the same kind and step straight after a miss, where the set has one (the night job
+does not make one on purpose yet); two right in a row to leave a two-tile step (`utility@65`); Letters' names read and
+its wrong pictures far from the answer until its third step; quarter past and to held until O'clock and half past has
+been steady at its top step. The `negative` mark is built (0.130.0, above).

@@ -377,7 +377,7 @@ TEMPLATES: dict[Mode, Template] = {
             _aided(_picks(2, 3, 4, 6, 8), until=99, heard_from=2),
         ),
         Template(
-            Mode.LETTERS, 3, Mechanic.SELECT_ONE, "Letters", "Find the picture whose word starts with the letter",
+            Mode.LETTERS, 4, Mechanic.SELECT_ONE, "Letters", "Find the picture whose word starts with the letter",
             (("literacy.gpc.initial_letter", P), ("literacy.phonemic.initial_sound", S), ("language.vocabulary.receptive", C)),
             _native_build, _aided(_picks(2, 3, 4, 6), until=3), hover=True,
         ),
@@ -612,7 +612,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("language.vocabulary.receptive", P),), _native_build, _aided(_HEAR_FIND_STEPS, until=len(_HEAR_FIND_STEPS), heard_from=0), held_out=True,
         ),
         Template(
-            Mode.COLOUR_BOX, 1, Mechanic.SORT, "Colour box", "Put every shape of the named colour in the box",
+            Mode.COLOUR_BOX, 2, Mechanic.SORT, "Colour box", "Put every shape of the named colour in the box",
             (("language.vocabulary.colours", P),), _native_build,
             tuple(Level(n, f"{n} shapes") for n in (3, 4, 6)), held_out=True,
         ),
@@ -666,7 +666,7 @@ TEMPLATES: dict[Mode, Template] = {
             held_out=True, cue=kinds.words,
         ),
         Template(
-            Mode.FIRST_SOUNDS, 2, Mechanic.MATCH_PAIRS, "First sounds", "Put each picture on the letters of its first sound",
+            Mode.FIRST_SOUNDS, 3, Mechanic.MATCH_PAIRS, "First sounds", "Put each picture on the letters of its first sound",
             (("literacy.gpc.grapheme_from_sound", P), ("literacy.phonemic.initial_sound", S), ("language.vocabulary.receptive", C)),
             _native_build, tuple(Level(n, f"{n} pairs") for n in (2, 3, 4)), held_out=True,
         ),
@@ -1034,14 +1034,14 @@ TEMPLATES: dict[Mode, Template] = {
             most=phonics.MOST,
         ),
         Template(
-            Mode.BEATS, 1, Mechanic.SELECT_ONE, "Beats", "Hear a word and tap how many beats it has",
+            Mode.BEATS, 2, Mechanic.SELECT_ONE, "Beats", "Hear a word and tap how many beats it has",
             (("literacy.phonological.syllables", P), ("language.vocabulary.receptive", C)), _native_build,
             _steps((2, "one or two beats", phonics.ONE_OR_TWO), (3, "up to three beats", phonics.UP_TO_THREE),
                    (3, "up to three beats", phonics.UP_TO_THREE), (4, "up to four beats", phonics.UP_TO_FOUR)),
             most=phonics.MOST,
         ),
         Template(
-            Mode.CHANGE_SOUND, 2, Mechanic.AUDIO_RESPOND, "Change a sound", "Hear a word with one sound changed and tap its picture",
+            Mode.CHANGE_SOUND, 3, Mechanic.AUDIO_RESPOND, "Change a sound", "Hear a word with one sound changed and tap its picture",
             (("literacy.phonemic.phoneme_manipulation", P), ("language.vocabulary.receptive", C)), _native_build,
             _steps((2, "the first sound changes", phonics.CHANGE_FIRST), (3, "the first sound changes", phonics.CHANGE_FIRST),
                    (3, "any one sound changes", phonics.CHANGE_ANY), (4, "any one sound changes", phonics.CHANGE_ANY)),
@@ -1066,7 +1066,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("literacy.gpc.sound_from_capital", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
-            Mode.DOUBLE_COUNT, 1, Mechanic.SELECT_ONE, "Double letters to sounds", "See two letters and say how many sounds they make",
+            Mode.DOUBLE_COUNT, 2, Mechanic.SELECT_ONE, "Double letters to sounds", "See two letters and say how many sounds they make",
             (("literacy.gpc.double_letters", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
@@ -1094,38 +1094,38 @@ TEMPLATES: dict[Mode, Template] = {
             (("literacy.letters.alphabet_order", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
-            Mode.READ_CLUSTER, 2, Mechanic.SELECT_ONE, "Read a cluster word", "Read a word with two consonants together and tap its picture",
+            Mode.READ_CLUSTER, 3, Mechanic.SELECT_ONE, "Read a cluster word", "Read a word with two consonants together and tap its picture",
             (("literacy.decoding.clusters", P), ("literacy.gpc.sound_from_grapheme", S)), _native_build,
             _steps((2, "a cluster at the start", phase4.AT_START), (3, "a cluster at the start", phase4.AT_START),
                    (3, "a cluster at the end too", phase4.AT_START_OR_END), (4, "a cluster at the end too", phase4.AT_START_OR_END)),
             most=phonics.MOST,
         ),
         Template(
-            Mode.CLUSTER_WORD_FOR_PICTURE, 1, Mechanic.SELECT_ONE, "Cluster word for the picture", "See a picture and tap its written word, one with two consonants together",
+            Mode.CLUSTER_WORD_FOR_PICTURE, 2, Mechanic.SELECT_ONE, "Cluster word for the picture", "See a picture and tap its written word, one with two consonants together",
             (("literacy.decoding.clusters", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=phonics.MOST,
         ),
         Template(
-            Mode.COUNT_CLUSTER_SOUNDS, 1, Mechanic.SELECT_ONE, "Count the cluster sounds", "Hear a word with two consonants together and tap how many sounds it has",
+            Mode.COUNT_CLUSTER_SOUNDS, 2, Mechanic.SELECT_ONE, "Count the cluster sounds", "Hear a word with two consonants together and tap how many sounds it has",
             (("literacy.phonemic.segment_clusters_oral", P), ("literacy.phonemic.segment_oral", S)), _native_build,
             _steps((2, "a cluster at the start", phase4.AT_START), (3, "a cluster at the start", phase4.AT_START),
                    (3, "a cluster at the end too", phase4.AT_START_OR_END), (4, "a cluster at the end too", phase4.AT_START_OR_END)),
             most=phonics.MOST,
         ),
         Template(
-            Mode.CLUSTER_SOUNDS_PICTURE, 2, Mechanic.SELECT_ONE, "Cluster sounds to picture", "Find the picture whose word has so many sounds",
+            Mode.CLUSTER_SOUNDS_PICTURE, 3, Mechanic.SELECT_ONE, "Cluster sounds to picture", "Find the picture whose word has so many sounds",
             (("literacy.phonemic.segment_clusters_oral", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=phonics.MOST,
         ),
         Template(
-            Mode.READ_LONG_WORD, 2, Mechanic.SELECT_ONE, "Read a long word", "Read a word of two syllables and tap its picture",
+            Mode.READ_LONG_WORD, 3, Mechanic.SELECT_ONE, "Read a long word", "Read a word of two syllables and tap its picture",
             (("literacy.decoding.polysyllabic", P), ("literacy.decoding.blend_words", S)), _native_build,
             _steps((2, "the syllables shown apart", phase4.APART), (3, "the syllables shown apart", phase4.APART),
                    (3, "the whole word", phase4.PLAIN), (4, "the whole word", phase4.PLAIN)),
             most=phonics.MOST,
         ),
         Template(
-            Mode.LONG_WORD_FOR_PICTURE, 1, Mechanic.SELECT_ONE, "Long word for the picture", "See a picture and tap its written word, one of two syllables",
+            Mode.LONG_WORD_FOR_PICTURE, 2, Mechanic.SELECT_ONE, "Long word for the picture", "See a picture and tap its written word, one of two syllables",
             (("literacy.decoding.polysyllabic", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=phonics.MOST,
         ),
@@ -1137,7 +1137,7 @@ TEMPLATES: dict[Mode, Template] = {
              Level(5, "five or more sounds, the word only said", spelling.SOUNDS_5, heard=True)),
         ),
         Template(
-            Mode.SPELLED_RIGHT, 1, Mechanic.SELECT_ONE, "Spelled right", "See a picture and tap the right spelling of its word",
+            Mode.SPELLED_RIGHT, 2, Mechanic.SELECT_ONE, "Spelled right", "See a picture and tap the right spelling of its word",
             (("literacy.spelling.build_words", P),), _native_build, _picks(2, 3, 4), held_out=True, most=phonics.MOST,
         ),
         Template(
@@ -1166,7 +1166,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=phonics.MOST,
         ),
         Template(
-            Mode.R_VOWEL_SOUNDS, 1, Mechanic.AUDIO_RESPOND, "ar or ur sounds", "Hear a sound and tap the letters ar, or or ur that make it",
+            Mode.R_VOWEL_SOUNDS, 2, Mechanic.AUDIO_RESPOND, "ar or ur sounds", "Hear a sound and tap the letters ar, or or ur that make it",
             (("literacy.gpc.r_controlled", P),), _native_build,
             _steps((2, "other groups' letters beside it", phonics.GROUP_APART), (3, "other groups' letters beside it", phonics.GROUP_APART),
                    (3, "its own group's letters beside it", phonics.GROUP_OWN), (4, "its own group's letters beside it", phonics.GROUP_OWN)),
@@ -1180,7 +1180,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=phonics.MOST,
         ),
         Template(
-            Mode.CENTRING_SOUNDS, 1, Mechanic.AUDIO_RESPOND, "ear air ure sounds", "Hear a sound and tap the letters ear, air or ure that make it",
+            Mode.CENTRING_SOUNDS, 2, Mechanic.AUDIO_RESPOND, "ear air ure sounds", "Hear a sound and tap the letters ear, air or ure that make it",
             (("literacy.gpc.centring_vowels", P),), _native_build,
             _steps((2, "other groups' letters beside it", phonics.GROUP_APART), (3, "other groups' letters beside it", phonics.GROUP_APART),
                    (3, "its own group's letters beside it", phonics.GROUP_OWN), (4, "its own group's letters beside it", phonics.GROUP_OWN)),
@@ -1192,7 +1192,7 @@ TEMPLATES: dict[Mode, Template] = {
             _picks(2, 3, 4), most=phonics.MOST,
         ),
         Template(
-            Mode.TWO_SOUNDS_LETTERS, 1, Mechanic.AUDIO_RESPOND, "Two sounds, one letter", "Hear two sounds and tap the letters that make both",
+            Mode.TWO_SOUNDS_LETTERS, 2, Mechanic.AUDIO_RESPOND, "Two sounds, one letter", "Hear two sounds and tap the letters that make both",
             (("literacy.gpc.x_qu_two_sounds", P),), _native_build, _picks(2, 3, 4), most=phonics.MOST,
         ),
         Template(
@@ -1231,7 +1231,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=phonics.MOST,
         ),
         Template(
-            Mode.COUNT_SOUNDS, 1, Mechanic.SELECT_ONE, "Count the sounds", "Hear a word and tap how many sounds it has",
+            Mode.COUNT_SOUNDS, 2, Mechanic.SELECT_ONE, "Count the sounds", "Hear a word and tap how many sounds it has",
             (("literacy.phonemic.segment_oral", P), ("language.vocabulary.receptive", C)), _native_build,
             _steps((2, "two or three sounds", phonics.ONE_LETTER_EACH), (3, "two or three sounds", phonics.ONE_LETTER_EACH),
                    (3, "two letters for a sound", phonics.TWO_LETTER_SOUNDS), (4, "up to five sounds", phonics.LONGER)),
@@ -1259,7 +1259,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("literacy.phonemic.blend_oral", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
-            Mode.ROBOT_BITS, 2, Mechanic.AUDIO_RESPOND, "Robot bits", "See a picture, hear a robot say its first sound and the rest and say if it is right",
+            Mode.ROBOT_BITS, 3, Mechanic.AUDIO_RESPOND, "Robot bits", "See a picture, hear a robot say its first sound and the rest and say if it is right",
             (("literacy.phonemic.blend_onset_rime", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
@@ -1267,7 +1267,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("literacy.phonemic.minimal_pairs", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
-            Mode.ROBOT_BLEND, 2, Mechanic.AUDIO_RESPOND, "Robot blend", "See a picture, hear a robot run its sounds together and say if it is right",
+            Mode.ROBOT_BLEND, 3, Mechanic.AUDIO_RESPOND, "Robot blend", "See a picture, hear a robot run its sounds together and say if it is right",
             (("literacy.phonemic.blend_continuous", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
@@ -1275,7 +1275,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("literacy.phonemic.sound_positions", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
-            Mode.BEATS_PICTURE, 1, Mechanic.SELECT_ONE, "Beats to picture", "Find the picture whose word has so many beats",
+            Mode.BEATS_PICTURE, 2, Mechanic.SELECT_ONE, "Beats to picture", "Find the picture whose word has so many beats",
             (("literacy.phonological.syllables", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=phonics.MOST,
         ),
@@ -1294,7 +1294,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=phonics.MOST,
         ),
         Template(
-            Mode.WORD_FOR_PICTURE, 1, Mechanic.SELECT_ONE, "Word for the picture", "See a picture and tap its written word",
+            Mode.WORD_FOR_PICTURE, 2, Mechanic.SELECT_ONE, "Word for the picture", "See a picture and tap its written word",
             (("literacy.decoding.blend_words", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=phonics.MOST,
         ),
@@ -1674,7 +1674,7 @@ TEMPLATES: dict[Mode, Template] = {
             _picks(2, 3, 4), most=phonics.MOST,
         ),
         Template(
-            Mode.ER_WORD_FOR_PICTURE, 1, Mechanic.SELECT_ONE, "Er word for the picture", "See a picture and tap its written word, one that ends in er",
+            Mode.ER_WORD_FOR_PICTURE, 2, Mechanic.SELECT_ONE, "Er word for the picture", "See a picture and tap its written word, one that ends in er",
             (("literacy.gpc.schwa_er", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=phonics.MOST,
         ),
@@ -2005,7 +2005,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("language.vocabulary.opposites", P),), _native_build, _aided(_picks(2, 3, 4), until=2), most=opposites.MOST, hover=True,
         ),
         Template(
-            Mode.OPPOSITE_HEARD, 2, Mechanic.SELECT_ONE, "Opposite from the word", "Hear a word and find the picture of its opposite, with no picture of the word shown",
+            Mode.OPPOSITE_HEARD, 3, Mechanic.SELECT_ONE, "Opposite from the word", "Hear a word and find the picture of its opposite, with no picture of the word shown",
             (("language.vocabulary.opposites", P),), _native_build, _aided(_picks(2, 3, 4), until=2), held_out=True, most=opposites.MOST, hover=True,
         ),
         # Put in order by length and sort in two (0.64.0, kinds/sizes.py): the first rounds whose pieces are drawings

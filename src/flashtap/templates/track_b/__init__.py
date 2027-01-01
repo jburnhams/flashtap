@@ -9,6 +9,7 @@ from flashtap.templates.track_b.early_maths import (
     OneToOneGenerator,
     VerbalDirectionGenerator,
 )
+from flashtap.templates.track_b.first_letters import LettersForSoundGenerator, LetterShapesGenerator
 from flashtap.templates.track_b.literacy import (
     ClusterDecodeGenerator,
     GraphemeSoundGenerator,
@@ -22,6 +23,8 @@ TRACK_B_GENERATORS: tuple[Generator, ...] = (
     SentenceReadGenerator(),
     MirrorLettersGenerator(),
     GraphemeSoundGenerator(),
+    LetterShapesGenerator(),
+    LettersForSoundGenerator(),
     LastNumberGenerator(),
     OneToOneGenerator(),
     VerbalDirectionGenerator(),

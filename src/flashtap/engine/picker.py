@@ -43,7 +43,11 @@ from flashtap.learners.models import Attempt, Decision, MadeRound, Tombstone, ut
 from flashtap.learners.store import Event
 from flashtap.settings import PICKER_WEIGHTS
 
-POLICY = "picker@5"  # 5 (0.146.0): rounds made to open with are kept for it; 4 (0.141.0): a round waiting for its review is kept back; 3 (0.133.0): a missed round comes back, a round seen before counts for less, one session a day
+# 6 (0.151.0): rounds made to open with are kept for it.
+# 5 (0.145.0): a miss is followed at once by another round of the same kind and step (`follows`).
+# 4 (0.141.0): a round waiting for its review is kept back.
+# 3 (0.133.0): a missed round comes back, a round seen before counts for less, one session a day.
+POLICY = "picker@6"
 TARGET = 0.75  # the share of right first answers a day should come to
 RUSHED_WEIGHT = taps.RUSHED_WEIGHT  # what a rushed miss counts for, beside a considered answer's 1
 DECAY = 0.7  # each answer back counts this much of the one after it
@@ -285,6 +289,26 @@ def away(history: Sequence[Answer], now: datetime) -> bool:
     return not history or now - history[-1].at >= GAP
 
 
+def follows(history: Sequence[Answer], now: datetime) -> tuple[str, int | None] | None:
+    """The kind and step the next round should be of because the last answer missed one: a new question of the same
+    kind and step straight after a miss, so what the lit tile just showed is used at once and a guess earns no change
+    of subject. None when the last answer was right, was before this sitting, or asked a negative question (a negative
+    round never follows a miss), and after a follow-up that was missed too: one follow-up to a miss, so a learner who
+    cannot do the kind yet is not kept on it."""
+    if not history or history[-1].right or history[-1].negative or now - history[-1].at >= GAP:
+        return None
+    last = history[-1]
+    before = history[-2] if len(history) > 1 else None
+    if (
+        before is not None
+        and not before.right
+        and (before.mode, before.level) == (last.mode, last.level)
+        and last.at - before.at < GAP  # a miss at the end of an earlier sitting was followed by nothing
+    ):
+        return None
+    return last.mode, last.level
+
+
 @dataclass(frozen=True)
 class Scored:
     id: str  # the made round
@@ -358,6 +382,7 @@ class Picked:
     opener: bool  # the gentle first question after time away
     again: bool  # the set had been played through: a round seen before
     back: bool  # missed earlier today with no second try, and back for one more go
+    follow: bool  # of the kind and step just missed, straight after the miss (`follows`)
     log: dict[str, Any]  # what `Decision.picker` keeps
 
 
@@ -439,8 +464,13 @@ def choose(
         # A round made to open with is left for that while anything else may be played for the first time. It is still
         # played before the set goes round again.
         may = [s for s in may if not s.kept] or may
+    # Straight after a miss, another round of the same kind and step when the set has one that may be played.
+    after = follows(history, now)
+    same_again = [s for s in may if (s.mode, s.level) == after and not s.negative] if after else []
     if again:
-        ranked = may  # in the order given: least recently played first
+        ranked = same_again or may  # in the order given: least recently played first
+    elif same_again:
+        ranked = sorted(same_again, key=lambda s: (-s.score, s.id))
     elif opener:
         # One made to open with, else a high chance on a kind the learner knows, else the highest chance of any.
         pool = [s for s in may if s.kept] or [s for s in may if s.known] or may
@@ -532,6 +562,7 @@ def pick(
     chosen, probability, opener, scored = found
     today = day(history, now)
     row = next(r for r in rows if r.id == chosen.id)
+    follow = not again and not row.negative and follows(history, now) == (row.mode, row.level)
     return Picked(
         row=row,
         p=chosen.p,
@@ -539,6 +570,7 @@ def pick(
         opener=opener,
         again=again,
         back=not again and row.id in due,
+        follow=follow,
         log={
             "set": current.id,
             "made": row.id,
@@ -548,6 +580,7 @@ def pick(
             "opener": opener,
             "again": again,
             "back": not again and row.id in due,
+            "follow": follow,
             # When the round was last shown, if it was: a round made ahead and never loaded is put back as it was
             # (`held.resume`).
             "before": None if row.played_at is None else utc(row.played_at).isoformat(),

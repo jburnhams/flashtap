@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: off the shared recommender (0.148.0)
+## 2027-01-01: off the shared recommender (0.153.0)
 
 **The draw is Flashtap's own again, and decisions are no longer copied to a second log (branch `claude/project-thread-m78tkp`)**
 
@@ -19,7 +19,7 @@ version and every decision replays.
 - `tests/unit/test_engine.py`: the copy's tests go; one that nothing is copied and a deleted learner's old copies leave.
 - `docs/night-job.md`, `docs/learned-policy.md`.
 
-## 2027-01-01: make rounds again from the Rounds page (0.147.0)
+## 2027-01-01: make rounds again from the Rounds page (0.152.0)
 
 **A button for the rebuild by hand, and how the last night went (branch `claude/project-thread-m78tkp`)**
 
@@ -37,7 +37,7 @@ command, and a night that failed was said only in the job's record.
 - `tests/unit/test_tomorrow.py`, `web/tests/integration/RoundsScreen.test.tsx`: both sides.
 - `docs/night-job.md`: a section for it, and "Not built yet".
 
-## 2027-01-01: each area at its own level, and ten rounds to open with (0.146.0)
+## 2027-01-01: each area at its own level, and ten rounds to open with (0.151.0)
 
 **The night job works out a band for each area, takes new rounds in the plan's waves, and keeps ten easy rounds for opening a sitting (branch `claude/project-thread-m78tkp`)**
 
@@ -47,9 +47,9 @@ Asked for in learning-research `design/flashtap-way-forward.md`, phase 2, night 
   what sits too far above), `near` (the soft edge), `rank` and `WAVES` (the order inside an area).
 - `src/flashtap/engine/made.py`: uses them; `plan` takes an `order`; `_Night.openers` and the rounds made from it
   first; a carried round made to open with stays one. The counts gain `openers`.
-- `src/flashtap/engine/made.py`, a fix to 0.145.0: a known kind tried to fill a short set that failed its checks is
+- `src/flashtap/engine/made.py`, a fix to 0.150.0: a known kind tried to fill a short set that failed its checks is
   named as dropped only, not also as left out for its review. A kind a stuck one rests on is made whatever its band.
-- `src/flashtap/engine/picker.py`: policy `picker@5`. A round made to open with opens a sitting, and is otherwise kept
+- `src/flashtap/engine/picker.py`: policy `picker@6`. A round made to open with opens a sitting, and is otherwise kept
   while another unplayed round may be played. Logged as `kept`.
 - `src/flashtap/engine/sessions.py`: a made round whose kind the engine sets aside only for its band may be played.
 - `src/flashtap/engine/template_policy.py`: `bands` and `unvoiced` are functions other modules can ask; no choice changes.
@@ -58,7 +58,7 @@ Asked for in learning-research `design/flashtap-way-forward.md`, phase 2, night 
   round of a band only its own area has reached.
 - `docs/night-job.md`: a section for it, and "Not built yet".
 
-## 2027-01-01: what is known through and through waits for its review (0.145.0)
+## 2027-01-01: what is known through and through waits for its review (0.150.0)
 
 **The night job makes a known kind only when the engine says its review is due (branch `claude/project-thread-m78tkp`)**
 
@@ -69,13 +69,76 @@ set was partly filled with kinds the learner gets right every time.
   answers is not known) and `without_known`, run after the stuck rule. A known kind still comes when its review is due
   (`spaced_review`), when a stuck kind rests on it, when a quick rebuild names it, and when the other kinds cannot fill
   the set. `Made.known` and the set's counts say which were left out. The ten rounds fit to open a sitting with,
-  which the plan wants on known kinds even when no review is due, come in 0.146.0.
+  which the plan wants on known kinds even when no review is due, come in 0.151.0.
   Fixed here too: since 0.127.0 every set was made a step too low, because the engine lays a session's first round out
   a step easier to warm up and the night job read that as the learner's step. A carried round's place beside the
   learner's step (`spread`) is brought up to date.
 - `src/flashtap/jobs.py`, `src/flashtap/cli.py`: the job's result and `flashtap rounds make` name the known kinds.
 - `tests/unit/test_made.py`: what counts as known, and nights that leave a known kind out, need it, or are asked for it.
 - `docs/night-job.md`: a row for it, and "Not built yet".
+
+## 2027-01-01: a draft waits for the skills before its own (0.146.0)
+
+**A draft on watch is made only for a learner who has shown what the curriculum puts first**
+
+Asked: the owner saw a round choosing between two long words reach a learner on first letters, "way too hard".
+
+- **new** `src/flashtap/engine/waits.py`: the skills before a draft's own, over the whole curriculum and through skills
+  no round asks for. The engine's graph holds only the built-in kinds' skills, and it passes over a prerequisite no live
+  kind teaches, so such a draft seemed to need nothing first.
+- `src/flashtap/engine/made.py`: the night job sets such a draft aside as not yet. The engine and its logged decisions
+  are unchanged, so no new policy version.
+- `tests/unit/test_made.py`: both, and a draft opening once the skills are shown.
+- `AGENTS.md`, `docs/night-job.md`, `pyproject.toml`, `uv.lock`: as built.
+
+## 2027-01-01: a guess moves nothing on its own, and a short cue opens the board (0.145.0)
+
+**The same question again after a miss, two right to leave two tiles, Letters repaired, the clock's quarters held**
+
+Asked for by learning-research `design/flashtap-way-forward.md`, phase 1 steps 2, 5, 7 and 8.
+
+- `src/flashtap/engine/picker.py`: `picker@5`. `follows`: straight after a miss the next round is another of the same kind and step, when the set has one that may be played. One follow-up to a miss, so a second miss lets the day move on; never after a negative round or across two hours away. `Picked.follow`, and `follow` in the decision's log. `engine/policy.py` `Why.FOLLOW` ("same_after_miss") and its sentence; `engine/sessions.py` gives it. A set with no other round of that kind and step plays on as before: the night job does not yet make one for each round.
+- `src/flashtap/engine/model.py`, `engine/policy.py`: `utility@65`. `Params.two_tile_up`: two right first answers in a row before a step up from a round with two tiles, where a guess is right half the time; with more tiles one is still enough. 64 and before keep one (`LUCKY_TAP`) and replay.
+- `src/flashtap/engine/template_policy.py`: `HOLDS`. Quarter past and to waits until O'clock and half past has been steady at its top step once (`Stair.topped`, two right in a row there). A later miss does not shut it again, a grown-up's "can do it" on the hours opens it, and nothing waits for a kind that cannot be played. A learner who had already begun the quarters waits too.
+- `src/flashtap/templates/pool_pick.py` `_letters`, `templates/quiet.py` `READ_TILES`, `templates/registry.py`, `native_body.py`, `runtime.py`: at two and three tiles the pictures' names are read out after the question, and no wrong picture starts with a letter that looks like the answer's or a sound close to it; from four tiles they may, as before. A picture with a second name on another sound is never used. That leaves out the nut (peanut) and the pepper (chilli); the nut was the only picture for N, so Letters asks no N until the word list has another. The rule goes by the number of tiles, so the template in the database needs no change. `rounds.py`: Letters is at version 4.
+- `src/flashtap/mistakes.py`: the mirror-letter mistake is looked for in Letters from its third step, the first that now shows b, d and p together. This is not versioned: a replay of an older decision made while that mistake was open can differ in that one bonus.
+- `tests/unit/`: `test_picker.py`, `test_engine.py`, `test_slow.py`, `test_phase4a_templates.py`, `test_start_sounds.py`, `test_mistakes.py`, `test_server.py`; `tests/fixtures/player-journey.json`. `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/handlers.ts`: the new reason and versions. `docs/night-job.md`, `pyproject.toml`, `uv.lock`.
+- From the review of the pull request: a miss at the end of an earlier sitting no longer uses up the follow-up of a new one; a set played through keeps the same-kind rule; a Letters seed gives the answer it gave before (only nut and pepper are drawn again), so a stored template's board on a screen during the update is marked as shown; `docs/night-job.md` names the reason `same_after_miss`.
+- `src/flashtap/cues.py` (**new**): the plan's three layers of instruction. A sign and a short cue for each of the built-in practice kinds (`NATIVE`), or a template's own (`extensions.cue`, checked on saving as `CUE_INVALID`, `templates/wanted.py`). A kind has a short cue only where the board shows the rest of the question; where the sentence names what to find, or the answer is heard, it has a sign alone and is said whole.
+- `src/flashtap/engine/sessions.py`: `Next.cue`, the decision's sign and short cue with `known` (five rounds of the kind, the last two right first time) and `explain` (its first three rounds, or the round after a miss).
+- `web/play/Board.tsx`, `TemplateBoard.tsx`, `index.ts`, `web/src/screens/PlayScreen.tsx`: `ForCue` and `CueMark` (strata-react's `CueSign` beside the question). The board opens at once on a known kind, when the short cue ends on any other, and as before (after the whole sentence, 4 seconds at most) with no short cue. The whole sentence follows over the open board a sentence at a time, and an answer drops what is left. Correction to 0.135.0: when the 4-second escape opened a board its tiles began to be read out over a sentence still being said; the reading now waits for the sentence.
+- `src/flashtap/voice.py`, `engine/made.py`: short cues are made and checked as clips, in the sweep and for the night's rounds.
+- `tests/unit/test_cues.py`, `web/tests/unit/cues.test.ts`, `web/tests/integration/cues.test.tsx` (**new**), `test_made_voice.py`, `web/strata-visual.config.ts` and four new baselines, `docs/template-controls.md`.
+- From the second review: a wrong tap that leaves the round open stops the rest of the question being said, as a last one did, and leaving a round starts no other sentence of it (`web/play/Board.tsx` `Tried`, `Mechanic`); what a learner knows of a kind leaves out answers struck before the decision, trial rounds and the decision's own answer, and a version on trial or on watch has its own cue, not the live version's (`engine/sessions.py` `_first_answers`, `_cue`), which the sweep voices (`voice.py` `_add_cues`; `fingerprint` now changes with a built-in kind's trial). Tests in `test_cues.py` and `cues.test.tsx`; `mocks/handlers.ts` `nextWithCue` takes changes to the round.
+- Not done: review does not refuse a template with no cue yet; player journeys and rounds played by hand carry none.
+- Not changed: the Flashtap player's own step rule (`player/rule.py` and its twin), which still steps up at two tiles on its journey's `up_after`.
+
+## 2027-01-01: the reading spine: causes fixed, missing letter rounds written (0.144.0)
+
+**The major findings on early English drafts are fixed by cause, and the three skills with no round have one**
+
+Asked: phase 4 of learning-research `design/flashtap-way-forward.md`. The table of causes, and what is left, is **new**
+`docs/reading-spine.md`.
+
+- **new** `src/flashtap/templates/track_b/first_letters.py`: `flashtap.letter_shapes@1` (a letter told from its
+  look-alikes, alone or in a word) and `flashtap.letters_for_sound@1` (the letters for a sound heard alone or in a
+  word, or a robot's sound to judge); registered in `track_b/__init__.py`.
+- `templates/track_b/literacy.py`: `grapheme_sound` takes `wrong` (`apart` or `near`) and never offers a sound the
+  letters also make; `cluster_decode` prefers words with another cluster.
+- `templates/wanted.py`: a numbered tile's number is no missing picture, which had kept every `grapheme_sound` template
+  with `graphemes` from verifying.
+- `templates/domains/phonics.py`, `phase4.py`, `er_words.py`, `spelling.py`, `opposites.py`, `place.py`: the causes in
+  the table. `distractors.py`: **new** `SOUNDS_RIGHT`. `families/wave3_choose_literacy.py`: `spelling_choice` takes `top`.
+- `rounds.py`: the changed kinds' versions go up by one; logged rounds keep their own.
+- `templates/reviews.py`, `engine/marks.py`, `engine/made.py`: the steps a review names as negative questions are kept
+  with it and count as marked.
+- `templates/export.py`: a release import checks a live template as publishing by hand does (numbered tiles and
+  `picture:` names known, the app's own extensions aside), so numbered tiles or a `negative` mark no longer stage it.
+- After review: a template's own `wrong_graphemes` cannot put ure beside or; a wrong tap on th or oo is told both its
+  sounds; `double_count` is checked for having two answers.
+- Correction: `pal` is a word, so "paw" no longer has it as a misspelling (`spelling.REAL_WORDS`).
+- **new** `tests/unit/test_first_letters.py`; `tests/_synthetic.py` and the tests of each changed kind.
+- `AGENTS.md`, `docs/night-job.md`, `docs/template-controls.md`, `pyproject.toml`, `uv.lock`: as built, 0.144.0.
 
 ## 2027-01-01: The trial machinery retired (0.143.0)
 

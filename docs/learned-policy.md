@@ -115,5 +115,5 @@ What that means:
 `engine/correction.py` corrects the chance of a right first answer by recent form. The `engine_fit` job fits it, writes
 `p-right-correction.json` beside the settings when it predicts the latest 30% of answers better than the engine and than
 the one kept. The picker starts its guess of a made round from it (`correction.form_at`) and logs that guess on the
-decision; the engine's own choice does not read it. (Until 0.148.0 it was also logged for every candidate of the engine's,
+decision; the engine's own choice does not read it. (Until 0.153.0 it was also logged for every candidate of the engine's,
 in the shared recommender's log.)

@@ -152,7 +152,7 @@ def delete_learner(db: Session, learner_id: str) -> None:
     Deleted explicitly, child rows first, rather than trusting ON DELETE CASCADE alone: the cascade is there too, but a
     SQLite connection without foreign keys on would silently leave the attempts behind."""
     get_learner(db, learner_id)
-    # The shared recommender's copy of their decisions, kept until 0.148.0 (`models.RECOMMEND`), goes with them.
+    # The shared recommender's copy of their decisions, kept until 0.153.0 (`models.RECOMMEND`), goes with them.
     copied = select(RECOMMEND.decisions.c.id).where(RECOMMEND.decisions.c.person == learner_id)
     db.execute(delete(RECOMMEND.events).where(RECOMMEND.events.c.decision.in_(copied)))
     db.execute(delete(RECOMMEND.decisions).where(RECOMMEND.decisions.c.person == learner_id))
