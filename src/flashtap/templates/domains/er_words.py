@@ -17,11 +17,13 @@ from functools import cache
 from flashtap import distractors as dx
 from flashtap.kinds import Body
 from flashtap.lexicon import Thing, words
+from flashtap.mechanics import InvalidRound
 from flashtap.templates.domains.phase4 import _look_alikes, _word_for_picture  # pyright: ignore[reportPrivateUsage]
 from flashtap.templates.domains.phonics import MOST, nearest, picture_options
 
-# `top` for Er word for the picture: 0 a word that has one inside it (ladder beside lad); 1 any er word. At both, one wrong
-# word starts like the answer and has no er, so the er has to be read: among er words alone the first letter is enough.
+# `top` for Er word for the picture: 0 a word that has one inside it (ladder beside lad); 1 those of `OPENS` too. At both,
+# one wrong word starts as the answer does and has no er, so the word has to be read past its first letters: among er
+# words alone, or beside a word with the same first letter only (fish for father), they are enough.
 WORD_INSIDE, ANY_ER = 0, 1
 
 # The word left when er is taken off, for words a picture can show. Only where it is read as it is in the long word: not
@@ -57,6 +59,17 @@ INSIDE = {
     "zipper": "zip",
 }
 
+# For words with none inside them: a short word with the same first two letters or more.
+OPENS = {
+    "brother": "broth",
+    "father": "fat",
+    "feather": "fed",
+    "hamster": "ham",
+    "lobster": "lob",
+    "mother": "moth",
+    "weather": "wet",
+}
+
 
 @cache
 def er_words() -> tuple[Thing, ...]:
@@ -79,26 +92,21 @@ def er_word_for_picture(rng: random.Random, choices: int, top: int | None = None
     ending is read too; the rest end in er, so it is never enough. `top` asks it from two words on (`WORD_INSIDE`)."""
     pool = er_words()
     n = min(choices, MOST)
-    others = [t for t in words().segmented if t not in pool]
     if top is not None:
-        asked = [t for t in pool if t.word in INSIDE] if top < ANY_ER else []
-        answer = rng.choice(asked or pool)
-        no_er = _without_er(rng, answer, others)
-        shown = [*(_look_alikes(rng, answer, n - 1, pool) if n > 2 else [(answer, "")]), *no_er]
+        short = INSIDE if top < ANY_ER else INSIDE | OPENS
+        asked = [t for t in pool if t.word in short]
+        if not asked:
+            raise InvalidRound("no er word has a short word that starts as it does")
+        answer = rng.choice(asked)
+        plain = short[answer.word]
+        beside = (replace(answer, id=f"{answer.id}-short", word=plain, picture=plain), dx.SPELT_ALIKE)
+        shown = [*(_look_alikes(rng, answer, n - 1, pool) if n > 2 else [(answer, "")]), beside]
         rng.shuffle(shown)
         return _word_for_picture(answer, shown)
+    others = [t for t in words().segmented if t not in pool]
     answer = rng.choice(pool)
     if n < 3 or not others:
         return _word_for_picture(answer, _look_alikes(rng, answer, n, pool))
     shown = [*_look_alikes(rng, answer, n - 1, pool), nearest(rng, answer, others)[0]]
     rng.shuffle(shown)
     return _word_for_picture(answer, shown)
-
-
-def _without_er(rng: random.Random, answer: Thing, others: list[Thing]) -> list[tuple[Thing, str]]:
-    """The word inside the answer, else the one most like it that starts with the same letter."""
-    inside = INSIDE.get(answer.word)
-    if inside:
-        return [(replace(answer, id=f"{answer.id}-inside", word=inside, picture=inside), dx.SPELT_ALIKE)]
-    same = [t for t in others if t.word[0] == answer.word[0]]
-    return nearest(rng, answer, same or others)[:1]

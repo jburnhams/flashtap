@@ -152,7 +152,7 @@ def _boxed(
 ) -> tuple[list[lexicon.Thing], list[lexicon.Thing]]:
     """Some of `fits` (at least one, at most `most`, never all the pieces) and enough of `rest` to make the round's number of pieces."""
     total = max(BOX_PIECES[0], min(BOX_PIECES[1], choices))
-    inside = rng.sample(fits, rng.randint(1, min(len(fits), total - 1, max(1, most or total))))
+    inside = rng.sample(fits, rng.randint(1, min(len(fits), total - 1, total if most is None else max(1, most))))
     outside = rng.sample(rest, min(len(rest), total - len(inside)))
     return inside, outside
 
@@ -187,13 +187,14 @@ def colour_box(rng: random.Random, choices: int, top: int | None = None) -> Body
     inside, outside = _boxed(
         rng, choices, [t for t in shapes if t.colour == colour], [t for t in shapes if t.colour != colour], top
     )
-    which = "the" if top == 1 else "every"
+    one = top is not None and top <= 1  # there is always at least one
+    which = "the" if one else "every"
     done = f"Yes! {which.capitalize()} {colour} shape is in the box."
     body = _box_round(rng, f"Put {which} {colour} shape in the box.", inside, outside, done)
     # The colour is said and not printed: the round is about knowing the colour's name, not reading it.
     return replace(
         body,
-        prompt=f"Listen, then put the {'shape' if top == 1 else 'shapes'} in the box.",
+        prompt=f"Listen, then put the {'shape' if one else 'shapes'} in the box.",
         say=body.prompt,
         hear=body.prompt,
     )

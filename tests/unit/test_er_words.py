@@ -65,7 +65,7 @@ def test_the_er_has_to_be_read_when_a_step_says_so(choices, top):
         assert len(body.options) == choices
         assert len({o.word for o in body.options}) == choices
         assert len(plain) == 1
-        assert plain[0][0] == right[0]  # the first letter settles nothing
+        assert plain[0][:2] == right[:2]  # the first letters settle nothing
         if top == er_words.WORD_INSIDE:
             assert plain == [er_words.INSIDE[right]]
 

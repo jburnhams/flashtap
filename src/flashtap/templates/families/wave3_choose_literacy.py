@@ -278,7 +278,7 @@ class ErWordsParams(BaseModel):
     top: int | None = Field(
         default=None,
         ge=0,
-        description="For er_word_for_picture: 0 an er word beside the word inside it (ladder, lad); 1 any er word.",
+        description="For er_word_for_picture: 0 an er word beside the word inside it (ladder, lad); 1 also one beside a word that opens as it does (father, fat).",
     )
 
 
