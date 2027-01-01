@@ -629,6 +629,12 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                     Mode.OO_SOUND,  # `top` is how many pictures have an oo, tested in test_start_sounds
                     Mode.TH_SOUND,  # `top` is how many pictures have a th, tested in test_th_sounds
                     Mode.STORY_FIRST,
+                    Mode.STORY_ANSWER,
+                    Mode.STORY_HEARD,
+                    Mode.STORY_FEELINGS,
+                    Mode.STORY_NEXT,
+                    Mode.STORY_COUNT,
+                    Mode.STORY_DIFFERENCE,
                     Mode.STORY_WHO,
                     Mode.STORY_TRUEFALSE,
                     Mode.STORY_GAP,

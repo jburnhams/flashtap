@@ -51,8 +51,9 @@ def test_record_lists_the_stories_etch_has_a_picture_of(tmp_path: Path, monkeypa
 @pytest.mark.parametrize("kind", ["story_answer", "story_heard", "story_notin", "story_feelings"])
 def test_only_the_easiest_step_of_a_laddered_kind_shows_the_picture(kind: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(storypictures, "shown", lambda story: f"story:{story}")
+    last = len(rounds.TEMPLATES[Mode(kind)].levels) - 1
     with story_overlays.use_overlay_pool(stories=syn.synthetic_story_overlays()):
-        easy, harder = (rounds.generate(Mode(kind), choices=n, seed=3) for n in (2, 3))
+        easy, harder = (rounds.generate(Mode(kind), choices=n, seed=3, level=lv) for n, lv in ((2, 0), (3, last)))
     assert easy.show.startswith(storypictures.PREFIX)
     assert not harder.show.startswith(storypictures.PREFIX)
     assert easy.skills[0].skill == storypictures.PICTURED
@@ -64,12 +65,13 @@ def test_a_two_tile_kind_takes_the_picture_away_on_its_second_step(kind: str, mo
     """Its tiles cannot say which step it is, so the step does (`Level.top`): with no harder step a picture on every
     round would leave nothing that is evidence of listening alone."""
     monkeypatch.setattr(storypictures, "shown", lambda story: f"story:{story}")
-    assert [lv.top for lv in rounds.TEMPLATES[Mode(kind)].levels] == [0, 2]
+    levels = rounds.TEMPLATES[Mode(kind)].levels
+    assert [lv.top for lv in levels][-2:] == [story_overlays.WHOLE, story_overlays.LAST]
     with (
         native_body.use_template_specs(syn.synthetic_story_templates_all_kinds()),
         story_overlays.use_overlay_pool(stories=syn.synthetic_story_overlays()),
     ):
-        easy, harder = (rounds.generate(Mode(kind), choices=2, seed=3, level=n) for n in (0, 1))
+        easy, harder = (rounds.generate(Mode(kind), choices=2, seed=3, level=n) for n in (0, len(levels) - 1))
     assert easy.show.startswith(storypictures.PREFIX)
     assert not harder.show.startswith(storypictures.PREFIX)
     assert len(easy.options) == len(harder.options) == 2

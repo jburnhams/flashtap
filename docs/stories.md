@@ -107,14 +107,17 @@ Built from the same readings with words alone, over strata-python's `gap_item`, 
 
 ## Pictures
 
-The first step of every tapped story kind shows the story's picture in place of the speaker, and the next step takes
-it away. A kind that asks how many never shows it, since the picture shows the number, and the four arranged kinds do not
-yet. A listening round answered with the picture is credited to `english.oral.listening_story_pictures`. The
+The steps of every tapped story kind up to its first whole story show the story's picture in place of the speaker, and
+the steps above take it away. A kind that asks how many never shows it, since the picture shows the number, and the four arranged kinds do not
+yet. A story round answered with the picture is credited to `english.oral.listening_story_pictures`, whichever story skill
+its kind teaches (`storypictures.UNAIDED`). The
 pictures are the ones approved in strata-etch as `story <id>`: the browser fetches them from there, and
 `flashtap stories pictures --etch <url>` records which stories have one.
 
 ## Steps
 
-A story kind's steps climb in the story as well as the tiles: the first step tells one of the shortest third of the
-stories its kind can use, the next one of the shortest two thirds, the last any. The review findings this and the other
+A story kind's steps climb in how much is told before they climb in tiles: one or two sentences of a story (the ones
+the question rests on), up to four, a whole story from the shortest third its kind can use, from the shortest two
+thirds, any (`overlays.PLACES`; the table of which kind has which steps is in story-rounds.md). Fix the story and
+Which sentence said it are retired (`rounds.DISABLED`). The review findings this and the other
 repairs answer are sorted by cause in [story-rounds.md](story-rounds.md).
