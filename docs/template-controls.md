@@ -36,7 +36,7 @@ did. A variant that has no use for one refuses it.
 | `fair` | `bonds_5`, `bonds_10`, `number_bond`, `ten_frame` | The answer is no more often the middle tile of three than an end one, where there are numbers on both sides |
 | `fair` | `pairs_5`, `pairs_10` | No two wrong tiles are one pair turned round (2 + 6 and 6 + 2), which rules both out |
 | `fair` | `count_steps` | Every tile is a multiple of the step, so in tens the right one is not the only one ending in 0 |
-| `fair` | `add`, `take_away` | The answer is as likely to be the biggest or the smallest tile as one between, so neither is a way to win with no sum done |
+| `fair` | `add`, `take_away`, `doubles` | The answer is as likely to be the biggest or the smallest tile as one between, so neither is a way to win with no sum done |
 | `only_ten` | `bonds_10`, `pairs_10` | Every question makes 10 (by default some make 6 to 9) |
 | `add_coins` | `pay_exactly` (`flashtap.money_pick`) | Every tile has two coins or more, so none is read off one coin |
 | `units` | `flashtap.pattern_next` | The repeating units to draw from (`AB`, `AAB`, `ABB`, `ABC`), so a step can have one of its own |

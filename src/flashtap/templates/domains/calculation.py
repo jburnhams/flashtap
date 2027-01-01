@@ -292,14 +292,21 @@ def pairs_10(
 # Doubles
 
 
-def doubles(rng: random.Random, choices: int, top: int | None = None) -> Body:
+def doubles(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
+    """`fair`: the double is no more often the biggest tile than any other."""
     top = DOUBLE_TO_20 if top is None else top
     n = rng.randint(1, 10 if top == DOUBLE_TO_20 else 5)
     thing = _picture_thing(rng)
     pictures = top == DOUBLE_PICTURES
     show = f"{' '.join([thing.picture] * n)}{PAIR * 2}{' '.join([thing.picture] * n)}" if pictures else f"{n} + {n}"
     preferred = [(n, dx.NOT_DOUBLED), (2 * n + 1, dx.NEAR_NUMBER), (2 * n - 1, dx.NEAR_NUMBER)]
-    shown = _numerals(rng, 2 * n, choices, preferred, 1, 2 * n + 2)
+    if fair:
+        wrong = min(choices, MOST) - 1
+        slips = preferred if wrong > 1 else ()  # one wrong tile is above as often as below, so it is the nearest
+        shown = [(2 * n, ""), *dx.either_side(rng, 2 * n, wrong, slips, 1, 2 * n + MOST, ())]
+        rng.shuffle(shown)
+    else:
+        shown = _numerals(rng, 2 * n, choices, preferred, 1, 2 * n + 2)
     return _pick_number(
         f"Double {n} is how many?",
         f"Double {n} is how many?",

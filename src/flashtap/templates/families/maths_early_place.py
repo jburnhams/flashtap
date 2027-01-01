@@ -160,6 +160,7 @@ _CALCULATION_BUILDERS: Mapping[CalculationVariant, Callable[[random.Random, int,
     "take_missing": calculation.take_missing,
 }
 _FAIR_CALCULATION: Mapping[str, Callable[..., Body]] = {
+    "doubles": calculation.doubles,
     "bonds_5": calculation.bonds_5,
     "bonds_10": calculation.bonds_10,
     "pairs_5": calculation.pairs_5,
@@ -226,7 +227,18 @@ _BLANK_LABEL_MODES = frozenset({"same_number_group"})
 
 # The variants each param below changes. Another variant refuses it, so it is never dropped without a word.
 _FAIR = frozenset(
-    {"ten_frame", "number_bond", "bonds_5", "bonds_10", "pairs_5", "pairs_10", "count_steps", "add", "take_away"}
+    {
+        "ten_frame",
+        "number_bond",
+        "bonds_5",
+        "doubles",
+        "bonds_10",
+        "pairs_5",
+        "pairs_10",
+        "count_steps",
+        "add",
+        "take_away",
+    }
 )
 _ONLY_TEN = frozenset({"bonds_10", "pairs_10"})
 _SMALL = frozenset({"add", "take_away"})
