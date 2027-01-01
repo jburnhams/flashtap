@@ -37,6 +37,7 @@ from flashtap import settings, voice
 from flashtap.engine import marks
 from flashtap.learners import models, taps
 from flashtap.learners.models import Attempt, Decision, MadeRound, Tombstone, WatchEvent, utc
+from flashtap.mechanics import Mode
 
 log_ = logging.getLogger(__name__)
 
@@ -353,9 +354,11 @@ def _go_live(engine: Engine, db: Session, s: Standing, now: datetime, voice_stor
             or pulled_at(db).get(s.template_id, 0) >= s.version
         ):
             return None
-        # No built-in kind is ever on watch (`made.watching`), so there is no kind status to keep in step.
         note = f"made live by play ({s.right} of {s.answers} right)"
-        store.publish(s.template_id, s.version, review_summary=summary, note=note)
+        live = store.publish(s.template_id, s.version, review_summary=summary, note=note)
+        if s.template_id in Mode._value2member_map_:
+            # A built-in kind's own status is kept in step, as a publish by hand keeps it.
+            templates_api.sync_legacy_status(engine, db, row, live, Mode(s.template_id), "live", note)
 
     def add() -> None:
         _note(db, s.template_id, s.version, LIVE, now, counts=s.counts())

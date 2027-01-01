@@ -25,7 +25,7 @@ from strata_python.templates.trial import (
 )
 
 from flashtap.content import bundle
-from flashtap.engine import pathway
+from flashtap.engine import marks, pathway
 from flashtap.engine.draw import Open, draw
 from flashtap.engine.features import Learned
 from flashtap.engine.features import score as learned_score
@@ -125,8 +125,14 @@ def _needs(
     taught: frozenset[str],
     skill_band: Mapping[str, int],
     my_band: int,
+    watched: frozenset[str] = frozenset(),
 ) -> frozenset[str]:
-    """Skills a template waits on: strong prerequisites, secondary/confound skills, and `scheduling.wait_on_skills`."""
+    """Skills a template waits on: strong prerequisites, secondary/confound skills, and `scheduling.wait_on_skills`.
+
+    `watched` are the skills only drafts on watch teach. A live template never waits on one: a round nobody has played
+    must not close one in play. A draft on watch waits on those its own main skill rests on, so new rounds still come in
+    order, and on no others: waiting on a secondary skill too can close two drafts on each other (Split the whole also
+    credits bonds to 10, which rest on parts and wholes), and the graph's own order has no such circle."""
     need: set[str] = set()
     for s in tpl.pack_skills:
         if s != tpl.pack_primary_skill:
@@ -135,7 +141,10 @@ def _needs(
     for s in tpl.pack_wait_on_skills:
         if skill_band.get(s, 0) <= my_band:
             need.add(s)
-    return frozenset(need & taught) - {tpl.pack_primary_skill}
+    need &= taught
+    if tpl.status == marks.WEIGHED:
+        need |= g.before.get(tpl.pack_primary_skill, frozenset()) & watched
+    return frozenset(need) - {tpl.pack_primary_skill}
 
 
 def _on_hold(tpl: RuntimeTemplate, k: Knowledge, playable: frozenset[str], version: int, mastered: float) -> bool:
@@ -218,7 +227,8 @@ def _offer_for(
             mode = Mode(tpl.id)
         except ValueError:
             mode = None
-        if mode is not None and mode in rounds.TEMPLATES:
+        # A step only a stored revision has cannot be searched: the search builds rounds the built-in way.
+        if mode is not None and mode in rounds.TEMPLATES and c.level < len(rounds.TEMPLATES[mode].levels):
             from flashtap.engine.policy import PROBE_TRIES
 
             rng_p = random.Random(f"{key}:probe:{tpl.id}")
@@ -263,8 +273,10 @@ def decide_from_templates(
     *,
     likes: Mapping[str, float] | None = None,
     seen: dict[str, dict[str, float]] | None = None,
+    taste: bool = True,
 ) -> Choice:
-    """Compute a `utility@62+` decision purely from DB `RuntimeTemplate` metadata."""
+    """Compute a `utility@62+` decision purely from DB `RuntimeTemplate` metadata.
+    `taste` False leaves out the turn given to a harder band, which is meant for one round and not for a night's set."""
     from flashtap.engine.pace import length
     from flashtap.engine.policy import (
         AREA_MOST,
@@ -340,6 +352,8 @@ def decide_from_templates(
         )
         - NOT_WAITED_ON
     )
+    watched = frozenset(t.pack_primary_skill for t in active if t.role != "transfer" and t.status == marks.WEIGHED)
+    watched -= taught | NOT_WAITED_ON
     band_idx, skill_idx, num_bands = _bundle_band_index()
     tpl_bands: dict[str, int] = {}
     skill_band: dict[str, int] = {}
@@ -442,7 +456,7 @@ def decide_from_templates(
 
         probe, misconception = _probe(k, tid, level)
         tpl_band = 0 if held else tpl_bands[tkey]
-        is_live = tpl.status == "live" and (live_cfg is None or tid in live_cfg or tkey in live_cfg)
+        is_live = tpl.status in ("live", marks.WEIGHED) and (live_cfg is None or tid in live_cfg or tkey in live_cfg)
 
         set_aside: SetAside | None = None
         if tkey in broken_cfg or tid in broken_cfg:
@@ -453,7 +467,7 @@ def decide_from_templates(
             set_aside = SetAside.HELD_OUT
         elif any((k.state(q).own >= 2 or k.state(q).told) and k.p(q) < 0.3 for q in before):
             set_aside = SetAside.PREREQUISITE
-        elif not all(_shown(k, q, MASTERED) for q in _needs(tpl, g, taught, skill_band, tpl_band)) or _on_hold(
+        elif not all(_shown(k, q, MASTERED) for q in _needs(tpl, g, taught, skill_band, tpl_band, watched)) or _on_hold(
             tpl, k, playable, policy.version, MASTERED
         ):
             set_aside = SetAside.NOT_YET
@@ -628,7 +642,7 @@ def decide_from_templates(
                         dr.set_aside = SetAside.COVERAGE
 
     tasted: frozenset[str] = frozenset()
-    if k.counted >= PLACING and misses < GUARDED:
+    if taste and k.counted >= PLACING and misses < GUARDED:
         above = {t.pack_primary_skill for t in active if t.role != "transfer" and tpl_bands[t.key] > band}
         own = sum(k.state(s).own for s in above)
         right = sum(k.state(s).right for s in above)

@@ -77,6 +77,66 @@ set was partly filled with kinds the learner gets right every time.
 - `tests/unit/test_made.py`: what counts as known, and nights that leave a known kind out, need it, or are asked for it.
 - `docs/night-job.md`: a row for it, and "Not built yet".
 
+## 2027-01-01: first steps that start small (0.148.0)
+
+**The owner found two rounds on watch far too hard to start with: names to read in a line of people, and eight numbers,
+some of two digits, to sort into odd and even**
+
+- `src/flashtap/templates/domains/position.py`, `families/fractions_measures_space.py`: **new** `how_many_between`
+  for `flashtap.row_position`: how many animals stand between two of them in a queue of 3 to 7. Nothing is read, and
+  the two named are never side by side. `distractors.py`, `templates/nudges.py`: the slip of counting the ends in.
+- `src/flashtap/templates/domains/calculation.py`: `NUMERAL_TO_9`, a step of `odd_even` with one single-digit number.
+- `pyproject.toml`, `uv.lock`: strata-python 1.18.3, whose odd or even boxes say just "odd" and "even" and whose
+  shortest way can be a picture map (`path_count` `walks`).
+- `src/flashtap/engine/made.py`: a kind never answered right is not made a step harder than the learner's own, which is
+  how the second step of a round nobody had met came up; a kind waits for the easier kind of its skill;
+  a draft on watch starts at its first step, and is left out where the learner is unlikely to get it right (`first_met`).
+- `src/flashtap/engine/marks.py`: **new** `extensions.follows` on a template, and `FOLLOWS` for the pairs known now: a
+  round to sort or type in comes after the one to choose from. `templates/wanted.py`: Verify refuses a bad value.
+- **new** `tests/unit/test_first_steps.py`; `tests/unit/test_made.py`, `test_marks.py`; `docs/night-job.md`, `docs/template-controls.md`.
+
+## 2027-01-01: number rounds that cannot be tapped without the maths (0.148.0)
+
+**A template can ask for bonds, pairs and counting in steps whose wrong tiles are not ruled out on sight**
+
+Phase 5 of learning-research `design/flashtap-way-forward.md`. Reviews of the number drafts found tiles a learner could
+rule out without the maths, which no template could change: the part already shown, the whole, the same pair turned
+round, and the only multiple of ten when counting in tens. Each is a param, off by default, so stored seeds build as
+they did and live rounds do not change until a template asks for it.
+
+- `src/flashtap/templates/families/maths_early_place.py`, `domains/calculation.py`, `counting.py`, `early.py`,
+  `structured.py`: `fair` (bonds, pairs, count in steps, and add and take away, whose answer was nearly always the
+  biggest or the smallest tile), `only_ten` (bonds and pairs to 10), `none_share` (how often
+  the frame of `count_none` is empty). A variant that would drop one refuses it.
+- `families/fractions_measures_space.py`, `domains/everyday.py`: `add_coins` (Pay exactly with two coins or more) and
+  `units` (which repeating units a pattern step draws).
+- `src/flashtap/templates/runtime.py`, `native_body.py`: a new template's row of pictures is drawn as pictures. The
+  board printed the names ("llama llama") for a template that is no built-in kind, such as bonds to 20.
+- **new** `tests/unit/test_fair_numbers.py`; `tests/unit/test_params_used.py`; `docs/template-controls.md`.
+
+## 2027-01-01: built-in kinds on watch, at the version that was reviewed (0.148.0)
+
+**A reviewed draft of a built-in kind can reach play, and a draft nobody has played no longer closes other rounds**
+
+Phase 5 of learning-research `design/flashtap-way-forward.md` (number and maths drafts into the nightly set). Many
+drafts with clean reviews could never be made: they are built-in kinds, which the night job left out, and the built-in
+road builds only a kind's first version, so a repaired one was not played even when live.
+
+- `src/flashtap/engine/made.py`: `watching` takes built-in kinds (not those in `rounds.DISABLED`); `_Night.stored`
+  says which stored version a built-in kind's round is made from; the night's decision asks for no taste of a harder
+  band, which had cut some sets to a few kinds.
+- `src/flashtap/engine/marks.py`: **new** `WEIGHED`, the status of a ready draft while it is weighed.
+- `src/flashtap/engine/template_policy.py`: a weighed draft teaches nothing yet, so it closes no live kind, lowers
+  nobody's band, and two drafts cannot close each other; `taste`.
+- `src/flashtap/engine/policy.py`, `sessions.py`, `src/flashtap/learners/store.py`: the reason `as_stored` and
+  `from_template`, so play, a reload and the judge build such a round from the store.
+- `src/flashtap/engine/watch.py`: a built-in kind made live by play has its kind's status set too.
+- `src/flashtap/templates/runtime.py`: the guessing chance of a stored step beyond the built-in ones.
+- `tests/unit/test_made.py`, `test_engine.py`, `test_watch.py`; `web/openapi.json`, `web/src/api.generated.ts`;
+  `docs/night-job.md`.
+- After review: a misconception probe is not searched for at a step only a stored revision has (it raised, and could
+  have stopped a night's set); the taste rule is tested on what is chosen, not only on the argument passed.
+
 ## 2027-01-01: rounds fill the screen, every board speaks, and a miss can be tried again (0.147.0)
 
 **Play drew rounds too small, the exercise boards were silent, Next cut off the ending and a wrong pattern was a dead end

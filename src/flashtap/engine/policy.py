@@ -266,6 +266,7 @@ class Why(StrEnum):
     TRIAL_CALIBRATION = "trial_calibration"  # T1 canary calibration probe on a verified_clean revision (utility@63 on)
     TRIAL_RAMP = "trial_ramp"  # T2 canary ramp round on a verified_clean revision (utility@63 on)
     MADE = "made_ahead"  # one of the rounds made overnight, chosen by the picker (`engine/picker.py`, since picker@1)
+    STORED = "as_stored"  # a built-in kind's round made from its stored version, as a made round of a revised kind is
     WATCH = "on_watch"  # a made round of a ready draft that has never been live (`engine/marks.py`)
     GENTLE = "gentle_opener"  # the first question after time away: a likely right answer on a kind they know
     BACK = "missed_before"  # missed earlier today with no second try: back once, after a few other rounds
@@ -279,6 +280,12 @@ TRIAL_WHYS: frozenset[Why] = frozenset({Why.TRIAL_CALIBRATION, Why.TRIAL_RAMP})
 def is_trial_rationale(rationale: Sequence[str | Why]) -> bool:
     """Return True when a decision's rationale marks it as a canary trial round (`utility@63+`)."""
     return any(w in TRIAL_WHYS for w in rationale)
+
+
+def from_template(rationale: Sequence[str | Why]) -> bool:
+    """Whether a decision's round is built from the template store even where its kind is a built-in one. Without it a
+    built-in kind is built from the version it was stored with first, which is what the old decisions replay."""
+    return is_trial_rationale(rationale) or Why.STORED in rationale
 
 
 class SetAside(StrEnum):
@@ -1626,16 +1633,20 @@ def decide(
     seen: dict[str, dict[str, float]] | None = None,
     *,
     templates: Mapping[str, "RuntimeTemplate"] | None = None,
+    taste: bool = True,
 ) -> Choice:
     """The next decision for a session. `key` seeds the draw (the session id and the decision's number), so the same
     knowledge, session, config, key, time and `likes` (each kind's preference) always give the same decision.
     `seen`, when given, is filled with every candidate's features (`features.py`), for a fit; it changes nothing.
-    From `utility@62`, reads DB template metadata (`templates`, or fallback catalog when None) via `template_policy`."""
+    From `utility@62`, reads DB template metadata (`templates`, or fallback catalog when None) via `template_policy`.
+    `taste` False (the night job) never gives the turn to a harder band: that is for one round, not a whole set."""
     if policy.version >= TEMPLATES_FROM:
         from flashtap.templates.native_body import load_active_runtime_templates
 
         catalog = templates if templates is not None else load_active_runtime_templates()
-        return template_policy.decide_from_templates(k, past, config, key, now, policy, catalog, likes=likes, seen=seen)
+        return template_policy.decide_from_templates(
+            k, past, config, key, now, policy, catalog, likes=likes, seen=seen, taste=taste
+        )
     played = [Mode(m) for m in past.rounds() if m in _MODE_VALUES_P]
     since = past.since_break()
     # Each run's length: its set length, or more while it is going better than usual (pace.py, utility@11 on). Worked
@@ -2185,6 +2196,7 @@ _SAY: dict[Why, str] = {
     Why.TRIAL_CALIBRATION: "A quick calibration check on a newly reviewed round.",
     Why.TRIAL_RAMP: "A carefully limited trial of a newly reviewed round.",
     Why.MADE: "One of the rounds made ready for today: {skill}.",
+    Why.STORED: "Made from this kind's reviewed or published version.",
     Why.WATCH: "A new round, being watched as it is first played.",
     Why.GENTLE: "The first after some time away, so one that is likely to go right.",
     Why.BACK: "Missed earlier today with no second go, so it is back once more.",

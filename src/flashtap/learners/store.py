@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from strata_python.tasks.flight import Conflict as FlightConflict
 
 from flashtap import __version__, mistakes, rounds, served, storypictures
-from flashtap.engine.policy import Action, Candidate, Config, Logged, Offer, Why, is_trial_rationale
+from flashtap.engine.policy import Action, Candidate, Config, Logged, Offer, Why, from_template, is_trial_rationale
 from flashtap.learners import engagement, misconceptions
 from flashtap.learners.engagement import Engagement, Offered, Pick, Rated
 from flashtap.learners.evidence import Event, Observer, Says, SkillUse, Told
@@ -529,7 +529,8 @@ def record(db: Session, a: AttemptIn, at: datetime | None = None) -> Ack:
         return Ack(event_id=a.event_id, first_correct=old.first_correct, duplicate=True)
     dec = db.get(Decision, a.decision_id) if a.decision_id is not None else None
     is_trial = dec is not None and is_trial_rationale(dec.rationale)
-    if _is_legacy_attempt(a) and not is_trial and a.snapshots is None:
+    stored = dec is not None and from_template(dec.rationale)
+    if _is_legacy_attempt(a) and not stored and a.snapshots is None:
         from flashtap.templates import native_body
 
         bind = db.get_bind()

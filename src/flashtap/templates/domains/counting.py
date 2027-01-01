@@ -182,7 +182,8 @@ def next_number(rng: random.Random, choices: int, top: int | None = None) -> Bod
 # Count in steps
 
 
-def count_steps(rng: random.Random, choices: int, top: int | None = None) -> Body:
+def count_steps(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
+    """`fair`: every tile is a multiple of the step, so in tens the right one is not alone in ending in 0."""
     top = ANY_STEP if top is None else top
     step = {TENS: 10, TWOS: 2, FIVES: 5}.get(top) or rng.choice((2, 5, 10))
     high = {2: 20, 5: 50, 10: 100}[step] if top != ANY_STEP else {2: 30, 5: 60, 10: 100}[step]
@@ -197,7 +198,15 @@ def count_steps(rng: random.Random, choices: int, top: int | None = None) -> Bod
     others = [s for s in (2, 5, 10) if s != step]
     sign = -1 if back else 1
     preferred = [(before + sign, dx.IN_ONES), *((before + sign * s, dx.NEAR_NUMBER) for s in others)]
-    shown = _numerals(rng, n, choices, preferred, 0, high, frozenset(run))  # a number on the board is no free answer
+    if fair:
+        near = sorted((m for m in range(0, high + step, step) if m not in run), key=lambda m: (abs(m - n), m))
+        wrong = dx.fill(rng, min(choices, MOST) - 1, [(m, dx.NEAR_NUMBER) for m in near], near, {n})
+        shown = [(n, ""), *wrong]
+        rng.shuffle(shown)
+    else:
+        shown = _numerals(
+            rng, n, choices, preferred, 0, high, frozenset(run)
+        )  # a number on the board is no free answer
     way = " back" if back else ""
     return _run(
         run,
