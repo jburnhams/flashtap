@@ -1,5 +1,30 @@
 # Changelog
 
+## 2027-01-01: play makes a template live or pulls it (0.138.0)
+
+**A template on watch goes live, or back to draft, by its first answers; three weeks lifts its nightly limit**
+
+The rest of phase 3 of learning-research `design/flashtap-way-forward.md`, first part: steps 2 and 3, the check's
+three-week limit and the counts the weekly report was missing. Not in this change: "Not this round" on the play
+screen (the command is here), the page of tomorrow's rounds, and retiring the trial machinery.
+
+- **new** `src/flashtap/engine/watch.py`: `standings` counts a template's first answers on watch (rushed, struck,
+  repeat showings and unanswered rounds left out); `verdict` is live at 15 with a share right clearly above chance
+  (`clearly_above`, the binomial tail under one in twenty) and pulled at 6 with no better than chance; `settle` does
+  it, publishing by the same checks a grown-up's publish passes; `pull` sets draft, keeps the reason and withdraws
+  the unplayed rounds; `not_this` is a grown-up's withdrawal; `note_entered` and `overdue` keep the three weeks.
+- `src/flashtap/learners/models.py`, **new** `src/flashtap/migrations/20270101_c3a9f0d4e512_what_play_decides_on_watch.py`:
+  table `watch_events` (template, version, event, time, reason, note, counts). No learner is named in it.
+- `src/flashtap/engine/made.py`: `watching` leaves out a template pulled at its latest version; the limit of three
+  rounds a night does not hold for a template over three weeks on watch.
+- `src/flashtap/jobs.py`: the night job settles the templates on watch before it makes the sets and records those
+  that entered one for the first time; its result has `watch`.
+- `src/flashtap/engine/weekly.py`: `made_live`, `pulled`, `not_this`, `watch_overdue`, printed under the rounds on
+  watch. Correction: the report no longer says these are not built.
+- `src/flashtap/cli.py`: `flashtap rounds watch [--settle]` and `flashtap rounds not-this TEMPLATE [--note]`.
+- **new** `tests/unit/test_watch.py`; `tests/unit/test_weekly.py`.
+- `docs/night-job.md`, `AGENTS.md`, `pyproject.toml`, `uv.lock`: the rules as built, the commands, 0.138.0.
+
 ## 2027-01-01: guessing pays less (0.135.0)
 
 **A break ends on right first answers, no spare try at two tiles, a shorter wait for the board and a settle after a miss**

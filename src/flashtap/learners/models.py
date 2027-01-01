@@ -310,6 +310,22 @@ class Override(Base):
     withdrawn_at: Mapped[datetime | None] = mapped_column(default=None)
 
 
+class WatchEvent(Base):
+    """One step of a template on watch (`engine/watch.py`): the night it first entered a set, made live by play,
+    pulled (with the reason), or a grown-up's "Not this". Names a template, never a learner; `counts` keeps the
+    answers it was decided on."""
+
+    __tablename__ = "watch_events"
+    id: Mapped[str] = mapped_column(String(ID_LENGTH), primary_key=True)
+    template_id: Mapped[str] = mapped_column(String(MODE_LENGTH), index=True)
+    version: Mapped[int]
+    event: Mapped[str] = mapped_column(String(16))  # entered, live, pulled or not_this
+    at: Mapped[datetime]
+    reason: Mapped[str | None] = mapped_column(String(64), default=None)
+    note: Mapped[str | None] = mapped_column(String(500), default=None)
+    counts: Mapped[dict[str, Any] | None] = mapped_column(default=None)
+
+
 class Tombstone(Base):
     __tablename__ = "tombstones"
     event_id: Mapped[str] = mapped_column(ForeignKey("attempts.event_id", ondelete="CASCADE"), primary_key=True)

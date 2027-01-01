@@ -170,8 +170,27 @@ week can be printed again.
 | New skills | Skills a learner first answered a round of in the week |
 | On watch | Answers to made rounds on watch |
 
-Not in it, because nothing produces the figure yet: templates made live and pulled by play, and first-answer rates
-by time to first tap. The report prints the first as not built.
+Since 0.138.0 it also gives the templates made live by play, those pulled with the reason, the uses of "Not this"
+and the templates over three weeks on watch. Not in it, because nothing produces the figure yet: first-answer rates by
+time to first tap.
+
+## Built (0.138.0): play makes a template live or pulls it
+
+`engine/watch.py`, run by the night job before it makes the sets (`watch.settle`), and the table `watch_events`,
+which keeps each step with the counts it was decided on. It names templates, never a learner.
+
+| Rule | What is built |
+|---|---|
+| Counted | The first answer to the first showing of a made round on watch, at the template's latest version, from any learner. Left out: a rushed answer, one struck by a grown-up, one to a round shown before, a round left unanswered |
+| Made live | 15 counted answers and a share right clearly above chance: guessing at the rounds' mean one-in-N would do as well less than one time in twenty (9 of 15 at three tiles, 12 of 15 at two). It must pass the checks a grown-up's publish does; one that does not is pulled with that reason |
+| Pulled | 6 counted answers and a share right no better than chance, or "Not this". Back to draft, its unplayed rounds withdrawn from every set, and not made again until a later version has a clean review |
+| Three weeks | From the night it first entered a set. Past that with nothing decided, the limit of three rounds a night is lifted and the weekly report names it |
+| "Not this" | `flashtap rounds not-this TEMPLATE [--note WHY]`: the template's unplayed rounds leave every set; one on watch is pulled, a live one stays live. Each use is logged |
+| To look | `flashtap rounds watch [--settle]` lists each template on watch with its answers so far; the job's result has `watch` |
+
+Own choices, not the plan's: "clearly above chance" as the one-in-twenty tail; a board with no tiles to tap held to a
+chance of one in five; settling at night, not at the fifteenth answer. A template the engine's canary has on trial is
+pulled or made live the same way until the trial machinery is retired.
 
 ## Not built yet
 
@@ -182,9 +201,8 @@ In the plan's order. Each is a later change.
   nothing in its place); known kinds made only when a review is due. The engine's own choice is still worked out for every decision, so the
   time a choice takes has not fallen yet.
 - **Which rounds, in full**: bands by area with a soft edge, the waves' order, ten rounds fit to open with.
-- **On watch, the rest of phase 3**: a template made live by play (15 first answers clearly above chance) or pulled
-  by it (six no better than chance, or a grown-up's "Not this"), and a pulled one not ready again until repaired; the
-  three-week limit; "Not this round" on the play screen; the page of tomorrow's rounds; retiring the trial machinery;
+- **On watch, the rest of phase 3**: "Not this round" on the play screen (the command is there); the page of
+  tomorrow's rounds; retiring the trial machinery;
   a voice build for a draft when it first goes on watch (its lines are spoken by the browser's voice until one runs).
   The built-in negative kinds keep their two-tile steps in play by the engine; in a made set those steps are left out.
 - **Voice**: a misheard clip dropping its round, once real nights say how to set that check; the voice build's
