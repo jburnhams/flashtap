@@ -191,7 +191,19 @@ def test_a_basket_round_says_every_count_it_can_be_given() -> None:
     said = voice.made_lines(
         _sent(interaction="give_n", pieces=[{"id": "a", "word": "duck"}], places=[{"id": "b", "word": "the basket"}])
     )
-    assert said == ["Put them in order.", "You put 0 in the basket.", "You put 1 in the basket."]
+    counts = ["You put 0 in the basket.", "You put 1 in the basket."]
+    assert said == ["Put them in order.", *counts, "That’s too many.", "That’s not enough."]  # turns.ts placeFeedback
+    assert "That’s too many." not in voice.made_lines(_sent())  # only where a count is given
+
+
+def test_a_built_in_basket_round_says_them_too() -> None:
+    from flashtap import rounds
+
+    with native_body.use_template_specs(syn.synthetic_templates_for_modes([Mode.GIVE, Mode.COUNTING])):
+        basket = {"round": rounds.generate(Mode.GIVE, 3, seed=7).model_dump(mode="json")}
+        counting = {"round": rounds.generate(Mode.COUNTING, 3, seed=7).model_dump(mode="json")}
+    assert {"That’s too many.", "That’s not enough."} <= set(voice.made_lines(basket))
+    assert "That’s too many." not in voice.made_lines(counting)
 
 
 def test_a_stuck_speech_model_is_given_up_on_for_the_night(store: voice.Store, tmp_path: Path) -> None:
