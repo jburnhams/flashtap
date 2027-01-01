@@ -16,6 +16,8 @@ that was always one**
   `tests/unit/test_params_used.py`: `least` for `give`, the smallest number asked for, so "up to 10" can mean 8 to 10. `plate` refuses a `top` below 1,
   which crashed the round.
 - `src/flashtap/templates/unused_params.py`: compares 60 rounds and not 20, which said `top: 6` changed nothing.
+- `tests/unit/test_tomorrow.py`: a round copied into a second set takes its payload too. Without it the test failed
+  whenever the random ids listed the copy first.
 - `uv.lock`: strata-python 1.18.6, which lets a picture map of two roads be saved.
 - `tests/unit/test_first_steps.py`, `tests/unit/test_template_pictures.py`, `web/tests/integration/fit-screen.test.tsx`,
   `web/tests/integration/ReviewRoundScreen.test.tsx`, `web/tests/integration/early.test.tsx` (the plate below had a
