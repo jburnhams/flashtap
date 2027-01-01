@@ -14,7 +14,7 @@ from flashtap.mechanics import Mode, Option, SequencerRow
 
 _ICON_SLUG_RE = re.compile(r"^(?:[a-z][a-z0-9]*-[a-z0-9-]+|\d+(?:st|nd|rd|th)-[a-z0-9-]+)$")
 # Single-word Noto emoji used by rounds (`taxonomies#206`) that are not yet listed in `pictures/catalogue.json`.
-_EXTRA_NOTO = frozenset({"boy", "man", "tooth", "woman"})
+EXTRA_NOTO = frozenset({"boy", "man", "tooth", "woman"})
 
 # Tally and pictogram chart builder shapes (`flashtap.chart_build@1`, `engine/model.py`).
 TALLY_TO_10, TALLY_TO_20, TALLY_TO_30 = 10, 20, 30
@@ -130,7 +130,7 @@ def restore_icon_prefix(ref: str | None) -> str:
         return ref
     if mapped is not None:
         return mapped
-    return f"noto:{ref}" if ref in _EXTRA_NOTO or _ICON_SLUG_RE.match(ref) else ref
+    return f"noto:{ref}" if ref in EXTRA_NOTO or _ICON_SLUG_RE.match(ref) else ref
 
 
 def strip_display_prefixes(raw: dict[str, Any]) -> dict[str, Any]:

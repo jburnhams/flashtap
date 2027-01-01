@@ -82,3 +82,21 @@ def test_the_mark_is_checked_and_kept_from_the_generator() -> None:
     assert wanted.underspecified(spec) == []
     issues = wanted.underspecified({"extensions": {"negative": "all"}})
     assert [(i.code, i.path) for i in issues] == [("NEGATIVE_MARK_INVALID", "/extensions/negative")]
+
+
+def test_a_kind_waits_for_the_easier_kind_of_its_skill() -> None:
+    assert marks.waits("classification", None, {})
+    assert marks.waits("classification", None, {"odd_even": 2, "counting": 9})
+    assert not marks.waits("classification", None, {"odd_even": 3})
+    assert not marks.waits("counting", None, {})  # follows nothing
+    # A template's own word wins over the list.
+    assert marks.waits("classification", {"follows": "find_even"}, {"odd_even": 3})
+    assert not marks.waits("new_one", {"follows": "pairs"}, {"pairs": 3})
+
+
+@pytest.mark.parametrize("raw", ["", 3, ["pairs"], "new_one"])
+def test_a_follows_that_names_nothing_is_refused_and_holds_it_back(raw: Any) -> None:
+    spec: dict[str, Any] = {"id": "new_one", "extensions": {"follows": raw}}
+    assert [i.code for i in wanted.underspecified(spec)] == ["FOLLOWS_INVALID"]
+    assert marks.waits("new_one", spec["extensions"], {"pairs": 9})
+    assert wanted.for_verifier(spec)["extensions"] == {}

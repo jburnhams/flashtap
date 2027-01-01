@@ -27,7 +27,7 @@ def _play(c: TestClient, learner: str, rights: list[bool]) -> None:
 
 def test_a_week_of_play_is_counted(client: TestClient, capsys: pytest.CaptureFixture[str]) -> None:  # noqa: F811
     learner = _learner(client)
-    ids = _set(client, learner)
+    ids = _set(client, learner, floor=12)  # enough left to play once a kind is withdrawn
     with _db(client) as db:
         rows = made.rounds_of(db, made.current(db, learner).id)  # pyright: ignore[reportOptionalMemberAccess]
         for r in rows:

@@ -10,6 +10,9 @@ step 6, phase 2 night job steps 2 and 9, phase 3 step 1).
   made by the night job, **on watch**, with no trial slot and no approval.
 - **Held**: the hold list, a setting (`made_hold`), names templates, kinds and groups the night job never makes and
   the engine never plays, whatever their review says. It is the one gate the owner keeps.
+- **Follows**: a template's `extensions.follows` names the easier kind of the same skill that comes first (the owner,
+  2027-01-01: choosing from tiles first, then one thing to fill in, and several only later). `FOLLOWS` has the kinds
+  known from the start; a template's own word wins.
 """
 
 from collections.abc import Collection, Mapping, Sequence
@@ -25,6 +28,27 @@ if TYPE_CHECKING:
     from flashtap.templates.runtime import RuntimeTemplate
 
 MARK = "negative"  # the key in a template's `extensions`: Flashtap's, and no generator's
+AFTER = "follows"  # the other key in `extensions` that is Flashtap's
+# A kind and the easier kind of its skill that comes first, and the right answers the first one needs.
+FOLLOWS: Mapping[str, str] = {
+    "calendar_days": "first_day",
+    "classification": "odd_even",
+    "coin_model": "coins_total",
+    "comparison_count": "more_fewer",
+    "find_all_pairs": "number_bond",
+    "fraction_shading": "name_quarter",
+    "measure_compare": "longer",
+    "number_grid": "count_steps",
+    "number_line_marking": "line_for_number",
+    "number_order": "biggest",
+    "odd_pair_total": "odd_even",
+    "part_whole": "number_bond",
+    "pattern_continue": "what_next",
+    "pen_share_counters": "number_bond",
+    "roman_numerals": "roman_number",
+    "rubric_marker": "number_bond",
+}
+FOLLOWS_RIGHT = 3
 FOUND = "negative_steps"  # the key a review\'s own list of them is kept under, in the version\'s review summary
 # Built-in kinds that ask a negative question at every step.
 NATIVE_NEGATIVE = frozenset({"odd_start", "odd_rhyme", "story_fix", "story_notin"})
@@ -32,6 +56,10 @@ NEGATIVE_TILES = 3  # a negative question needs at least three things to choose 
 # The statuses a template that may go on watch has. `trial` is what the retired two-stage trial left some in: the
 # night job takes those back to draft before it settles (`watch.release_trials`), and until it has they count.
 NEVER_LIVE = ("draft", "reviewed", "trial")
+
+# What the night job calls a ready draft's status while it weighs it (never stored): playable as a live kind is, but it
+# teaches nothing yet, so it closes no live kind and does not count towards how far up the pathway a learner is.
+WEIGHED: Any = "watch"  # Any: no stored status, so no member of the store's own type
 
 # The hold list's groups, by what a template or kind is made by or named. Anything else on the list is a name, with
 # `*` for any run of letters.
@@ -58,6 +86,26 @@ def negative_steps(extensions: Mapping[str, Any] | None) -> frozenset[int] | boo
         f"extensions.{MARK} is true (every step asks a negative question) or a list of steps counted from 0, "
         f"not {raw!r}."
     )
+
+
+def follows(tid: str, extensions: Mapping[str, Any] | None = None) -> str | None:
+    """The kind or template that comes before `tid`, or None. Raises ValueError, in words, for a name that is none."""
+    raw: Any = (extensions or {}).get(AFTER)
+    if raw is None:
+        return FOLLOWS.get(tid)
+    if isinstance(raw, str) and raw.strip() and raw != tid:
+        return raw
+    raise ValueError(f"extensions.{AFTER} is the id of another kind or template, met before this one, not {raw!r}.")
+
+
+def waits(tid: str, extensions: Mapping[str, Any] | None, right: Mapping[str, int]) -> bool:
+    """Whether `tid` waits for the kind it follows, by the `right` answers each kind has had. The skill graph cannot
+    order the two, since both ask the one skill. A name that cannot be read holds it back: verify refuses it anyway."""
+    try:
+        first = follows(tid, extensions)
+    except ValueError:
+        return True
+    return first is not None and right.get(first, 0) < FOLLOWS_RIGHT
 
 
 def negative(

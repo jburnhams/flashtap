@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import random
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -28,6 +29,7 @@ from flashtap.templates.families.maps_cycles import (
     HotspotMapParams,
     _parse_region_dicts,
 )
+from flashtap.templates.helpers import EXTRA_NOTO
 from flashtap.templates.seed import (
     build_verification_context,
     catalogue_assets,
@@ -270,3 +272,11 @@ def test_snapshot_helper_error_and_fallback_branches(monkeypatch: pytest.MonkeyP
     monkeypatch.setitem(lexicon._ALIAS_ONSETS, "ambig_alias", "oo")
     with pytest.raises(ValueError, match="not an unambiguous GPC"):
         lexicon._alias_onset("ambig_alias", reg)
+
+
+def test_the_pictures_rounds_name_in_code_do_not_come_and_go_with_the_word_list(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    none = SimpleNamespace(everything=(), later=(), shapes=())
+    monkeypatch.setattr("flashtap.templates.seed.lexicon.words", lambda: none)
+    assert set(catalogue_assets()) >= EXTRA_NOTO

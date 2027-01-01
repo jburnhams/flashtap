@@ -42,7 +42,7 @@ NO_TOP = {
     "flashtap.phonics_letters": "double_count word_with_letters two_sounds_letters",
     "flashtap.phonics_words": "missing_word",
     "flashtap.print_concepts": "robot_book",
-    "flashtap.row_position": "name_place true_sentence hop_back",
+    "flashtap.row_position": "name_place true_sentence hop_back",  # how_many_between: its own case below
     "flashtap.solid_pick": "name_shape_3d",
     "flashtap.timekeeping": "clock_minutes day_parts day_order read_minutes day_doing day_first twenty_four_words "
     "roman_number",
@@ -342,6 +342,8 @@ _cases("flashtap.story_overlay", {"round_kind": "answer"}, round_kind="who", cho
 _cases("flashtap.pool_pick", {"pool": "letters"}, pool="same_start")
 _cases("flashtap.pool_pick", {"pool": "one_category", "distractor": "same_category"}, distractor="looks_alike")
 _cases("flashtap.pool_pick", {"pool": "letters"}, show="{answer_word}")
+_cases("flashtap.early_quantity", {"variant": "count_none"}, none_share=0.9)
+_cases("flashtap.pattern_next", {"variant": "missing_in_pattern"}, units=["AB"])
 _cases("flashtap.robot_plan", {"variant": "make", "width": 4, "height": 4, "turns": 1}, cards=4)
 
 # Declared and rightly without effect here, each with its reason.

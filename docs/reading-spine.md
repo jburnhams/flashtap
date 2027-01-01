@@ -18,7 +18,7 @@ on watch.
 | A step that is not harder, or not what it says | `spelled_right`, `cluster_decode`, `grapheme_sound` | `top` sets the word's sounds; `wrong` sets how near the wrong sounds are |
 | Numbered sound tiles could not be used | `grapheme_sound` with `graphemes` | The verifier knows a tile's number is the board's text, not a missing picture |
 
-A second review (2027-01-01, 25 of the repaired and new drafts, 0.148.0) found these, also fixed in code:
+A second review (2027-01-01, 25 of the repaired and new drafts, 0.150.0) found these, also fixed in code:
 
 | Finding | Kinds | What changed |
 |---|---|---|

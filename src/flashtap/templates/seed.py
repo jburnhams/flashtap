@@ -26,6 +26,7 @@ from flashtap.content import bundle
 from flashtap.learners import models
 from flashtap.snapshots import library_picture
 from flashtap.templates.domains import dates
+from flashtap.templates.helpers import EXTRA_NOTO
 from flashtap.templates.registry import strip_icon_prefix
 
 CATALOGUE_PATH = Path(__file__).resolve().parent.parent / "pictures" / "catalogue.json"
@@ -98,6 +99,8 @@ def catalogue_assets() -> dict[str, EtchAsset]:
         assets.setdefault(name, EtchAsset(name=name, look="early"))
     for pic in dates.MONTH_PICTURES:
         name = strip_icon_prefix(pic)
+        assets.setdefault(name, EtchAsset(name=name, look="early"))
+    for name in sorted(EXTRA_NOTO):  # not left to the word list, which is read live and may drop one
         assets.setdefault(name, EtchAsset(name=name, look="early"))
     for map_name, smap in snapshots.load_etch_maps().items():
         assets[map_name] = smap.to_etch_asset(look="early")
