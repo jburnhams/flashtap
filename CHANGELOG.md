@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: a made round of a built-in kind is reviewed at its stored version (0.141.1)
+## 2027-01-01: a made round of a built-in kind is reviewed at its stored version (0.142.1)
 
 **The nightly review asked for template versions that do not exist, and `rounds report --days` took any number**
 
@@ -20,6 +20,21 @@ store happened to have a version of that number, the reviewer was shown another 
 - `engine/weekly.py`, `cli.py`: `MAX_DAYS` (3660) and `check_days`; `rounds report --days 1000000` said OverflowError and now
   says what `--days` may be and exits 2, before the database is opened.
 - `tests/unit/test_madereview.py`, `test_tomorrow.py`, `test_weekly.py`, `test_library_picture_refs.py`; `docs/night-job.md`.
+
+## 2027-01-01: the night job holds no transaction while it voices a round (0.142.0)
+
+**Making a set no longer fails when its new lines take longer to speak than the database's idle limit**
+
+On a real night about 280 rounds took 29 minutes to voice. `made.make` read the learner's log first and kept that
+transaction open through every voice call, so Postgres ended the session (`idle_in_transaction_session_timeout`, two
+minutes) and the set failed on its last insert.
+
+- `src/flashtap/engine/made.py`: **new** `_let_go` ends the transaction before each round's voice check, in `make` and
+  `quick`, and keeps the rows already read. It refuses when anything is waiting to be written, so half a set is never
+  kept; a carried round's watch and negative marks are therefore written with the set at the end, not as it is checked.
+- `tests/unit/test_made_voice.py`: no transaction is open in any voice call, for a first set, a carried one and a quick
+  rebuild; a night that fails after a wait leaves the set before as it was.
+- `docs/night-job.md`; `pyproject.toml`, `uv.lock`: 0.142.0.
 
 ## 2027-01-01: a round waits for its review (0.141.0)
 
