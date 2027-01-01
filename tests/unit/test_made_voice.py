@@ -288,7 +288,7 @@ def test_a_template_rounds_lines_come_from_the_round_built_again(db_env: str) ->
             assert set(said) == {x for x in voice.template_lines(built, spec.steps[level]) if x}
             assert any(x.startswith("The right one was the ") for x in said)  # what the record does not send
             words = {o.word for o in built.built.options}
-            assert (words <= set(said)) == (level == 1)  # tiles are said on hover at the second step only
+            assert words <= set(said)  # tiles say their names on hover at every step
     finally:
         engine.dispose()
 

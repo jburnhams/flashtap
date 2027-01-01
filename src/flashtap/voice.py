@@ -258,6 +258,13 @@ BOARD_LINES = (
     "No",
     "None",
     "Nobody",
+    "Bigger numbers",  # the number line and keys under a board with a box to type in (strata-react `TypingPad`)
+    "Next box",
+    "Delete",
+    "Space",
+    "Capitals",
+    "Small letters",
+    *(f"{colour} way" for colour in ("blue", "red", "green", "purple", "orange", "pink")),  # a route, by its line
     *(str(n) for n in range(21)),
 )
 
@@ -486,6 +493,9 @@ def _button_words(at: object) -> Iterable[str]:
             shape, colour, count = found.get("shape"), found.get("colour"), found.get("count")
             what = str(shape) if shape else token if count is None else f"{count} {token}"
             yield f"{colour} {what}" if colour and colour != what else what
+        kind = found.get("kind")
+        if "id" in found and not found.get("name") and isinstance(kind, str) and kind.replace(" ", "").isalpha():
+            yield kind  # a figure with no name is said as what it is ("duck")
         for key, value in found.items():
             if key in BOARD_WORDS and isinstance(value, str):
                 if 0 < len(value.split()) <= BUTTON_WORDS and any(c.isalpha() for c in value):
@@ -506,6 +516,8 @@ def unmade(store: "Store", texts: Iterable[str]) -> list[str]:
 def template_lines(b: "BuiltTemplateRound", step: "Step") -> Iterable[str]:
     """`round_lines` for a round built from a template, as `web/play/TemplateBoard.tsx` lays it out."""
     r = b.built
+    from flashtap.templates.runtime import says_names
+
     yield from _cut(r.say or r.prompt)
     yield from _cut(r.hear)  # what the big speaker replays, where it is not the question
     for o in r.options:
@@ -519,7 +531,7 @@ def template_lines(b: "BuiltTemplateRound", step: "Step") -> Iterable[str]:
     yield from _cut(str(r.stimulus.get("miss") or ""))
     yield from board_lines(r.stimulus)
     yield from (RUN_GAP_SAID if p == "?" else p for p in r.stimulus.get("run") or ())
-    if (step.aids.read_aloud or step.aids.say_on_hover) and not r.stimulus.get(QUIET_TILES):
+    if (step.aids.read_aloud and not r.stimulus.get(QUIET_TILES)) or says_names(b, step.aids.say_on_hover):
         yield from (t.word for t in (*r.options, *r.pieces, *r.places) if t.word)
     if b.spec.mechanics.interaction == Mechanic.GIVE_N and r.places:
         yield from (f"You put {n} in {r.places[0].word}." for n in range(len(r.pieces) + 1))

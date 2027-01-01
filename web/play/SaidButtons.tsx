@@ -1,9 +1,9 @@
-import { useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { useRef, type PointerEvent, type ReactNode } from 'react'
 import { isSpeaking } from 'strata-react'
 import { useVoice } from './voice'
 
 const BUTTONS = 'button, [role=button], [role=radio], [role=checkbox], [role=option], [role=row]'
-/** Said when a mouse comes over them, but not when pressed: what pressing them brings is said instead. */
+/** Not said when a finger presses them: what pressing them brings is said instead. */
 const DOES_SOMETHING = /^(check|undo|start again|clear|watch|skip)/i
 
 /** What a button is, in words: what is printed on it, else the end of its name ("Row 1, space 3, yellow triangle"),
@@ -15,38 +15,44 @@ export function wordsOn(button: Element): string {
   if (/[\p{L}\p{N}]/u.test(printed)) return printed
   const parts = name.split(',').map(p => p.trim()).filter(p => !/^(look here|wrong|right|correct|chosen)$/i.test(p))
   const last = parts.at(-1) ?? ''
-  return /^(empty|a mark|space \d+|row \d+)$/i.test(last) ? '' : last
+  if (/^(empty|a mark|space \d+|row \d+)$/i.test(last)) return ''
+  return last.replace(/^(\p{L}.*?) \d+$/u, '$1') // a figure with no name is numbered ("duck 2"), which says its place in the line
 }
 
-/** Says each button on one of strata-react's boards: as a mouse comes over it, and as it is pressed (the owner,
- * 2027-01-01: "no voice over on buttons"). The boards draw dozens of sorts of button, so it listens over all of them
- * here rather than asking each one. A board that says a press itself is left to. */
+/** What a mouse can be over: a button, else a picture (a figure in a line that nobody picks). */
+const thingAt = (target: EventTarget) => {
+  const el = target as Element
+  const button = el.closest(BUTTONS)
+  if (button) return button.matches(':disabled, [aria-disabled=true]') ? null : button
+  const picture = el.closest('[role=img], img')
+  // A picture's name with a number in it says what is to be counted or read from it ("7 apples", "a ruler, 5 cm").
+  return picture && !/\d/.test(wordsOn(picture)) ? picture : null
+}
+
+/** Says everything on one of strata-react's boards as a mouse comes over it. A press only chooses, and says nothing (the
+ * owner, 2027-01-01: "Every component should have name read on mouse over not click. Click is to choose"). A finger has
+ * no mouse-over, so a finger's press is when it says it. The boards draw dozens of sorts of button, so it listens over
+ * all of them here rather than asking each one, and a new board is covered the day it is added. */
 export function SaidButtons({ on, children }: { on: boolean; children: ReactNode }) {
   const voice = useVoice()
   const over = useRef<Element | null>(null)
-  const mine = useRef(false) // a button's word is being said: the next button may cut it off, as nothing else may be
-  const say = (words: string) => {
+  const mine = useRef(false) // a name is being said: the next may cut it off, as nothing else may be
+  const say = (thing: Element | null) => {
+    const words = thing && wordsOn(thing)
+    if (!on || !words || (isSpeaking() && !mine.current)) return
     mine.current = true
     voice.say(words, () => { mine.current = false })
     mine.current = isSpeaking()
   }
-  const buttonAt = (target: EventTarget) => {
-    const button = (target as Element).closest(BUTTONS)
-    return button && !button.matches(':disabled, [aria-disabled=true]') ? button : null
-  }
   const hover = (e: PointerEvent) => {
-    const button = buttonAt(e.target)
-    if (button === over.current) return
-    over.current = button
-    if (e.pointerType !== 'mouse' || !on || !button || (isSpeaking() && !mine.current)) return
-    const words = wordsOn(button)
-    if (words) say(words)
+    const thing = thingAt(e.target)
+    if (thing === over.current) return
+    over.current = thing
+    if (e.pointerType === 'mouse') say(thing)
   }
-  const press = (e: MouseEvent) => {
-    const button = buttonAt(e.target)
-    if (!on || !button) return
-    const words = wordsOn(button)
-    if (words && !DOES_SOMETHING.test(words)) say(words)
+  const touch = (e: PointerEvent) => {
+    const thing = thingAt(e.target)
+    if (e.pointerType === 'touch' && thing && !DOES_SOMETHING.test(wordsOn(thing))) say(thing)
   }
-  return <div className="contents" onPointerOver={hover} onPointerLeave={() => { over.current = null }} onClickCapture={press}>{children}</div>
+  return <div className="contents" onPointerOver={hover} onPointerLeave={() => { over.current = null }} onPointerUpCapture={touch}>{children}</div>
 }

@@ -21,13 +21,26 @@ Size:
 
 Voice:
 - `web/play/TemplateBoard.tsx`: a board's question is said as it opens, and each result after it is checked; a reason that is
-  a code (`wrong_item`) is neither shown nor said. **new** `web/play/SaidButtons.tsx` says a board's buttons as a mouse comes
-  over them and as they are pressed.
+  a code (`wrong_item`) is neither shown nor said. **new** `web/play/SaidButtons.tsx` says everything on a board, a
+  picture nobody picks included, as a mouse comes over it. A press only chooses and says nothing; a finger, which has no
+  mouse-over, still hears what it presses.
+- The names of a round's own tiles, by one rule for every kind (the owner: "Every component should have name read on mouse
+  over not click. Click is to choose", "should be universal", "should be exception not to have it"):
+  `src/flashtap/templates/quiet.py` `names_said`, used by `rounds.py`, `templates/runtime.py`, `templates/native_body.py`,
+  `voice.py` and `reviewkit.py`. They are said at every step unless the name is the answer: the thing asked for by name, a
+  letter or word to be read, or how many or how long a picture shows. Corrects 0.64.0, which took them away at the top
+  steps, and the templates that never turned them on (203 of 250 rounds made one night).
 - `web/play/voice.ts`: strata-react's own boards say their words from Flashtap's clips (`ClipsProvider`); a line with no clip
   takes one of the same words in another case. `web/src/voice.ts` reads the clips list again when a line is missing.
 - `src/flashtap/voice.py`: **new** `board_lines` (a board's instruction, tiles and labels, in the sweep and in a made round's
   lines) and `BOARD_LINES` (its fixed buttons); **new** `unmade`. `src/flashtap/jobs.py`: **new** job `voice_lines`, queued by
   `POST /api/v1/templates/{id}/check` for what a board says of an answer, which no build can know beforehand.
+
+By mouse alone (the owner: "all rounds should be able to be done fully by mouse"; "Buttons should be a last resort if images
+or other round parts can be clicked"):
+- `web/play/TemplateBoard.tsx`: strata-react's `TypingPad` round every board and the plain answer box: a number line while
+  the question's numbers are small, else a pad of digits, and letters for a word.
+- strata-react PR 765: a compared picture or a drawn route is pressed itself, not through a button about it.
 
 Next and retry:
 - `web/play/Board.tsx`: Next counts down only when nothing is being said, waiting to be said or still being shown
@@ -35,7 +48,8 @@ Next and retry:
 - `web/play/TemplateBoard.tsx`, strata-react PR 765: a wrong answer no longer locks any board while there are tries left; the
   same wrong answer checked again is told again and is not a try. strata-react's `BalancedRow` splits a pattern evenly.
 
-- Tests: **new** `web/tests/integration/board-voice.test.tsx`; `fit-screen`, `PlayScreen`, `watch-first`, `test_made_voice.py`,
+- Tests: **new** `web/tests/integration/board-voice.test.tsx`, `tests/unit/test_hover_names.py`; `test_rounds.py`, `test_reviewkit.py`,
+  `test_voice_templates.py`; `fit-screen`, `PlayScreen`, `watch-first`, `test_made_voice.py`,
   `test_jobs.py`. **new** route `board` in `web/strata-visual.config.ts`; baselines of every Play screen change.
 - Not done: what a board says of a wrong answer is in the browser's voice the first time, until its clip is made.
 ## 2027-01-01: the reading spine: causes fixed, missing letter rounds written (0.144.0)

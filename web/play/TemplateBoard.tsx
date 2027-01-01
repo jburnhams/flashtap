@@ -2,7 +2,7 @@
 // `option_match` and `arrangement_match` map directly onto `Board`; `verifier_check` dispatches to the matching
 // interactive strata-react widget and grades responses via `onCheck` (POST /api/v1/templates/{id}/check).
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { BUILT_IN_STIMULUS_KINDS, Button, ChartBuilder, ColourMixer, DigitalClock, ExerciseBoard, Field, Input, MEP_BOARD_KINDS, PageHeader, SetClock, StampGrid, StepSequencer, type ClockTime, type ExerciseStimulus, type ExerciseVerdict, type GameAction, type GameView, type GuessAction, createInkRecorder, type InkRecorder } from 'strata-react'
+import { BUILT_IN_STIMULUS_KINDS, Button, ChartBuilder, ColourMixer, DigitalClock, ExerciseBoard, Field, Input, MEP_BOARD_KINDS, PageHeader, SetClock, StampGrid, StepSequencer, type ClockTime, type ExerciseStimulus, type ExerciseVerdict, type GameAction, type GameView, type GuessAction, TypingPad, createInkRecorder, largestNumber, type InkRecorder } from 'strata-react'
 import { Picture } from './Picture'
 import { Board, Say, useFaces, useNextButton } from './Board'
 import { PlanBoard, type PlanFrame, type PlanStimulus } from './PlanBoard'
@@ -344,6 +344,7 @@ function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onChe
       playing.current = false
     }
   }
+  const largest = useMemo(() => largestNumber(stimulus), [stimulus])
   // Keep `verdict` intact for board correctness styling while overriding `VerdictNotice`'s fallback copy on completion
   // (until `strata-react` adds `showVerdictNotice?: boolean` on `ExerciseBoard`).
   const shownVerdict = turn.verdict
@@ -357,6 +358,8 @@ function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onChe
   return (
     <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated} still={still} hideFeedback={!turn.stuck}>
       <SaidButtons on={!still && !done && !QUIET_BUTTONS.has(stimulus.kind)}>
+      {/* Whatever has to be typed has its keys on the screen: every round can be done with a mouse alone. */}
+      <TypingPad largest={largest}>
       <ExerciseBoard
         stimulus={stimulus}
         recorder={recorder}
@@ -375,6 +378,7 @@ function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onChe
         } : undefined}
         className="mx-auto w-full"
       />
+      </TypingPad>
       </SaidButtons>
       {playError && <p role="alert" className="type-body text-center text-danger">{playError}</p>}
     </VerifierShell>
@@ -519,12 +523,14 @@ function VerifierFallback({ round, onNext, onAnswered, onRated, onCheck }: Templ
   return (
     <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated}>
       {!done && (
+        <TypingPad>
         <div className="mx-auto flex flex-wrap items-end justify-center gap-3">
           <Field label="Answer">
             <Input disabled={turn.checking} value={answer} onChange={e => setAnswer(e.target.value)} />
           </Field>
           <Button variant="default" disabled={!answer.trim() || turn.checking || !onCheck} onClick={() => void turn.submit({ answer: answer.trim() }, onCheck!)}>Check</Button>
         </div>
+        </TypingPad>
       )}
     </VerifierShell>
   )

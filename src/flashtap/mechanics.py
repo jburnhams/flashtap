@@ -1038,8 +1038,8 @@ class Round(ApiModel):  # every field is always sent, so the schema (and the web
     # each lit as it is said. Off wherever hearing the tile would give the answer away (Listen, Sounds: the letters are
     # the skill).
     read_aloud: bool = False
-    # A tile says its word when a mouse comes over it (0.32.0): every `read_aloud` round, and the first-sound pictures
-    # at every step, after their reading out has gone.
+    # A tile says its word when a mouse comes over it (0.32.0): every round, unless the word would answer the question
+    # (0.145.0, `templates/quiet.py` `names_said`).
     say_on_hover: bool = False
 
 

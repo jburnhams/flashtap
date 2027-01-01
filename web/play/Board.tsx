@@ -232,7 +232,7 @@ function Played({ round, onNext, onAnswered }: PlayedProps) {
  *   for the gap ("read out as part of question, highlighted in turn"), and the gap then stays lit and pulsing;
  * - a round whose tiles are words or need their names (`read_aloud`: the days and months, the first-sound pictures at
  *   their first steps) reads its tiles in turn, each lit ("speaking them means reading not needed"), and a tile says
- *   its word when a mouse comes over it (`say_on_hover`, which the first-sound pictures keep at every step).
+ *   its word when a mouse comes over it (`say_on_hover`: every kind, unless the name is the answer; the server decides).
  * One strata-react `useReadAloud` runs through the run and then the tiles. Hover starts only once the prompt is said,
  * so a mouse resting over the board as a round opens does not cut the prompt off. The learner's first tap, move or
  * hover ends the reading for good, and once the round is `over` a mouse passing the tiles says nothing, so what the

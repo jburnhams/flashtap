@@ -44,7 +44,7 @@ describe('the voice of an exercise board', () => {
     expect(screen.getAllByText('What comes next?').filter(el => !el.classList.contains('sr-only'))).toHaveLength(1)
   })
 
-  it('says each button as a mouse comes over it and as it is pressed, but never over the question', async () => {
+  it('says each button as a mouse comes over it, never over the question, and nothing as it is pressed', async () => {
     const { user } = open(sampleCompareRound)
     await waitFor(() => expect(said()).toHaveLength(1))
     const ducks = screen.getByRole('button', { name: 'ducks' })
@@ -55,14 +55,38 @@ describe('the voice of an exercise board', () => {
     expect(said().at(-1)).toBe('fish')
     fireEvent.pointerOver(ducks, { pointerType: 'mouse' }) // one button's word may cut off another's
     expect(said().at(-1)).toBe('ducks')
-    await user.click(screen.getByRole('button', { name: 'Same' }))
+    fireEvent.pointerOver(screen.getByRole('button', { name: 'Same' }), { pointerType: 'mouse' })
     expect(lastClip()).toContain('same.wav') // its clip was made as "same"
+    await finish()
+    const before = said().length
+    await user.click(screen.getByRole('button', { name: 'Same' })) // still under the mouse: a press only chooses
+    expect(said()).toHaveLength(before)
+  })
+
+  it('says a button to a finger, which has no mouse-over, as it is pressed', async () => {
+    open(sampleCompareRound)
+    await finish()
+    fireEvent.pointerUp(screen.getByRole('button', { name: 'fish' }), { pointerType: 'touch' })
+    expect(said().at(-1)).toBe('fish')
+  })
+
+  it('says a figure nobody picks, by what it is and not its place in the line', async () => {
+    const item = (kind: string, col: number, name = '') => ({ id: kind, name, kind, row: 0, col, region: null, facing: null })
+    open({ ...sampleCompareRound, prompt: 'How many are between?', say: 'How many are between?', stimulus: {
+      kind: 'position_ordinal', op: 'between', layout: 'line', items: [item('duck', 0), item('fish', 1), item('person', 2, 'Ann')], prompt: 'How many are between?', instruction: '',
+      answer: 'n', regions: false, multiple: false, front: null, frame: 'viewer', colours: [], hide_after_s: null,
+    } })
+    await finish()
+    fireEvent.pointerOver(screen.getByRole('img', { name: 'fish 2' }), { pointerType: 'mouse' })
+    expect(said().at(-1)).toBe('fish')
+    fireEvent.pointerOver(screen.getByRole('img', { name: 'Ann' }), { pointerType: 'mouse' })
+    expect(said().at(-1)).toBe('Ann')
   })
 
   it('says a picture tile by its name, not its place', async () => {
-    const { user } = open(samplePatternRound)
+    open(samplePatternRound)
     await finish()
-    await user.click(screen.getByRole('button', { name: /^yellow triangle/ }))
+    fireEvent.pointerOver(screen.getByRole('button', { name: /^yellow triangle/ }), { pointerType: 'mouse' })
     expect(said().at(-1)).toBe('yellow triangle')
   })
 
@@ -122,5 +146,20 @@ describe('a line looked up in the clips', () => {
     expect(linesOf('B', have)).toEqual(['B'])
     expect(linesOf('/B/', have)).toEqual(['/B/'])
     expect(linesOf('Tuesday', have)).toEqual(['Tuesday'])
+  })
+
+  it('a round with a number to type is answered with the mouse alone, and its number line says its numbers', async () => {
+    const onCheck = vi.fn(async () => right)
+    const stimulus = { kind: 'missing_equation', left: 3, op: '+', right: null, result: 7 }
+    const { user } = open({ ...samplePatternRound, prompt: 'What is missing?', say: 'What is missing?', stimulus }, { onCheck })
+    await finish()
+    const four = screen.getByRole('button', { name: '4' })
+    fireEvent.pointerOver(four, { pointerType: 'mouse' })
+    expect(said().at(-1)).toBe('4')
+    await finish()
+    await user.click(four)
+    await user.click(screen.getByRole('button', { name: 'Check' }))
+    await waitFor(() => expect(onCheck).toHaveBeenCalled())
+    expect(onCheck.mock.calls[0]).toEqual(expect.arrayContaining([expect.objectContaining({ value: 4 })]))
   })
 })
