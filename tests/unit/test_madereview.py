@@ -187,6 +187,53 @@ def test_a_finding_on_the_kind_or_a_doubted_key_withdraws_every_waiting_round(db
     assert done.major == len(a.rounds) + 1
 
 
+def test_a_fault_of_the_kind_reaches_rounds_the_kit_did_not_hold_and_is_said_once(db: Session) -> None:
+    learner = store.add_learner(db, "Fox").id
+    _make(db, learner)
+    a = max(madereview.due(db), key=lambda w: len(w.rounds))
+    assert len(a.rounds) > 1
+    blocker = {"round": "kind", "severity": "blocker", "title": "Broken"}
+    done = madereview.record(db, NOW, [_review(a, blocker, rounds=1)])
+    assert {r.state for r in _rounds(db, learner) if r.template_id == a.template_id} == {made.WITHDRAWN}
+    assert done.dropped == {a.template_id: ["Broken"]}
+    assert a.template_id in madereview.held(db, NOW + timedelta(hours=24))
+
+
+def test_a_major_finding_after_many_nits_still_withdraws_and_is_kept(db: Session) -> None:
+    learner = store.add_learner(db, "Fox").id
+    _make(db, learner)
+    a = madereview.due(db)[0]
+    nits = [{"round": _kit_id(a), "severity": "nit", "title": f"nit {n}"} for n in range(madereview.MAX_FINDINGS)]
+    done = madereview.record(
+        db, NOW, [_review(a, *nits, {"round": _kit_id(a), "severity": "major", "title": "Two right"}, rounds=1)]
+    )
+    assert done.major == 1
+    row = next(r for r in _rounds(db, learner) if r.review == madereview.MAJOR)
+    assert row.review_notes is not None
+    assert len(row.review_notes["findings"]) == madereview.MAX_FINDINGS
+    assert row.review_notes["findings"][0]["title"] == "Two right"
+
+
+def test_rounds_on_watch_are_all_drawn_and_rounds_for_one_skill_are_not(db: Session) -> None:
+    learner = store.add_learner(db, "Fox").id
+    _make(db, learner)
+    cur = made.current(db, learner)
+    assert cur is not None
+    rows = made.rounds_of(db, cur.id)
+    for r in rows:
+        r.review = None
+    rows[0].watch, rows[1].target_skill = True, "maths.counting.to_5"
+    db.flush()
+    madereview.choose(db, cur.id, played={r.mode for r in rows})
+    assert rows[0].review == madereview.DUE
+    assert rows[1].review is None
+
+
+def test_rounds_without_a_template_is_refused(tmp_path: Any, capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.main(["kinds", "kit", "counting", "--out", str(tmp_path), "--rounds", "0:1"]) == 2
+    assert "--template" in capsys.readouterr().err
+
+
 def test_a_template_with_a_major_finding_sits_out_the_next_night_only(db: Session) -> None:
     learner = store.add_learner(db, "Fox").id
     _make(db, learner)

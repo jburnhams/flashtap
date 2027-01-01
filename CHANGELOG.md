@@ -1,13 +1,17 @@
 # Changelog
 
-## 2026-12-31: some made rounds are reviewed before play (0.130.0)
+## 2027-01-01: some made rounds are reviewed before play (0.131.0)
 
 **Every made round of a template nobody has answered, and one in ten of the rest, waits for strata-agent's round review**
 
 Learning-research `design/flashtap-way-forward.md`, phase 2, night job step 8, "An agent review of some". The
 reviewer is strata-agent's round review, which sees the board; a first version of this change read rounds as words
 with a model of Flashtap's own, and the owner had it taken out the same day ("don't duplicate it with a worse
-version"). The mark "on watch" is not built, so "never played" stands in for it. `docs/night-job.md` says what is left.
+version"). Rounds on watch are reviewed in full, as are rounds of a template nobody has answered. `docs/night-job.md` says what
+is left. strata-agent's review of the first push found seven points, all taken: a withdrawing finding past the
+twelfth was cut before it counted; a finding on the whole kind now withdraws every waiting round of the template, not
+only those the kit held; rounds made for one target skill are not drawn, since a kit cannot rebuild them; reasons are
+listed once; `--rounds` without a template is refused.
 
 - **New** `engine/madereview.py`: `choose` draws the rounds when a set is made; `due` lists the rounds waiting by
   template and version, with nothing of a learner; `record` keeps a review's findings on each round it covered and
@@ -21,6 +25,36 @@ version"). The mark "on watch" is not built, so "never played" stands in for it.
 - `learners/models.py` and **new** migration `7e0655679608`: `made_rounds.review`, `review_notes`, `reviewed_at`.
 - `docs/night-job.md`, `docs/round-review.md`, `docs/data-protection.md`, `README.md`, `AGENTS.md`.
 - **New** `tests/unit/test_madereview.py`.
+## 2026-12-31: ready drafts on watch, the hold list and negative rounds (0.130.0)
+
+**The night job makes ready drafts on watch and limits negative rounds; the picker keeps both from opening a sitting (branch `claude/project-thread-xphr86`)**
+
+Asked: the part of learning-research `design/flashtap-way-forward.md` on ready drafts going live on watch with a
+hold list, plus the negative and on-watch marks and the picker rules that read them (phase 1 step 6, phase 2 night
+job steps 2 and 9 and "The choice", phase 3 step 1). Made live or pulled by play, and retiring the trial machinery,
+are not in this change; `docs/night-job.md` lists them.
+
+- **New** `engine/marks.py`: `negative` (a template's `extensions.negative`, or a built-in kind in
+  `NATIVE_NEGATIVE`), `ready` (never live, latest review clean), `parse_hold` and `held` (the hold list, with the
+  groups `stories` and `lessons`).
+- `engine/made.py`: `watching` finds the ready drafts not on the hold list, and `make` weighs them as live kinds and
+  marks their rounds on watch (a fifth of a set, three of a template until it has six answers, `answered`); nothing
+  held is made; negative rounds are a tenth of a set, need three tiles and wait for the learner to be steady on a
+  positive round of the skill (`steady_from`); a carried round takes tonight's marks; a set's counts give `watch`
+  and `negative`. `make` and `make_all` take `hold`.
+- `engine/picker.py`: `picker@2`. A negative round is not within five rounds of another nor straight after a miss,
+  and neither a negative round nor one on watch is the first question, unless nothing else is left; `Answer.negative`
+  and the marks in the log. Correction to 0.129.0's doc, which listed these two rules as not built.
+- `engine/sessions.py`: a round on watch may be played though its template is a draft, while it is the version made
+  and not held; reason `on_watch` (`engine/policy.py`).
+- `learners/models.py` and **new** migration `b7c41d2e9a10`: `made_rounds.watch`, `made_rounds.negative`.
+- `templates/wanted.py`: the mark is kept from the generator with `extensions.assets`, and a malformed one is the
+  verify error `NEGATIVE_MARK_INVALID`.
+- `settings.py`: `made_hold` (default `stories,lessons`); `jobs.py` and `cli.py` pass it, and `flashtap rounds made`
+  prints how many rounds are on watch and negative. `web/openapi.json`, `web/src/api.generated.ts`,
+  `web/src/mocks/fixtures.ts` and `tests/unit/test_server.py` follow.
+- `docs/night-job.md`, `AGENTS.md`, `pyproject.toml` (0.130.0).
+- **New** `tests/unit/test_marks.py`; `tests/unit/test_made.py`, `tests/unit/test_picker.py`.
 
 ## 2026-12-31: play from the rounds made overnight (0.129.0)
 

@@ -5,10 +5,10 @@ The reviewer is strata-agent's round review (its `docs/round-review.md`), the on
 board as drawn, tries each round before it is shown the key, and puts rounds to a second model blind. The owner,
 2026-12-31: use it, and do not build a second, worse reader here. So this module holds only what is Flashtap's own:
 
-- **Which rounds** (`choose`): every made round of a template nobody has answered yet, and one in ten of the rest,
-  drawn at random when the set is made. The plan's wording is "a template on watch"; that mark is not built yet, and
-  its smaller points settle on "never played". A carried round keeps the review it had. Only a round of a stored
-  template is drawn, since that is what a review kit of exact rounds can be made for.
+- **Which rounds** (`choose`): every made round on watch (`engine/marks.py`) or of a template nobody has answered
+  yet, and one in ten of the rest, drawn at random when the set is made. A carried round keeps the review it had.
+  Only a round of a stored template is drawn, since that is what a review kit of exact rounds can be made for, and
+  not one made for a single skill of a template that serves several (`target_skill`), which a kit cannot rebuild.
 - **What is asked** (`due`): the rounds waiting, by template and version, as the step and seed that rebuild
   each one. The same round made for two learners is one round here, and nothing of a learner is in it. strata-agent
   reads this (`flashtap rounds due --json`), makes a kit of exactly those rounds
@@ -48,14 +48,21 @@ def choose(db: Session, set_id: str, played: set[str] | None = None) -> int:
     """Mark the rounds of a set that are to be reviewed, and say how many. Only rounds with no review yet are drawn,
     so a carried round is not reviewed twice. Called once for a set, when it is made (`made.make`): a second call
     would draw a tenth of what the first left."""
-    rows = [r for r in made.rounds_of(db, set_id, made.UNPLAYED) if r.review is None and r.template_id is not None]
+    # A round made for one skill of a template that serves several (`target_skill`: the story and lesson overlays) is
+    # not drawn: a kit rebuilds a round from its step and seed alone, so the reviewer would be shown another round.
+    rows = [
+        r
+        for r in made.rounds_of(db, set_id, made.UNPLAYED)
+        if r.review is None and r.template_id is not None and r.target_skill is None
+    ]
     if not rows:
         return 0
     if played is None:  # kinds anyone has answered; given only by a caller that already knows
         modes = {r.mode for r in rows}
         played = set(db.scalars(select(Attempt.mode).where(Attempt.mode.in_(modes)).distinct()))
-    fresh = [r for r in rows if r.mode not in played]
-    rest = [r for r in rows if r.mode in played]
+    # Every round on watch (`engine/marks.py`) and every round of a kind nobody has answered; a tenth of the rest.
+    fresh = [r for r in rows if r.watch or r.mode not in played]
+    rest = [r for r in rows if not r.watch and r.mode in played]
     rng = random.Random(f"review:{set_id}")  # noqa: S311 - a draw of rounds to review, nothing secret
     drawn = rng.sample(rest, math.ceil(len(rest) / ONE_IN)) if rest else []
     for r in (*fresh, *drawn):
@@ -97,6 +104,7 @@ def _waiting(db: Session) -> list[MadeRound]:
                 MadeSet.status == made.GOOD,
                 MadeRound.template_id.is_not(None),
                 MadeRound.level.is_not(None),
+                MadeRound.target_skill.is_(None),
             )
             .order_by(MadeRound.template_id, MadeRound.version, MadeRound.level, MadeRound.seed, MadeRound.id)
         )
@@ -184,29 +192,40 @@ def record(db: Session, now: datetime, reviews: Sequence[Review]) -> Recorded:
         waiting[(r.template_id or "", r.version, _ref(r))].append(r)
     for rv in reviews:
         on_kind = [f for f in rv.findings if f.round == "kind"]
+        whole = [f for f in on_kind if f.withdraws]  # a fault of the template itself: no round of it is fit to meet
+        why: list[str] = [f.title or f.body for f in whole]
+        covered: list[tuple[RoundRef, list[MadeRound], bool]] = []
         for ref in rv.rounds:
             rows = waiting.pop((rv.template_id, rv.version, ref), [])
-            if not rows:
+            if rows:
+                covered.append((ref, rows, True))
+            else:
                 out.unknown += 1
-                continue
-            mine = [f for f in rv.findings if f.round != "kind" and f.round.endswith(ref.tail)]
-            found = [*mine, *on_kind][:MAX_FINDINGS]
+        if whole:  # also the rounds the kit did not hold: made since, or left out of a kit cut short
+            for key in [k for k in waiting if k[:2] == (rv.template_id, rv.version)]:
+                covered.append((key[2], waiting.pop(key), False))
+        for ref, rows, shown in covered:
+            mine = [f for f in rv.findings if shown and f.round != "kind" and f.round.endswith(ref.tail)]
+            found = [*mine, *on_kind]
             # A nit is polish no learner is harmed by: kept to be read, and the round is still clean (`templates/reviews.py`).
             polish = all(f.severity == "nit" for f in found)
             result = MAJOR if any(f.withdraws for f in found) else CLEAN if polish else MINOR
             notes: dict[str, Any] = {
                 "run_id": rv.run_id,
                 "model": rv.model,
-                "findings": [f.model_dump() for f in found],
-                "solver_disagreed": any(x.endswith(ref.tail) for x in rv.solver_disagreed),
+                # What withdrew the round is kept first, so the cut never loses the reason.
+                "findings": [f.model_dump() for f in sorted(found, key=lambda f: not f.withdraws)[:MAX_FINDINGS]],
+                "solver_disagreed": shown and any(x.endswith(ref.tail) for x in rv.solver_disagreed),
             }
             for row in rows:
                 row.review, row.reviewed_at, row.review_notes = result, now, notes
                 if result == MAJOR:
                     row.state = made.WITHDRAWN
-            if result == MAJOR:
-                out.dropped.setdefault(rv.template_id, []).extend(f.title or f.body for f in found if f.withdraws)
+            why.extend(f.title or f.body for f in mine if f.withdraws)
             setattr(out, result, getattr(out, result) + len(rows))
+        if why:
+            reasons = out.dropped.setdefault(rv.template_id, [])
+            reasons.extend(w for w in dict.fromkeys(why) if w not in reasons)
     db.commit()
     return out
 

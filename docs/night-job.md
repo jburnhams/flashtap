@@ -65,7 +65,31 @@ the policy `picker@1` and the reason `made_ahead`.
 | The log | On the decision: the set and round, the predicted chance, the day's rate and answers so far, the weights, each factor, the score, and every candidate with its chance and score (factors for the best ten) | "Every choice is logged" |
 | If it fails | Any error in the picker is logged and the engine's round is played. `flashtap set picker off` turns it off | |
 
-## Built (0.130.0): some rounds are reviewed before play
+## Built (0.130.0): ready drafts on watch, the hold list and negative rounds
+
+Code: `src/flashtap/engine/marks.py`; the columns `made_rounds.watch` and `made_rounds.negative`; the setting
+`made_hold`. The plan's phase 1 step 6 (the mark), phase 2 night job steps 2 and 9, "The choice", and phase 3 step 1.
+
+| Part | What happens |
+| --- | --- |
+| Ready | A template that has never been live, is no built-in kind, and whose latest version has a clean review: nothing found, or minor points only on a version revised since an earlier review (`templates/reviews.py` applies that rule when it keeps a review). No trial slot and no approval |
+| On watch | The night job weighs a ready draft as it weighs a live kind, so the pathway, its prerequisites and its voice decide whether this learner may meet it. Its rounds are marked on watch: at most a fifth of the set, and three rounds of one template until it has six answers from anyone |
+| The hold list | `made_hold` (default `stories,lessons`): templates, kinds and groups the night job never makes, live or draft, whatever their review says. A name may use `*`; the groups are `stories` (kinds named `story_...`, and templates of the story overlay generator) and `lessons` (`lesson_...`, the lesson overlay generator); `none` holds nothing. A held area's share passes to the others |
+| The negative mark | A template carries `extensions.negative`: `true` for every step, or the list of steps, counted from 0, that ask for the one that is not, is different or is wrong. Verify refuses any other value (`NEGATIVE_MARK_INVALID`). The built-in kinds Odd start, Odd rhyme, Fix the story and Not in the story carry it in code (`marks.NATIVE_NEGATIVE`) |
+| Negative rounds in a set | At most a tenth. One is made only with three tiles or more, and only once the learner is steady (five answers, 80% of them right, the latest counting most) on a kind that asks the same skill as a positive question, where there is one |
+| In play | A round on watch is played while its template is still the version made, not retired, not made live, and not held; its decision carries the reason `on_watch`. Its answer is judged and counted like any other |
+| The picker (`picker@2`) | A negative round is not played within five rounds of another, nor straight after a miss. Neither a negative round nor one on watch opens a session or follows two hours away. Each rule gives way only when it would leave nothing in the set to play, since nothing is built during play. The log keeps both marks for the pick and for every candidate |
+
+```
+uv run flashtap set made_hold "stories,lessons,find_*"   # hold more; `none` holds nothing
+uv run flashtap rounds made                              # each set, with how many rounds are on watch and negative
+```
+
+Until the trial machinery is retired (the plan's phase 3 step 7) the engine's canary still claims a clean draft for
+a trial slot at a session start. Such a template stays on watch in the night's set too: its canary rounds are logged
+as trials and kept out of the estimates, its made rounds are not.
+
+## Built (0.131.0): some rounds are reviewed before play
 
 The reviewer is strata-agent's round review (its `docs/round-review.md`), the one that reviews drafts: it sees the
 board as drawn, tries each round before it is shown the key, and puts rounds to a second model blind. Flashtap
@@ -77,7 +101,7 @@ and `POST /api/v1/made/reviews`, with `flashtap rounds due` and `rounds reviewed
 
 | Part | What happens | Plan step |
 | --- | --- | --- |
-| Which rounds | Every made round of a template nobody has answered yet, and one in ten of the rest, drawn at random when the set is made. A carried round keeps the review it had. The plan's "template on watch" is not a mark yet; "never played" is its smaller point of 2026-12-31. Only a round of a stored template is drawn | 8 |
+| Which rounds | Every made round on watch or of a template nobody has answered yet, and one in ten of the rest, drawn at random when the set is made. A carried round keeps the review it had. Only a round of a stored template is drawn, and not one made for a single skill of a template that serves several (the story and lesson overlays), which a kit cannot rebuild yet | 8 |
 | What is asked | The rounds waiting, by template and version, each as its step and seed. The same round made for two learners is asked for once, and nothing of a learner is sent | 8 |
 | The kit | `flashtap kinds kit --template ID@V --rounds 0:123,1:456` writes a review kit holding exactly those rounds in place of a sample, so the reviewer sees what a learner will | 8 |
 | What comes back | For each round the kit held: `clean`, `minor` or `major`, with the findings, the reviewer's run and whether the blind solver disagreed. A blocker, a major or a doubt about the keyed answer withdraws the round for every learner it was made for; such a finding on the whole kind withdraws every waiting round of the template. Nits are kept and the round is clean | 8 |
@@ -97,19 +121,22 @@ In the plan's order. Each is a later change.
 - **The rest of the picker**: a rushed miss weighing less in the skill estimates (it does in the picker's own chance
   and the day's rate; the estimates the appraisal shows are unchanged); a missed round with no second try coming back
   once the same day; an answer to a round seen before counting for less, and not towards making a template live;
-  negative rounds kept apart and rounds on watch never first (neither mark exists yet); the stuck rule in the night
-  job (it still makes a stuck kind, and makes nothing in its place); one session a day; known kinds made only when a
-  review is due; the next-sitting first answer and the weekly report that scores the predicted chance against what
-  happened. The engine's own choice is still worked out for every decision, so the time a choice takes has not
-  fallen yet.
-- **Which rounds, in full**: ready drafts on watch, the hold list, bands by area with a soft edge, the waves' order,
-  ten rounds fit to open with, the limit on negative rounds (which needs the `negative` mark of phase 1).
+  the stuck rule in the night job (it still makes a stuck kind, and makes nothing in its place); one session a day;
+  known kinds made only when a review is due; the next-sitting first answer and the weekly report that scores the
+  predicted chance against what happened. The engine's own choice is still worked out for every decision, so the
+  time a choice takes has not fallen yet.
+- **Which rounds, in full**: bands by area with a soft edge, the waves' order, ten rounds fit to open with.
+- **On watch, the rest of phase 3**: a template made live by play (15 first answers clearly above chance) or pulled
+  by it (six no better than chance, or a grown-up's "Not this"), and a pulled one not ready again until repaired; the
+  three-week limit; "Not this round" on the play screen; the page of tomorrow's rounds; retiring the trial machinery;
+  a voice build for a draft when it first goes on watch (its lines are spoken by the browser's voice until one runs).
+  The built-in negative kinds keep their two-tile steps in play by the engine; in a made set those steps are left out.
 - **Voice in full**: every line of a made round as one whole clip, heard back by the speech model.
 - **Checks**: clips present and of a sensible length; the three layers of instruction; wrong tiles that differ in
   meaning, not only in look.
-- **The agent review, in full**: every round of a template on watch for as long as it is on watch (the mark is not
-  built; a template stops being reviewed in full after its first answer); holding an unreviewed round out of play;
-  rounds of the kinds that are no stored template.
+- **The agent review, in full**: holding an unreviewed round out of play; rounds of the kinds that
+  are no stored template; rounds made for one skill of a story or lesson overlay (the kit takes no target skill).
+  strata-agent runs the review (`strata-agent round-review --made`); its nightly run is set up where it is deployed.
 - **A first set when a learner is added**, the rebuild in three sizes (withdraw, quick, full) with its button, and a
   failure shown to the grown-up beyond the job's result.
 - **Coming off the shared recommender** for the engine's own decisions (the picker's are not copied to it), the

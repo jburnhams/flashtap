@@ -179,7 +179,7 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
     from sqlalchemy.orm import Session
 
     from flashtap import kindstatus, settings
-    from flashtap.engine import made, model
+    from flashtap.engine import made, marks, model
     from flashtap.learners import db, store
     from flashtap.player import journey
     from flashtap.templates import api as templates_api
@@ -204,6 +204,7 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
                 factor=settings.made_factor(),
                 floor=settings.made_floor(),
                 shares=made.parse_shares(settings.made_shares()),
+                hold=marks.parse_hold(settings.made_hold()),
                 only=only,
             )
     finally:
@@ -297,12 +298,14 @@ def cmd_rounds_made(args: argparse.Namespace) -> int:
             if cur is None:
                 print(f"{x.nickname}: no set yet")
                 continue
-            left = Counter(r.area for r in made.rounds_of(s, cur.id, made.UNPLAYED))
+            rows = made.rounds_of(s, cur.id, made.UNPLAYED)
+            left = Counter(r.area for r in rows)
             areas = ", ".join(f"{a} {n}" for a, n in sorted(left.items())) or "none"
-            read = Counter(r.review for r in made.rounds_of(s, cur.id) if r.review)
+            read = Counter(r.review for r in rows if r.review)
             reviews = "; review: " + ", ".join(f"{k} {n}" for k, n in sorted(read.items())) if read else ""
+            marked = f"; {sum(r.watch for r in rows)} on watch, {sum(r.negative for r in rows)} negative"
             print(
-                f"{x.nickname}: made {cur.made_at.date().isoformat()}, {sum(left.values())} unplayed ({areas}){reviews}"
+                f"{x.nickname}: made {cur.made_at.date().isoformat()}, {sum(left.values())} unplayed ({areas}{marked}){reviews}"
             )
     engine.dispose()
     return 0
@@ -372,6 +375,9 @@ def cmd_kinds_kit(args: argparse.Namespace) -> int:
     from flashtap.learners import models
 
     _utf8()
+    if args.rounds is not None and not (args.template or args.template_file):
+        print("--rounds names rounds of a template: give --template or --template-file", file=sys.stderr)
+        return 2
     out = Path(args.out)
     if args.template and args.template_file:
         print("flashtap kinds: pass --template or --template-file, not both", file=sys.stderr)
@@ -1659,7 +1665,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     kk.add_argument(
         "--rounds",
         type=_exact_rounds,
-        help="with --template: these very rounds in place of a sample, as step:seed, comma separated",
+        help="with --template or --template-file: these very rounds in place of a sample, as step:seed, comma separated",
     )
     kk.set_defaults(fn=cmd_kinds_kit)
     km = ksub.add_parser("mark", help="mark an answer to a round of a review kit with its generator's check")
