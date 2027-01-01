@@ -17,6 +17,8 @@ agent review is reviewed before a learner sees it. Until now a `due` round staye
   holds only then: where no reviewer runs, `due` never clears and holding would keep every round on watch out of play.
   Corrects the module's note that `due` rounds always stay in play.
 - `tests/unit/test_picker.py`: the hold in `choose`, and through play with and without a reviewer at work.
+- `tests/unit/test_tomorrow.py`: a test from 0.139.0 failed for some random ids (seen on Windows). It made one round a
+  copy of another but left out the `watch` mark, so the copy listed could be one not on watch. It copies the mark now.
 - `docs/night-job.md`: the review table's row and "Not built yet".
 
 ## 2027-01-01: "Not this round" in play, and the page of tomorrow's rounds (0.139.0)

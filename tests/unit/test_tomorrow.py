@@ -21,7 +21,7 @@ def test_the_rounds_made_are_listed_once_each_with_the_newest_templates_first(wa
         assert one.learner_id != other.learner_id
         # The same round in both sets: one row, counted twice.
         other.mode, other.template_id, other.version = one.mode, one.template_id, one.version
-        other.level, other.seed = one.level, one.seed
+        other.level, other.seed, other.watch = one.level, one.seed, one.watch
         db.commit()
     rows = watched.get("/api/v1/made/rounds").json()
     assert len(rows) < 40  # two sets of twenty
