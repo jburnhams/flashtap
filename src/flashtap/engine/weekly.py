@@ -118,11 +118,17 @@ def _night(db: Session, since: datetime, until: datetime) -> NightJob:
             read[result] += 1
     out.reviewed = dict(sorted(read.items()))
     out.dropped_by_review = read.get(madereview.MAJOR, 0)
-    for (result,) in db.execute(
-        select(MadeRound.review).where(MadeRound.played_at >= since, MadeRound.played_at < until)
+    # A review is taken in only for a round still unplayed (`madereview.record`), so a round played first keeps
+    # `due` for good and a past week reads the same later. The dates are compared as well, so that stays true should
+    # a review ever be kept on a played round.
+    for result, played_at, reviewed_at in db.execute(
+        select(MadeRound.review, MadeRound.played_at, MadeRound.reviewed_at).where(
+            MadeRound.played_at >= since, MadeRound.played_at < until
+        )
     ):
         out.played += 1
-        out.shown_unreviewed += result == madereview.DUE
+        late = reviewed_at is not None and played_at is not None and utc(reviewed_at) > utc(played_at)
+        out.shown_unreviewed += result == madereview.DUE or late
     return out
 
 

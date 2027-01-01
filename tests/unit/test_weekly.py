@@ -57,6 +57,11 @@ def test_a_week_of_play_is_counted(client: TestClient, capsys: pytest.CaptureFix
     inside = [b for b in w.bands if b.n]
     assert all(b.predicted is not None and b.low <= b.predicted <= b.high for b in inside)
     assert sum(round((b.right or 0) * b.n) for b in inside) == 4
+    with _db(client) as db:  # a review kept after the play does not take the round out of the count
+        played = next(r for r in made.rounds_of(db, made.current(db, learner).id, made.PLAYED))  # pyright: ignore[reportOptionalMemberAccess]
+        played.review, played.reviewed_at = madereview.CLEAN, store.now()
+        db.commit()
+        assert weekly.report(db, store.now() + timedelta(minutes=1)).night.shown_unreviewed == 5
     (fox,) = w.learners
     assert (fox.nickname, fox.answers) == ("Fox", 5)
     assert list(fox.days.values()) == [0.8]
