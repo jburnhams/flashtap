@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-01: two wrong answers the story review found (0.160.0)
+## 2027-01-01: two wrong answers the story review found (0.167.0)
 
 **"Which has more" after one was eaten, and a cause keyed as what came next**
 
@@ -9,7 +9,65 @@ Asked: look into the findings of the round review of the repaired story drafts. 
 - `src/flashtap/templates/families/overlays.py`: `_compare` refuses a counted thing that a later sentence names beside a word of losing or gaining (`COUNT_CHANGES`, `_stems`): three buns, one fell and was eaten, and the key still said buns. `_next` asks "what happened right after" only of two events told in that order in two sentences with no "because", "before" or "after" in them: the reading lists a sentence's events as told, so a cause was keyed as the next event. The same seed can now build a different "what happened next" round; no story round has been played.
 - The same file, from the rest of the 131 findings sorted by cause: how a thing changed is asked of the end alone ("How is the kite at the end of the story?"; the start was named, so the other tile was the answer) and shows no story picture (`UNPICTURED`); "which was not in the story?" has three tiles at least (`NOT_IN_LEAST`); a statement to judge is never the one sentence told, word for word; a wrong tile of "what did they do about it?" is never another problem's fix; a gap of two words is headed and asked as "the missing words".
 - `tests/unit/test_story_repairs.py`, `tests/unit/test_story_pictures.py`: tests for the two wrong answers, the change question and the three tiles.
-- `docs/story-rounds.md`: **new** section "After the second review", with every finding sorted by cause and what was and was not done. `pyproject.toml`, `uv.lock`: 0.160.0.
+- `docs/story-rounds.md`: **new** section "After the second review", with every finding sorted by cause and what was and was not done. `pyproject.toml`, `uv.lock`: 0.167.0.
+
+## 2027-01-01: things to count drawn large, and pictures kept in their tiles (0.163.0)
+
+**Quick look and Counting drew each thing 48px wide in a small square**
+
+The owner, of Quick look: "the items are too small. Arguably they should all be same size so as to make consistent but
+size should still be bigger", the space shared out by the most there can be, "maybe 8". Each thing was an eighth of a
+square 384px wide, small enough for the most crowded layout there is. Now the picture is as wide as the round and cut into
+places: eight for a quick look at every step, the step's own most for Counting (half as many again when scattered), and
+each thing fills its place whatever the count, so its size says nothing of how many there are. In the 1440 by 900
+screenshots a quick look's things are over three times as wide as they were.
+
+- `src/flashtap/laidout.py` **new**: the line, array, circle and scatter, with the size things are drawn at; none ever touch,
+  and an array never leaves one by itself. It takes over from `strata_python.arrange`, whose points fit only small things.
+- `src/flashtap/mechanics.py`: `ArrangedDisplay` gains `aspect` and `size`, with what was drawn before as their defaults, so a
+  round already made looks as it did. `web/openapi.json` and `web/src/api.generated.ts` follow.
+- `src/flashtap/templates/domains/choose.py`: counting, quick look and quick dots lay out for the most there can be. A seed gives
+  the same number and answers as before; only where the things are has moved. A quick look played by hand, with no step, is
+  now scattered as its steps to five are.
+- `web/play/Board.tsx`: `Arranged` draws them, dots too. Each is no bigger than itself: the layers it was placed by reached past the
+  picture, and the round was measured as that wide and drawn smaller for it.
+- `web/src/mocks/`, `web/stories/play.stories.tsx`: Quick look's sample rounds had no layout, as live ones do, so its screenshots
+  showed large pictures that Play never drew; they are laid out now. New stories: five in a quick look (and on a phone),
+  counting in a line.
+
+**A picture hung out of its tile when the tile had a speaker**
+
+The owner, with a photo of "Which one is pink?": "The speaker item is pushing pictures out of the box". The browser set the
+picture on a line of text up to 160px tall; with the speaker's strip above it there was less room than that, and it slid
+down, 8 to 35px past the tile's edge at the four window sizes measured. It is now 11px or more inside at each.
+
+- `web/src/styles/theme.css`: a tile's picture is a block, not a letter on a line.
+- `web/play/Board.tsx`: with a mouse a tile has no speaker, as coming over it says its name, so its picture has that room
+  too and does not shrink when the board opens. A touch screen keeps them. A tile come to with the keyboard says its name.
+- `web/stories/play.stories.tsx`: pictures with speakers, wide and on a phone. Speech never ends under the visual suite, so no
+  screenshot had ever shown a speaker; in these it ends at once.
+- `web/tests/integration/read-aloud.test.tsx`: speakers by touch, none by mouse, names by keyboard.
+
+**Tests**
+
+- `tests/unit/test_laidout.py` **new**, `tests/unit/test_rounds.py`, `web/tests/integration/counting.test.tsx`,
+  `tests/fixtures/player-journey.json` (a counting picture's new layout).
+
+
+## 2027-01-01: the night job no longer plays its clips back to a recogniser (0.159.0)
+
+**A made clip is trusted to say its words; the night still checks it is there and of a sensible length**
+
+One night named 335 lines as "heard back as other words". The owner: the voice is trusted, and is more accurate than the
+recogniser. The check never dropped a round, and it cost a `transcribe` call for every new clip.
+
+- `src/flashtap/voice.py`: gone are the play-back in `check_whole` and `MadeVoice`, `misheard`, `HEARD_DROPS`, the
+  waits for a stuck recogniser, `Store.note_heard` and `Clip.heard`. A voice manifest that has `heard` still reads, and
+  its clips are kept.
+- The job's `voice` result loses `misheard`, `misheard_first` and `unheard`; `src/flashtap/cli.py`: `rounds make` prints
+  the lines and the clips made.
+- `src/flashtap/engine/made.py` (a comment), `docs/night-job.md`, `tests/unit/test_made_voice.py`.
+- `pyproject.toml`, `uv.lock`: 0.159.0.
 
 ## 2027-01-01: a story step with nothing to tell takes the next place up (0.156.0)
 

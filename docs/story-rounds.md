@@ -77,6 +77,8 @@ The whole review came to 131 findings over the 17 kinds, and every kind had at l
 | A route or a first event the story does not settle; a feeling said of two characters at once | 5 | Left: the reading of the story, judged story by story. |
 | One of a kind: a word a learner may not know, tiles of uneven height, a last pair found by what is left, and the like | 17 | Left. |
 
+The owner's answers, the same evening: a short tile that is said aloud is fine as it is; stories are made simpler or their rounds start from a later band; a picture is redrawn or its story changed to match. So the drafts were edited (they are data, kept with the project and in the database, not here): the kinds that tell one or two sentences first keep those two steps at their own band and lose the steps that tell a whole story, until there are stories short enough; the kinds that need the whole story (change, first, not in the story, order, second or third, problem and fix, route, scene, cause) are placed a band later, at the start of Year 1 (`scheduling.band_override`).
+
 ## Two kinds retired
 
 The reviews say of **Fix the story** (hear it twice, tap the changed sentence) that it is a memory test of two tellings and not following a story, and of **Which sentence said it** that it is answered by reading three printed sentences. Both are what the kind is, not a fault in how it is made. The owner retired them on 1 January 2027: they are in `rounds.DISABLED` (never offered or served, and gone from the web app's list; logged answers still read), and a live stored template of either is set aside (`engine/template_policy.py`). Their two stored drafts are still to be marked retired on the deployed machine.
