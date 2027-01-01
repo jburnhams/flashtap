@@ -77,7 +77,7 @@ The whole review came to 131 findings over the 17 kinds, and every kind had at l
 | A route or a first event the story does not settle; a feeling said of two characters at once | 5 | Left: the reading of the story, judged story by story. |
 | One of a kind: a word a learner may not know, tiles of uneven height, a last pair found by what is left, and the like | 17 | Left. |
 
-The owner's answers, the same evening: a short tile that is said aloud is fine as it is; stories are made simpler or their rounds start from a later band; a picture is redrawn or its story changed to match. So the drafts were edited (they are data, kept with the project and in the database, not here): the kinds that tell one or two sentences first keep those two steps at their own band and lose the steps that tell a whole story, until there are stories short enough; the kinds that need the whole story (change, first, not in the story, order, second or third, problem and fix, route, scene, cause) are placed a band later, at the start of Year 1 (`scheduling.band_override`).
+The owner's answers, the same evening: a short tile that is said aloud is fine as it is; stories are made simpler or their rounds start from a later band; a picture is redrawn or its story changed to match. So the drafts were edited (they are data, kept with the project and in the database, not here): the kinds that tell one or two sentences first keep those two steps at their own band and lose the steps that tell a whole story, until there are stories short enough; the kinds that need the whole story (change, first, not in the story, order, second or third, problem and fix, route, scene, cause) are placed a band later, at L1.1 (`scheduling.band_override`).
 
 ## Two kinds retired
 
