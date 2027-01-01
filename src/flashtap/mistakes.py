@@ -77,7 +77,7 @@ COUNT_SLIP = 2  # a count this far out or nearer reads as an object skipped or c
 # Counting, step 1 of Missing number); Quick look never goes past 5. Teen reversal is offered by Count on (0.37.0) at
 # its steps across a ten, whose runs cross 10 and 20, but not at its last, where the ten is missing: a probe needs every
 # step from its own, so none probes it yet. A b, d, p or q is in every step of Listen and Sounds,
-# and in Letters from its third, the first whose wrong pictures may look like the answer (0.144.0). Tomorrow offers the
+# and in Letters from its third, the first whose wrong pictures may look like the answer (0.145.0). Tomorrow offers the
 # day on the other side of today at every step (kinds/dates.py).
 PROBES: Mapping[str, Mapping[Mode, int]] = {
     REVERSAL_6_9: {Mode.COUNTING: 2, Mode.MISSING: 1, Mode.FIND_NUMBER: 3},

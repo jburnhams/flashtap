@@ -16,7 +16,7 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
 from typing import Any, cast
 
-from strata_python.templates import EtchAsset, VerificationContext, VerificationIssue
+from strata_python.templates import EtchAsset, VerificationContext, VerificationIssue, VerificationReport
 
 from flashtap import artwork, cues
 from flashtap.engine import marks
@@ -114,6 +114,13 @@ def underspecified(spec: Mapping[str, Any]) -> list[VerificationIssue]:
     ]
 
 
+def held_to(report: VerificationReport, spec: Mapping[str, Any]) -> VerificationReport:
+    """`report` failed by what `underspecified` finds: the verifier never sees the app's own extensions."""
+    if undescribed := underspecified(spec):
+        return report.model_copy(update={"ok": False, "issues": [*report.issues, *undescribed]})
+    return report
+
+
 OURS = frozenset({"assets", marks.MARK, cues.MARK})
 
 
@@ -138,6 +145,10 @@ def with_stand_ins(spec: Mapping[str, Any], ctx: VerificationContext, *, stand_i
             continue
         for key in w.keys:
             assets.setdefault(key, there or EtchAsset(name=key))
+    # A numbered tile (`grapheme_sound`'s sounds to hear) is the board's own text. Last, so that it never stands in for
+    # a `picture:1` that is not drawn yet.
+    for n in map(str, range(1, 7)):
+        assets.setdefault(n, EtchAsset(name=n))
     return replace(ctx, etch_assets=assets)
 
 

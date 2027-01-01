@@ -15,6 +15,7 @@ step of difficulty (`rounds.Level`; None keeps the fixed range they had before s
 """
 
 import random
+from dataclasses import replace
 
 from flashtap import distractors as dx
 from flashtap import lexicon
@@ -180,9 +181,11 @@ def colour_box(rng: random.Random, choices: int) -> Body:
     inside, outside = _boxed(
         rng, choices, [t for t in shapes if t.colour == colour], [t for t in shapes if t.colour != colour]
     )
-    return _box_round(
+    body = _box_round(
         rng, f"Put every {colour} shape in the box.", inside, outside, f"Yes! Every {colour} shape is in the box."
     )
+    # The colour is said and not printed: the round is about knowing the colour's name, not reading it.
+    return replace(body, prompt="Listen, then put the shapes in the box.", say=body.prompt, hear=body.prompt)
 
 
 def shape_box(rng: random.Random, choices: int) -> Body:
@@ -245,7 +248,9 @@ def first_sounds(rng: random.Random, choices: int) -> Body:
             break
         if free(t):
             chosen.append(t)
-    pieces = [Piece(id=t.id, picture=t.picture, word=t.word) for t in chosen]
+    # One picture with no place for it, so the last one is not put down because it is the last.
+    spare = next((t for t in pool if free(t)), None)
+    pieces = [Piece(id=t.id, picture=t.picture, word=t.word) for t in (*chosen, *([spare] if spare else []))]
     rng.shuffle(pieces)
     places = [
         Place(id=f"sound_{t.id}", picture=t.onset.grapheme, word=t.onset.grapheme, takes=[t.id], holds=1)
@@ -254,10 +259,11 @@ def first_sounds(rng: random.Random, choices: int) -> Body:
     ]
     rng.shuffle(places)
     return Body(
-        prompt="Put each picture on the letters of its first sound.",
+        prompt="Put a picture on the letters of its first sound.",
+        say="Put a picture on each set of letters. Match its first sound. One picture is left over.",
         pieces=pieces,
         places=places,
-        done_feedback="Yes! Every picture is on its first sound.",
+        done_feedback="Yes! Each picture is on its first sound.",
         miss="Say each word and listen to its first sound.",
     )
 

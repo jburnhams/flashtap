@@ -43,7 +43,7 @@ from flashtap.learners.models import Attempt, Decision, MadeRound, Tombstone, ut
 from flashtap.learners.store import Event
 from flashtap.settings import PICKER_WEIGHTS
 
-# 5 (0.144.0): a miss is followed at once by another round of the same kind and step (`follows`).
+# 5 (0.145.0): a miss is followed at once by another round of the same kind and step (`follows`).
 # 4 (0.141.0): a round waiting for its review is kept back.
 # 3 (0.133.0): a missed round comes back, a round seen before counts for less, one session a day.
 POLICY = "picker@5"

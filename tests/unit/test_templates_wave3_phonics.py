@@ -289,7 +289,7 @@ def test_generators_check_samples_placeholders_and_cardinality() -> None:
     )
     assert (
         letters_gen.expected_cardinality(PhonicsLettersParams(variant="double_count"), letters_gen.DataModel(), step2)
-        == 1
+        == 2
     )
     assert (
         letters_gen.expected_cardinality(

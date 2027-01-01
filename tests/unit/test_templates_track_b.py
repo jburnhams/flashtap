@@ -26,9 +26,9 @@ TRACK_B_REFS = {g.ref for g in TRACK_B_GENERATORS}
 TRACK_B_TPLS = [t for t in syn.synthetic_templates_for_all_generators() if t.generator.ref in TRACK_B_REFS]
 
 
-def test_track_b_registry_covers_all_8_generators() -> None:
+def test_track_b_registry_covers_every_generator() -> None:
     refs = {g.ref for g in default_registry().list()}
-    assert len(TRACK_B_GENERATORS) == 8
+    assert len(TRACK_B_GENERATORS) == 10
     assert refs >= TRACK_B_REFS
     assert {t.generator.ref for t in TRACK_B_TPLS} == TRACK_B_REFS
 

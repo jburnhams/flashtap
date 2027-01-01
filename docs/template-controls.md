@@ -62,7 +62,7 @@ leaves words out of them.
 
 ## The sign and the short cue
 
-`extensions.cue` is `{"sign": "count", "say": "How many?"}` (`src/flashtap/cues.py`, 0.144.0). The sign, one of
+`extensions.cue` is `{"sign": "count", "say": "How many?"}` (`src/flashtap/cues.py`, 0.145.0). The sign, one of
 strata-react's twelve (`same`, `different`, `listen`, `say`, `most`, `fewest`, `next`, `count`, `find`, `order`,
 `match`, `sort`), stands beside the question on every round. `say`, five words at most, is said in place of the whole
 sentence, which follows only on a kind's first three rounds and after a miss. Leave `say` out where the sentence names
@@ -85,3 +85,7 @@ Write the question instead: `flashtap.authored_choice` (a question and its answe
 - `wrong_for` lines are not read by the check's wording layer, which only sees `wording`; review them as wording.
 
 Not here: wording or aids that differ by step, which need the step's shape in strata-python.
+
+`grapheme_sound`'s `wrong` (with `graphemes`) and `letters_for_sound`'s take `apart` or `near`: how close in sound the
+wrong answers are. `spelling_choice`'s `top` on `spelled_right` is how many sounds the word has (3, 4, or 5 for five to
+seven).

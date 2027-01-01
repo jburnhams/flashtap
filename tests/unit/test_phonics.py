@@ -404,15 +404,17 @@ def test_the_robot_is_right_about_a_capital_only_when_it_says_the_letters_sound(
 
 
 def test_double_count_is_one_sound_and_the_slip_is_counting_the_letters():
-    firsts = set()
+    firsts, answers = set[str](), set[str]()
     for seed in range(40):
         r = rounds.generate(Mode.DOUBLE_COUNT, 2, seed)
-        assert r.answer == "n1"
-        assert len(r.show) == 2
         assert {o.id for o in r.options} == {"n1", "n2"}
-        assert next(o for o in r.options if o.id == "n2").distractor == dx.LETTERS_COUNTED
+        # Two letters that are two sounds as often as not, or "one" would always be right.
+        assert r.answer == ("n2" if r.show in ph.PAIRS else "n1")
+        if r.answer == "n1":
+            assert next(o for o in r.options if o.id == "n2").distractor == dx.LETTERS_COUNTED
+        answers.add(r.answer)
         firsts.add(r.options[0].id)
-    assert firsts == {"n1", "n2"}  # the right one is not always first
+    assert answers == firsts == {"n1", "n2"}  # the right one is not always first
 
 
 # Phase 3 as skills (0.64.0)
@@ -673,3 +675,11 @@ def test_even_none_always_offers_zero_and_never_says_to_count_an_empty_frame():
         wrong = "No, not that one." if empty else "No, count them again."
         assert {o.feedback for o in r.options if not o.correct} == {wrong}
     assert seen == {True, False}
+
+
+def test_or_and_ure_are_never_wrong_for_each_other_even_when_a_template_lists_the_wrong_letters():
+    listed = {"r_vowel": ("ear", "air", "ure", "ar", "ur"), "centring": ("or", "ear", "air", "ar", "ur")}
+    for group, wrong in listed.items():  # or is asked in one group, ure in the other
+        for seed in range(60):
+            r = ph.group_sound(group, random.Random(seed), 3, wrong_from=wrong)
+            assert {"or", "ure"} - {o.word for o in r.options}
