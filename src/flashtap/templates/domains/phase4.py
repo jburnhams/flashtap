@@ -181,9 +181,11 @@ def read_cluster(rng: random.Random, choices: int, top: int | None = None) -> Bo
 
 def cluster_word_for_picture(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """Read a cluster word the other way round: the picture is given and its word found among written ones, those spelt
-    most like it: beside a word that only starts the same (sister for skin) the cluster need not be read."""
-    answer = _cluster_word(rng, AT_START_OR_END if top is None else top)
-    short = [t for t in _segmented() if _vowels(t) == 1]
+    most like it: beside a word that only starts the same (sister for skin) the cluster need not be read. Every option has
+    to be read, so the first step's wrong words have no cluster at the end either (stamp, nest)."""
+    top = AT_START_OR_END if top is None else top
+    answer = _cluster_word(rng, top)
+    short = [t for t in _segmented() if _vowels(t) == 1 and (top >= AT_START_OR_END or not _run(t, True))]
     wrong = dx.fill(rng, min(choices, MOST) - 1, nearest(rng, answer, short), short, {answer})
     shown = [(answer, ""), *wrong]
     rng.shuffle(shown)

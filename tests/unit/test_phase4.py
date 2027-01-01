@@ -207,5 +207,9 @@ def test_a_word_with_a_cluster_at_each_end_waits_for_the_later_steps(monkeypatch
     try:
         assert [t.word for t in phase4.clusters(phase4.AT_START)] == ["frog"]
         assert [t.word for t in phase4.clusters(phase4.AT_START_OR_END)] == ["frog", "stamp", "nest"]
+        # The wrong words are read as well, so the first step keeps those with a cluster at the end out of them too.
+        for seed in range(20):
+            first = phase4.cluster_word_for_picture(random.Random(seed), 3, phase4.AT_START)
+            assert {o.word for o in first.options} == {"frog", "cat"}
     finally:
         phase4.clusters.cache_clear()
