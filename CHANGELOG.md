@@ -1,5 +1,20 @@
 # Changelog
 
+## 2027-01-01: the weekly report (0.132.0)
+
+**`flashtap rounds report` prints the night job's counts and how the picker's guesses held up**
+
+Learning-research `design/flashtap-way-forward.md`, "The choice" step 6: a weekly report, printed where Flashtap runs
+and never committed. Not counted, since nothing produces them yet: templates made live and pulled by play, and
+first-answer rates by time to first tap.
+
+- **New** `engine/weekly.py`: `report` counts the week from the sets, the made rounds, the picker's log and the
+  answers (the night job, predicted chance against the result in bands, each day's rate against the target, the share
+  of answers on stuck and on known kinds, the next sitting, new skills, rounds on watch played); `lines` words it.
+- `cli.py`: **new** `rounds report [--days N] [--json]`.
+- **New** `tests/unit/test_weekly.py`.
+- `docs/night-job.md`, `AGENTS.md`, `README.md`, `pyproject.toml` (0.132.0).
+
 ## 2027-01-01: some made rounds are reviewed before play (0.131.0)
 
 **Every made round of a template nobody has answered, and one in ten of the rest, waits for strata-agent's round review**

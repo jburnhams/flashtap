@@ -106,13 +106,33 @@ and `POST /api/v1/made/reviews`, with `flashtap rounds due` and `rounds reviewed
 | The kit | `flashtap kinds kit --template ID@V --rounds 0:123,1:456` writes a review kit holding exactly those rounds in place of a sample, so the reviewer sees what a learner will | 8 |
 | What comes back | For each round the kit held: `clean`, `minor` or `major`, with the findings, the reviewer's run and whether the blind solver disagreed. A blocker, a major or a doubt about the keyed answer withdraws the round for every learner it was made for; such a finding on the whole kind withdraws every waiting round of the template. Nits are kept and the round is clean | 8 |
 | The next night | A template with a withdrawn round is not made the next night, one night only | 8 |
-| Until it comes back | The rounds stay `due` and stay in play. A round played before it was reviewed keeps `due`, which is how the weekly report will count it | |
+| Until it comes back | The rounds stay `due` and stay in play. A round played before it was reviewed keeps `due`, which is how the weekly report counts it | |
 
 ```
 uv run flashtap rounds due [--json]        # the rounds waiting, by template
 uv run flashtap rounds reviewed FILE       # take in a JSON list of reviews
 uv run flashtap rounds made                # also says how each set's reviews stand
 ```
+
+## Built (0.132.0): the weekly report
+
+`uv run flashtap rounds report [--days 7] [--json]` (`src/flashtap/engine/weekly.py`) prints the report where
+Flashtap runs. It names learners by nickname, so its output is never committed or pasted into a pull request. Nothing
+is stored for it: every figure is counted from the sets, the made rounds, the picker's log and the answers, so any
+week can be printed again.
+
+| Figure | How it is counted |
+| --- | --- |
+| The night job | Sets made in the week, good and failed with the reason; rounds wanted, made, carried over and dropped by a check (each set's counts); rounds withdrawn by a review; rounds played, and of them how many were still `due` a review (shown unreviewed) |
+| Predicted chance against the result | Each answer to a round the picker chose, in five bands of the chance it logged: how many, the mean prediction, the share right first time |
+| The day's rate | For each learner, each play day of five answers or more against the 75% target, and how many came within 10 points |
+| Stuck and known | The share of the week's answers on a kind that was stuck when asked, and on one already known, by the picker's own rules read from the answers before it |
+| The next sitting | Of kinds met again in a later session than the last one they were met in, the share right first time at that meeting |
+| New skills | Skills a learner first answered a round of in the week |
+| On watch | Answers to made rounds on watch |
+
+Not in it, because nothing produces the figure yet: templates made live and pulled by play, and first-answer rates
+by time to first tap. The report prints the first as not built.
 
 ## Not built yet
 
@@ -122,8 +142,7 @@ In the plan's order. Each is a later change.
   and the day's rate; the estimates the appraisal shows are unchanged); a missed round with no second try coming back
   once the same day; an answer to a round seen before counting for less, and not towards making a template live;
   the stuck rule in the night job (it still makes a stuck kind, and makes nothing in its place); one session a day;
-  known kinds made only when a review is due; the next-sitting first answer and the weekly report that scores the
-  predicted chance against what happened. The engine's own choice is still worked out for every decision, so the
+  known kinds made only when a review is due. The engine's own choice is still worked out for every decision, so the
   time a choice takes has not fallen yet.
 - **Which rounds, in full**: bands by area with a soft edge, the waves' order, ten rounds fit to open with.
 - **On watch, the rest of phase 3**: a template made live by play (15 first answers clearly above chance) or pulled
