@@ -291,6 +291,7 @@ _cases(
     hint="Who sat?",
 )
 _cases("flashtap.daylight", {}, positions=[90])
+_cases("flashtap.globe", {}, ask="ocean", names=["Africa", "Asia"])
 _KEY = {
     "ask": "Legs?",
     "yes_says": "It has legs.",

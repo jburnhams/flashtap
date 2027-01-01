@@ -113,6 +113,17 @@ describe('TemplateBoard', () => {
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
   })
 
+  it('draws the globe of a template round facing its dot, with nothing to turn', async () => {
+    const round = {
+      ...sampleScienceRound, scoring: 'option_match', interaction: 'select_one', prompt: 'Which continent is the dot on?',
+      stimulus: { mechanic: 'select_one', drawing: { kind: 'globe', lat: 10, lon: 20 } },
+      options: [{ id: 'Africa', label: 'Africa', picture: null }, { id: 'Asia', label: 'Asia', picture: null }],
+    } as unknown as TemplateRoundOut
+    mount(<TemplateBoard round={round} onNext={() => undefined} />)
+    expect(await screen.findByRole('img', { name: 'A dot on a globe' })).toBeInTheDocument()
+    expect(document.querySelector('[data-marker="dot"]')).not.toBeNull()
+  })
+
   it.each([
     [true, [['cell.a', 'switch.a']], 'A circuit: switch on, 1 wire'],
     [false, [['cell.a', 'switch.a'], ['switch.b', 'lamp.a']], 'A circuit: switch off, 2 wires'],

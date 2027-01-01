@@ -607,6 +607,14 @@ class DaylightDrawing(BaseModel):
     position: int = Field(ge=0, lt=360)
 
 
+class GlobeDrawing(BaseModel):
+    """A dot on the globe (`Globe`, facing it and only to look at)."""
+
+    kind: Literal["globe"] = "globe"
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+
+
 class CircuitDrawing(BaseModel):
     """A cell, a switch and a lamp (`CircuitBench`, only to look at): the wires there are, and the switch."""
 
@@ -697,6 +705,7 @@ Drawing = Annotated[
     | ParticleDrawing
     | DaylightDrawing
     | CircuitDrawing
+    | GlobeDrawing
     | KeyDrawing
     | BookDrawing,
     Field(discriminator="kind"),

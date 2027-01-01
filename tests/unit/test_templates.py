@@ -36,6 +36,7 @@ from flashtap.templates import (
 )
 from flashtap.templates import api as templates_api
 from flashtap.templates.families.overlays import use_overlay_pool
+from flashtap.templates.globe import PLACES
 from flashtap.templates.registry import (
     PoolPickGenerator,
     _pick_lead,
@@ -160,7 +161,7 @@ def test_canonical_skill_and_icon_helpers() -> None:
 def test_all_registered_generators_covered_by_synthetic_templates() -> None:
     reg = default_registry()
     all_refs = {g.ref for g in reg.list()}
-    assert len(all_refs) == 132
+    assert len(all_refs) == 133
     assert {t.generator.ref for t in ALL_SYN_TEMPLATES} == all_refs
 
 
@@ -543,7 +544,7 @@ def test_templates_cli_in_process(tmp_path: Path, capsys: pytest.CaptureFixture[
 def test_default_registry_contains_all_generators() -> None:
     refs = {g["ref"] for g in default_registry().capabilities()}
     assert "flashtap.legacy" not in refs
-    assert len(refs) == 132
+    assert len(refs) == 133
 
 
 def test_array_count_offers_the_product_among_the_slips_an_array_invites() -> None:
@@ -684,6 +685,32 @@ def test_food_web_asks_along_the_arrows_and_offers_the_arrow_read_backwards() ->
             gen.ParamsModel(arrows=web)
     with pytest.raises(ValueError, match="3 to 6"):
         gen.ParamsModel(arrows=(("a", "b"), ("c", "d"), ("e", "f"), ("g", "h")))
+
+
+def test_globe_keys_what_the_dot_is_on() -> None:
+    gen = default_registry().get("flashtap.globe", 1)
+    ctx = build_verification_context()
+
+    def build(seed: int, **params: Any) -> Any:
+        step = Step(label="s", scaffolding="supported", choices=3)
+        return gen.generate(
+            ctx, gen.ParamsModel(**params), gen.DataModel(), Wording(prompt="", say=""), step, random.Random(seed)
+        )
+
+    for ask in ("surface", "continent", "ocean"):
+        for seed in range(40):
+            built = build(seed, ask=ask)
+            drawing = built.stimulus["drawing"]
+            assert (drawing["lat"], drawing["lon"]) in PLACES[ask][built.answer]
+            assert built.answer in [o.id for o in built.options]
+            assert len(built.options) == (2 if ask == "surface" else 3)
+            assert gen.check(built.key, {"option_id": built.answer}).correct
+            assert gen.check(built.key, {"option_id": "Narnia"}).reason == "same_category"
+    assert {build(seed, names=("Africa", "Asia")).answer for seed in range(20)} == {"Africa", "Asia"}
+    with pytest.raises(ValueError, match="Narnia"):
+        build(0, names=("Africa", "Narnia"))
+    with pytest.raises(ValueError, match="two names"):
+        build(0, names=("Africa",))
 
 
 def test_daylight_keys_the_half_the_earth_leans_towards_the_lamp() -> None:

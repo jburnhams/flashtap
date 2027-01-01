@@ -1,5 +1,13 @@
 # Changelog
 
+## 2027-01-01: a dot on the globe (0.166.0)
+
+**A round about continents and oceans on a real globe, not a flat map**
+
+- `src/flashtap/templates/globe.py` (`flashtap.globe@1`): the globe faces a dot, and one tap says land or sea, which
+  continent, or which ocean. The places are well inside what they are called.
+- `web/play/Board.tsx`: the globe is only to look at, with no turning buttons.
+
 ## 2027-01-01: the night job no longer plays its clips back to a recogniser (0.159.0)
 
 **A made clip is trusted to say its words; the night still checks it is there and of a sensible length**
