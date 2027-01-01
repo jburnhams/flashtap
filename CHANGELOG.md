@@ -25,25 +25,16 @@ on Play, in a break and when a grown-up picks the kind. This takes back the face
   back. The other tests under `tests/unit/` and `web/tests/` no longer expect the questions.
 - `README.md`, `AGENTS.md`, `docs/data-protection.md`, `implementation-plan.md`, `night-job.md`, `overview.md`: say so.
 
-## 2027-01-01: put back a round the review withdrew (0.168.0)
+## 2027-01-01: a picture that fits two letters is not asked for one (0.168.1)
 
-**The review's withdrawals can be read the next day, and the good ones returned**
+**First sounds put a rat on r beside an m, and a nut on n beside a p**
 
-Asked: the nightly review withdrew 18 of 280 rounds, some of them judgement calls. The owner: "we can check them next day and
-if ok then carry over to next day".
+Asked: check the first-sound rounds on the live word lists. 420 rounds of six kinds were built: `sort_sounds`, `same_start`, `letters` and `listen` were clean, and two others were not.
 
-- `src/flashtap/engine/putback.py` (**new**): the rounds a review withdrew in the last three days with its findings, and
-  putting one back for every learner it was made for: unplayed, clean, in the set in play; or why it cannot be.
-- `src/flashtap/engine/made.py`: a round put back in the last three days goes on to the next set, and through a quick
-  rebuild, though its template sits out for another round; not one on the hold list.
-- `src/flashtap/server/app.py`: `GET /api/v1/made/withdrawn`, `POST /api/v1/made/put-back`. `src/flashtap/cli.py`:
-  `flashtap rounds withdrawn` and `rounds restore ID...`.
-- `web/src/Withdrawn.tsx` (**new**): the list under tomorrow's rounds, with "Put back"; `web/src/madeRound.ts` (**new**): a made
-  round's name and link, moved out of `web/src/screens/RoundsScreen.tsx`; `web/src/api.ts`, `web/src/api.generated.ts`,
-  `web/openapi.json`, `web/src/mocks/handlers.ts`.
-- `tests/unit/test_putback.py` (**new**), `web/tests/integration/RoundsScreen.test.tsx`, `web/stories/rounds.stories.tsx` and two
-  new screenshots, light and dark.
-- `docs/night-job.md`, `AGENTS.md`: say so. `pyproject.toml`, `uv.lock`: 0.168.0.
+- `src/flashtap/templates/domains/place.py`: `first_sounds` leaves out every picture whose names start with different sounds, as `sort_sounds` does (25 of 900 rounds had one that fitted a second letter). `src/flashtap/rounds.py`: First sounds is version 4.
+- `src/flashtap/lexicon.py`: **new** `_share_pictures`: words drawn with the very same picture ("father" and "dad", "aeroplane" and "plane") are confusable with each other, whichever list each came from. The word lists did not say so.
+- `src/flashtap/templates/pool_pick.py`: `_odd_start` draws the odd one again when a picture that belongs with the others has another name on its sound (dad, a father, beside a fish: 10 of 1,800 rounds). Other seeds keep their board.
+- `tests/unit/test_start_sounds.py`, `tests/unit/test_rounds.py`: a test for each. `docs/reading-spine.md`: the two findings. `pyproject.toml`, `uv.lock`: 0.168.1.
 
 ## 2027-01-01: no rat that could be a mouse, and two reading rounds kept to their step (0.167.1)
 
@@ -136,7 +127,6 @@ live version and what is newer, and number them from 1. A round pinned to versio
 - False alarms in the first night's review: `web/scripts/review-shots.mjs` took a quick look's picture during its 3, 2, 1,
   and the reviewer read the number as the answer given away, so it waits for the pictures; `reviewkit.py` `GUIDE` says that
   the Wait and Go lamp is a sign, not a button.
-
 ## 2027-01-01: things to count drawn large, and pictures kept in their tiles (0.163.0)
 
 **Quick look and Counting drew each thing 48px wide in a small square**
@@ -178,6 +168,7 @@ down, 8 to 35px past the tile's edge at the four window sizes measured. It is no
 
 - `tests/unit/test_laidout.py` **new**, `tests/unit/test_rounds.py`, `web/tests/integration/counting.test.tsx`,
   `tests/fixtures/player-journey.json` (a counting picture's new layout).
+
 
 ## 2027-01-01: the night job no longer plays its clips back to a recogniser (0.159.0)
 
