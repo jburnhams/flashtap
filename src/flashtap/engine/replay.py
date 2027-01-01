@@ -136,7 +136,15 @@ def remake(
     past = past_of(started, decisions, events, d.session_id, d.at, d.seq)
     likes = likes_as_of(ratings, decisions, d.at)
     return decide(
-        k, past, config, f"{d.session_id}:{d.seq}", d.at, policy=policy, likes=likes, seen=seen, templates=templates
+        k,
+        past,
+        config.as_at(d.seq),
+        f"{d.session_id}:{d.seq}",
+        d.at,
+        policy=policy,
+        likes=likes,
+        seen=seen,
+        templates=templates,
     )
 
 

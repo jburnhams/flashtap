@@ -105,7 +105,14 @@ def test_the_hint_said_after_a_wrong_arrangement_is_voiced() -> None:
     built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
     lines = set(
         voice.template_lines(
-            SimpleNamespace(built=built, spec=SimpleNamespace(mechanics=SimpleNamespace(interaction="sequence"))), step
+            SimpleNamespace(
+                built=built,
+                target_skill="literacy.spelling.build_words",
+                spec=SimpleNamespace(
+                    mechanics=SimpleNamespace(interaction="sequence"), curriculum=SimpleNamespace(skills=[])
+                ),
+            ),
+            step,
         )
     )
     assert "It starts like cup." in lines

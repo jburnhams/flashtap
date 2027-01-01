@@ -55,22 +55,22 @@
   height: 100%;
 }
 
-/* A round of pictures (play/Board.tsx `fit`): every tile and the picture to match are about one size, as large as the
-   width and the height left under the question allow (the owner, 2026-12-30: "similar sizes and auto adjust to fill
-   the available space"). `--side` is a tile's side: its share of the row, or of the height, never under 7rem. */
+/* A round of pictures (play/Board.tsx `fit`): every tile and the picture to match are about one size, each its
+   share of the row (the owner, 2026-12-30: "similar sizes and auto adjust to fill
+   the available space"). `--side` is a tile's side. The height is
+   FitScreen's (play/FitScreen.tsx), which chooses the width the round is laid out at and scales it to the window. */
 .fit-board {
   container-type: inline-size;
   --cols: var(--wide);
   --rows: var(--deep);
-  --taken: 23rem;
-  --side: max(7rem, min((100cqi - (var(--cols) - 1) * 1rem) / var(--cols), (100dvh - var(--taken)) / var(--rows)));
+  --side: max(5rem, (100cqi - (var(--cols) - 1) * 1rem) / var(--cols));
 }
 .fit-board:has(> div > [role='grid']) [role='grid'] {
   grid-template-columns: repeat(var(--cols), var(--side)) !important;
   justify-content: center;
 }
 @media (max-width: 40rem) {
-  .fit-board { --cols: var(--narrow); --rows: var(--tall); --taken: 30rem; }
+  .fit-board { --cols: var(--narrow); --rows: var(--tall); }
 }
 .fit-board.fit-lead { --rows: calc(var(--deep) + 1); }
 @media (max-width: 40rem) {
@@ -80,3 +80,15 @@
   width: var(--side);
   height: var(--side);
 }
+
+/* A round's heading is one line where it fits: the question, then, kept empty until the round is over, what happened and
+   Next. On a line of its own that empty room took a tenth of a wide screen from the board (the owner, 2027-01-01:
+   "everything should be as big as possible to fill screen"). */
+[data-fit] header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+[data-fit] header > :first-child { flex: 1 1 auto; max-width: 100%; }
+[data-fit] header > :first-child:not(:only-child) { flex-wrap: nowrap; justify-content: flex-start; }
+[data-fit] header > :not(:first-child) { border: 0; padding-block: 0; }

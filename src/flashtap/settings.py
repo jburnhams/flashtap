@@ -33,8 +33,8 @@ The rounds made overnight for the next day (`engine/made.py`, `docs/night-job.md
   made_factor  how many times the busiest day of the last 30 a set holds, 1 to 10 (default: 2).
   made_shares  each area's share of a set, as area=number pairs (default: reading=35,number=30,measures=10,stories=10,
                world=10,other=5). An area short of rounds passes the rest of its share to the others.
-  made_hold    the hold list: templates, kinds and groups the night job never makes, whatever their review says, with
-               commas between (default: stories,lessons). A name may use * for any run of letters; the groups are
+  made_hold    the hold list: templates, kinds and groups the night job never makes and the engine never plays, whatever
+               their review says, with commas between (default: stories,lessons). A name may use * for any run of letters; the groups are
                stories and lessons; none holds nothing. A made round of something put on the list is not played.
 
 The picker that plays from those rounds (`engine/picker.py`):

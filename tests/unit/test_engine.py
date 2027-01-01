@@ -939,7 +939,7 @@ def test_a_session_plans_rounds_breaks_and_its_end(db_session: Session, fox: str
     assert sitting is not None
     assert sitting.started_at.replace(tzinfo=UTC) == T0  # an engine session keeps its start
     assert sitting.policy == POLICY.id
-    assert sitting.config == config.model_dump()
+    assert sitting.config == {**config.model_dump(), "held": sitting.config["held"]}  # with the hold list as it is
 
 
 def test_asking_again_returns_the_same_decision_and_the_numbers_are_kept(db_session: Session, fox: str) -> None:
