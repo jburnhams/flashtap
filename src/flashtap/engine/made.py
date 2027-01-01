@@ -35,6 +35,7 @@ makes again only the rounds that no longer build as they were stored (or the nam
 job. A new learner's first set is the quick size, which for a learner with no set makes a whole one.
 """
 
+import json
 import math
 import random
 import uuid
@@ -335,6 +336,20 @@ def watching(engine: Engine, templates: Mapping[str, RuntimeTemplate], hold: Seq
     return out
 
 
+def found_negative(db: Session, templates: Mapping[str, RuntimeTemplate]) -> dict[str, frozenset[int]]:
+    """The steps the last review of each template's playing version named as negative questions."""
+    v = models.TEMPLATES.versions
+    rows = db.execute(
+        select(v.c.template_id, v.c.version, v.c.review_summary).where(v.c.review_summary.contains(marks.FOUND))
+    ).all()
+    out: dict[str, frozenset[int]] = {}
+    for tid, version, summary in rows:
+        tpl = templates.get(tid)
+        if tpl is not None and tpl.version == version and (steps := marks.found_negative(json.loads(summary))):
+            out[tid] = steps
+    return out
+
+
 def answered(db: Session, template_ids: set[str]) -> Counter[str]:
     """How many answers each template has, from every learner's play."""
     if not template_ids:
@@ -439,6 +454,7 @@ class _Night:
     on_watch: set[str]
     history: "Sequence[Answer]"
     positive_of: Mapping[str, set[str]]  # skill -> the kinds that ask it as a positive question
+    found_negative: Mapping[str, frozenset[int]] = field(default_factory=dict[str, frozenset[int]])  # template -> steps
     review_out: set[str] | frozenset[str] = frozenset()  # templates a review held back for tonight
 
     def tid_of(self, c: Candidate) -> str:
@@ -452,7 +468,9 @@ class _Night:
 
     def negative_at(self, c: Candidate, level: int | None) -> bool:
         tpl = self.expanded.get(c.mode)
-        return marks.negative(c.mode, level, tpl.spec.extensions if tpl is not None else None)
+        return marks.negative(
+            c.mode, level, tpl.spec.extensions if tpl is not None else None, self.found_negative.get(self.tid_of(c), ())
+        )
 
     def steady(self, c: Candidate) -> bool:
         return steady_from(set(self.positive_of.get(c.skill, set())), self.history)
@@ -558,6 +576,7 @@ def _night(
         on_watch=on_watch,
         history=picker.answers(as_of(log, now)),
         positive_of={},
+        found_negative=found_negative(db, templates),
         review_out=madereview.held(db, now),
     )
     positive: dict[str, set[str]] = {}

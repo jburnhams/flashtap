@@ -46,7 +46,8 @@ def _opposite(rng: random.Random, choices: int, shown: bool) -> Body:
     rng.shuffle(tiles)
     said = f"{other.capitalize()} is the opposite of {word}."
     return Body(
-        prompt=f"What is the opposite of {word}?",
+        # Held out, the word is only heard: printed, it is one more word to read and the picture is not there to help.
+        prompt=f"What is the opposite of {word}?" if shown else "Listen, then tap the opposite.",
         say=f"What is the opposite of {word}?",
         show=picture if shown else "",
         options=[

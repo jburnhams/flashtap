@@ -12,7 +12,7 @@ step 6, phase 2 night job steps 2 and 9, phase 3 step 1).
   whatever their review says. It is the one gate the owner keeps.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from fnmatch import fnmatchcase
 from typing import Any, cast
 
@@ -20,6 +20,7 @@ from strata_python.templates.runtime import split_candidate_key
 from strata_python.templates.trial import is_perfect_review
 
 MARK = "negative"  # the key in a template's `extensions`: Flashtap's, and no generator's
+FOUND = "negative_steps"  # the key a review\'s own list of them is kept under, in the version\'s review summary
 # Built-in kinds that ask a negative question at every step.
 NATIVE_NEGATIVE = frozenset({"odd_start", "odd_rhyme", "story_fix", "story_notin"})
 NEGATIVE_TILES = 3  # a negative question needs at least three things to choose from
@@ -54,16 +55,26 @@ def negative_steps(extensions: Mapping[str, Any] | None) -> frozenset[int] | boo
     )
 
 
-def negative(mode: str, level: int | None, extensions: Mapping[str, Any] | None = None) -> bool:
-    """Whether a round of `mode` at `level` asks a negative question. `mode` is a kind or a `template:skill` key. A
-    mark that cannot be read counts as negative: the limits are the careful side."""
-    if split_candidate_key(mode)[0] in NATIVE_NEGATIVE:
+def negative(
+    mode: str, level: int | None, extensions: Mapping[str, Any] | None = None, found: Collection[int] = ()
+) -> bool:
+    """Whether a round of `mode` at `level` asks a negative question. `mode` is a kind or a `template:skill` key, and
+    `found` the steps a review of this version named (`found_negative`), for a writer who left the mark out. A mark that
+    cannot be read counts as negative: the limits are the careful side."""
+    if split_candidate_key(mode)[0] in NATIVE_NEGATIVE or level in found:
         return True
     try:
         steps = negative_steps(extensions)
     except ValueError:
         return True
     return steps if isinstance(steps, bool) else level in steps
+
+
+def found_negative(review_summary: Mapping[str, Any] | None) -> frozenset[int]:
+    """The steps, counted from 0, a round review said ask a negative question (`templates.reviews.record_review`)."""
+    raw: Any = (review_summary or {}).get(FOUND)
+    steps = cast("list[Any]", raw) if isinstance(raw, list) else []
+    return frozenset(x for x in steps if isinstance(x, int) and not isinstance(x, bool) and x >= 0)
 
 
 def ready(status: str, live_version: int | None, review_summary: Mapping[str, Any] | None) -> bool:

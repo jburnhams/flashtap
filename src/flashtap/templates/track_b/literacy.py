@@ -35,6 +35,7 @@ from flashtap import lexicon
 from flashtap.content.model import GPC
 from flashtap.templates.domains.phonics import VOWEL_LETTERS
 from flashtap.templates.registry import strip_icon_prefix
+from flashtap.templates.track_b.first_letters import Wrong, wrong_sounds
 
 _PACKS_DIR = Path(__file__).resolve().parents[2] / "packs"
 
@@ -180,7 +181,9 @@ class ClusterDecodeGenerator:
         rest = [it for it in others if it.cluster[0] != answer.cluster[0]]
         rng.shuffle(same_lead)
         rng.shuffle(rest)
-        wrongs = (same_lead + rest)[: n - 1]
+        # A word with the same cluster only when no other is left: ant beside tent is told apart by its first letter, and
+        # the cluster is never read.
+        wrongs = sorted(same_lead + rest, key=lambda it: it.cluster == answer.cluster)[: n - 1]
         opts: list[BuiltOption] = [
             BuiltOption(
                 id=answer.word,
@@ -489,12 +492,15 @@ class GraphemeSoundParams(BaseModel):
     graphemes: tuple[str, ...] | None = Field(default=None, min_length=2)
     """The letters on the card, from the phonics packs (`sh`, `ai`, `igh`): the choices are then sounds heard, one per
     numbered tile, since a sound spelt out on a tile would give a digraph away."""
+    wrong: Wrong | None = None
+    """With `graphemes`: wrong sounds `apart` from the right one or `near` it first, and never one the letters make in
+    other words (ow in snow). Empty draws any, as stored templates do."""
 
 
 _NUMBERS = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
 
 
-def _sound_cards(graphemes: tuple[str, ...], n: int, rng: random.Random) -> BuiltRound:
+def _sound_cards(graphemes: tuple[str, ...], n: int, rng: random.Random, near: Wrong | None = None) -> BuiltRound:
     gpcs = lexicon.words().gpcs
     sounds: dict[str, list[str]] = {}
     for g in gpcs:
@@ -510,7 +516,15 @@ def _sound_cards(graphemes: tuple[str, ...], n: int, rng: random.Random) -> Buil
     answer = rng.choice(sounds[grapheme])
     # Another sound of the same letters (`th`, `oo`) would be right too, so it is never a wrong tile.
     wrong = sorted({p for g in graphemes for p in sounds[g]} - set(sounds[grapheme]))
-    shown = [answer, *rng.sample(wrong, n - 1)]
+    if near is None:
+        shown = [answer, *rng.sample(wrong, n - 1)]
+    else:
+        for g in graphemes:
+            if sum(map(len, wrong_sounds(g, sorted(every), near))) < n - 1:
+                raise ValueError(f"choices ({n}) is more than these graphemes' sounds allow beside {g!r}.")
+        first, rest = wrong_sounds(grapheme, wrong, near)
+        ranked = [*rng.sample(first, len(first)), *rng.sample(rest, len(rest))]
+        shown = [answer, *ranked[: n - 1]]
     rng.shuffle(shown)
     opts: list[BuiltOption] = []
     distractors: dict[str, str] = {}
@@ -592,7 +606,7 @@ class GraphemeSoundGenerator:
         del ctx, data, wording
         p = cast("GraphemeSoundParams", params)
         if p.graphemes is not None:
-            return _sound_cards(p.graphemes, step.choices or 3, rng)
+            return _sound_cards(p.graphemes, step.choices or 3, rng, p.wrong)
         probe = rng.choice(_SOUND_PROBES)
         n = step.choices or 3
         max_options = len(_SOUND_PROBES) + 1 + (1 if p.include_schwa_trap else 0)
