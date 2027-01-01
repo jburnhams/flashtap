@@ -578,6 +578,11 @@ class _Night:
             return True  # a review found a major fault in it last night (`madereview.held`): it sits this night out
         return marks.held(self.hold, c.mode, c.template_id, tpl.spec.generator.ref if tpl is not None else None)
 
+    def on_hold(self, r: MadeRound) -> bool:
+        """Whether a round already made is of a kind on the hold list."""
+        tpl = self.expanded.get(r.mode)
+        return marks.held(self.hold, r.mode, r.template_id, tpl.spec.generator.ref if tpl is not None else None)
+
     def waits(self, c: Candidate) -> bool:
         """Whether the easier kind of its skill has yet to go well (`marks.follows`)."""
         tpl = self.expanded.get(c.mode)
@@ -942,9 +947,21 @@ def make(
     out.made, out.carried = len(fresh), len(kept)
     in_set = {r.mode for r in fresh if not r.opener}
     in_set |= {r.mode for r, (_, _, opener, _) in zip(kept, marked, strict=True) if not opener}
+    # What a person put back after a review goes on to the next set though the plan has no place for it: they said it is
+    # to be played. Read again here, since one may have been put back while this ran.
+    from flashtap.engine import putback
+
+    back: list[MadeRound] = []
+    if last is not None:
+        ids = {r.id for r in kept}
+        for r in rounds_of(db, last.id, UNPLAYED):
+            shown = f"{r.mode}|{r.level}|{r.payload!r}"
+            if r.id not in ids and shown not in seen and putback.stays(r, now) and not night.on_hold(r):
+                seen.add(shown)
+                back.append(r)
     # One that was tried to fill the set and failed its checks is named as dropped, with why, and not as left out.
     out.known = sorted(c.mode for c in night.known if c.mode not in in_set and c.mode not in out.dropped)
-    playable = out.made + out.carried
+    playable = out.made + out.carried  # those put back are on top: the set is big enough without them
     if playable < min(floor, n):
         out.status = FAILED
         out.reason = f"Only {playable} of {n} rounds could be made; the set before stays in play."
@@ -956,8 +973,11 @@ def make(
         )
         db.commit()
         return out
+    out.carried += len(back)
     db.add(MadeSet(id=set_id, learner_id=learner_id, made_at=now, status=GOOD, counts=out.counts()))
     db.flush()
+    for r in back:
+        r.set_id = set_id
     if kept:
         # Moved only while they are still where they were read: a build by hand beside the night job may have carried
         # the same rounds into its own set, and taking them from it would leave the newest set short of what it counts.
@@ -1113,6 +1133,8 @@ def quick(
         out.size = QUICK
         return out
     night = _night(db, learner_id, g, config, now, f"{cur.id}:quick:{now.isoformat()}", pictures, hold)
+    from flashtap.engine import putback  # here: it imports this module
+
     playable = {
         c.mode: c
         for c in night.weighed
@@ -1168,6 +1190,9 @@ def quick(
         if names and not named(row, names):
             continue
         c = playable.get(row.mode)
+        if c is None and putback.stays(row, now) and not night.on_hold(row):
+            out.carried += 1  # its kind may sit out for another round's fault; play still asks if it may be played
+            continue
         if c is None:
             out.dropped.setdefault(row.mode, []).append("It is not played now.")
             gone.append(row)
