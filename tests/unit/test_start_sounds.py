@@ -2,6 +2,7 @@
 
 import pytest
 
+from flashtap import distractors as dx
 from flashtap import lexicon, rounds
 from flashtap.engine import pathway, policy
 from flashtap.mechanics import Mode
@@ -107,6 +108,26 @@ def test_a_picture_with_two_names_is_never_a_wrong_answer_for_a_sound_either_nam
         sounds = {_onset(o.id) for o in r.options if o.id != "nut"}
         if "p" in sounds and len(sounds) == 1:  # a round of p words: the odd one is never the nut
             assert "nut" not in {o.id for o in r.options if o.correct}
+
+
+def test_letters_starts_with_names_read_and_wrong_pictures_far_from_the_answer() -> None:
+    things = {t.id: t for t in lexicon.words().letter_words}
+    for level in range(4):
+        near = 0
+        for seed in range(150):
+            r = rounds.at_level(Mode.LETTERS, level, seed)
+            answer = things[r.answer]
+            assert answer.onset is not None
+            assert not {"nut", "pepper"} & {o.id for o in r.options}, seed  # the nut is a peanut too
+            assert r.read_aloud is (level < 2)  # the names said for them while the letter is the new thing
+            look = dx.confusable_graphemes(answer.onset.grapheme)
+            sound = dx.phonological_neighbours(answer.onset.phoneme)
+            for o in r.options:
+                onset = things[o.id].onset
+                assert onset is not None
+                if not o.correct and (onset.grapheme in look or onset.phoneme in sound):
+                    near += 1
+        assert (near > 0) is (level >= 2), level
 
 
 @pytest.fixture(scope="module", autouse=True)

@@ -638,8 +638,8 @@ def test_live_refinement_serving_telemetry_auto_quarantine_and_http_routes(tmp_p
             assert rt.trial_version == 2
             assert rt.trial_meta is not None
             assert rt.trial_meta["stage"] == "ramp"
-            # Pin the current utility@64 policy version.
-            assert sessions.POLICY.version == 64
+            # Pin the current utility@65 policy version.
+            assert sessions.POLICY.version == 65
             with eng.connect() as conn:
                 assert conn.execute(select(Attempt.trial)).scalars().first() is True
         finally:

@@ -1,5 +1,19 @@
 # Changelog
 
+## 2027-01-01: a guess moves nothing on its own (0.142.0)
+
+**The same question again after a miss, two right to leave two tiles, Letters repaired, the clock's quarters held**
+
+Asked for by learning-research `design/flashtap-way-forward.md`, phase 1 steps 2, 5, 7 and 8. 0.141.0 is another open pull request's.
+
+- `src/flashtap/engine/picker.py`: `picker@4`. `follows`: straight after a miss the next round is another of the same kind and step, when the set has one that may be played. One follow-up to a miss, so a second miss lets the day move on; never after a negative round or across two hours away. `Picked.follow`, and `follow` in the decision's log. `engine/policy.py` `Why.FOLLOW` ("same_after_miss") and its sentence; `engine/sessions.py` gives it. A set with no other round of that kind and step plays on as before: the night job does not yet make one for each round.
+- `src/flashtap/engine/model.py`, `engine/policy.py`: `utility@65`. `Params.two_tile_up`: two right first answers in a row before a step up from a round with two tiles, where a guess is right half the time; with more tiles one is still enough. 64 and before keep one (`LUCKY_TAP`) and replay.
+- `src/flashtap/engine/template_policy.py`: `HOLDS`. Quarter past and to waits until O'clock and half past has been steady at its top step once (`Stair.topped`, two right in a row there). A later miss does not shut it again, a grown-up's "can do it" on the hours opens it, and nothing waits for a kind that cannot be played. A learner who had already begun the quarters waits too.
+- `src/flashtap/templates/pool_pick.py` `_letters`, `templates/quiet.py` `READ_TILES`, `templates/registry.py`, `native_body.py`, `runtime.py`: at two and three tiles the pictures' names are read out after the question, and no wrong picture starts with a letter that looks like the answer's or a sound close to it; from four tiles they may, as before. A picture with a second name on another sound is never used. That leaves out the nut (peanut) and the pepper (chilli); the nut was the only picture for N, so Letters asks no N until the word list has another. The rule goes by the number of tiles, so the template in the database needs no change. `rounds.py`: Letters is at version 4.
+- `src/flashtap/mistakes.py`: the mirror-letter mistake is looked for in Letters from its third step, the first that now shows b, d and p together. This is not versioned: a replay of an older decision made while that mistake was open can differ in that one bonus.
+- `tests/unit/`: `test_picker.py`, `test_engine.py`, `test_slow.py`, `test_phase4a_templates.py`, `test_start_sounds.py`, `test_mistakes.py`, `test_server.py`, `test_template_trials.py`; `tests/fixtures/player-journey.json`. `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/handlers.ts`: the new reason and versions. `docs/night-job.md`, `pyproject.toml`, `uv.lock`.
+- Not changed: the Flashtap player's own step rule (`player/rule.py` and its twin), which still steps up at two tiles on its journey's `up_after`.
+
 ## 2027-01-01: a ready light on the choice board (0.140.0)
 
 **The board says when a tap can count: red "Wait", then green "Go"**

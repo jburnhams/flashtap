@@ -377,7 +377,7 @@ TEMPLATES: dict[Mode, Template] = {
             _aided(_picks(2, 3, 4, 6, 8), until=99, heard_from=2),
         ),
         Template(
-            Mode.LETTERS, 3, Mechanic.SELECT_ONE, "Letters", "Find the picture whose word starts with the letter",
+            Mode.LETTERS, 4, Mechanic.SELECT_ONE, "Letters", "Find the picture whose word starts with the letter",
             (("literacy.gpc.initial_letter", P), ("literacy.phonemic.initial_sound", S), ("language.vocabulary.receptive", C)),
             _native_build, _aided(_picks(2, 3, 4, 6), until=3), hover=True,
         ),

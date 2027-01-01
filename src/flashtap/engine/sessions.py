@@ -597,6 +597,7 @@ def _picked(
             *([Why.GENTLE] if p.opener else []),
             *([Why.AGAIN] if p.again else []),
             *([Why.BACK] if p.back else []),
+            *([Why.FOLLOW] if p.follow else []),
         ]
         return p, Choice(
             policy=picker.POLICY,

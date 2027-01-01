@@ -43,7 +43,9 @@ from flashtap.learners.models import Attempt, Decision, MadeRound, Tombstone, ut
 from flashtap.learners.store import Event
 from flashtap.settings import PICKER_WEIGHTS
 
-POLICY = "picker@3"  # 3 (0.133.0): a missed round comes back, a round seen before counts for less, one session a day
+# 4 (0.142.0): a miss is followed at once by another round of the same kind and step (`follows`).
+# 3 (0.133.0): a missed round comes back, a round seen before counts for less, one session a day.
+POLICY = "picker@4"
 TARGET = 0.75  # the share of right first answers a day should come to
 RUSHED_WEIGHT = taps.RUSHED_WEIGHT  # what a rushed miss counts for, beside a considered answer's 1
 DECAY = 0.7  # each answer back counts this much of the one after it
@@ -285,6 +287,20 @@ def away(history: Sequence[Answer], now: datetime) -> bool:
     return not history or now - history[-1].at >= GAP
 
 
+def follows(history: Sequence[Answer], now: datetime) -> tuple[str, int | None] | None:
+    """The kind and step the next round should be of because the last answer missed one: a new question of the same
+    kind and step straight after a miss, so what the lit tile just showed is used at once and a guess earns no change
+    of subject. None when the last answer was right, was before this sitting, or asked a negative question (a negative
+    round never follows a miss), and after a follow-up that was missed too: one follow-up to a miss, so a learner who
+    cannot do the kind yet is not kept on it."""
+    if not history or history[-1].right or history[-1].negative or now - history[-1].at >= GAP:
+        return None
+    last = history[-1]
+    if len(history) > 1 and not history[-2].right and (history[-2].mode, history[-2].level) == (last.mode, last.level):
+        return None
+    return last.mode, last.level
+
+
 @dataclass(frozen=True)
 class Scored:
     id: str  # the made round
@@ -353,6 +369,7 @@ class Picked:
     opener: bool  # the gentle first question after time away
     again: bool  # the set had been played through: a round seen before
     back: bool  # missed earlier today with no second try, and back for one more go
+    follow: bool  # of the kind and step just missed, straight after the miss (`follows`)
     log: dict[str, Any]  # what `Decision.picker` keeps
 
 
@@ -423,8 +440,13 @@ def choose(
     crowded = any(a.negative for a in history[-APART:]) or (bool(history) and not history[-1].right)
     may = [s for s in scored if not (s.negative and (crowded or first)) and not (s.watch and first)]
     may = may or [s for s in scored if not (s.negative and crowded)] or scored
+    # Straight after a miss, another round of the same kind and step when the set has one that may be played.
+    after = None if again else follows(history, now)
+    same_again = [s for s in may if (s.mode, s.level) == after and not s.negative] if after else []
     if again:
         ranked = may  # in the order given: least recently played first
+    elif same_again:
+        ranked = sorted(same_again, key=lambda s: (-s.score, s.id))
     elif opener:
         # A high chance on a kind the learner knows; with none known, the highest chance of any.
         pool = [s for s in may if s.known] or may
@@ -501,6 +523,7 @@ def pick(
     chosen, probability, opener, scored = found
     today = day(history, now)
     row = next(r for r in rows if r.id == chosen.id)
+    follow = not again and not row.negative and follows(history, now) == (row.mode, row.level)
     return Picked(
         row=row,
         p=chosen.p,
@@ -508,6 +531,7 @@ def pick(
         opener=opener,
         again=again,
         back=not again and row.id in due,
+        follow=follow,
         log={
             "set": current.id,
             "made": row.id,
@@ -517,6 +541,7 @@ def pick(
             "opener": opener,
             "again": again,
             "back": not again and row.id in due,
+            "follow": follow,
             # When the round was last shown, if it was: a round made ahead and never loaded is put back as it was
             # (`held.resume`).
             "before": None if row.played_at is None else utc(row.played_at).isoformat(),
