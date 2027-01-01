@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { madeRoundsEmpty, madeRoundsError, madeRoundsLoading, nightDone, nightFailed, rebuildGoing } from '../src/mocks/handlers'
+import { madeRoundsEmpty, madeRoundsError, madeRoundsLoading, nightDone, nightFailed, mock, rebuildGoing, withdrawnRounds } from '../src/mocks/handlers'
 import { AppAt } from './app-at'
 
 const meta = {
@@ -21,4 +21,7 @@ export const NightDone: Story = { beforeEach: ({ msw }) => msw.use(nightDone) }
 export const NightFailed: Story = { beforeEach: ({ msw }) => msw.use(nightFailed) }
 /** A rebuild by hand while it runs. */
 export const Making: Story = { beforeEach: ({ msw }) => msw.use(rebuildGoing) }
+/** What the review withdrew, under the list: why, and a way to put a good one back. */
+export const WithdrawnByReview: Story = { beforeEach: () => { mock.withdrawnRounds = structuredClone(withdrawnRounds) } }
+export const WithdrawnPhone: Story = { tags: ['visual-phone'], beforeEach: () => { mock.withdrawnRounds = structuredClone(withdrawnRounds) } }
 export const Phone: Story = { tags: ['visual-phone'] }

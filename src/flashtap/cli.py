@@ -337,6 +337,64 @@ def cmd_rounds_reviewed(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_rounds_withdrawn(args: argparse.Namespace) -> int:
+    """The made rounds a review withdrew in the last three days, each with its findings (`engine/putback.py`)."""
+    import json
+
+    from sqlalchemy.orm import Session
+
+    from flashtap.engine import putback
+    from flashtap.learners import db, store
+
+    _utf8()
+    engine = db.open_engine()
+    try:
+        with Session(engine) as s:
+            rows = putback.withdrawn(s, store.now())
+    finally:
+        engine.dispose()
+    if args.json:
+        print(json.dumps([r.model_dump(mode="json") for r in rows]))
+        return 0
+    for r in rows:
+        step = "" if r.level is None else f", step {r.level + 1}"
+        print(f"{r.made}  {r.template_id or r.mode}{step}, seed {r.seed}, in {r.sets} sets")
+        for f in r.findings:
+            print(f"  {f.severity}: {' '.join(x for x in (f.title, f.body) if x)}")
+        if r.barred:
+            print(f"  It cannot be put back. {r.barred}")
+    if not rows:
+        print("no review withdrew a made round in the last three days")
+    return 0
+
+
+def cmd_rounds_restore(args: argparse.Namespace) -> int:
+    """Put rounds a review withdrew back in the sets in play (`putback.restore`). One that cannot be does not stop the
+    rest; exit 1 when there was one."""
+    from sqlalchemy.orm import Session
+
+    from flashtap.engine import putback
+    from flashtap.learners import db, store
+
+    _utf8()
+    failed = 0
+    engine = db.open_engine()
+    try:
+        with Session(engine) as s:
+            for made_id in args.made:
+                try:
+                    done = putback.restore(s, store.now(), made_id)
+                except (KeyError, ValueError) as e:
+                    failed = 1
+                    print(f"flashtap rounds: {made_id}: {e.args[0]}", file=sys.stderr)
+                    continue
+                already = f", already in {done.already}" if done.already else ""
+                print(f"{done.template_id or done.mode}: back in {done.restored} sets{already}")
+    finally:
+        engine.dispose()
+    return failed
+
+
 def cmd_rounds_report(args: argparse.Namespace) -> int:
     """The weekly report (`engine/weekly.py`): printed here and never committed, since it names learners."""
     from sqlalchemy.orm import Session
@@ -1658,6 +1716,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     rv = rdsub.add_parser("reviewed", help="take in reviews of made rounds from a JSON file")
     rv.add_argument("file", help="a JSON list of reviews (engine/madereview.py `Review`)")
     rv.set_defaults(fn=cmd_rounds_reviewed)
+    rx = rdsub.add_parser("withdrawn", help="the made rounds a review withdrew in the last three days, and why")
+    rx.add_argument("--json", action="store_true")
+    rx.set_defaults(fn=cmd_rounds_withdrawn)
+    rs = rdsub.add_parser("restore", help="put rounds a review withdrew back: a person looked and they are fine")
+    rs.add_argument("made", nargs="+", help="an id `rounds withdrawn` prints")
+    rs.set_defaults(fn=cmd_rounds_restore)
     rp = rdsub.add_parser("report", help="the weekly report: the night job's counts and how the picker's guesses held")
     rp.add_argument("--days", type=int, default=7, help="how many days back from now (default 7)")
     rp.add_argument("--json", action="store_true")
