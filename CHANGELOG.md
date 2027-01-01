@@ -17,6 +17,7 @@ Size:
   comes near it in size. **new** `FitArea` marks the screen it fills. Once a round is pressed it only shrinks.
   A layout that leaves the question tiny beside two big answers, or runs a tile's words over its edge, scores less.
   Every Play screen's baseline is drawn again; **new** baselines for a comparison and a pattern board.
+- `web/package.json`, `web/package-lock.json`: strata-react `^3.26.2` (was `^3.26.1`).
 - `web/src/screens/PlayScreen.tsx`, `Layout.tsx`, `web/src/styles/theme.css`: the choices above a round are one row, and the
   round's heading is one line with its result and Next, so the height goes to the round. `BreakScreen.tsx`,
   `ReviewRoundScreen.tsx`, `web/player/PlayerScreen.tsx` use the same area.
