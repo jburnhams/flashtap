@@ -82,7 +82,10 @@ def test_said_lines_carry_their_clip_when_built_and_say_which_come_before_an_ans
     assert (tmp_path / "kits" / "counting" / asked["clips"][0]).is_file()
     others = [s for line, s in said.items() if line != r.say]
     assert others
-    assert all(not s["before_answer"] and s["clips"] == [] and s["source"] is None for s in others)
+    assert all(s["clips"] == [] and s["source"] is None for s in others)
+    names = {o.word for o in r.options}  # heard as a mouse comes over them, so before an answer too
+    assert {s["line"] for s in others if s["before_answer"]} <= names
+    assert not all(s["before_answer"] for s in others)
 
 
 def test_a_line_made_only_of_a_persons_recording_says_so(tmp_path: Path) -> None:

@@ -8,16 +8,21 @@ step 6, phase 2 night job steps 2 and 9, phase 3 step 1).
 - **Ready**: a draft whose latest review found nothing, or minor points only on a version revised since an earlier
   review (the rule of 27 December, which `templates/reviews.py` applies when it keeps a review). Such a draft may be
   made by the night job, **on watch**, with no trial slot and no approval.
-- **Held**: the hold list, a setting (`made_hold`), names templates, kinds and groups the night job never makes
-  whatever their review says. It is the one gate the owner keeps.
+- **Held**: the hold list, a setting (`made_hold`), names templates, kinds and groups the night job never makes and
+  the engine never plays, whatever their review says. It is the one gate the owner keeps.
 """
 
 from collections.abc import Collection, Mapping, Sequence
 from fnmatch import fnmatchcase
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from strata_python.templates.runtime import split_candidate_key
 from strata_python.templates.trial import is_perfect_review
+
+from flashtap.mechanics import Mode
+
+if TYPE_CHECKING:
+    from flashtap.templates.runtime import RuntimeTemplate
 
 MARK = "negative"  # the key in a template's `extensions`: Flashtap's, and no generator's
 FOUND = "negative_steps"  # the key a review\'s own list of them is kept under, in the version\'s review summary
@@ -96,7 +101,7 @@ def parse_hold(text: str) -> tuple[str, ...]:
 
 
 def held(hold: Sequence[str], mode: str, template_id: str | None = None, generator: str | None = None) -> bool:
-    """Whether the hold list keeps a kind or template out of the night's set."""
+    """Whether the hold list keeps a kind or template out of the night's set and out of play."""
     names = {mode, split_candidate_key(mode)[0], *([template_id] if template_id else [])}
     for entry in hold:
         if entry in GROUPS:
@@ -106,3 +111,15 @@ def held(hold: Sequence[str], mode: str, template_id: str | None = None, generat
         elif any(fnmatchcase(n, entry) for n in names):
             return True
     return False
+
+
+def held_now(hold: Sequence[str], templates: Mapping[str, "RuntimeTemplate"]) -> list[str]:
+    """Every template, one skill of a template (`template:skill`) and built-in kind the hold list names, by id: what the engine leaves out of a session
+    (`sessions.next_decision`), so a held kind is not played in the set's place either (the owner, 2027-01-01: "hold
+    all with issues now and future until fixed")."""
+    if not hold:
+        return []
+    from flashtap.templates.runtime import expand_candidates  # here: it imports this package
+
+    made_by = {i: t.spec.generator.ref for t in expand_candidates(templates) for i in (t.id, t.key)}
+    return sorted(i for i in {*made_by, *(x.value for x in Mode)} if held(hold, i, None, made_by.get(i)))

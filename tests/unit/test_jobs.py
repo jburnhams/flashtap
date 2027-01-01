@@ -299,3 +299,33 @@ def test_job_retry_and_story_edit_error_paths(monkeypatch: pytest.MonkeyPatch, t
     finally:
         database(app).close()
     del tmp_path
+
+
+def test_what_a_board_answered_with_no_clip_is_made_once_and_found_next_time(fake_models, tmp_path):
+    speaker(fake_models, tmp_path)
+    app = create_app()
+    q = job_queue(app)
+    jobs.queue_lines(q, ["Count the steps from 0. Look again."])
+    jobs.queue_lines(q, ["Look again. Count the steps from 0."])  # the same lines, already waiting
+    done = q.step(jobs.HANDLERS)
+    assert done is not None
+    finished = q.get(done.id)
+    assert finished is not None
+    assert finished.result == {"made": len(fake_models.jobs), "kept": 0}
+    assert voice.unmade(voice.Store(voice.home()), ["Look again. Count the steps from 0."]) == []
+    assert q.step(jobs.HANDLERS) is None
+    jobs.queue_lines(q, ["Look again."])
+    assert q.step(jobs.HANDLERS) is None
+    database(app).close()
+
+
+def test_lines_the_voice_could_not_make_are_tried_again_later(fake_models):
+    app = create_app()
+    q = job_queue(app)
+    jobs.queue_lines(q, ["Look again."])
+    done = q.step(jobs.HANDLERS)
+    assert done is not None
+    waiting = q.get(done.id)
+    assert waiting is not None
+    assert waiting.state == "queued"
+    database(app).close()
