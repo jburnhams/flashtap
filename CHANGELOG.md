@@ -25,6 +25,7 @@ and 10, with the list step 9 needs. The repairs themselves are in learning-resea
 - `AGENTS.md`, `docs/content.md`, `pyproject.toml`, `uv.lock`.
 - A deployment that has stored a `curriculum_bundle` input snapshot must store the new one for template verification to
   see the new skills.
+
 ## 2027-01-01: a ready light on the choice board (0.140.0)
 
 **The board says when a tap can count: red "Wait", then green "Go"**
