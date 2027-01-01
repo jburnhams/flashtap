@@ -27,7 +27,8 @@ Asked for in learning-research `design/flashtap-way-forward.md`, phase 2, night 
 command, and a night that failed was said only in the job's record.
 
 - `src/flashtap/engine/tomorrow.py`: `rebuild` queues a quick or full run (one kind, for a quick one), `latest` reads the
-  newest run's state, counts and reasons. Neither names a learner.
+  newest run's state, counts and reasons. Neither names a learner: an error is told by its kind, not its own words
+  (`made.told`).
 - `src/flashtap/server/app.py`: `GET` and `POST /api/v1/made/rebuild`. `web/openapi.json`, `web/src/api.generated.ts`: made again.
 - `web/src/Rebuild.tsx`: **new**. The dialog, and the status line (strata-react's `useJob` and `JobStatus`).
 - `web/src/screens/RoundsScreen.tsx`: "Make again" above the list and on each row; "Make rounds now" when there are none.
@@ -47,7 +48,7 @@ Asked for in learning-research `design/flashtap-way-forward.md`, phase 2, night 
 - `src/flashtap/engine/made.py`: uses them; `plan` takes an `order`; `_Night.openers` and the rounds made from it
   first; a carried round made to open with stays one. The counts gain `openers`.
 - `src/flashtap/engine/made.py`, a fix to 0.145.0: a known kind tried to fill a short set that failed its checks is
-  named as dropped only, not also as left out for its review.
+  named as dropped only, not also as left out for its review. A kind a stuck one rests on is made whatever its band.
 - `src/flashtap/engine/picker.py`: policy `picker@5`. A round made to open with opens a sitting, and is otherwise kept
   while another unplayed round may be played. Logged as `kept`.
 - `src/flashtap/engine/sessions.py`: a made round whose kind the engine sets aside only for its band may be played.
@@ -75,6 +76,21 @@ set was partly filled with kinds the learner gets right every time.
 - `src/flashtap/jobs.py`, `src/flashtap/cli.py`: the job's result and `flashtap rounds make` name the known kinds.
 - `tests/unit/test_made.py`: what counts as known, and nights that leave a known kind out, need it, or are asked for it.
 - `docs/night-job.md`: a row for it, and "Not built yet".
+
+## 2027-01-01: the night job holds no transaction while it voices a round (0.142.0)
+
+**Making a set no longer fails when its new lines take longer to speak than the database's idle limit**
+
+On a real night about 280 rounds took 29 minutes to voice. `made.make` read the learner's log first and kept that
+transaction open through every voice call, so Postgres ended the session (`idle_in_transaction_session_timeout`, two
+minutes) and the set failed on its last insert.
+
+- `src/flashtap/engine/made.py`: **new** `_let_go` ends the transaction before each round's voice check, in `make` and
+  `quick`, and keeps the rows already read. It refuses when anything is waiting to be written, so half a set is never
+  kept; a carried round's watch and negative marks are therefore written with the set at the end, not as it is checked.
+- `tests/unit/test_made_voice.py`: no transaction is open in any voice call, for a first set, a carried one and a quick
+  rebuild; a night that fails after a wait leaves the set before as it was.
+- `docs/night-job.md`; `pyproject.toml`, `uv.lock`: 0.142.0.
 
 ## 2027-01-01: a round waits for its review (0.141.0)
 

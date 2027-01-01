@@ -465,6 +465,20 @@ def without_known(
     return [c for c in cands if c.mode not in gone], [c for c in cands if c.mode in gone]
 
 
+def _let_go(db: Session) -> None:
+    """End the session's transaction and give its connection back, before a wait on another service: a night's new
+    lines can take half an hour to speak, and the database ends a session that sits in a transaction for two minutes
+    (strata-python's `idle_in_transaction_s`). The rows already read stay readable; the next query starts a new
+    transaction. Nothing may be waiting to be written when this is called, or half a set would be kept."""
+    if db.new or db.dirty or db.deleted:
+        raise RuntimeError("a set's rows are written at its end, not while its rounds are still being made")
+    expire, db.expire_on_commit = db.expire_on_commit, False
+    try:
+        db.commit()
+    finally:
+        db.expire_on_commit = expire
+
+
 @dataclass
 class _Night:
     """What every round of one learner's build reads: the engine, the templates, the candidates and the marks."""
@@ -693,6 +707,9 @@ def make(
             old[(row.mode, row.level)].append(row)
     rng = random.Random(set_id)  # noqa: S311 - a seed for a round, nothing secret
     kept: list[MadeRound] = []
+    # Each kept round's marks tonight (on watch, negative, to open with, its place beside the learner's step, which may
+    # have moved since it was made), written at the end.
+    marked: list[tuple[bool, bool, bool, int]] = []
     fresh: list[MadeRound] = []
     seen: set[str] = set()  # the same round twice in a set is one round
     failed: Counter[tuple[str, int | None]] = Counter()
@@ -740,6 +757,7 @@ def make(
         if voiced is not None:
             # last, since it costs the most (after the rounds left out for their tiles or as a repeat, which need no
             # clip): every line as one whole clip, there, of a sensible length and heard back
+            _let_go(db)
             try:
                 wrong = voiced(payload)
             except Exception as e:  # its lines could not be worked out: the round's fault, not the night's
@@ -754,9 +772,8 @@ def make(
         of_template[tid] += watch
         out.openers += opener
         if before is not None and before.payload == payload:
-            before.watch, before.negative, before.opener = watch, negative, opener  # as it is marked tonight
-            before.spread = slot.spread  # the learner's own step may have moved since it was made
             kept.append(before)
+            marked.append((watch, negative, opener, slot.spread))
             return
         fresh.append(
             night.row(
@@ -811,7 +828,8 @@ def make(
                 break
             attempt(slot)
     out.made, out.carried = len(fresh), len(kept)
-    in_set = {r.mode for r in [*fresh, *kept] if not r.opener}
+    in_set = {r.mode for r in fresh if not r.opener}
+    in_set |= {r.mode for r, (_, _, opener, _) in zip(kept, marked, strict=True) if not opener}
     # One that was tried to fill the set and failed its checks is named as dropped, with why, and not as left out.
     out.known = sorted(c.mode for c in night.known if c.mode not in in_set and c.mode not in out.dropped)
     playable = out.made + out.carried
@@ -839,6 +857,8 @@ def make(
         )
         if cast("CursorResult[Any]", moved).rowcount != len(kept):
             raise RuntimeError("another build carried this learner's rounds while this one ran")
+        for row, marks_ in zip(kept, marked, strict=True):
+            row.watch, row.negative, row.opener, row.spread = marks_
     db.add_all(fresh)
     db.flush()
     if last is not None:
@@ -1018,6 +1038,7 @@ def quick(
             if voiced is not None and payload != was:
                 # Last, as in `make`, since it costs the most: no clip is made for a round that is not kept. A round
                 # that comes out as it was keeps the clips the night checked; a new one has its own checked.
+                _let_go(db)
                 try:
                     wrong = voiced(payload)
                 except Exception as e:
