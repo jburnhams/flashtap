@@ -1,17 +1,18 @@
 """The night job (engine/made.py): a learner's next day of rounds, made ahead, checked, shared out and carried over."""
 
+import json
 from collections import Counter
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, select, update
 from sqlalchemy.orm import Session
 
-from flashtap.engine import made, model
+from flashtap.engine import made, marks, model, picker
 from flashtap.engine.policy import Candidate, Config, Why
-from flashtap.learners import store
+from flashtap.learners import models, store
 from flashtap.learners.models import MadeRound, MadeSet
 from flashtap.mechanics import Mode
 from flashtap.templates import native_body
@@ -457,3 +458,121 @@ def test_the_night_is_counted_from_three_by_the_local_clock_when_the_clocks_chan
     assert not jobs.make_due(
         datetime(2026, 9, 27, 4, 0, tzinfo=chatham), datetime(2026, 9, 27, 3, 46, tzinfo=chatham), chatham
     )
+
+
+# Ready drafts on watch, the hold list and negative rounds.
+
+CLEAN = {
+    "ok": True,
+    "verify_errors": 0,
+    "verify_warnings": 0,
+    "render_defects": 0,
+    "review_findings": [],
+    "sanity_ok": True,
+    "model_families": ["one", "two"],
+}
+LIVE = ["counting", "colours", "shapes", "colours_odd", "matching_odd", "matching_duo"]
+
+
+@pytest.fixture
+def drafts(db_env: str) -> Iterator[Session]:
+    """Beside three live kinds: a ready draft (`colours_new`), a draft with no review (`colours_raw`), and two live
+    negative rounds, one whose skill has a positive round (`colours_odd`) and two whose skill has none, one of them
+    with two tiles (`matching_duo`)."""
+    specs = syn.synthetic_templates_for_modes(MODES)
+    negative = {"extensions": {"negative": True}}
+    two = specs["matching"].steps
+    extra = [
+        specs["colours"].model_copy(update={"id": "colours_new"}),
+        specs["colours"].model_copy(update={"id": "colours_raw"}),
+        specs["colours"].model_copy(update={"id": "colours_odd"} | negative),
+        specs["matching"].model_copy(update={"id": "matching_odd"} | negative),
+        specs["matching"].model_copy(
+            update={"id": "matching_duo", "steps": tuple(s.model_copy(update={"choices": 2}) for s in two)} | negative
+        ),
+    ]
+    native = {k: v for k, v in specs.items() if k != "matching"}
+    engine = create_engine(db_env)
+    syn.seed_synthetic_db(engine, templates=[*native.values(), *extra], live_ids=LIVE, include_overlays=False)
+    v = models.TEMPLATES.versions
+    with engine.begin() as c:
+        c.execute(update(v).where(v.c.template_id == "colours_new").values(review_summary=json.dumps(CLEAN)))
+    with native_body.use_template_specs(native), Session(engine) as s:
+        yield s
+    engine.dispose()
+
+
+def _night(db: Session, learner: str, **kw: Any) -> tuple[made.Made, list[MadeRound]]:
+    out = made.make(
+        db,
+        learner,
+        model.graph(),
+        Config(choices=3, tries=0, live=LIVE),
+        NOW,
+        factor=2,
+        floor=20,
+        shares=SHARES,
+        pictures=lambda _: True,
+        **kw,
+    )
+    return out, made.rounds_of(db, out.set_id)
+
+
+def test_a_ready_draft_is_made_on_watch_within_its_limits(drafts: Session) -> None:
+    out, rows = _night(drafts, _learner(drafts))
+    assert out.status == made.GOOD
+    watch = [r for r in rows if r.watch]
+    assert {r.mode for r in watch} == {"colours_new"}
+    assert 1 <= len(watch) <= made.WATCH_PER  # three of a template until it has six answers
+    assert len(watch) <= out.wanted // made.WATCH_SHARE
+    assert not any(r.mode == "colours_raw" for r in rows)  # no review, not ready
+    assert not any(r.watch for r in rows if r.mode != "colours_new")
+    assert out.counts()["watch"] == len(watch)
+    current = made.current(drafts, out.learner_id)
+    assert current is not None
+    assert current.counts["watch"] == len(watch)
+
+
+def test_negative_rounds_are_a_tenth_at_most_and_wait_for_the_positive_round(drafts: Session) -> None:
+    out, rows = _night(drafts, _learner(drafts))
+    negative = [r for r in rows if r.negative]
+    # `colours_odd` waits until the learner is steady on `colours`; nothing asks `matching_odd`'s skill positively;
+    # `matching_duo` has two tiles, and a negative question needs three
+    assert {r.mode for r in negative} == {"matching_odd"}
+    assert len(negative) == out.wanted // made.NEGATIVE_SHARE == out.counts()["negative"]
+    assert all(len(r.payload["template_round"]["options"]) >= marks.NEGATIVE_TILES for r in negative)
+
+
+def test_nothing_on_the_hold_list_is_made_whatever_its_review(drafts: Session) -> None:
+    _, rows = _night(drafts, _learner(drafts), hold=marks.parse_hold("colours_new,matching_*,counting"))
+    assert rows
+    assert not {r.mode for r in rows} & {"colours_new", "matching_odd", "counting"}
+    assert made.watching(drafts.get_bind(), {}, ()) == set()  # pyright: ignore[reportArgumentType]
+
+
+def test_a_carried_round_keeps_tonights_marks(drafts: Session) -> None:
+    learner = _learner(drafts)
+    _, first = _night(drafts, learner)
+    for r in first:
+        r.watch = r.negative = False  # as a set made before the marks existed
+    drafts.commit()
+    out, rows = _night(drafts, learner)
+    assert out.carried
+    assert {r.mode for r in rows if r.watch} == {"colours_new"}
+    assert {r.mode for r in rows if r.negative} == {"matching_odd"}
+
+
+def test_steady_on_the_positive_round_or_there_is_none() -> None:
+    def answer(mode: str, right: bool, i: int) -> picker.Answer:
+        at = NOW - timedelta(minutes=30 - i)
+        return picker.Answer(mode=mode, level=0, right=right, at=at, weight=1.0, area="reading", options=3)
+
+    def said(history: list[picker.Answer]) -> bool:
+        return made.steady_from({"colours"}, history)
+
+    assert made.steady_from(set(), [])
+    assert not said([])
+    assert not said([answer("colours", True, i) for i in range(4)])  # too few answers yet
+    assert said([answer("colours", True, i) for i in range(5)])
+    assert not said([answer("colours", False, i) for i in range(5)])
+    assert not said([answer("shapes", True, i) for i in range(5)])  # another kind's answers

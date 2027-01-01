@@ -307,7 +307,7 @@ def rounds_make(job: Job) -> dict[str, Any]:
     from sqlalchemy.orm import Session
 
     from flashtap import kindstatus, settings
-    from flashtap.engine import made, model
+    from flashtap.engine import made, marks, model
     from flashtap.player import journey
     from flashtap.templates import api as templates_api
 
@@ -331,6 +331,7 @@ def rounds_make(job: Job) -> dict[str, Any]:
                 factor=settings.made_factor(),
                 floor=settings.made_floor(),
                 shares=made.parse_shares(settings.made_shares()),
+                hold=marks.parse_hold(settings.made_hold()),
                 only=only,
                 voiced=voiced,
             )

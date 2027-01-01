@@ -19,6 +19,7 @@ from typing import Any, cast
 from strata_python.templates import EtchAsset, VerificationContext, VerificationIssue
 
 from flashtap import artwork
+from flashtap.engine import marks
 
 KINDS = ("picture", "diagram", "scene")
 _REF = re.compile(r"(picture|diagram|scene):([a-z0-9]+(?:-[a-z0-9]+)*)")
@@ -75,7 +76,20 @@ def missing(spec: Mapping[str, Any], assets: Mapping[str, EtchAsset]) -> list[Wa
 
 def underspecified(spec: Mapping[str, Any]) -> list[VerificationIssue]:
     """A diagram or a scene that does not say enough to be drawn from."""
-    return [
+    out: list[VerificationIssue] = []
+    try:
+        marks.negative_steps(cast("Mapping[str, Any]", spec.get("extensions") or {}))
+    except ValueError as e:
+        out.append(
+            VerificationIssue(
+                code="NEGATIVE_MARK_INVALID",
+                severity="error",
+                stage="references",
+                path=f"/extensions/{marks.MARK}",
+                message=str(e),
+            )
+        )
+    return out + [
         VerificationIssue(
             code="ASSET_UNDESCRIBED",
             severity="error",
@@ -88,12 +102,16 @@ def underspecified(spec: Mapping[str, Any]) -> list[VerificationIssue]:
     ]
 
 
+OURS = frozenset({"assets", marks.MARK})
+
+
 def for_verifier(spec: dict[str, Any]) -> dict[str, Any]:
-    """`spec` without `extensions.assets`, which is this module's and no generator's."""
+    """`spec` without `extensions.assets`, which is this module's, and the `negative` mark (`engine/marks.py`), which
+    the night job and the picker read: neither is a generator's, and a generator refuses a key it does not know."""
     extensions = cast("dict[str, Any]", spec.get("extensions") or {})
-    if "assets" not in extensions:
+    if not OURS & extensions.keys():
         return spec
-    return {**spec, "extensions": {k: v for k, v in extensions.items() if k != "assets"}}
+    return {**spec, "extensions": {k: v for k, v in extensions.items() if k not in OURS}}
 
 
 def with_stand_ins(spec: Mapping[str, Any], ctx: VerificationContext, *, stand_in: bool) -> VerificationContext:

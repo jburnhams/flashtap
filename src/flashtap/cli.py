@@ -179,7 +179,7 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
     from sqlalchemy.orm import Session
 
     from flashtap import kindstatus, settings, voice
-    from flashtap.engine import made, model
+    from flashtap.engine import made, marks, model
     from flashtap.learners import db, store
     from flashtap.player import journey
     from flashtap.templates import api as templates_api
@@ -205,6 +205,7 @@ def cmd_rounds_make(args: argparse.Namespace) -> int:
                 factor=settings.made_factor(),
                 floor=settings.made_floor(),
                 shares=made.parse_shares(settings.made_shares()),
+                hold=marks.parse_hold(settings.made_hold()),
                 only=only,
                 voiced=voiced,
             )
@@ -246,9 +247,13 @@ def cmd_rounds_made(args: argparse.Namespace) -> int:
             if cur is None:
                 print(f"{x.nickname}: no set yet")
                 continue
-            left = Counter(r.area for r in made.rounds_of(s, cur.id, made.UNPLAYED))
+            rows = made.rounds_of(s, cur.id, made.UNPLAYED)
+            left = Counter(r.area for r in rows)
             areas = ", ".join(f"{a} {n}" for a, n in sorted(left.items())) or "none"
-            print(f"{x.nickname}: made {cur.made_at.date().isoformat()}, {sum(left.values())} unplayed ({areas})")
+            marked = f"; {sum(r.watch for r in rows)} on watch, {sum(r.negative for r in rows)} negative"
+            print(
+                f"{x.nickname}: made {cur.made_at.date().isoformat()}, {sum(left.values())} unplayed ({areas}{marked})"
+            )
     engine.dispose()
     return 0
 

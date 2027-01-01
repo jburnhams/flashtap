@@ -10,8 +10,11 @@ What a night does for one learner (`make`):
 1. **How many** (`wanted`): `made_factor` times the most rounds they answered in one day (04:00 to 04:00) over the
    last 30 days, and never fewer than `made_floor`.
 2. **Which rounds**: the kinds and steps the present engine would weigh for them now (`policy.decide`'s candidates
-   that are not set aside), so the pathway, live status and steps are read from one place. The plan's own rule (ready
-   drafts on watch, bands by area) replaces this when the picker does.
+   that are not set aside), so the pathway, live status and steps are read from one place. A ready draft that has
+   never been live (`marks.ready`) is weighed as if it were live and made **on watch**: at most a fifth of the set,
+   and three rounds of one template until it has six answers. Nothing on the hold list (`made_hold`) is made.
+   **Negative** rounds (`marks.negative`) take at most a tenth of the set, need three tiles, and are made only once
+   the learner is steady on a positive round of the same skill, where there is one.
 3. **Shares by area** (`made_shares`, `area_of`): each area's part of the set. An area with too few rounds gives the
    rest of its share to the others.
 4. **A spread of difficulty**: each kind at the learner's step, one below and one above, where the kind has them.
@@ -29,25 +32,29 @@ import random
 import uuid
 from collections import Counter, defaultdict
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
-from sqlalchemy import CursorResult, select, update
+from sqlalchemy import CursorResult, func, select, update
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from flashtap.engine import sessions
+from flashtap.engine import marks, sessions
 from flashtap.engine.model import Graph, fold
 from flashtap.engine.policy import Candidate, Config, decide
 from flashtap.engine.replay import as_of, past_of
 from flashtap.engine.template_policy import step_counts_of
-from flashtap.learners import store
+from flashtap.learners import models, store
 from flashtap.learners.evidence import told_as_of
-from flashtap.learners.models import MadeRound, MadeSet, utc
+from flashtap.learners.models import Attempt, MadeRound, MadeSet, utc
 from flashtap.learners.store import Event
 from flashtap.pictures import ready
 from flashtap.templates import native_body
-from flashtap.templates.runtime import expand_candidates, load_runtime_templates
+from flashtap.templates.runtime import RuntimeTemplate, expand_candidates, load_runtime_templates, split_candidate_key
+
+if TYPE_CHECKING:
+    from flashtap.engine.picker import Answer
 
 GOOD, FAILED = "good", "failed"
 UNPLAYED, PLAYED, WITHDRAWN = "unplayed", "played", "withdrawn"
@@ -58,6 +65,10 @@ PLAYED_WITHIN = timedelta(days=14)  # a learner away longer gets no new set; the
 SPREAD = (0, -1, 1)  # the learner's step first, then one easier, then one harder
 PER_STEP = 2  # rounds of one kind at one step, at most: more of a kind is the same question again
 SEED_LIMIT = 2**31
+WATCH_SHARE = 5  # rounds on watch are at most one in this many of a set
+WATCH_PER = 3  # rounds of one template on watch in a set
+WATCH_ANSWERS = 6  # until it has this many answers, from anyone
+NEGATIVE_SHARE = 10  # negative rounds are at most one in this many of a set
 
 # The plan's areas, by skill id prefix, first match wins. Anything else is "other".
 AREAS: tuple[tuple[str, str], ...] = (
@@ -229,6 +240,8 @@ class Made:
     carried: int = 0
     dropped: dict[str, list[str]] = field(default_factory=dict[str, list[str]])  # kind -> why its rounds were dropped
     reason: str | None = None
+    watch: int = 0  # rounds on watch in the set
+    negative: int = 0
 
     def counts(self) -> dict[str, int]:
         return {
@@ -236,6 +249,8 @@ class Made:
             "made": self.made,
             "carried": self.carried,
             "dropped": sum(len(v) for v in self.dropped.values()),
+            "watch": self.watch,
+            "negative": self.negative,
         }
 
 
@@ -278,6 +293,57 @@ def _payload(db: Session, slot: Slot, choices: int, seed: int, config: Config) -
     return {"template_round": tr.model_dump(mode="json")}
 
 
+def watching(engine: Engine, templates: Mapping[str, RuntimeTemplate], hold: Sequence[str]) -> set[str]:
+    """The templates that may be made on watch: never live, no built-in kind, their latest review clean
+    (`marks.ready`), and not on the hold list."""
+    from strata_python.templates.store import TemplateStore
+
+    from flashtap.rounds import Mode
+
+    store_ = TemplateStore(engine, models.TEMPLATES)
+    rows = {r.id: r for r in store_.list_templates()}
+    out: set[str] = set()
+    for tid, tpl in templates.items():
+        row = rows.get(tid)
+        if row is None or row.status not in marks.NEVER_LIVE or row.live_version is not None:
+            continue
+        if tid in Mode._value2member_map_ or marks.held(hold, tid, tid, tpl.spec.generator.ref):
+            continue
+        version = store_.get_version(tid, row.latest_version)
+        if version is not None and marks.ready(row.status, row.live_version, version.review_summary):
+            out.add(tid)
+    return out
+
+
+def answered(db: Session, template_ids: set[str]) -> Counter[str]:
+    """How many answers each template has, from every learner's play."""
+    if not template_ids:
+        return Counter()
+    rows = db.execute(select(Attempt.mode, func.count()).group_by(Attempt.mode)).all()
+    out: Counter[str] = Counter()
+    for mode, n in rows:
+        if (tid := split_candidate_key(mode)[0]) in template_ids:
+            out[tid] += int(n)
+    return out
+
+
+def steady_from(positive: set[str], history: "Sequence[Answer]") -> bool:
+    """Whether a negative round of a skill may be made: the learner is steady on one of the kinds that ask the skill
+    as a positive question (`positive`), or there is none."""
+    from flashtap.engine import picker  # here: the picker imports this module
+
+    by_mode: defaultdict[str, list[Answer]] = defaultdict(list)
+    for a in history:
+        if a.mode in positive:
+            by_mode[a.mode].append(a)
+    return not positive or any(picker.known(same) for same in by_mode.values())
+
+
+def _tiles(payload: Mapping[str, Any]) -> int:
+    r: Any = payload.get("round") or payload.get("template_round") or {}
+    return len(r.get("options") or [])
+
+
 def _facts(payload: Mapping[str, Any]) -> tuple[int, int, int | None]:
     """The version, choices and step a built round reports."""
     if (r := payload.get("round")) is not None:
@@ -297,6 +363,7 @@ def make(
     floor: int,
     shares: Mapping[str, float],
     pictures: Callable[[Mapping[str, Any]], bool | None] | None = None,
+    hold: Sequence[str] = (),
     voiced: Callable[[Mapping[str, Any]], list[str]] | None = None,
 ) -> Made:
     """Make `learner_id`'s next set and commit it. `pictures` says whether every picture a built round draws is
@@ -305,6 +372,12 @@ def make(
     log = store.events(db, learner_id)
     engine = sessions.engine_of(db)
     templates = load_runtime_templates(engine)
+    # A ready draft is weighed as a live kind would be, so the pathway, its prerequisites and its voice decide whether
+    # this learner may meet it, as they do for any round. What comes of it is marked on watch.
+    on_watch = watching(engine, templates, hold)
+    templates = {k: replace(t, status="live") if k in on_watch else t for k, t in templates.items()}
+    if on_watch and config.live is not None:
+        config = config.model_copy(update={"live": [*config.live, *sorted(on_watch - set(config.live))]})
     expanded = {t.key: t for t in expand_candidates(templates)}
     steps = step_counts_of(list(expanded.values()))
     set_id = uuid.uuid4().hex
@@ -312,7 +385,23 @@ def make(
     k = fold(as_of(log, now), g, told=told_as_of(store.told(db, learner_id), now), step_counts=steps)
     with native_body.use_engine_if_unscoped(lambda: engine):
         choice = decide(k, past_of(now, [], log, set_id, now, 0), config, f"{set_id}:0", now, templates=templates)
-    open_ = [c for c in choice.candidates if c.set_aside is None]
+
+    def tid_of(c: Candidate) -> str:
+        return c.template_id or split_candidate_key(c.mode)[0]
+
+    def generator_of(c: Candidate) -> str | None:
+        tpl = expanded.get(c.mode)
+        return tpl.spec.generator.ref if tpl is not None else None
+
+    def negative_at(c: Candidate, level: int | None) -> bool:
+        tpl = expanded.get(c.mode)
+        return marks.negative(c.mode, level, tpl.spec.extensions if tpl is not None else None)
+
+    open_ = [
+        c
+        for c in choice.candidates
+        if c.set_aside is None and not marks.held(hold, c.mode, c.template_id, generator_of(c))
+    ]
     n = wanted(log, now, factor=factor, floor=floor)
     out = Made(learner_id=learner_id, set_id=set_id, status=GOOD, wanted=n)
     last = current(db, learner_id)
@@ -325,11 +414,28 @@ def make(
     fresh: list[MadeRound] = []
     seen: set[str] = set()  # the same round twice in a set is one round
     failed: Counter[tuple[str, int | None]] = Counter()
+    had = answered(db, on_watch)
+    of_template: Counter[str] = Counter()  # rounds on watch in this set, by template
+    positive_of: dict[str, set[str]] = {}  # skill -> the kinds that ask it as a positive question
+    for x in choice.candidates:
+        if not negative_at(x, x.level):
+            positive_of.setdefault(x.skill, set()).add(x.mode)
+    from flashtap.engine import picker  # here: the picker imports this module
+
+    history = picker.answers(as_of(log, now))
 
     def attempt(slot: Slot) -> None:
         c = slot.cand
         if failed[(c.mode, slot.level)] >= PER_STEP:
             return  # a kind that keeps failing at a step is not built there again tonight
+        tid = tid_of(c)
+        watch, negative = tid in on_watch, negative_at(c, slot.level)
+        if watch and (out.watch >= n // WATCH_SHARE or (had[tid] < WATCH_ANSWERS and of_template[tid] >= WATCH_PER)):
+            return
+        if negative and (
+            out.negative >= n // NEGATIVE_SHARE or not steady_from(positive_of.get(c.skill, set()), history)
+        ):
+            return
         before = old[(c.mode, slot.level)].pop() if old[(c.mode, slot.level)] else None
         seed = before.seed if before is not None else rng.randrange(SEED_LIMIT)
         try:
@@ -363,11 +469,17 @@ def make(
             out.dropped.setdefault(c.mode, []).extend(wrong)
             failed[(c.mode, slot.level)] += 1
             return
+        if negative and _tiles(payload) < marks.NEGATIVE_TILES:
+            return  # a negative question needs at least three things to choose from; no fault of the kind's
         shown = f"{c.mode}|{level}|{payload!r}"
         if shown in seen:
             return
         seen.add(shown)
+        out.watch += watch
+        out.negative += negative
+        of_template[tid] += watch
         if before is not None and before.payload == payload:
+            before.watch, before.negative = watch, negative  # as it is marked tonight
             kept.append(before)
             return
         fresh.append(
@@ -387,6 +499,8 @@ def make(
                 spread=slot.spread,
                 p_right=c.p_right,
                 payload=payload,
+                watch=watch,
+                negative=negative,
             )
         )
 
@@ -463,6 +577,7 @@ def make_all(
     floor: int,
     shares: Mapping[str, float],
     only: Sequence[str] | None = None,
+    hold: Sequence[str] = (),
     voiced: Callable[[Mapping[str, Any]], list[str]] | None = None,
 ) -> list[Made]:
     """A set for every learner who is due one (or for `only`). One learner's failure does not stop the others: whatever
@@ -471,7 +586,9 @@ def make_all(
     out: list[Made] = []
     for lid in only if only is not None else due(db, now):
         try:
-            out.append(make(db, lid, g, config, now, factor=factor, floor=floor, shares=shares, voiced=voiced))
+            out.append(
+                make(db, lid, g, config, now, factor=factor, floor=floor, shares=shares, hold=hold, voiced=voiced)
+            )
         except Exception as e:
             db.rollback()
             failed = Made(

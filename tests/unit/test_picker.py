@@ -584,3 +584,192 @@ def test_a_kept_correction_and_a_round_with_no_step_start_the_chance(client: Tes
     assert picker.predicted(0.6, None, [_a(level=None)], NOW) == picker.predicted(0.6, None, [_a(level=3)], NOW)
     with _db(client) as db:
         assert picker.pick(db, _learner(client, "Hen"), [], NOW, "k", shares=SHARES, weights=WEIGHTS) is None
+
+
+# Marks: rounds on watch and negative rounds.
+
+
+def _marked(id_: str, mode: str, *, watch: bool = False, negative: bool = False, p: float = 0.6) -> MadeRound:
+    row = _row(id_, mode, p=p)
+    row.watch, row.negative = watch, negative
+    return row
+
+
+def test_neither_a_round_on_watch_nor_a_negative_one_is_the_first_question() -> None:
+    rows = [
+        _marked("watch", "new_kind", watch=True, p=0.97),
+        _marked("odd", "odd_kind", negative=True, p=0.96),
+        _marked("plain", "counting", p=0.4),
+    ]
+    found = picker.choose(rows, [], NOW, "k", shares=SHARES, weights=WEIGHTS)
+    assert found is not None
+    assert (found[0].id, found[2]) == ("plain", True)  # the only one that may open, though the least likely
+    assert {s.id for s in found[3]} == {"watch", "odd", "plain"}  # all are logged as weighed
+    assert [(s.watch, s.negative) for s in sorted(found[3], key=lambda s: s.id)] == [
+        (False, True),
+        (False, False),
+        (True, False),
+    ]
+    # The first round of a session, though the learner has not been away.
+    lately = [_a(mode="shapes", ago=timedelta(minutes=2))]
+    for i in range(20):
+        opened = picker.choose(rows, lately, NOW, f"k{i}", shares=SHARES, weights=WEIGHTS, opening=True)
+        assert opened is not None
+        assert opened[0].id == "plain"
+    # With nothing else in the set a marked round is played, since nothing is built during play.
+    only = picker.choose(rows[:2], [], NOW, "k", shares=SHARES, weights=WEIGHTS)
+    assert only is not None
+    assert only[0].id == "watch"
+
+
+def test_negative_rounds_are_kept_apart_and_not_straight_after_a_miss() -> None:
+    rows = [_marked("odd", "odd_kind", negative=True, p=0.75), _marked("plain", "shapes", p=0.1)]
+
+    def drawn(history: list[Answer], rows: list[MadeRound] = rows) -> set[str]:
+        return {
+            found[0].id
+            for i in range(30)
+            if (found := picker.choose(rows, history, NOW, f"s:{i}", shares=SHARES, weights=WEIGHTS))
+        }
+
+    def past(*negative: bool, right: bool = True) -> list[Answer]:
+        """Answers a minute apart, the latest last."""
+        n = len(negative)
+        return [
+            _a(mode=f"k{i}", ago=timedelta(minutes=n - i), negative=neg, right=right or i < n - 1)
+            for i, neg in enumerate(negative)
+        ]
+
+    assert "odd" in drawn(past(*[False] * 6))  # nothing in the way
+    assert drawn(past(True, *[False] * 4)) == {"plain"}  # a negative round four rounds back
+    assert "odd" in drawn(past(True, *[False] * 5))  # five rounds back: far enough
+    assert drawn(past(*[False] * 6, right=False)) == {"plain"}  # the last answer was a miss
+    assert drawn(past(True), rows[:1]) == {"odd"}  # nothing else to play
+    # Going round again keeps the same rule: the first in order that may be played.
+    again = picker.choose(rows, past(True), NOW, "k", shares=SHARES, weights=WEIGHTS, again=True)
+    assert again is not None
+    assert again[0].id == "plain"
+
+
+def test_an_answer_is_negative_by_its_kind_or_by_the_made_rounds_mark() -> None:
+    class E(BaseModel):
+        mode: str
+        level: int | None = 0
+        first_correct: bool = True
+        answered_at: datetime = NOW
+        taps: None = None
+        skills: list[Any] = []
+        options: int = 3
+        struck: None = None
+        trial: bool = False
+
+    log: Any = [E(mode="odd_start"), E(mode="colours_odd", level=1), E(mode="colours_odd", level=0), E(mode="counting")]
+    got = picker.answers(log, frozenset({("colours_odd", 1)}))
+    assert {(a.mode, a.level): a.negative for a in got} == {
+        ("odd_start", 0): True,
+        ("colours_odd", 1): True,
+        ("colours_odd", 0): False,
+        ("counting", 0): False,
+    }
+
+
+CLEAN = {
+    "ok": True,
+    "verify_errors": 0,
+    "verify_warnings": 0,
+    "render_defects": 0,
+    "review_findings": [],
+    "sanity_ok": True,
+    "model_families": ["one", "two"],
+}
+
+
+@pytest.fixture
+def watched(db_env: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    """The four live kinds and a ready draft, `colours_new`, that has never been live."""
+    monkeypatch.setenv("FLASHTAP_CHOICE_EVERY", "0")
+    monkeypatch.setenv("FLASHTAP_GAMES_EVERY", "0")
+    monkeypatch.setenv("FLASHTAP_SESSION_ROUNDS", "60")
+    monkeypatch.setenv("FLASHTAP_BREAK_EVERY", "0")
+    monkeypatch.setenv("FLASHTAP_TRIAL_MAX_ACTIVE", "0")  # the engine's canary would claim the draft and play it
+    specs = syn.synthetic_templates_for_modes(MODES)
+    new = specs["colours"].model_copy(update={"id": "colours_new"})
+    engine = create_engine(db_env)
+    syn.seed_synthetic_db(engine, templates=[*specs.values(), new], live_ids=list(specs), include_overlays=False)
+    with engine.begin() as c:
+        c.execute(
+            update(TEMPLATES.versions)
+            .where(TEMPLATES.versions.c.template_id == "colours_new")
+            .values(review_summary=json.dumps(CLEAN))
+        )
+    with native_body.use_template_specs(specs), TestClient(create_app()) as c:
+        yield c
+
+
+def _watch_set(client: TestClient, learner: str) -> None:
+    with _db(client) as db:
+        config = Config(choices=4, tries=0, live=[m.value for m in MODES])
+        out = made.make(
+            db, learner, model.graph(), config, store.now(), factor=2, floor=20, shares=SHARES, pictures=lambda _: True
+        )
+        assert (out.status, out.watch) == (made.GOOD, made.WATCH_PER)
+
+
+def _answer_template(client: TestClient, learner: str, d: dict[str, Any]) -> None:
+    tr = d["template_round"]
+    now = store.now().isoformat()
+    sent = client.post(
+        "/api/attempts",
+        json={"mode": tr["candidate_key"], "version": tr["template_version"], "template_id": tr["template_id"]}
+        | {k: tr[k] for k in ("choices", "seed", "level")}
+        | {"content": {}, "event_id": f"e-{d['id']}"[:36], "learner_id": learner, "session_id": d["session_id"]}
+        | {"asked": "next", "presented_at": now, "answered_at": now, "first_answer": {"option": tr["answer"]}}
+        | {"tries": 1, "outcome": "right", "decision_id": d["id"]},
+    )
+    assert sent.status_code == 200, sent.text
+    assert sent.json()["first_correct"]
+
+
+def _play(client: TestClient, learner: str, session: str, seqs: range) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for seq in seqs:
+        d = _next(client, session, seq)
+        assert d["action"] == "round"
+        out.append(d)
+        if d.get("template_round"):
+            _answer_template(client, learner, d)
+        else:
+            _answer(client, learner, d, right=True)
+    return out
+
+
+def test_a_ready_draft_is_played_on_watch_never_first_and_its_answer_is_judged(watched: TestClient) -> None:
+    learner = _learner(watched)
+    _watch_set(watched, learner)
+    session = _session(watched, learner)
+    played = _play(watched, learner, session, range(20))  # the whole set
+    on_watch = [d for d in played if "on_watch" in d["rationale"]]
+    assert len(on_watch) == made.WATCH_PER
+    assert "on_watch" not in played[0]["rationale"]
+    assert all(d["template_round"]["template_id"] == "colours_new" for d in on_watch)
+    assert "being watched" in on_watch[0]["why"]
+    kept = _decision(watched, on_watch[0]["id"]).picker
+    assert kept is not None
+    assert kept["watch"]
+    assert not kept["negative"]
+    assert any(c.get("watch") for c in kept["candidates"])
+    with _db(watched) as db:
+        assert made.answered(db, {"colours_new"}) == {"colours_new": made.WATCH_PER}
+        assert made.answered(db, set()) == {}
+
+
+def test_a_round_on_watch_is_not_played_once_its_template_is_held_or_changed(
+    watched: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    learner = _learner(watched)
+    _watch_set(watched, learner)
+    monkeypatch.setenv("FLASHTAP_MADE_HOLD", "colours_new")
+    session = _session(watched, learner)
+    played = _play(watched, learner, session, range(17))  # every round but the three on watch
+    assert not any("on_watch" in d["rationale"] for d in played)
+    assert all(d["policy"] == picker.POLICY for d in played)

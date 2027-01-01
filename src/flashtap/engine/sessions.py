@@ -503,12 +503,32 @@ def _picked(
     allowed: set[str],
 ) -> "tuple[Picked, Choice] | None":
     from flashtap import settings
-    from flashtap.engine import made, picker
+    from flashtap.engine import made, marks, picker
+    from flashtap.learners.models import MadeRound
 
     current = made.current(db, learner_id)
     if current is None:
         return None
-    skip: set[str] = {r.id for r in made.rounds_of(db, current.id) if r.mode not in allowed}
+    hold = marks.parse_hold(settings.made_hold())
+
+    def may(r: MadeRound) -> bool:
+        """Whether the kind may be played now. A round on watch is of a draft, which the engine never weighs: it may
+        be played while its template is still the version made and has not been made live, retired or held. One the
+        engine's canary has on trial meanwhile is still on watch (`marks.NEVER_LIVE`)."""
+        if not r.watch:
+            return r.mode in allowed
+        tid = r.template_id or split_candidate_key(r.mode)[0]
+        tpl = templates.get(tid)
+        return (
+            tpl is not None
+            and tpl.status in marks.NEVER_LIVE
+            and tpl.version == r.version
+            and tid not in config.broken
+            and r.mode not in config.broken
+            and not marks.held(hold, r.mode, tid, tpl.spec.generator.ref)
+        )
+
+    skip: set[str] = {r.id for r in made.rounds_of(db, current.id) if not may(r)}
     form = shared.form_at(db, learner_id, when)
     shares = made.parse_shares(settings.made_shares())
     weights = picker.parse_weights(settings.picker_weights())
@@ -555,7 +575,12 @@ def _picked(
             r.state = made.WITHDRAWN  # kept with the decision that is logged; the night job makes it afresh
             skip.add(r.id)
             continue
-        why = [Why.MADE, *([Why.GENTLE] if p.opener else []), *([Why.AGAIN] if p.again else [])]
+        why = [
+            Why.MADE,
+            *([Why.WATCH] if r.watch else []),
+            *([Why.GENTLE] if p.opener else []),
+            *([Why.AGAIN] if p.again else []),
+        ]
         return p, Choice(
             policy=picker.POLICY,
             action=Action.ROUND,
