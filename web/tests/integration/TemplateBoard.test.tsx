@@ -1,3 +1,5 @@
+import { Addresses } from '../../play/pictures'
+import { addresses } from '../../src/pictures'
 import { act, StrictMode, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import userEvent from '@testing-library/user-event'
@@ -110,6 +112,38 @@ describe('TemplateBoard', () => {
     mount(<TemplateBoard round={round} onNext={() => undefined} />)
     expect(await screen.findByRole('img', { name: 'The Earth going round a lamp' })).toBeInTheDocument()
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+  })
+
+  it('asks strata-etch for the globe where there is one', async () => {
+    const round = {
+      ...sampleScienceRound, scoring: 'option_match', interaction: 'select_one', prompt: 'Which continent is the dot on?',
+      stimulus: { mechanic: 'select_one', drawing: { kind: 'globe', lat: 10, lon: 20 } },
+      options: [{ id: 'Africa', label: 'Africa', picture: null }, { id: 'Asia', label: 'Asia', picture: null }],
+    } as unknown as TemplateRoundOut
+    mount(
+      <Addresses.Provider value={addresses({ url: '/etch/', pictures: {} })}>
+        <TemplateBoard round={round} onNext={() => undefined} />
+      </Addresses.Provider>,
+    )
+    const globe = await screen.findByRole('img', { name: 'A dot on a globe' })
+    const asked = new URL(globe.querySelector('img')!.getAttribute('src')!, 'http://x').searchParams.get('name')
+    expect(asked).toBe('map:world by=continents view=globe centre=10,20 dot=true')
+    // A picture that fails to load leaves the round a globe to look at.
+    fireEvent.error(globe.querySelector('img')!)
+    expect(globe.querySelector('[data-marker="dot"]')).not.toBeNull()
+  })
+
+  it('draws the globe of a template round facing its dot, with nothing to turn', async () => {
+    const round = {
+      ...sampleScienceRound, scoring: 'option_match', interaction: 'select_one', prompt: 'Which continent is the dot on?',
+      stimulus: { mechanic: 'select_one', drawing: { kind: 'globe', lat: 10, lon: 20 } },
+      options: [{ id: 'Africa', label: 'Africa', picture: null }, { id: 'Asia', label: 'Asia', picture: null }],
+    } as unknown as TemplateRoundOut
+    mount(<TemplateBoard round={round} onNext={() => undefined} />)
+    expect(await screen.findByRole('img', { name: 'A dot on a globe' })).toBeInTheDocument()
+    // Facing the dot puts it in the middle of the face, and the turning buttons' row is hidden by the wrapper.
+    expect(document.querySelector('[data-marker="dot"]')).toHaveAttribute('transform', 'translate(0.0 0.0)')
+    expect(screen.getByRole('button', { name: 'Turn left', hidden: true }).closest('[inert]')).toHaveClass('[&_div:has(>button)]:hidden')
   })
 
   it.each([

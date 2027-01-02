@@ -669,6 +669,7 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
         ),
         synthetic_template("syn_particle_state", "flashtap.particle_state"),
         synthetic_template("syn_daylight", "flashtap.daylight"),
+        synthetic_template("syn_globe", "flashtap.globe"),
         synthetic_template("syn_circuit", "flashtap.circuit"),
         synthetic_template(
             "syn_sorting_key",
