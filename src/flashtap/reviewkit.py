@@ -32,6 +32,8 @@ if TYPE_CHECKING:
     from sqlalchemy.engine import Engine
     from strata_python.templates import RoundTemplate
 
+    from flashtap.templates.runtime import BuiltTemplateRound
+
 KIT_VERSION = 1
 SAMPLE_SEEDS = (11, 207, 3113, 40009, 512311, 6061, 77777, 8081)  # fixed, so a kit is the same every time it is made
 
@@ -701,6 +703,23 @@ def mark(folder: Path, round_id: str, response: Mapping[str, Any]) -> dict[str, 
     return {"correct": verdict.correct, "score": verdict.score, "reason": verdict.reason, "feedback": shown}
 
 
+def _as_drawn(blind: dict[str, Any], b: "BuiltTemplateRound") -> None:
+    """Name a template round's pictures as the board draws them (`noto:dog`), as a built-in kind's kit does.
+
+    A generator names a picture without its set (`dog`), which a reviewer reads as that word printed: it then never asks
+    what the picture shows, and passes two pictures of a dog in one round. A tile with no picture keeps none."""
+    from flashtap.templates.runtime import built_round_to_api
+
+    board = built_round_to_api(b)
+    for part, tiles in (("options", board.options), ("pieces", board.pieces), ("places", board.places)):
+        for mine, drawn in zip(cast("list[dict[str, Any]]", blind.get(part) or []), tiles, strict=True):
+            if mine.get("picture") and drawn.picture:
+                mine["picture"] = drawn.picture
+    stimulus = cast("dict[str, Any]", blind.get("stimulus") or {})
+    if stimulus.get("show") and (shown := board.stimulus.get("show")):
+        stimulus["show"] = shown
+
+
 def make_template(
     spec: "RoundTemplate",
     out: Path,
@@ -776,6 +795,7 @@ def make_template(
                 *([str(built.stimulus["miss"])] if built.stimulus.get("miss") else []),
             ]
             blind, key = blind_built_round(built), built_round_to_key(b)
+            _as_drawn(blind, b)
             # Said only after a wrong arrangement, so it belongs to the key: in the blind view it would be a clue.
             if miss := blind.get("stimulus", {}).pop("miss", ""):
                 key["miss"] = miss
