@@ -23,6 +23,7 @@ The queue's table is in the learner records' schema (`learners.models.JOBS`); th
 
 import json
 import logging
+import time
 from collections.abc import Callable, Iterable
 from datetime import UTC, date, datetime, timedelta, tzinfo
 from pathlib import Path
@@ -50,6 +51,7 @@ STORY_EDIT = "story_edit"
 ROUNDS_MAKE = "rounds_make"
 VOICE_LINES = "voice_lines"
 RETRY_S = 15 * 60.0  # strata-models restarts, or finishes a long batch, in minutes; no need to ask every few seconds
+BUILD_S = 30 * 60.0  # then a voice build lets the jobs waiting behind it run: one of them makes tomorrow's rounds
 RETRIES = 8  # about two hours of trying, then the next start
 
 
@@ -67,17 +69,30 @@ def voice_build(job: Job) -> dict[str, Any]:
     limit = job.options.get("limit")
     if isinstance(limit, int) and limit > 0:
         wanted = wanted[:limit]
-    done = 0
-    clips = len(voice.made(wanted))  # a line ending in a noun is two clips (voice.split)
+    now = voice.speak_settings()
+    made = voice.made(wanted)  # a line ending in a noun is two clips (voice.split)
+    clips = len(made)
+    have = voice.Store(voice.home()).read().clips
+    # From what is there already, so a build that stops for others has got further each time, which the queue asks of a
+    # job it runs again and again.
+    done = sum(line in have and not voice.stale(have[line], now) for line in made)
 
     def said(line: str) -> None:
         nonlocal done
         done += 1
-        report_progress(done, clips, line)
+        report_progress(min(done, clips), clips, line)
 
-    r = voice.build(voice.Store(voice.home()), wanted, now=voice.speak_settings(), say=said, stop=lambda: job.stopping)
-    if r.left:  # stopped between clips (the server shutting down): the rest next time, which may be at once
-        raise RetryLater(f"stopped with {len(r.left)} of {clips} clips still to do", after_s=0)
+    until = time.monotonic() + BUILD_S
+    r = voice.build(
+        voice.Store(voice.home()),
+        wanted,
+        now=now,
+        say=said,
+        stop=lambda: job.stopping or time.monotonic() >= until,
+    )
+    if r.left:  # stopped between clips: the server is shutting down (the rest may be at once), or others have waited
+        after = 0 if job.stopping else 60.0  # long enough for the worker to take the next job first
+        raise RetryLater(f"stopped with {len(r.left)} of {clips} clips still to do", after_s=after)
     if r.failed:
         line, why = next(iter(r.failed.items()))
         raise RetryLater(f"{len(r.failed)} of {clips} clips not made yet; {line}: {why}", after_s=RETRY_S)

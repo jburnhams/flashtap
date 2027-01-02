@@ -7,7 +7,7 @@ import re
 import pytest
 
 from flashtap import distractors as dx
-from flashtap import rounds
+from flashtap import rounds, voice
 from flashtap.engine import model, pathway, policy
 from flashtap.mechanics import InvalidRound, Mechanic, Mode, check
 from flashtap.templates import helpers
@@ -109,3 +109,10 @@ def _synthetic_specs():
 
     with native_body.use_template_specs(syn.synthetic_templates_for_modes([Mode.MAKE_PICTOGRAM, Mode.MAKE_TALLY])):
         yield
+
+
+def test_a_chart_to_build_voices_none_of_its_possible_answers() -> None:
+    """They are what the chart is judged by, never tiles: a build had asked for 413,868 of them."""
+    for mode in BUILDS:
+        r = rounds.at_level(mode, 0, 3).model_copy(update={"say_on_hover": True, "read_aloud": True})
+        assert not {o.word for o in r.options} & set(voice.round_lines(r))

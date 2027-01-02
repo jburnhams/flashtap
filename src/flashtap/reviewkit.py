@@ -121,7 +121,7 @@ def _asked(r: Round) -> frozenset[str]:
     if r.run:
         said.update(voice.RUN_GAP_SAID if p == "?" else p for p in r.run)
     if r.read_aloud or r.say_on_hover:
-        said.update(t.word for t in (*r.options, *r.pieces, *r.places))
+        said.update(t.word for t in (*voice.shown_tiles(r.mechanic, r.options), *r.pieces, *r.places))
     return frozenset(said)
 
 

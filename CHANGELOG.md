@@ -28,6 +28,14 @@ arrays and the rest, for the built-in kinds only.
 - `web/package.json`, `web/package-lock.json`: strata-react 3.26.7. `pyproject.toml`, `uv.lock`: 0.172.0.
 - `docs/template-controls.md`, `web/openapi.json`, `web/src/api.generated.ts`.
 
+**A voice build of 454,748 clips held up every other job, the night's rounds and the nightly update**
+
+- `src/flashtap/voice.py`: a board that is built (a chart, a clock, a stamped grid, a paint mix, a rhythm) lists every
+  answer it could end up as; none is a tile, so none is voiced (`shown_tiles`). Make a pictogram alone had asked for
+  413,868 lines since names were said on mouse-over (0.147.0). `src/flashtap/reviewkit.py` leaves them out too.
+- `src/flashtap/jobs.py`: a voice build stops after half an hour for the jobs behind it and goes on afterwards, and its
+  progress counts the clips that were there already. Tests: `tests/unit/test_jobs.py`, `tests/unit/test_builds.py`.
+
 ## 2027-01-01: a dot on the globe (0.171.0)
 
 **A round about continents and oceans on a real globe, not a flat map**

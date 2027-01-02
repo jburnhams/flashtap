@@ -95,6 +95,26 @@ def test_a_build_asked_to_stop_leaves_the_rest_and_runs_again_at_once(fake_model
     database(app).close()
 
 
+def test_a_long_build_lets_the_jobs_behind_it_run(fake_models, tmp_path, voice_lines, monkeypatch):
+    """A build of over a week had held up the night job and the talk: one job runs at a time."""
+    speaker(fake_models, tmp_path)
+    monkeypatch.setattr(jobs, "BUILD_S", 0.0)
+    app = create_app()
+    q = job_queue(app)
+    jid = q.enqueue(jobs.VOICE_BUILD, {"limit": 4})
+    behind = q.enqueue(jobs.ENGINE_FIT)
+    assert q.step(jobs.HANDLERS) is not None
+    after = q.get(jid)
+    assert after is not None
+    assert after.state == "queued"
+    assert after.run_after is not None
+    assert after.run_after > time.time()
+    following = q.claim(list(jobs.HANDLERS))
+    assert following is not None
+    assert following.id == behind
+    database(app).close()
+
+
 def test_the_served_app_queues_a_build_at_start_and_stops_its_worker_with_the_server(
     fake_models, tmp_path, voice_lines
 ):
