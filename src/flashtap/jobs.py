@@ -494,7 +494,8 @@ def start(q: Queue, *, isolate: bool = True) -> Worker:
         SOUNDS_FETCH, dedupe=True, resources=["voice"]
     )  # before the build, so no sound is made that a recording replaces
     q.enqueue(VOICE_BUILD, dedupe=True, resources=["voice"])
-    q.enqueue(ENGINE_FIT, dedupe=True, resources=["engine"])
+    # As early as the rounds, and asked for before them: the night plans its rounds by the newest fit.
+    q.enqueue(ENGINE_FIT, dedupe=True, resources=["engine"], priority=ROUNDS_FIRST)
     return Worker(q, HANDLERS, isolate=isolate, lower_priority=True).start()
 
 

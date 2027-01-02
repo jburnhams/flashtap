@@ -10,9 +10,11 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from strata_python.db.web import database
+from strata_python.tasks.queue import Queue
 from strata_python.testing import sine_wav
 
 from flashtap import jobs, voice
+from flashtap.engine import tomorrow
 from flashtap.server.app import create_app, job_queue, run_jobs
 
 
@@ -136,15 +138,35 @@ def test_the_time_to_work_out_the_lines_is_part_of_a_builds_half_hour(fake_model
     database(app).close()
 
 
-def test_rounds_to_play_are_made_before_the_jobs_already_waiting(voice_lines):
+@pytest.mark.parametrize(
+    "ask",
+    [
+        jobs.queue_rounds_make,
+        lambda q: jobs.queue_first_set(q, "a-learner"),
+        lambda q: tomorrow.rebuild(q, tomorrow.RebuildIn()),
+    ],
+    ids=["night", "first set", "by hand"],
+)
+def test_rounds_to_play_are_made_before_the_jobs_already_waiting(ask: Callable[[Queue], object]) -> None:
     app = create_app()
     q = job_queue(app)
     for left in ("one", "two"):  # two unfinished builds used to take turns in front of the night job
         q.enqueue(jobs.VOICE_BUILD, {"after": left})
-    jobs.queue_rounds_make(q)
+    ask(q)
     first = q.claim(list(jobs.HANDLERS))
     assert first is not None
     assert first.kind == jobs.ROUNDS_MAKE
+    database(app).close()
+
+
+def test_the_fit_asked_for_at_a_start_is_ready_for_the_nights_rounds() -> None:
+    app = create_app()
+    q = job_queue(app)
+    jobs.start(q).stop()
+    (fit,) = q.page(kind=jobs.ENGINE_FIT).items
+    job = q.get(fit.id)
+    assert job is not None
+    assert job.priority == jobs.ROUNDS_FIRST
     database(app).close()
 
 

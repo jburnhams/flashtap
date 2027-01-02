@@ -7,6 +7,7 @@
 - `src/flashtap/jobs.py`, `src/flashtap/engine/tomorrow.py`: a voice build's half hour counts the time spent working out
   its lines, which alone had passed it (0.172.0 counted only the clips); the lines are kept, so the next try starts on the
   clips. Jobs that make rounds to play run before any other job waiting: two unfinished builds could take turns in front.
+  The engine's fit goes as early, since the night plans by it.
 - `tests/unit/test_jobs.py`: both. `docs/night-job.md`; `pyproject.toml`, `uv.lock`: 0.173.1.
 
 ## 2027-01-02: the same shape in another size, and squares on a plan (0.173.0)
