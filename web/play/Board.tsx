@@ -1011,13 +1011,14 @@ export function PicturedBalance({ left, right, down, label, className }: { left:
 }
 
 /** An array on a tile at the scale of the largest beside it, in a square: sized by its own rows and columns, each tile
- * was a different height and its dots another size. The numbers are strata-react's `ArrayGrid` (dots 14 apart, 10 across). */
+ * was a different height and its dots another size. `flex`, not the grid's own `inline-flex`: that sits on a line of text,
+ * whose space below made the tile with the most rows taller than the rest. The numbers are strata-react's `ArrayGrid` (dots 14 apart, 10 across). */
 function ArrayTile({ rows, columns, among }: { rows: number; columns: number; among: readonly RoundDrawing[] }) {
   const across = (n: number) => n * 14 + 4
   const most = Math.max(...among.flatMap(d => (d.kind === 'array' ? [d.rows, d.columns] : [])))
   return (
     <span className="grid aspect-square w-full place-items-center">
-      <span className="block [&>div]:w-full [&_svg]:!w-full" style={{ width: `${(across(columns) / across(most)) * 100}%` }}>
+      <span className="block [&>div]:flex [&>div]:w-full [&_svg]:!w-full" style={{ width: `${(across(columns) / across(most)) * 100}%` }}>
         <ArrayGrid rows={rows} columns={columns} />
       </span>
     </span>
@@ -1134,7 +1135,7 @@ export function DrawingView({ drawing, label, className, among = [drawing], onHe
       )
     case 'array':
       if (!label) return <ArrayTile rows={drawing.rows} columns={drawing.columns} among={among} />
-      return <ArrayGrid rows={drawing.rows} columns={drawing.columns} label={label && `${drawing.rows} rows with ${drawing.columns} dots in each`} className={className} />
+      return <ArrayGrid rows={drawing.rows} columns={drawing.columns} label={label && `${drawing.rows} rows with ${drawing.columns} dots in each`} className={cn('items-center', className)} />
     case 'book':
       // Only to look at: its parts are buttons for a round that taps them (strata-react 2.4.3 `BookScene`), here the
       // answer is a tile, so the scene is `inert` and out of the Tab path.

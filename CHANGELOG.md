@@ -9,7 +9,8 @@
   `web/play/Board.tsx` says as a mouse comes over one.
 - `web/play/Board.tsx`: **new** `Evenly`: groups, and things to take away, that do not fit on one line split in even lines
   (four groups were three and one alone; seven with some crossed out were one tall column). An empty group is as big
-  as the others. The empty places of a bond fill with its things once the round is over.
+  as the others. The empty places of a bond fill with its things once the round is over. An array above the tiles is in
+  the middle, and the tile with the most rows of dots is no taller than the rest.
 - `web/scripts/review-shots.mjs`: two roads on a map no longer "overlap" because the boxes round their curves cross. A
   road is reported only when most of its own line cannot be pressed.
 - strata-python 1.18.9 (odd or even sorting from one number), strata-react with pictures in its charts.
