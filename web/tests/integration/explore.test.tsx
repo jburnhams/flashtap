@@ -85,17 +85,6 @@ describe('Make it match', () => {
     expect(screen.getByRole('img', { name: /^To copy/ })).toBeInTheDocument()
   })
 
-  it('asks how it was once it is right, for a learner whose faces are asked', async () => {
-    mock.settings = { ...mock.settings, rate_every: 1 }
-    const { user } = openApp(`/?mode=make_mirror&learner=${'a'.repeat(32)}`)
-    await screen.findByRole('heading', { level: 1, name: /^Copy the picture/ })
-    const cells = screen.getAllByRole('gridcell')
-    await user.click(cells[0])
-    await user.click(cells[4])
-    await user.click(screen.getByRole('button', { name: 'Check' }))
-    await user.click(await screen.findByRole('button', { name: /^Next/ }))
-    expect(await screen.findByRole('heading', { name: 'How was the last round?' })).toBeInTheDocument()
-  })
 })
 
 describe('Mix two paints', () => {
@@ -144,16 +133,6 @@ describe('Mix two paints', () => {
     expect(screen.getByRole('button', { name: 'Red' })).toBeVisible()
   })
 
-  it('asks how it was once it is right, for a learner whose faces are asked', async () => {
-    mock.settings = { ...mock.settings, rate_every: 1 }
-    const { user } = openApp(`/?mode=mix_colours&learner=${'a'.repeat(32)}`)
-    await screen.findByRole('heading', { level: 1, name: 'Mix two paints to make purple.' })
-    await user.click(screen.getByRole('button', { name: 'Red' }))
-    await user.click(screen.getByRole('button', { name: 'Blue' }))
-    await user.click(screen.getByRole('button', { name: 'Check' }))
-    await user.click(await screen.findByRole('button', { name: /^Next/ }))
-    expect(await screen.findByRole('heading', { name: 'How was the last round?' })).toBeInTheDocument()
-  })
 })
 
 describe('Will it float', () => {

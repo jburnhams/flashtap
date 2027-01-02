@@ -1,8 +1,10 @@
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 from strata_python.db.web import database
 
 from flashtap import lessonmodes, rounds
+from flashtap.learners.models import Sitting
 from flashtap.mechanics import Mode
 from flashtap.server import app as server_app
 from flashtap.server.app import create_app
@@ -192,9 +194,7 @@ def test_settings_refuse_a_bad_value(client):
         "session_rounds": 20,
         "session_minutes": 15,
         "break_every": 10,
-        "choice_every": 5,
         "games_every": 1,
-        "rate_every": 4,
         "next_after": 3,
         "made_floor": 40,
         "made_factor": 2,
@@ -337,8 +337,8 @@ def test_engine_sessions_next_and_replay(client):
         "max_rounds": 20,
         "max_minutes": 15,
         "break_every": 10,
-        "choice_every": 5,
-        "rate_every": 4,
+        "choice_every": 0,  # Play asks neither since 0.169.0; kept so that older sessions replay
+        "rate_every": 0,
         "trial_max_active": 0,
         "trial_max_per_band": 2,
         "fit": None,
@@ -367,8 +367,12 @@ def test_engine_sessions_next_and_replay(client):
 
 def test_choices_picks_ratings_and_overrides_over_http(client):
     fox = client.post("/api/learners", json={"nickname": "Fox"}).json()["id"]
-    client.put("/api/settings", json={"choice_every": 1, "rate_every": 1, "session_rounds": 3})
+    # A session from before 0.169.0, which offered both: its picks and ratings may still be waiting on a device.
     s = client.post("/api/v1/sessions", json={"learner_id": fox}).json()
+    with Session(database(client.app).engine()) as db:
+        sitting = db.get_one(Sitting, s["id"])
+        sitting.config = {**sitting.config, "choice_every": 1, "rate_every": 1}
+        db.commit()
     n = client.post(f"/api/v1/sessions/{s['id']}/next", json={"seq": 0}).json()
     assert (n["action"], n["round"], n["picked"], n["rate"]) == ("choice", None, None, True)
     assert [o["round"]["mode"] for o in n["offers"]] == [o["mode"] for o in n["offers"]]

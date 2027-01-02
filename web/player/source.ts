@@ -47,7 +47,6 @@ export function playerSource(visit: string, send: typeof api = api): PlayerSourc
       flush().catch(() => undefined) // tried again before the next round
       return play
     },
-    rateEvery: 0, // the player keeps no faces yet: the activity it sends Flashtap has answers and moves only
     flush,
   }
 }

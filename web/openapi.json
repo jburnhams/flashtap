@@ -2045,12 +2045,6 @@
       "title": "Break Every",
       "type": "integer"
      },
-     "choice_every": {
-      "maximum": 20.0,
-      "minimum": 0.0,
-      "title": "Choice Every",
-      "type": "integer"
-     },
      "choices": {
       "maximum": 8.0,
       "minimum": 2.0,
@@ -2448,12 +2442,6 @@
       "title": "Picker Weights",
       "type": "string"
      },
-     "rate_every": {
-      "maximum": 20.0,
-      "minimum": 0.0,
-      "title": "Rate Every",
-      "type": "integer"
-     },
      "session_minutes": {
       "maximum": 120.0,
       "minimum": 1.0,
@@ -2488,9 +2476,7 @@
      "session_rounds",
      "session_minutes",
      "break_every",
-     "choice_every",
      "games_every",
-     "rate_every",
      "made_floor",
      "made_factor",
      "made_shares",

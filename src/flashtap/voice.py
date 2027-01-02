@@ -217,7 +217,7 @@ RUN_GAP_SAID = "missing"  # how a run's gap ("?") is said as Play reads the run 
 
 
 # Sentences the web app says that no round carries, or builds from a round's own (web/play/turns.ts feedback and
-# placeFeedback, PlayScreen's pick, break and faces). Kept in step by hand: a sentence missing here is said by the
+# placeFeedback, PlayScreen's break). Kept in step by hand: a sentence missing here is said by the
 # browser, which still works, and tests/unit/test_voice.py pins these against play.ts's wording.
 GIVE_N_SAID = ("That’s too many.", "That’s not enough.")  # after the count in a give-a-number round (turns.ts)
 APP_LINES = (
@@ -230,8 +230,6 @@ APP_LINES = (
     "Not yet.",
     "Here is the answer.",
     *GIVE_N_SAID,
-    "Which one next?",
-    "How was the last round?",
     "Time for a break?",
 )
 
@@ -650,17 +648,6 @@ def fingerprint() -> str:
     return h.hexdigest()
 
 
-def choices_of_two(modes: Iterable[str]) -> set[str]:
-    """What Play asks when it offers a choice of two of these kinds ("Counting or Listen?", PlayScreen PickOne)."""
-    named = template_only()
-    titles = [
-        rounds.TEMPLATES[rounds.Mode(m)].name if m in rounds.Mode._value2member_map_ else named[m].title
-        for m in modes
-        if m in rounds.Mode._value2member_map_ or m in named
-    ]
-    return {f"{a} or {b}?" for a in titles for b in titles if a != b}
-
-
 def _add_cues(kinds: dict[str, set[str]]) -> None:
     """Each kind's short cue among its lines (`cues.py`), a version on trial's too: the round does not carry it, so its
     sweep never meets it."""
@@ -682,19 +669,13 @@ def _add_cues(kinds: dict[str, set[str]]) -> None:
 
 
 def swept(seeds: int = SWEEP_SEEDS, step_seeds: int = STEP_SEEDS) -> Swept:
-    """`kept()` worked out afresh, with no cache: the sweep, the app's own sentences, a choice of two and the sounds,
+    """`kept()` worked out afresh, with no cache: the sweep, the app's own sentences and the sounds,
     with each kind's own sentences. Fewer seeds make a small sweep with the same shape, which is how the tests check
     everything but its reach."""
     kinds: dict[str, set[str]] = {m.value: said for m, said in sweep_kinds(range(seeds), range(step_seeds)).items()}
     kinds |= sweep_templates(step_seeds)
     _add_cues(kinds)
-    said = (
-        set[str]().union(*kinds.values())
-        | set(APP_LINES)
-        | set(GAME_LINES)
-        | set(BOARD_LINES)
-        | choices_of_two([*(m for m in rounds.PLAYABLE if m not in rounds.DISABLED), *template_only()])
-    )
+    said = set[str]().union(*kinds.values()) | set(APP_LINES) | set(GAME_LINES) | set(BOARD_LINES)
     sounds: list[str] = []
     for g in lexicon.words().gpcs:
         token = f"/{g.phoneme}/"
@@ -725,8 +706,8 @@ def lines() -> list[str]:
 
 
 def lines_for(modes: Iterable[str]) -> list[str]:
-    """The lines these kinds of round need (their sentences, a choice of two of them, the app's own sentences and
-    every sound), in `lines()`'s order: what a build for the kinds learners can reach makes (the owner, 2026-12-01:
+    """The lines these kinds of round need (their sentences, the app's own sentences and every
+    sound), in `lines()`'s order: what a build for the kinds learners can reach makes (the owner, 2026-12-01:
     clips "made on an as needed basis - ie within a suitable distance of current learners only")."""
     chosen = list(modes)
     k = kept()
@@ -734,7 +715,6 @@ def lines_for(modes: Iterable[str]) -> list[str]:
         set(APP_LINES)
         | set(GAME_LINES)
         | set(BOARD_LINES)
-        | choices_of_two(chosen)
         | set[str]().union(*(k.kinds.get(str(m), []) for m in chosen))
     )
     return [line for line in k.lines if line in need or _is_sound(line)]

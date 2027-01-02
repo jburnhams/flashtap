@@ -23,8 +23,7 @@ from tests import _synthetic as syn
 
 
 @pytest.fixture
-def client(db_env: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    monkeypatch.setenv("FLASHTAP_CHOICE_EVERY", "0")  # a plain round each time
+def client(db_env: str) -> Iterator[TestClient]:
     specs = syn.synthetic_templates_for_modes([Mode.COUNTING, Mode.COLOURS, Mode.SHAPES])
     syn.seed_synthetic_db(
         create_engine(db_env), templates=list(specs.values()), live_ids=list(specs), include_overlays=False
@@ -199,6 +198,23 @@ def test_a_kind_put_on_hold_is_neither_shown_again_nor_chosen(client: TestClient
     config = Config(choices=3, tries=1, held=on_hold)
     assert mode not in config.as_at(0).held
     assert config.as_at(1) is config
+
+
+def test_a_session_that_offered_a_choice_of_two_is_not_resumed(client: TestClient) -> None:
+    """Play no longer draws the choice (the owner, 2027-01-01: "neither is useful"), so a session planned with it,
+    which could offer one at any decision, gives way to a new one when the page loads."""
+    learner = _learner(client)
+    session = _start(client, learner)["id"]
+    _next(client, session, 0)
+    with Session(database(client.app).engine()) as db:  # pyright: ignore[reportArgumentType]
+        sitting = db.get_one(Sitting, session)
+        sitting.config = {**(sitting.config or {}), "choice_every": 5}
+        db.commit()
+    again = _start(client, learner)
+    assert again["id"] != session
+    assert again["resume"] is None
+    assert again["config"]["choice_every"] == 0
+    assert again["config"]["broken"] == []  # the round held was not at fault
 
 
 def test_mixed_says_so_when_everything_is_on_hold(client: TestClient) -> None:

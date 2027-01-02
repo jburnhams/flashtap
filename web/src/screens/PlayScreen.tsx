@@ -17,7 +17,7 @@
 // ended, and sent to the server, which rebuilds the round and judges the answer itself. With nobody
 // chosen nothing is kept.
 //
-// Offline (spec §14). Answers and faces wait on the device until the server takes them (`answers` in api.ts; the
+// Offline (spec §14). Answers wait on the device until the server takes them (`answers` in api.ts; the
 // Layout shows how many wait, never to the child in words). Play goes on without waiting for them. When a round
 // cannot be fetched, Play plays one the server made earlier and the device kept (src/reserve.ts), and says so in one
 // quiet line; the answer is judged by the server when it lands, like any other. "Chosen for them" cannot ask the
@@ -31,19 +31,12 @@
 // stop), or the end of the session, which the server calls once its rounds or minutes are up. It needs a learner:
 // what comes next is chosen from what they have shown.
 //
-// Engagement, light (spec §11, §12; plan PR 6). Every few rounds (Settings, Sessions) the engine offers a choice of
-// two instead of a round: two big picture tiles, their names said aloud, and the learner taps one; the pick is
-// theirs and is recorded, then that round is played. And every few rounds the three faces ask how it was, under the
-// finished round: optional (Next works without a face), never counted as an answer, never about right or wrong. A
-// tile is a picture tile like any other (strata-react's ChoiceGrid), left open: neither a pick nor a face is right
-// or wrong. With the grown-up choosing the kind, the faces still come every few rounds for a learner who is recorded.
-//
 // Some way into a session a longer game may be offered before a round (../games.tsx), which the learner can turn down.
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
-import { Button, ButtonLink, ChoiceGrid, DataView, Done, EmptyState, Field, format, isRefusal, NativeSelect, PageHeader, useLoad, useSearchParam, type Delivery, type Load } from 'strata-react'
-import { Board, Demonstrate, FitArea, FitScreen, ForCue, NextAfter, Settle, pickMarks, pictureNode, RoundSkeleton, Rounds, Say, TemplateBoard, type Answered, type Played, type RoundSource, type TemplateRoundOut } from '../../play'
-import { answers, hearTake, playStep, activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepPick, keepInk, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Listed, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Button, ButtonLink, DataView, Done, EmptyState, Field, format, isRefusal, NativeSelect, PageHeader, useLoad, useSearchParam, type Delivery, type Load } from 'strata-react'
+import { Board, Demonstrate, FitArea, FitScreen, ForCue, NextAfter, Settle, RoundSkeleton, Rounds, Say, TemplateBoard, type Answered, type Played, type RoundSource, type TemplateRoundOut } from '../../play'
+import { answers, hearTake, playStep, activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepInk, keys, newId, PLAYABLE_MODES, type AttemptIn, type LearnerRow, type Listed, type Mode, type Next, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { canDraw, GameOffer } from '../games'
 import { fromSame, NotThisHold } from '../NotThis'
 import { useSaidOnce, useVoice } from '../voice'
@@ -393,7 +386,7 @@ function Choices({ settings, learners, session }: { settings: Settings; learners
         <RunningScore className="ms-auto" />
       </div>
       {mode !== 'next' ? (
-        <ScoreRead skeleton={<RoundSkeleton />}><Game key={`${mode}-${playing?.id ?? ''}`} mode={mode} learner={playing} session={playing ? session(playing.id) : ''} rateEvery={settings.rate_every} /></ScoreRead>
+        <ScoreRead skeleton={<RoundSkeleton />}><Game key={`${mode}-${playing?.id ?? ''}`} mode={mode} learner={playing} session={playing ? session(playing.id) : ''} /></ScoreRead>
       ) : playing ? (
         <ScoreRead skeleton={<RoundSkeleton />}><Planned key={playing.id} learner={playing} /></ScoreRead>
       ) : (
@@ -439,16 +432,11 @@ const KEPT = 'The server can’t be reached, so this round is one kept on this d
 /** Keeps a learner’s answer to send (the shell refreshes the learners’ records whenever one is sent), and counts it on
  * the running score at once, sent or waiting: `right` is the first answer as the round's own key says, which is what
  * the server will judge from the same round. */
-function keep(who: LearnerRow, attempt: Omit<AttemptIn, 'learner_id' | 'event_id'>, right: boolean, tally: Tally, after?: string): { id: string; delivered: Promise<Delivery> } {
+function keep(who: LearnerRow, attempt: Omit<AttemptIn, 'learner_id' | 'event_id'>, right: boolean, tally: Tally): { id: string; delivered: Promise<Delivery> } {
   const id = newId()
-  const delivered = keepAttempt({ ...attempt, event_id: id, learner_id: who.id }, `${who.nickname}, ${modeLabel(attempt.mode)}`, after)
+  const delivered = keepAttempt({ ...attempt, event_id: id, learner_id: who.id }, `${who.nickname}, ${modeLabel(attempt.mode)}`)
   tally(id, right)
   return { id, delivered }
-}
-
-/** Keeps a face for the answer `eventId`; a face the server refused says so under the faces. */
-function rate(who: LearnerRow, eventId: string, value: Face): Promise<unknown> {
-  return keepRating(eventId, value, `${who.nickname}, a face`).then(d => (d === 'refused' ? Promise.reject(new Error('refused')) : d))
 }
 
 /** What a game embedded elsewhere (the Break screen) is told: each round played (on its Next), and the engine ending
@@ -456,17 +444,15 @@ function rate(who: LearnerRow, eventId: string, value: Face): Promise<unknown> {
 export type Embedded = { onPlayed: () => void; onOver: () => void }
 
 /** One round after another in `mode` (the shared play UI's `Rounds`): each Next asks the server for a new one, and a
- * recorded learner's answers are kept for it to judge. Every `rateEvery`th round a recorded learner is asked how it was. */
-export function Game({ mode, learner, session, rateEvery, embedded }: { mode: Mode; learner: LearnerRow | null; session: string; rateEvery: number; embedded?: Embedded }) {
+ * recorded learner's answers are kept for it to judge. */
+export function Game({ mode, learner, session, embedded }: { mode: Mode; learner: LearnerRow | null; session: string; embedded?: Embedded }) {
   // A fresh round for every visit (a change of kind or of who is playing remounts this Game): a round left
   // half done and shown again with its answers forgotten would let a retry be recorded as a new first answer.
   const [visit] = useState(newId)
   const tally = useTally()
   const source: RoundSource = {
     next: () => freshOrKept(mode),
-    answer: learner ? (r, a, right) => keep(learner, { session_id: session, mode: r.mode, version: r.version, content: r.content, choices: r.choices, seed: r.seed, level: r.level, asked: mode, ...a }, right, tally).id : undefined,
-    rate: learner ? (id, v) => rate(learner, id, v) : undefined,
-    rateEvery,
+    answer: learner ? (r, a, right) => { keep(learner, { session_id: session, mode: r.mode, version: r.version, content: r.content, choices: r.choices, seed: r.seed, level: r.level, asked: mode, ...a }, right, tally) } : undefined,
   }
   return (
     <TalkProvider learner={learner?.id ?? null}>
@@ -507,8 +493,8 @@ function sent(decision: string, event: string): void {
 
 answers.onSent(item => keepAnswered(answeredHere().filter(([, event]) => event !== item.id)))
 
-/** Whether `decision`'s own answer is still to be sent: one the server takes or refuses is not, whatever else (a face,
- * a drawing, another learner's answer) is still waiting. */
+/** Whether `decision`'s own answer is still to be sent: one the server takes or refuses is not, whatever else (a
+ * drawing, another learner's answer) is still waiting. */
 function unsent(decision: string): boolean {
   const { waiting, refused } = answers.snapshot()
   const event = new Map(answeredHere()).get(decision)
@@ -572,14 +558,6 @@ function nextOrAway(session: string, seq: number, games: boolean): Promise<Next 
   })
 }
 
-/** Gives a pick still on the device one more go. False while it is unsent: the server refuses a pick once the next
- * decision has been asked for, and the answer with it, so that decision is not to be asked for yet. */
-async function pickSent(decision: string | null): Promise<boolean> {
-  if (!decision || !unsent(decision)) return true
-  await trySending()
-  return !unsent(decision)
-}
-
 /** The longest Next waits for the server to take an answer before moving on: it stays queued on the device either way. */
 const REPLY_AT_MOST = 2000
 
@@ -589,25 +567,11 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
   const queryClient = useQueryClient()
   // A game may go before a round, on a device that can draw one. Not inside another app: a sitting there is a few rounds.
   const [games] = useState(() => (embedded ? Promise.resolve(false) : canDraw()))
-  // The pick from each choice of two, by its decision: its answer is sent after it, and no later decision is asked for
-  // while it is unsent. `picked` is the latest decision picked from.
-  const picks = useRef(new Map<string, { id: string; seq: number }>())
-  const picked = useRef<string | null>(null)
-  const decision = useLoad({ queryKey: keys.next(session.id, seq), queryFn: async () => ((await pickSent(picked.current)) ? nextOrAway(session.id, seq, await games) : AWAY), staleTime: Infinity })
-  // A pick the server refuses (the choice was answered elsewhere), on its first try or a later one, puts the server's own
-  // decision back on screen; what answers that is not to wait on the refused pick.
-  useEffect(() => answers.subscribe(() => {
-    const refused = new Set(answers.snapshot().refused.map(r => r.id))
-    for (const [d, p] of picks.current) {
-      if (!refused.has(p.id)) continue
-      picks.current.delete(d)
-      void queryClient.invalidateQueries({ queryKey: keys.next(session.id, p.seq) })
-    }
-  }), [queryClient, session.id])
+  const decision = useLoad({ queryKey: keys.next(session.id, seq), queryFn: async () => nextOrAway(session.id, seq, await games), staleTime: Infinity })
   // The kinds the engine chose this visit, newest first: what Play falls back on while the server is away.
   const [chosen, setChosen] = useState<Mode[]>(session.waiting?.mode ? [session.waiting.mode] : [])
-  // The answer and face being sent, if any: the next decision is asked for only once their first try is over, so the
-  // engine chooses knowing them; asked too soon, a third miss would not yet show and no break would be offered. A try
+  // The answer being sent, if any: the next decision is asked for only once its first try is over, so the
+  // engine chooses knowing it; asked too soon, a third miss would not yet show and no break would be offered. A try
   // that found the server away does not hold Play up: the next decision then finds it away too. Nor does one whose
   // reply is slow to come: a request has no time limit of its own, and Next sat on "1" for 18 seconds on one.
   const sending = useRef<Promise<unknown>[]>([])
@@ -635,7 +599,6 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
     await fetching.current
     onward(fromSame(queryClient.getQueryData<Next>(keys.next(session.id, seq + 1)), d) ? 2 : 1)
   }
-  const last = useRef('') // the last answer kept: a face is offered only after one
   const tally = useTally()
   // Once the server has the answer, the decision after it is asked for while the learner looks at how they did, so
   // Next has it already. One that fails leaves nothing kept, and Next asks again.
@@ -645,19 +608,8 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
     })
   }
   const back = (n: Next) => queryClient.setQueryData(keys.next(session.id, n.seq), n)
-  // The picked round is shown at once from the offer, which carries it, and the pick is sent behind it.
-  const pick = (d: Next, offers: OfferOut[], offer: number) => {
-    const o = offers[offer] as OfferOut // the tapped one of those shown
-    const id = newId()
-    picks.current.set(d.id, { id, seq: d.seq })
-    picked.current = d.id
-    sending.current = [keepPick(session.id, d.seq, offer, id, `${learner.nickname}, a pick`)]
-    sent(d.id, id)
-    back({ ...d, picked: offer, round: o.round, template_round: o.template_round, skill: o.skill, skill_title: o.skill_title, why: `${d.why} ${o.why}` })
-  }
   const record = (d: Next, r: Round, a: Answered, right: boolean) => {
-    const kept = keep(learner, { session_id: session.id, decision_id: d.id, mode: r.mode, version: r.version, content: r.content, choices: r.choices, seed: r.seed, level: r.level, asked: 'next', ...a }, right, tally, picks.current.get(d.id)?.id)
-    last.current = kept.id
+    const kept = keep(learner, { session_id: session.id, decision_id: d.id, mode: r.mode, version: r.version, content: r.content, choices: r.choices, seed: r.seed, level: r.level, asked: 'next', ...a }, right, tally)
     sending.current = [kept.delivered]
     sent(d.id, kept.id)
     ahead(kept.delivered)
@@ -665,17 +617,11 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
   const recordTemplate = (d: Next, r: TemplateRoundOut, a: Answered, right: boolean) => {
     const attemptMode = r.candidate_key || r.template_id
     const { ink, ...report } = a
-    const kept = keep(learner, { session_id: session.id, decision_id: d.id, mode: attemptMode, version: r.template_version, content: {}, snapshots: r.snapshots, choices: r.choices, seed: r.seed, level: r.level, asked: 'next', ...report }, right, tally, picks.current.get(d.id)?.id)
+    const kept = keep(learner, { session_id: session.id, decision_id: d.id, mode: attemptMode, version: r.template_version, content: {}, snapshots: r.snapshots, choices: r.choices, seed: r.seed, level: r.level, asked: 'next', ...report }, right, tally)
     if (ink) keepInk(kept.id, ink, `${learner.nickname}, a drawing`)
-    last.current = kept.id
     sending.current = [kept.delivered]
     sent(d.id, kept.id)
     ahead(kept.delivered)
-  }
-  const rated = (v: Face) => {
-    const p = rate(learner, last.current, v)
-    sending.current = [...sending.current, p]
-    return p
   }
   const next = () => { if (onward()) embedded?.onPlayed() }
   return (
@@ -686,32 +632,31 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
         d.action === 'end' && session.resume?.last && seq > session.resume.seq ? (
           <Over onOver={onOld} />
         ) : d.action === 'away' ? (
-          <AwayRounds key={seq} session={session} picked={picked} seq={seq} learner={learner} kinds={chosen} onBack={back} onPlayed={embedded?.onPlayed} />
+          <AwayRounds key={seq} session={session} seq={seq} learner={learner} kinds={chosen} onBack={back} onPlayed={embedded?.onPlayed} />
         ) : d.game ? (
           <GameOffer key={d.game.id} game={d.game} onDone={() => back({ ...d, game: null })} />
-        ) : (d.action === 'round' || d.action === 'choice') && d.round ? (
+        ) : d.round ? (
           <div className="grid gap-4">
             <Chosen round={d.round} onChosen={m => setChosen(k => [m, ...k.filter(x => x !== m)])} />
             <ForCue.Provider value={d.cue ?? null}>
-              <Board key={`${d.id}-${d.picked}`} round={d.round} onNext={next} onAnswered={(a, right) => record(d, d.round as Round, a, right)} onRated={d.rate ? rated : undefined} />
+              <Board key={d.id} round={d.round} onNext={next} onAnswered={(a, right) => record(d, d.round as Round, a, right)} />
             </ForCue.Provider>
             <div className="flex items-start justify-between gap-4">
               <p className="type-caption text-muted-foreground">Why this round: {d.why}</p>
               {d.rationale.includes('made_ahead') && notThis(d, modeLabel(d.round.mode))}
             </div>
           </div>
-        ) : (d.action === 'round' || d.action === 'choice') && d.template_round ? (
+        ) : d.template_round ? (
           <div className="grid gap-4">
             <ForCue.Provider value={d.cue ?? null}>
               <TemplateBoard
-                key={`${d.id}-${d.picked}`}
+                key={d.id}
                 round={d.template_round}
                 onCheck={(response, attempt) => api.templateCheck(d.template_round!.template_id, { version: d.template_round!.template_version, level: d.template_round!.level, seed: d.template_round!.seed, response, attempt })}
                 onPlay={playStep(d.template_round!)}
                 onHear={hearTake(d.template_round!)}
                 onNext={next}
                 onAnswered={(a, right) => recordTemplate(d, d.template_round!, a, right)}
-                onRated={d.rate ? rated : undefined}
               />
             </ForCue.Provider>
             <div className="flex items-start justify-between gap-4">
@@ -719,8 +664,6 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
               {d.rationale.includes('made_ahead') && notThis(d, d.template_round.template_id.replaceAll("_", " "))}
             </div>
           </div>
-        ) : d.action === 'choice' && d.offers ? (
-          <PickOne decision={d} offers={d.offers} onPick={offer => pick(d, d.offers as OfferOut[], offer)} />
         ) : embedded && (d.action === 'break' || d.action === 'end') ? (
           <Over onOver={embedded.onOver} />
         ) : d.action === 'break' ? (
@@ -768,7 +711,7 @@ function takeKept(kinds: readonly Mode[]): Round | null {
  * own as the device's choice (asked "offline", no decision), and after each Next the engine is asked again for the
  * decision Play was waiting for. Once it answers, `onBack` puts that decision on screen and the session goes on.
  */
-function AwayRounds({ session, picked, seq, learner, kinds, onBack, onPlayed }: { session: Waiting; picked: RefObject<string | null>; seq: number; learner: LearnerRow; kinds: readonly Mode[]; onBack: (n: Next) => void; onPlayed?: () => void }) {
+function AwayRounds({ session, seq, learner, kinds, onBack, onPlayed }: { session: Waiting; seq: number; learner: LearnerRow; kinds: readonly Mode[]; onBack: (n: Next) => void; onPlayed?: () => void }) {
   const [sitting] = useState(newId)
   const [round, setRound] = useState<Round | null>(() => takeKept(kinds))
   const [asking, setAsking] = useState(false)
@@ -779,7 +722,6 @@ function AwayRounds({ session, picked, seq, learner, kinds, onBack, onPlayed }: 
       await trySending()
       if (unsent(session.waiting.decision)) throw new Error('unsent')
     }
-    if (!(await pickSent(picked.current))) throw new Error('unsent')
     return api.next(session.id, seq)
   }
   const again = () => {
@@ -803,25 +745,6 @@ function AwayRounds({ session, picked, seq, learner, kinds, onBack, onPlayed }: 
     </div>
   )
 }
-
-/** A choice of two: the learner taps the one they want to play next, and it is played at once. */
-function PickOne({ decision, offers, onPick }: { decision: Next; offers: OfferOut[]; onPick: (offer: number) => void }) {
-  const talk = useTalk()
-  const [asked] = useState(() => talk.pick()) // one line per offer, kept across re-renders
-  const question = `${asked} ${offers.map(o => o.title).join(' or ')}?`
-  useSaidOnce(question, v => { v.say(question) })
-  return (
-    <FitScreen>
-    <section aria-labelledby="pick" className="grid gap-6">
-      <PageHeader title="Which one next?" actions={<Say text={question} verb="Say again" />} />
-      <p id="pick" className="sr-only">{question}</p>
-      <ChoiceGrid label="Which one next?" items={offers} itemKey={o => o.mode} itemLabel={o => o.title} renderPicture={o => pictureNode(o.picture)} state={() => 'open'} marks={pickMarks} onChoose={o => onPick(offers.indexOf(o))} size="lg" stretch />
-      <p className="type-caption text-muted-foreground">Why two: {decision.why} {offers.map(o => `${o.title}: ${o.why}`).join(' ')}</p>
-    </section>
-    </FitScreen>
-  )
-}
-
 
 /** An offered break: keeping on is the filled button (a break is offered, never forced), stopping ends the session here. */
 function BreakOffer({ decision, onContinue }: { decision: Next; onContinue: () => void }) {

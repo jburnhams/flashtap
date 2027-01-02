@@ -8,7 +8,7 @@ import type { GameOut, GameStanding, Made, Mechanic, ModeInfo, Round, Settings }
 // settle_ms is 0 here too, where the server's default is 700: a test that taps a wrong tile and then the right one
 // does not have to wait out the settle; the test of the settle sets it. tries is 0 (the server's default is 2), so a
 // test chooses whether its round has a limit.
-export const defaultSettings: Settings = { mode: 'mixed', choices: 4, tries: 0, settle_ms: 0, next_after: 0, session_rounds: 20, session_minutes: 15, break_every: 10, choice_every: 5, rate_every: 4, games_every: 1, made_floor: 40, made_factor: 2, made_shares: 'reading=35,number=30,measures=10,stories=10,world=10,other=5', made_hold: 'stories,lessons', picker: 'on', picker_weights: 'learning=1,rate=1,area=0.5,variety=2,miss=1' }
+export const defaultSettings: Settings = { mode: 'mixed', choices: 4, tries: 0, settle_ms: 0, next_after: 0, session_rounds: 20, session_minutes: 15, break_every: 10, games_every: 1, made_floor: 40, made_factor: 2, made_shares: 'reading=35,number=30,measures=10,stories=10,world=10,other=5', made_hold: 'stories,lessons', picker: 'on', picker_weights: 'learning=1,rate=1,area=0.5,variety=2,miss=1' }
 
 export const modes: ModeInfo[] = [
   { mode: 'same_picture', name: 'Same animal', description: 'See an animal and tap the same one', mechanic: 'select_one' },
