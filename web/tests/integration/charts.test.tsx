@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { rounds } from '../../src/mocks/fixtures'
 import {
-  blocksForNumberRound, groupsOfRound, groupsSumRound, lineForNumberRound, numberLineRound, pictogramCountRound,
+  blocksForNumberRound, blocksRound, jumpsRound, rulerRound, tableRound, thermometerRound, groupsOfRound, groupsSumRound, lineForNumberRound, numberLineRound, partsRound, pictogramCountRound,
   pictogramMostRound, pictogramReadRound, tallyCountRound, tallyForNumberRound, tensOnesRound,
 } from '../../src/mocks/handlers'
 import { server } from '../utils/server'
@@ -29,6 +29,22 @@ describe('Pictures of how a number or a count is made', () => {
     const right = rounds[mode].options.find(o => o.correct)!
     await user.click(screen.getByRole('row', { name: new RegExp(`^${right.word}\\b`) }))
     expect(within(screen.getByRole('row', { name: new RegExp(`^${right.word}\\b`) })).getByText('Right')).toBeInTheDocument()
+  })
+
+  // The pictures a template's own question is read from (0.171.0).
+  it.each([
+    ['jumps', jumpsRound, 'img', 'Jumps on a number line', '7'],
+    ['a ruler', rulerRound, 'img', 'Something on a ruler', '6 cm'],
+    ['a thermometer', thermometerRound, 'img', 'A thermometer', '20'],
+    ['a block diagram', blocksRound, 'img', 'A block diagram', '6'],
+    ['a table', tableRound, 'table', 'A table', '2'],
+    ['a shape in parts', partsRound, 'img', 'A shape', '1'],
+  ] as const)('draws %s above the answers, named for what it is', async (_name, handler, role, label, right) => {
+    server.use(handler)
+    const { user } = openApp('/')
+    expect(await screen.findByRole(role, { name: label })).toBeInTheDocument()
+    await user.click(screen.getByRole('row', { name: new RegExp(`^${right}`) }))
+    expect(within(screen.getByRole('row', { name: new RegExp(`^${right}`) })).getByText('Right')).toBeInTheDocument()
   })
 
   it('asks which row has the most and takes the name of the right row', async () => {

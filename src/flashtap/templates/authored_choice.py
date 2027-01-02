@@ -27,11 +27,32 @@ from strata_python.templates import (
 )
 
 from flashtap import pictured
+from flashtap.mechanics import Drawing, GroupsDisplay, PictureRowDisplay, PlateDisplay, RowsDisplay, TakeAwayDisplay
+from flashtap.templates.helpers import strip_display_prefixes
 from flashtap.templates.quiet import QUIET_TILES, look_alike
 from flashtap.templates.registry import picture_or_none, response_option
 from flashtap.templates.worded import PLACEHOLDERS, worded
 
 Answer = Annotated[str, Field(min_length=1, max_length=60)]
+
+# The displays made of pictures. `sentence` is words, which `question` has, and `arranged` needs a place worked out for
+# every thing.
+CountedPictures = Annotated[
+    PictureRowDisplay | RowsDisplay | GroupsDisplay | PlateDisplay | TakeAwayDisplay, Field(discriminator="kind")
+]
+
+
+def _counted(display: CountedPictures) -> list[str]:
+    """Every picture `display` draws."""
+    match display:
+        case TakeAwayDisplay():
+            return [item.picture for item in display.items]
+        case GroupsDisplay():
+            return [ref for group in display.groups for ref in group]
+        case RowsDisplay():
+            return [ref for row in display.rows for ref in row]
+        case _:
+            return list(display.items)
 
 
 class AuthoredChoiceParams(PooledParams):
@@ -47,6 +68,23 @@ class AuthoredChoiceParams(PooledParams):
         description="Wrong tiles. A step's own `choices` (not a param) says how many tiles show; without it, all.",
     )
     picture: str = Field(default="", description="A picture above the question, such as `noto:cat` or `picture:kite`.")
+    drawing: Drawing | None = Field(
+        default=None,
+        description="A maths picture above the tiles in place of `picture`, by its `kind`: `ten_frame`, `number_line`, "
+        "`array`, `groups` (dots), `base_ten`, `tally`, `pictogram`, `bond`, `coins`, `length`, `fill` and the rest of "
+        "the board's own. It must agree with the answer: nothing checks it.",
+    )
+    things: CountedPictures | None = Field(
+        default=None,
+        description="Pictures of things to count above the tiles in place of `picture`: "
+        '`{"kind": "picture_row", "items": ["noto:cat", "noto:cat"]}`, or `rows`, `groups`, `plate` (five at most) or '
+        "`take_away` (each item with `gone` when crossed out).",
+    )
+    drawings: dict[str, Drawing] = Field(
+        default_factory=dict,
+        description="A maths picture drawn on a tile in place of its text, by that text: for every tile, or none. The "
+        "text is still what the tile is called.",
+    )
     pictures: dict[str, str] = Field(
         default_factory=dict,
         description="A picture drawn on a tile in place of its text, by that text, for a learner who cannot read yet: give every tile one "
@@ -89,6 +127,19 @@ class AuthoredChoiceParams(PooledParams):
             raise ValueError("`pictures` gives a picture for every tile, by its text, or for none.")
         if any(picture_or_none(ref) is None for ref in self.pictures.values()):
             raise ValueError("Each of `pictures` is one name with its set, such as `noto:cat` or `picture:kite`.")
+        if sum(map(bool, (self.picture, self.drawing, self.things))) > 1:
+            raise ValueError("Give one of `picture`, `drawing` and `things`: only one is drawn above the tiles.")
+        if self.hear and (self.drawing or self.things):
+            raise ValueError("`hear` is played by tapping the big picture, so it takes no `drawing` or `things`.")
+        counted = _counted(self.things) if self.things else []
+        if self.things and not counted and self.things.kind != "plate":
+            raise ValueError("`things` has nothing to count: an empty `plate` is how none at all is drawn.")
+        if any(picture_or_none(ref) is None for ref in counted):
+            raise ValueError("Each of `things` is one name with its set, such as `noto:cat` or `picture:kite`.")
+        if self.drawings and set(self.drawings) != set(tiles):
+            raise ValueError("`drawings` gives a drawing for every tile, by its text, or for none.")
+        if self.drawings and self.pictures:
+            raise ValueError("Tiles are drawn from `pictures` or from `drawings`, not both.")
         if unknown := sorted(set(self.said) - set(tiles)):
             raise ValueError(f"`said` names tiles that are not there: {', '.join(unknown)}.")
         stray = sorted(set(self.hints) - set(self.others))
@@ -225,11 +276,18 @@ class AuthoredChoiceGenerator:
             # `hear` is played by tapping the big picture, so a round with no picture shows the speaker to tap. The
             # picture is in `show` as well: a template with a built-in kind's id is drawn from that alone.
             stimulus=({"mark": p.highlight} if p.highlight else {})
+            | ({"drawing": p.drawing.model_dump(mode="json")} if p.drawing else {})
+            | ({"display": strip_display_prefixes(p.things.model_dump(mode="json"))} if p.things else {})
+            | (
+                {"option_drawings": {o.id: p.drawings[o.word].model_dump(mode="json") for o in options}}
+                if p.drawings
+                else {}
+            )
             | ({"show": shown} if (shown := picture or ("noto:speaker-high-volume" if p.hear else "")) else {})
             # Tiles drawn as pictures show no spelling, and need their names said.
             | (
                 {QUIET_TILES: True}
-                if not p.pictures and look_alike(p.answer, [t for t in tiles if t != p.answer])
+                if not (p.pictures or p.drawings) and look_alike(p.answer, [t for t in tiles if t != p.answer])
                 else {}
             ),
         )

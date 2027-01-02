@@ -38,7 +38,7 @@
 
 import { ArrowRight, Check } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type FocusEvent } from 'react'
-import { ArrayGrid, BranchingKey, CircuitBench, DaylightModel, FoodWeb, ParticleBox, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CueSign, CycleWheel, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, ReadyLight, SayAgain, SayPicture, SentenceBuilder, CAPITAL_KEY, STOP_KEY, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useShowing, useSpeaking, type ChoiceState, type CueSignName, type ClockTime, type PlaceState } from 'strata-react'
+import { ArrayGrid, BlockDiagram, BranchingKey, CountTable, Ruler, Thermometer, CircuitBench, DaylightModel, FoodWeb, ParticleBox, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CueSign, CycleWheel, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, ReadyLight, SayAgain, SayPicture, SentenceBuilder, CAPITAL_KEY, STOP_KEY, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useShowing, useSpeaking, type ChoiceState, type CueSignName, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type Taps, type TileGroup } from './round'
 import { Picture } from './Picture'
 import { FitScreen } from './FitScreen'
@@ -558,7 +558,8 @@ export const PICTURE = 'tile-picture mx-auto h-full w-full object-contain'
  */
 export function pictureNode(picture: string, className = PICTURE) {
   const kind = tileText(picture)
-  if (kind === 'sentence') return <span className="fit-line text-center" style={{ '--chars': picture.length } as CSSProperties}>{picture}</span>
+  // A block: inline, it sat on the line of the tile's own far larger type, low in the tile.
+  if (kind === 'sentence') return <span className="fit-line block text-center" style={{ '--chars': picture.length } as CSSProperties}>{picture}</span>
   // A story's answer (`wrapped`) is words, not a numeral: it is drawn as text and ChoiceGrid's `fitText` sizes it (below).
   if (kind === 'plain' || kind === 'wrapped') return picture
   return <Picture name={picture} label="" className={className} />
@@ -853,6 +854,12 @@ const DRAWN: Record<RoundDrawing['kind'], string> = {
   circuit: 'A circuit',
   key: 'A key of yes and no questions',
   book: 'A book with a part highlighted',
+  jumps: 'Jumps on a number line',
+  ruler: 'Something on a ruler',
+  thermometer: 'A thermometer',
+  blocks: 'A block diagram',
+  table: 'A table',
+  parts: 'A shape',
 }
 
 const CIRCUIT_PARTS = [
@@ -864,6 +871,7 @@ const CIRCUIT_PARTS = [
 const SHOWN_WIDTH: Record<RoundDrawing['kind'], string> = {
   money: 'w-48', coins: 'w-96', solid: 'w-48', fill: 'w-48', turn: 'w-48', balance: 'w-80', length: 'w-96', ten_frame: 'w-80', rekenrek: 'w-96', bond: 'w-80',
   tally: 'w-80', pictogram: 'w-96', base_ten: 'w-80', number_line: 'w-96', groups: 'w-96', array: 'w-80', food_web: 'w-96 max-w-full', particles: 'w-80', daylight: 'w-96 max-w-full', circuit: 'w-96 max-w-full', key: 'w-96 max-w-full', book: 'w-96',
+  jumps: 'w-96', ruler: 'w-96', thermometer: 'w-44', blocks: 'w-80', table: 'w-80', parts: 'w-48',
 }
 
 /**
@@ -946,6 +954,18 @@ export function DrawingView({ drawing, label, className }: { drawing: RoundDrawi
     case 'number_line':
       // The dot is the mark; a numeral sits under every `label_every`th tick, so the line is read, not guessed.
       return <NumberLine min={drawing.low} max={drawing.high} marks={[{ value: drawing.mark }]} labelEvery={drawing.label_every} label={label} className={className} />
+    case 'jumps':
+      return <NumberLine min={drawing.low} max={drawing.high} labelEvery={drawing.label_every} jumps={drawing.jumps.map(j => ({ from: j.start, to: j.end, label: j.label || undefined }))} label={label} className={className} />
+    case 'ruler':
+      return <Ruler length={drawing.ruler} divisions={1} thing={{ length: drawing.length, start: drawing.start, look: drawing.look }} label={label} className={className} />
+    case 'thermometer':
+      return <Thermometer value={drawing.value} min={drawing.low} max={drawing.high} step={drawing.step} labelEvery={drawing.label_every} label={label} className={className} />
+    case 'blocks':
+      return <BlockDiagram rows={drawing.rows} axis={drawing.axis} label={label} className={className} />
+    case 'table':
+      return <CountTable rows={drawing.rows} headings={[drawing.headings[0], drawing.headings[1]]} label={label} className={className} />
+    case 'parts':
+      return <FractionView fraction={drawing} label={label} className={className} />
     case 'groups':
       return <EqualGroups groups={drawing.groups} perGroup={drawing.per_group} label={label} className={className} />
     case 'particles':

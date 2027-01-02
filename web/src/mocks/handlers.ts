@@ -656,6 +656,21 @@ export const pictogramMostRound = http.get(at(paths.round), () => HttpResponse.j
 export const pictogramReadRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('pictogram_read')))
 export const tensOnesRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('tens_ones')))
 export const numberLineRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('number_line')))
+/** A question a template writes under one of the board's pictures to read from (0.171.0, `authored_choice`'s `drawing`). */
+const readFrom = (prompt: string, drawing: Round['drawing'], answer: string, others: string[]) =>
+  http.get(at(paths.round), () => {
+    const round = roundFor('number_line')
+    const [right, wrong] = [round.options.find(o => o.correct)!, round.options.find(o => !o.correct)!]
+    const options = [...others, answer].sort().map(word => ({ ...(word === answer ? right : wrong), id: word, picture: word, word }))
+    return HttpResponse.json({ ...round, prompt, say: prompt, drawing, options, answer, choices: options.length })
+  })
+const PETS = [{ label: 'Cats', value: 4 }, { label: 'Dogs', value: 6 }, { label: 'Fish', value: 2 }]
+export const jumpsRound = readFrom('Where do the jumps end?', { kind: 'jumps', low: 0, high: 10, label_every: 1, jumps: [4, 5, 6].map(start => ({ start, end: start + 1, label: '' })) }, '7', ['6', '8'])
+export const rulerRound = readFrom('How long is the ribbon?', { kind: 'ruler', length: 6, start: 0, ruler: 10, look: 'ribbon' }, '6 cm', ['5 cm', '7 cm'])
+export const thermometerRound = readFrom('How warm is it?', { kind: 'thermometer', value: 20, low: 0, high: 30, step: 5, label_every: 2 }, '20', ['10', '30'])
+export const blocksRound = readFrom('How many dogs?', { kind: 'blocks', rows: PETS, axis: true }, '6', ['4', '5'])
+export const tableRound = readFrom('How many fish?', { kind: 'table', rows: PETS, headings: ['Pet', 'How many'] }, '2', ['4', '6'])
+export const partsRound = readFrom('How many parts are coloured?', { kind: 'parts', shape: 'circle', parts: 4, shaded: [0], cut: 'strips' }, '1', ['2', '3'])
 export const groupsOfRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('groups_of')))
 /** A sentence to build from word tiles (`flashtap.sentence_build`). */
 export const sentenceRound = http.get(at(paths.round), () => {

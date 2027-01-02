@@ -8,6 +8,7 @@ describe('tileText: what a tile string is drawn as', () => {
     ['lucide:ear', 'picture'],
     ['4 + 2 = 6 + 0', 'sentence'],
     ['34 and 44', 'sentence'],
+    ['6 cm', 'sentence'], // an amount stays on one line
     ['7', 'plain'],
     ['Wednesday', 'plain'],
     ['police car', 'plain'],

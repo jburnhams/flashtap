@@ -1,5 +1,24 @@
 # Changelog
 
+## 2027-01-02: a question a template writes can show something to count or read (0.171.0)
+
+**Nine new Year 1 and 2 maths drafts asked about things that were not on the screen, and eight skills could not be asked at all**
+
+`flashtap.authored_choice` showed one catalogue picture at most. The board could already draw ten frames, number lines,
+arrays and the rest, for the built-in kinds only.
+
+- `src/flashtap/templates/authored_choice.py`: `drawing` (any of the board's maths pictures) or `things` (pictures to
+  count: a row, rows, groups, a plate, some crossed out) above the tiles, and `drawings` on every tile. One thing above
+  the tiles, and a drawing for every tile or none, or the odd one out is a clue.
+- `src/flashtap/mechanics.py` **new** drawings: `jumps` on a number line, something on a `ruler`, a `thermometer`, a block
+  diagram (`blocks`), a `table` and a shape in `parts`; each refuses what its picture could not draw. `web/play/Board.tsx` draws them
+  with strata-react, which has the first, second, fourth and fifth of them since the release this locks.
+- `src/flashtap/templates/runtime.py`: a template that is no built-in kind sends its tiles' drawings.
+- `web/play/fit.ts`: an amount ("6 cm") stays on one line however short. `web/play/Board.tsx`: a sum or an amount on a tile
+  is in the middle of it; it sat low, on the line of the tile's own larger type.
+- Tests, stories and baselines: **new** ones for the five pictures; those with a sum on their tiles moved up.
+- `docs/template-controls.md`, `web/openapi.json`, `web/src/api.generated.ts`.
+
 ## 2027-01-01: every place among the tiles wins as often as the next (0.170.0)
 
 **Trying the gentler number drafts at 400 rounds a step showed steps where the smallest tile was right up to three times in four**

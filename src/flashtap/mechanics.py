@@ -27,9 +27,9 @@ six is a reversal, not a miscount).
 from enum import StrEnum
 from itertools import combinations, pairwise, product
 from random import Random
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from strata_python.contracts import ApiModel
 
 from flashtap import lessonmodes
@@ -676,6 +676,110 @@ class BookDrawing(BaseModel):
     angle: Literal["", "front", "front-spine", "back", "back-spine", "left", "centre", "right"] = ""
 
 
+class LineJump(BaseModel):
+    """A jump along a number line, back when `end` is the smaller; `label` is words over it ("+2")."""
+
+    start: int = Field(ge=0)
+    end: int = Field(ge=0)
+    label: str = ""
+
+
+class JumpsDrawing(BaseModel):
+    """A number line with jumps over it (`NumberLine jumps`): counting on, back or in steps as a thing to see."""
+
+    kind: Literal["jumps"] = "jumps"
+    low: int = Field(default=0, ge=0)
+    high: int = Field(ge=1, le=100)
+    jumps: list[LineJump] = Field(min_length=1, max_length=12)
+    label_every: int = Field(default=1, ge=1)
+
+    @model_validator(mode="after")
+    def _on_the_line(self) -> Self:
+        for j in self.jumps:
+            if j.start == j.end or not all(self.low <= n <= self.high for n in (j.start, j.end)):
+                raise ValueError(f"A jump is between two numbers on the line, not {j.start} to {j.end}.")
+        return self
+
+
+class RulerDrawing(BaseModel):
+    """A ribbon or a pencil laid along a centimetre ruler (`Ruler thing`), from `start`. Only whole centimetres: between
+    two is a later skill, and millimetre marks are too fine to read on a small screen."""
+
+    kind: Literal["ruler"] = "ruler"
+    length: int = Field(ge=1, le=20, description="How long the thing is, in centimetres.")
+    start: int = Field(default=0, ge=0)
+    ruler: int = Field(default=10, ge=1, le=20, description="How long the ruler is.")
+    look: Literal["ribbon", "pencil"] = "ribbon"
+
+    @model_validator(mode="after")
+    def _on_the_ruler(self) -> Self:
+        if self.start + self.length > self.ruler:
+            raise ValueError(f"The thing ends at {self.start + self.length}, past the end of a {self.ruler} cm ruler.")
+        return self
+
+
+class ThermometerDrawing(BaseModel):
+    """A thermometer (`Thermometer`) to read: a mark every `step` degrees, a number on every `label_every`th."""
+
+    kind: Literal["thermometer"] = "thermometer"
+    value: int
+    low: int = 0
+    high: int = 30
+    step: int = Field(default=1, ge=1)
+    label_every: int = Field(default=5, ge=1)
+
+    @model_validator(mode="after")
+    def _on_the_scale(self) -> Self:
+        if not self.low <= self.value <= self.high or not self.step <= self.high - self.low <= 500 * self.step:
+            raise ValueError(f"{self.value} is not on a scale from {self.low} to {self.high} in steps of {self.step}.")
+        return self
+
+
+class BlocksDrawing(BaseModel):
+    """A block diagram (`BlockDiagram`): a column of blocks for each thing counted, numbers up the side with `axis`."""
+
+    kind: Literal["blocks"] = "blocks"
+    rows: list[PictogramRow] = Field(min_length=1, max_length=6)
+    axis: bool = True
+
+    @model_validator(mode="after")
+    def _fits(self) -> Self:
+        _counted_once(self.rows)
+        if any(r.value > 12 for r in self.rows):
+            raise ValueError("A column holds at most 12 blocks.")
+        return self
+
+
+class TableDrawing(BaseModel):
+    """A simple table (`CountTable`): what was counted beside how many."""
+
+    kind: Literal["table"] = "table"
+    rows: list[PictogramRow] = Field(min_length=1, max_length=8)
+    headings: tuple[str, str]
+
+    @model_validator(mode="after")
+    def _names_differ(self) -> Self:
+        _counted_once(self.rows)
+        return self
+
+
+class PartsDrawing(Fraction):
+    """`Fraction` as one of the drawings, so that a question a template writes can show a shape cut into parts."""
+
+    kind: Literal["parts"] = "parts"
+
+    @model_validator(mode="after")
+    def _shaded_are_parts(self) -> Self:
+        if len(set(self.shaded)) != len(self.shaded) or not all(0 <= n < self.parts for n in self.shaded):
+            raise ValueError(f"`shaded` lists parts from 0 to {self.parts - 1}, each once.")
+        return self
+
+
+def _counted_once(rows: list[PictogramRow]) -> None:
+    if len({r.label for r in rows}) != len(rows):
+        raise ValueError("Each thing in a chart is counted once: two rows have the same name.")
+
+
 Drawing = Annotated[
     MoneyDrawing
     | CoinsDrawing
@@ -698,7 +802,13 @@ Drawing = Annotated[
     | DaylightDrawing
     | CircuitDrawing
     | KeyDrawing
-    | BookDrawing,
+    | BookDrawing
+    | JumpsDrawing
+    | RulerDrawing
+    | ThermometerDrawing
+    | BlocksDrawing
+    | TableDrawing
+    | PartsDrawing,
     Field(discriminator="kind"),
 ]
 

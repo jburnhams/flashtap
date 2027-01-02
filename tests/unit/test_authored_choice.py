@@ -9,7 +9,7 @@ from pydantic import ValidationError
 from strata_python.templates import Step, Wording
 
 from flashtap.templates.registry import default_registry
-from flashtap.templates.runtime import build_template_round, built_round_to_api
+from flashtap.templates.runtime import TemplateRoundOut, build_template_round, built_round_to_api
 from tests._synthetic import synthetic_template
 
 POOL = [
@@ -272,3 +272,95 @@ def test_a_picture_with_no_artwork_yet_is_left_out_and_not_printed() -> None:
     shown = built_round_to_api(build_template_round(None, template.id, level=0, seed=3, spec_override=template))
     assert not (shown.stimulus or {}).get("show")
     assert shown.pictures == []
+
+
+def _served(params: dict[str, object]) -> TemplateRoundOut:
+    template = synthetic_template("syn_drawn", "flashtap.authored_choice", params=params)
+    return built_round_to_api(build_template_round(None, template.id, level=0, seed=3, spec_override=template))
+
+
+COUNTED = {"question": "How many altogether?", "answer": "5", "others": ["4", "6"]}
+
+
+def test_a_maths_picture_is_drawn_above_the_tiles() -> None:
+    line = {"kind": "number_line", "low": 0, "high": 10, "mark": 5, "label_every": 1}
+    out = _served({**COUNTED, "drawing": line})
+    assert (out.stimulus or {})["drawing"] == line
+    assert "show" not in (out.stimulus or {})  # the board draws one thing above the tiles
+
+
+def test_things_to_count_reach_the_board_with_their_picture_set() -> None:
+    groups = {"kind": "groups", "groups": [["noto:cat", "noto:cat"], ["noto:dog"]]}
+    assert _served({**COUNTED, "things": groups}).stimulus["display"] == groups
+    gone = {
+        "kind": "take_away",
+        "items": [{"picture": "noto:cat", "gone": False}, {"picture": "noto:cat", "gone": True}],
+    }
+    assert _served({**COUNTED, "things": gone}).stimulus["display"] == gone
+    nothing = {"kind": "plate", "items": []}
+    assert _served({**COUNTED, "answer": "0", "things": nothing}).stimulus["display"] == nothing
+
+
+def test_each_tile_may_be_drawn_and_keeps_its_name() -> None:
+    drawings = {n: {"kind": "ten_frame", "count": int(n)} for n in ("5", "4", "6")}
+    out = _served({**COUNTED, "drawings": drawings})
+    assert out.options
+    assert all(o.drawing == drawings[o.word] for o in out.options)
+    assert "option_drawings" not in (out.stimulus or {})
+
+
+@pytest.mark.parametrize(
+    ("extra", "says"),
+    [
+        ({"picture": "noto:cat", "drawing": {"kind": "tally", "count": 5}}, "only one is drawn"),
+        ({"hear": "five", "drawing": {"kind": "tally", "count": 5}}, "takes no `drawing`"),
+        ({"things": {"kind": "picture_row", "items": []}}, "nothing to count"),
+        ({"things": {"kind": "rows", "rows": [["a cat"]]}}, "one name with its set"),
+        ({"drawings": {"5": {"kind": "tally", "count": 5}}}, "for every tile"),
+        (
+            {
+                "drawings": {n: {"kind": "tally", "count": int(n)} for n in ("5", "4", "6")},
+                "pictures": {n: f"noto:{w}" for n, w in (("5", "cat"), ("4", "dog"), ("6", "cow"))},
+            },
+            "not both",
+        ),
+    ],
+)
+def test_what_is_drawn_is_one_thing_and_whole(extra: dict[str, object], says: str) -> None:
+    with pytest.raises(ValidationError, match=says):
+        default_registry().get("flashtap.authored_choice", 1).ParamsModel.model_validate({**COUNTED, **extra})
+
+
+@pytest.mark.parametrize(
+    ("drawing", "says"),
+    [
+        ({"kind": "jumps", "high": 10, "jumps": [{"start": 8, "end": 11}]}, "two numbers on the line"),
+        ({"kind": "jumps", "high": 10, "jumps": [{"start": 3, "end": 3}]}, "two numbers on the line"),
+        ({"kind": "ruler", "length": 9, "start": 2}, "past the end"),
+        ({"kind": "thermometer", "value": 31}, "not on a scale"),
+        ({"kind": "blocks", "rows": [{"label": "Cats", "value": 13}]}, "at most 12"),
+        ({"kind": "blocks", "rows": [{"label": "Cats", "value": 1}] * 2}, "same name"),
+        ({"kind": "table", "headings": ["Pet", "How many"], "rows": [{"label": "Cats", "value": 1}] * 2}, "same name"),
+        ({"kind": "parts", "shape": "circle", "parts": 4, "shaded": [4]}, "parts from 0 to 3"),
+    ],
+)
+def test_a_picture_to_read_from_that_cannot_be_drawn_is_refused(drawing: dict[str, object], says: str) -> None:
+    with pytest.raises(ValidationError, match=says):
+        default_registry().get("flashtap.authored_choice", 1).ParamsModel.model_validate(
+            {**COUNTED, "drawing": drawing}
+        )
+
+
+@pytest.mark.parametrize(
+    "drawing",
+    [
+        {"kind": "jumps", "low": 0, "high": 10, "jumps": [{"start": 4, "end": 5, "label": ""}], "label_every": 1},
+        {"kind": "ruler", "length": 5, "start": 0, "ruler": 10, "look": "ribbon"},
+        {"kind": "thermometer", "value": 5, "low": 0, "high": 30, "step": 1, "label_every": 5},
+        {"kind": "blocks", "rows": [{"label": "Cats", "value": 5}], "axis": True},
+        {"kind": "table", "rows": [{"label": "Cats", "value": 5}], "headings": ["Pet", "How many"]},
+        {"kind": "parts", "shape": "square", "parts": 2, "shaded": [0], "cut": "unequal"},
+    ],
+)
+def test_a_picture_to_read_from_reaches_the_board(drawing: dict[str, object]) -> None:
+    assert (_served({**COUNTED, "drawing": drawing}).stimulus or {})["drawing"] == drawing

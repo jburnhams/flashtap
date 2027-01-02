@@ -443,6 +443,36 @@
     "title": "BaseTenDrawing",
     "type": "object"
    },
+   "BlocksDrawing": {
+    "description": "A block diagram (`BlockDiagram`): a column of blocks for each thing counted, numbers up the side with `axis`.",
+    "properties": {
+     "axis": {
+      "default": true,
+      "title": "Axis",
+      "type": "boolean"
+     },
+     "kind": {
+      "const": "blocks",
+      "default": "blocks",
+      "title": "Kind",
+      "type": "string"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/PictogramRow"
+      },
+      "maxItems": 6,
+      "minItems": 1,
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "rows"
+    ],
+    "title": "BlocksDrawing",
+    "type": "object"
+   },
    "BondDrawing": {
     "description": "A number bond (`NumberBond`): the whole, and two parts. A `None` part or whole is left empty for the learner to\nfind (a hidden whole needs both parts).",
     "properties": {
@@ -3441,6 +3471,50 @@
     "title": "Journey",
     "type": "object"
    },
+   "JumpsDrawing": {
+    "description": "A number line with jumps over it (`NumberLine jumps`): counting on, back or in steps as a thing to see.",
+    "properties": {
+     "high": {
+      "maximum": 100.0,
+      "minimum": 1.0,
+      "title": "High",
+      "type": "integer"
+     },
+     "jumps": {
+      "items": {
+       "$ref": "#/components/schemas/LineJump"
+      },
+      "maxItems": 12,
+      "minItems": 1,
+      "title": "Jumps",
+      "type": "array"
+     },
+     "kind": {
+      "const": "jumps",
+      "default": "jumps",
+      "title": "Kind",
+      "type": "string"
+     },
+     "label_every": {
+      "default": 1,
+      "minimum": 1.0,
+      "title": "Label Every",
+      "type": "integer"
+     },
+     "low": {
+      "default": 0,
+      "minimum": 0.0,
+      "title": "Low",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "high",
+     "jumps"
+    ],
+    "title": "JumpsDrawing",
+    "type": "object"
+   },
    "KeyDrawing": {
     "description": "A yes/no key (`BranchingKey`, only to read).",
     "properties": {
@@ -4069,6 +4143,32 @@
      "length"
     ],
     "title": "LengthDrawing",
+    "type": "object"
+   },
+   "LineJump": {
+    "description": "A jump along a number line, back when `end` is the smaller; `label` is words over it (\"+2\").",
+    "properties": {
+     "end": {
+      "minimum": 0.0,
+      "title": "End",
+      "type": "integer"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "start": {
+      "minimum": 0.0,
+      "title": "Start",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "start",
+     "end"
+    ],
+    "title": "LineJump",
     "type": "object"
    },
    "Logged": {
@@ -5737,6 +5837,7 @@
           "array": "#/components/schemas/ArrayDrawing",
           "balance": "#/components/schemas/BalanceDrawing",
           "base_ten": "#/components/schemas/BaseTenDrawing",
+          "blocks": "#/components/schemas/BlocksDrawing",
           "bond": "#/components/schemas/BondDrawing",
           "book": "#/components/schemas/BookDrawing",
           "circuit": "#/components/schemas/CircuitDrawing",
@@ -5745,16 +5846,21 @@
           "fill": "#/components/schemas/FillDrawing",
           "food_web": "#/components/schemas/FoodWebDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
+          "jumps": "#/components/schemas/JumpsDrawing",
           "key": "#/components/schemas/KeyDrawing",
           "length": "#/components/schemas/LengthDrawing",
           "money": "#/components/schemas/MoneyDrawing",
           "number_line": "#/components/schemas/NumberLineDrawing",
           "particles": "#/components/schemas/ParticleDrawing",
+          "parts": "#/components/schemas/PartsDrawing",
           "pictogram": "#/components/schemas/PictogramDrawing",
           "rekenrek": "#/components/schemas/RekenrekDrawing",
+          "ruler": "#/components/schemas/RulerDrawing",
           "solid": "#/components/schemas/SolidDrawing",
+          "table": "#/components/schemas/TableDrawing",
           "tally": "#/components/schemas/TallyDrawing",
           "ten_frame": "#/components/schemas/TenFrameDrawing",
+          "thermometer": "#/components/schemas/ThermometerDrawing",
           "turn": "#/components/schemas/TurnDrawing"
          },
          "propertyName": "kind"
@@ -5825,6 +5931,24 @@
          },
          {
           "$ref": "#/components/schemas/BookDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/JumpsDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/RulerDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/ThermometerDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/BlocksDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/TableDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/PartsDrawing"
          }
         ]
        },
@@ -6384,6 +6508,59 @@
     "title": "ParticleDrawing",
     "type": "object"
    },
+   "PartsDrawing": {
+    "description": "`Fraction` as one of the drawings, so that a question a template writes can show a shape cut into parts.",
+    "properties": {
+     "cut": {
+      "default": "strips",
+      "enum": [
+       "strips",
+       "rows",
+       "grid",
+       "diagonal",
+       "unequal"
+      ],
+      "title": "Cut",
+      "type": "string"
+     },
+     "kind": {
+      "const": "parts",
+      "default": "parts",
+      "title": "Kind",
+      "type": "string"
+     },
+     "parts": {
+      "maximum": 8.0,
+      "minimum": 1.0,
+      "title": "Parts",
+      "type": "integer"
+     },
+     "shaded": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Shaded",
+      "type": "array"
+     },
+     "shape": {
+      "enum": [
+       "circle",
+       "square",
+       "rectangle",
+       "triangle"
+      ],
+      "title": "Shape",
+      "type": "string"
+     }
+    },
+    "required": [
+     "shape",
+     "parts",
+     "shaded"
+    ],
+    "title": "PartsDrawing",
+    "type": "object"
+   },
    "PathEvent": {
     "description": "One move the player made along a learner's journey.",
     "properties": {
@@ -6794,6 +6971,7 @@
           "array": "#/components/schemas/ArrayDrawing",
           "balance": "#/components/schemas/BalanceDrawing",
           "base_ten": "#/components/schemas/BaseTenDrawing",
+          "blocks": "#/components/schemas/BlocksDrawing",
           "bond": "#/components/schemas/BondDrawing",
           "book": "#/components/schemas/BookDrawing",
           "circuit": "#/components/schemas/CircuitDrawing",
@@ -6802,16 +6980,21 @@
           "fill": "#/components/schemas/FillDrawing",
           "food_web": "#/components/schemas/FoodWebDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
+          "jumps": "#/components/schemas/JumpsDrawing",
           "key": "#/components/schemas/KeyDrawing",
           "length": "#/components/schemas/LengthDrawing",
           "money": "#/components/schemas/MoneyDrawing",
           "number_line": "#/components/schemas/NumberLineDrawing",
           "particles": "#/components/schemas/ParticleDrawing",
+          "parts": "#/components/schemas/PartsDrawing",
           "pictogram": "#/components/schemas/PictogramDrawing",
           "rekenrek": "#/components/schemas/RekenrekDrawing",
+          "ruler": "#/components/schemas/RulerDrawing",
           "solid": "#/components/schemas/SolidDrawing",
+          "table": "#/components/schemas/TableDrawing",
           "tally": "#/components/schemas/TallyDrawing",
           "ten_frame": "#/components/schemas/TenFrameDrawing",
+          "thermometer": "#/components/schemas/ThermometerDrawing",
           "turn": "#/components/schemas/TurnDrawing"
          },
          "propertyName": "kind"
@@ -6882,6 +7065,24 @@
          },
          {
           "$ref": "#/components/schemas/BookDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/JumpsDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/RulerDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/ThermometerDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/BlocksDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/TableDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/PartsDrawing"
          }
         ]
        },
@@ -8144,6 +8345,7 @@
           "array": "#/components/schemas/ArrayDrawing",
           "balance": "#/components/schemas/BalanceDrawing",
           "base_ten": "#/components/schemas/BaseTenDrawing",
+          "blocks": "#/components/schemas/BlocksDrawing",
           "bond": "#/components/schemas/BondDrawing",
           "book": "#/components/schemas/BookDrawing",
           "circuit": "#/components/schemas/CircuitDrawing",
@@ -8152,16 +8354,21 @@
           "fill": "#/components/schemas/FillDrawing",
           "food_web": "#/components/schemas/FoodWebDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
+          "jumps": "#/components/schemas/JumpsDrawing",
           "key": "#/components/schemas/KeyDrawing",
           "length": "#/components/schemas/LengthDrawing",
           "money": "#/components/schemas/MoneyDrawing",
           "number_line": "#/components/schemas/NumberLineDrawing",
           "particles": "#/components/schemas/ParticleDrawing",
+          "parts": "#/components/schemas/PartsDrawing",
           "pictogram": "#/components/schemas/PictogramDrawing",
           "rekenrek": "#/components/schemas/RekenrekDrawing",
+          "ruler": "#/components/schemas/RulerDrawing",
           "solid": "#/components/schemas/SolidDrawing",
+          "table": "#/components/schemas/TableDrawing",
           "tally": "#/components/schemas/TallyDrawing",
           "ten_frame": "#/components/schemas/TenFrameDrawing",
+          "thermometer": "#/components/schemas/ThermometerDrawing",
           "turn": "#/components/schemas/TurnDrawing"
          },
          "propertyName": "kind"
@@ -8232,6 +8439,24 @@
          },
          {
           "$ref": "#/components/schemas/BookDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/JumpsDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/RulerDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/ThermometerDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/BlocksDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/TableDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/PartsDrawing"
          }
         ]
        },
@@ -8626,6 +8851,52 @@
      }
     },
     "title": "Rule",
+    "type": "object"
+   },
+   "RulerDrawing": {
+    "description": "A ribbon or a pencil laid along a centimetre ruler (`Ruler thing`), from `start`. Only whole centimetres: between\ntwo is a later skill, and millimetre marks are too fine to read on a small screen.",
+    "properties": {
+     "kind": {
+      "const": "ruler",
+      "default": "ruler",
+      "title": "Kind",
+      "type": "string"
+     },
+     "length": {
+      "description": "How long the thing is, in centimetres.",
+      "maximum": 20.0,
+      "minimum": 1.0,
+      "title": "Length",
+      "type": "integer"
+     },
+     "look": {
+      "default": "ribbon",
+      "enum": [
+       "ribbon",
+       "pencil"
+      ],
+      "title": "Look",
+      "type": "string"
+     },
+     "ruler": {
+      "default": 10,
+      "description": "How long the ruler is.",
+      "maximum": 20.0,
+      "minimum": 1.0,
+      "title": "Ruler",
+      "type": "integer"
+     },
+     "start": {
+      "default": 0,
+      "minimum": 0.0,
+      "title": "Start",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "length"
+    ],
+    "title": "RulerDrawing",
     "type": "object"
    },
    "RunIn": {
@@ -10251,6 +10522,46 @@
     "title": "StructureOut",
     "type": "object"
    },
+   "TableDrawing": {
+    "description": "A simple table (`CountTable`): what was counted beside how many.",
+    "properties": {
+     "headings": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Headings",
+      "type": "array"
+     },
+     "kind": {
+      "const": "table",
+      "default": "table",
+      "title": "Kind",
+      "type": "string"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/PictogramRow"
+      },
+      "maxItems": 8,
+      "minItems": 1,
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "rows",
+     "headings"
+    ],
+    "title": "TableDrawing",
+    "type": "object"
+   },
    "TakeAwayDisplay": {
     "properties": {
      "items": {
@@ -11489,6 +11800,48 @@
      "count"
     ],
     "title": "TenFrameDrawing",
+    "type": "object"
+   },
+   "ThermometerDrawing": {
+    "description": "A thermometer (`Thermometer`) to read: a mark every `step` degrees, a number on every `label_every`th.",
+    "properties": {
+     "high": {
+      "default": 30,
+      "title": "High",
+      "type": "integer"
+     },
+     "kind": {
+      "const": "thermometer",
+      "default": "thermometer",
+      "title": "Kind",
+      "type": "string"
+     },
+     "label_every": {
+      "default": 5,
+      "minimum": 1.0,
+      "title": "Label Every",
+      "type": "integer"
+     },
+     "low": {
+      "default": 0,
+      "title": "Low",
+      "type": "integer"
+     },
+     "step": {
+      "default": 1,
+      "minimum": 1.0,
+      "title": "Step",
+      "type": "integer"
+     },
+     "value": {
+      "title": "Value",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "value"
+    ],
+    "title": "ThermometerDrawing",
     "type": "object"
    },
    "TileGroup": {

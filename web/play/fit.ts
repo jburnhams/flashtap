@@ -9,6 +9,8 @@
 export const PICTURE_NAME = /^(noto|lucide|art):[a-z0-9-]+$/
 /** A number sentence ("4 + 2 = 6 + 0", "34 and 44"): numerals and a space, never a picture name. */
 const SENTENCE = /^(?=.*\d)(?=.* )[\d?+−=<> a-z]+$/
+/** An amount and its unit ("6 cm"), however short: broken over two lines it reads as two things. */
+const AMOUNT = /^\d+ [a-z]+$/
 /** Text longer than a word or two that wraps on its tile: a story's answer ("The glue held it"). */
 export const WRAPS_FROM = 12
 
@@ -20,7 +22,7 @@ export type TileText =
 
 /** What a tile's `picture` string is, which decides how it is drawn. */
 export function tileText(picture: string): TileText {
-  if (SENTENCE.test(picture) && picture.length > 5) return 'sentence'
+  if (AMOUNT.test(picture) || (SENTENCE.test(picture) && picture.length > 5)) return 'sentence'
   if (PICTURE_NAME.test(picture)) return 'picture'
   // A run of picture names (a group of bananas) is drawn by its own view, not as words.
   if (picture.split(' ').every(t => PICTURE_NAME.test(t))) return 'plain'
