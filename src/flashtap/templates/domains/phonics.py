@@ -459,6 +459,9 @@ def _start_traps(t: Thing) -> tuple[Thing, ...]:
 # Count the sounds
 
 
+MOST_COUNTED = 5  # the most sounds in a word to count
+
+
 @cache
 def _countable(top: int) -> tuple[Thing, ...]:
     # x is two sounds, and a word of one (ear, eye) leaves nothing to count
@@ -473,7 +476,8 @@ def _countable(top: int) -> tuple[Thing, ...]:
         )
     if top == TWO_LETTER_SOUNDS:
         return tuple(t for t in things if _two_letters(t) and len(t.sounds) <= 3)
-    return tuple(t for t in things if _two_letters(t))  # every one with more letters than sounds, up to five sounds
+    # every one with more letters than sounds; six ("monster") is past what the step says and the numbers it offers
+    return tuple(t for t in things if _two_letters(t) and len(t.sounds) <= MOST_COUNTED)
 
 
 def count_sounds(rng: random.Random, choices: int, top: int | None = None) -> Body:

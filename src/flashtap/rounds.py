@@ -1258,7 +1258,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=phonics.MOST,
         ),
         Template(
-            Mode.COUNT_SOUNDS, 2, Mechanic.SELECT_ONE, "Count the sounds", "Hear a word and tap how many sounds it has",
+            Mode.COUNT_SOUNDS, 3, Mechanic.SELECT_ONE, "Count the sounds", "Hear a word and tap how many sounds it has",
             (("literacy.phonemic.segment_oral", P), ("language.vocabulary.receptive", C)), _native_build,
             _steps((2, "two or three sounds", phonics.ONE_LETTER_EACH), (3, "two or three sounds", phonics.ONE_LETTER_EACH),
                    (3, "two letters for a sound", phonics.TWO_LETTER_SOUNDS), (4, "up to five sounds", phonics.LONGER)),
