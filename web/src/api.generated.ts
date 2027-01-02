@@ -3074,6 +3074,7 @@ export interface components {
             places: components["schemas"]["MapPlace"][];
             /** Regions */
             regions: components["schemas"]["MapRegion"][];
+            squares: components["schemas"]["MapSquares"] | null;
             /** Title */
             title: string;
         };
@@ -3105,6 +3106,17 @@ export interface components {
                 number,
                 number
             ][];
+        };
+        /**
+         * MapSquares
+         * @description A plan ruled into squares: a letter under each column from A, a number beside each row, 1 at the bottom. The
+         *     board draws them in a margin half a square wide on the left and below, with a tenth of one on the other sides.
+         */
+        MapSquares: {
+            /** Columns */
+            columns: number;
+            /** Rows */
+            rows: number;
         };
         /** Mark */
         Mark: {
@@ -3425,7 +3437,7 @@ export interface components {
              */
             distractor: string;
             /** Drawing */
-            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["DaylightDrawing"] | components["schemas"]["CircuitDrawing"] | components["schemas"]["GlobeDrawing"] | components["schemas"]["KeyDrawing"] | components["schemas"]["BookDrawing"] | components["schemas"]["JumpsDrawing"] | components["schemas"]["RulerDrawing"] | components["schemas"]["ThermometerDrawing"] | components["schemas"]["BlocksDrawing"] | components["schemas"]["TableDrawing"] | components["schemas"]["PartsDrawing"]) | null;
+            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["DaylightDrawing"] | components["schemas"]["CircuitDrawing"] | components["schemas"]["GlobeDrawing"] | components["schemas"]["KeyDrawing"] | components["schemas"]["BookDrawing"] | components["schemas"]["JumpsDrawing"] | components["schemas"]["RulerDrawing"] | components["schemas"]["ThermometerDrawing"] | components["schemas"]["BlocksDrawing"] | components["schemas"]["TableDrawing"] | components["schemas"]["PartsDrawing"] | components["schemas"]["ShapeDrawing"]) | null;
             /** Feedback */
             feedback: string;
             fraction?: components["schemas"]["Fraction"] | null;
@@ -3823,7 +3835,7 @@ export interface components {
              */
             caption: string;
             /** Drawing */
-            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["DaylightDrawing"] | components["schemas"]["CircuitDrawing"] | components["schemas"]["GlobeDrawing"] | components["schemas"]["KeyDrawing"] | components["schemas"]["BookDrawing"] | components["schemas"]["JumpsDrawing"] | components["schemas"]["RulerDrawing"] | components["schemas"]["ThermometerDrawing"] | components["schemas"]["BlocksDrawing"] | components["schemas"]["TableDrawing"] | components["schemas"]["PartsDrawing"]) | null;
+            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["DaylightDrawing"] | components["schemas"]["CircuitDrawing"] | components["schemas"]["GlobeDrawing"] | components["schemas"]["KeyDrawing"] | components["schemas"]["BookDrawing"] | components["schemas"]["JumpsDrawing"] | components["schemas"]["RulerDrawing"] | components["schemas"]["ThermometerDrawing"] | components["schemas"]["BlocksDrawing"] | components["schemas"]["TableDrawing"] | components["schemas"]["PartsDrawing"] | components["schemas"]["ShapeDrawing"]) | null;
             /** Id */
             id: string;
             /** Picture */
@@ -4322,7 +4334,7 @@ export interface components {
              */
             done_feedback: string;
             /** Drawing */
-            drawing: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["DaylightDrawing"] | components["schemas"]["CircuitDrawing"] | components["schemas"]["GlobeDrawing"] | components["schemas"]["KeyDrawing"] | components["schemas"]["BookDrawing"] | components["schemas"]["JumpsDrawing"] | components["schemas"]["RulerDrawing"] | components["schemas"]["ThermometerDrawing"] | components["schemas"]["BlocksDrawing"] | components["schemas"]["TableDrawing"] | components["schemas"]["PartsDrawing"]) | null;
+            drawing: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["DaylightDrawing"] | components["schemas"]["CircuitDrawing"] | components["schemas"]["GlobeDrawing"] | components["schemas"]["KeyDrawing"] | components["schemas"]["BookDrawing"] | components["schemas"]["JumpsDrawing"] | components["schemas"]["RulerDrawing"] | components["schemas"]["ThermometerDrawing"] | components["schemas"]["BlocksDrawing"] | components["schemas"]["TableDrawing"] | components["schemas"]["PartsDrawing"] | components["schemas"]["ShapeDrawing"]) | null;
             experiment: components["schemas"]["ExperimentPicture"] | null;
             /** Exposure Ms */
             exposure_ms: number | null;
@@ -4748,6 +4760,46 @@ export interface components {
          * @enum {string}
          */
         SetAside: "prerequisite_gap" | "frustration_guard" | "just_played" | "held_out" | "not_yet" | "area_full" | "new_lately" | "later_on_path" | "learning_enough" | "familiar_due" | "sounds_unvoiced" | "draft" | "disabled" | "kind_full" | "taste_turn" | "coverage";
+        /**
+         * ShapeDrawing
+         * @description A flat shape (`FlatShape`) at a `size`, turned or stretched: the same shape in another size, or one seldom seen
+         *     resting on its corner.
+         */
+        ShapeDrawing: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "shape";
+            /**
+             * Ratio
+             * @description Width to height, for an `ellipse`, `rectangle`, `right_triangle`, `rhombus`, `parallelogram`, `trapezium` or `kite`.
+             */
+            ratio?: number | null;
+            /**
+             * Rotate
+             * @description Degrees clockwise.
+             * @default 0
+             */
+            rotate: number;
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "circle" | "ellipse" | "semicircle" | "square" | "rectangle" | "triangle" | "right_triangle" | "rhombus" | "parallelogram" | "trapezium" | "kite" | "regular" | "star";
+            /**
+             * Sides
+             * @description Of a `regular` shape, or the points of a `star`.
+             * @default 5
+             */
+            sides: number;
+            /**
+             * Size
+             * @description Its share of the tile, as a percentage.
+             * @default 100
+             */
+            size: number;
+        };
         /** SimReport */
         SimReport: {
             /** Attempts */

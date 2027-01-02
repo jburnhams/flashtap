@@ -340,14 +340,14 @@ def _sample_responses_for_key(key: Mapping[str, Any]) -> SampleResponses:
     placement = {str(plc["takes"][0]): str(plc["id"]) for plc in places_raw}
     expected = [str(item) for item in cast("list[Any]", key["expected_order"])]
     reversed_order = list(reversed(expected))
-    swapped_order = [expected[1], expected[0], *expected[2:]]
+    traps = [TrapResponse(response={"order": reversed_order}, misconception="reversed")]
+    if len(expected) > 2:  # two swapped are two reversed
+        swapped_order = [expected[1], expected[0], *expected[2:]]
+        traps.append(TrapResponse(response={"order": swapped_order}, misconception="adjacent_swap"))
     return SampleResponses(
         valid=({"placement": placement}, {"order": expected}),
         invalid=({"placement": {}}, {"order": reversed_order}),
-        traps=(
-            TrapResponse(response={"order": reversed_order}, misconception="reversed"),
-            TrapResponse(response={"order": swapped_order}, misconception="adjacent_swap"),
-        ),
+        traps=tuple(traps),
     )
 
 
@@ -643,7 +643,7 @@ class DatesGenerator:
             names = dates.DAYS if p.mode == "days" else dates.MONTHS
             prefix = "d" if names is dates.DAYS else "m"
             most = dates.ORDER_MOST_DAYS if names is dates.DAYS else dates.ORDER_MOST_MONTHS
-            k = max(3, min(most, choices))
+            k = max(2, min(most, choices))
             start = _date_start(rng, names, p.top)
             run = [(start + i) % len(names) for i in range(k)]
             raw_pieces = [Piece(id=f"{prefix}_{names[i].lower()}", picture=names[i], word=names[i]) for i in run]
@@ -652,6 +652,8 @@ class DatesGenerator:
                 Place(id=ordinal, picture="", word=ordinal, takes=[f"{prefix}_{names[i].lower()}"], holds=1)
                 for ordinal, i in zip(dates.ORDINALS, run, strict=False)
             ]
+            # Two cards too, though they are then always the other way round: no pile starts in its answer's order (the
+            # owner, `mechanics.looks_solved`), and two are only a first look at what ordering is.
             ordered_pieces = unsolved(rng, raw_pieces, raw_places)
             level = dates.CUE_NONE if start + k > len(names) else p.cue
             built_pieces: list[BuiltPiece] = []

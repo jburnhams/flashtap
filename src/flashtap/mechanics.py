@@ -838,6 +838,25 @@ class TableDrawing(BaseModel):
         return self
 
 
+FlatShapeName = Literal[
+    "circle",
+    "ellipse",
+    "semicircle",
+    "square",
+    "rectangle",
+    "triangle",
+    "right_triangle",
+    "rhombus",
+    "parallelogram",
+    "trapezium",
+    "kite",
+    "regular",
+    "star",
+]
+# The shapes that can be longer or thinner and still have their name.
+STRETCHED = frozenset({"ellipse", "rectangle", "right_triangle", "rhombus", "parallelogram", "trapezium", "kite"})
+
+
 class PartsDrawing(Fraction):
     """`Fraction` as one of the drawings, so that a question a template writes can show a shape cut into parts."""
 
@@ -847,6 +866,36 @@ class PartsDrawing(Fraction):
     def _shaded_are_parts(self) -> Self:
         if len(set(self.shaded)) != len(self.shaded) or not all(0 <= n < self.parts for n in self.shaded):
             raise ValueError(f"`shaded` lists parts from 0 to {self.parts - 1}, each once.")
+        return self
+
+
+class ShapeDrawing(BaseModel):
+    """A flat shape (`FlatShape`) at a `size`, turned or stretched: the same shape in another size, or one seldom seen
+    resting on its corner."""
+
+    kind: Literal["shape"] = "shape"
+    shape: FlatShapeName
+    sides: int = Field(default=5, ge=3, le=12, description="Of a `regular` shape, or the points of a `star`.")
+    ratio: float | None = Field(
+        default=None,
+        ge=0.25,
+        le=4,
+        description="Width to height, for an `ellipse`, `rectangle`, `right_triangle`, `rhombus`, `parallelogram`, "
+        "`trapezium` or `kite`.",
+    )
+    rotate: int = Field(default=0, ge=-360, le=360, description="Degrees clockwise.")
+    size: int = Field(default=100, ge=30, le=100, description="Its share of the tile, as a percentage.")
+
+    @model_validator(mode="after")
+    def _has_what_it_is_given(self) -> Self:
+        if self.ratio is not None and self.shape not in STRETCHED:
+            raise ValueError(f"`ratio` is only for {', '.join(sorted(STRETCHED))}: a {self.shape} has one shape.")
+        if self.ratio == 1 and self.shape in ("ellipse", "rectangle", "rhombus"):
+            raise ValueError(
+                f"A {self.shape} of `ratio` 1 is drawn as a circle or a square: ask for that, or stretch it."
+            )
+        if self.sides != 5 and self.shape not in ("regular", "star"):
+            raise ValueError("`sides` is only for a `regular` shape or a `star`.")
         return self
 
 
@@ -884,7 +933,8 @@ Drawing = Annotated[
     | ThermometerDrawing
     | BlocksDrawing
     | TableDrawing
-    | PartsDrawing,
+    | PartsDrawing
+    | ShapeDrawing,
     Field(discriminator="kind"),
 ]
 
@@ -1024,6 +1074,14 @@ class MapPlace(ApiModel):
     y: float
 
 
+class MapSquares(ApiModel):
+    """A plan ruled into squares: a letter under each column from A, a number beside each row, 1 at the bottom. The
+    board draws them in a margin half a square wide on the left and below, with a tenth of one on the other sides."""
+
+    columns: int = Field(ge=2, le=6)
+    rows: int = Field(ge=2, le=6)
+
+
 class MapPicture(ApiModel):
     """A map drawn from its regions (0.98.0: Find the country, Find the continent), so a tap is the answer: the region
     tapped is the option chosen. `aspect` is its width over its height. `image` names strata-etch's picture of it
@@ -1035,6 +1093,7 @@ class MapPicture(ApiModel):
     image: str = ""
     places: list[MapPlace] = Field(default_factory=list[MapPlace])
     compass: bool = False  # north is up, and a compass says so
+    squares: MapSquares | None = None  # ruled into squares with a letter and a number each
 
 
 class SentenceTiles(ApiModel):

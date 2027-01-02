@@ -1,4 +1,4 @@
-import { fitGrid } from '../../play/fit'
+import { coinWidth, fitGrid } from '../../play/fit'
 import { describe, expect, it } from 'vitest'
 import { longestSharedLine, promptSize, tileText, WRAPS_FROM, longestSharedWord, sharedWordSize } from '../../play/fit'
 
@@ -8,6 +8,7 @@ describe('tileText: what a tile string is drawn as', () => {
     ['lucide:ear', 'picture'],
     ['4 + 2 = 6 + 0', 'sentence'],
     ['34 and 44', 'sentence'],
+    ['2 + 4', 'sentence'],
     ['6 cm', 'sentence'], // an amount stays on one line
     ['7', 'plain'],
     ['Wednesday', 'plain'],
@@ -72,5 +73,11 @@ describe('a round of picture tiles', () => {
   it('is laid out in one row up to four, and two beyond, fewer across on a phone', () => {
     expect(fitGrid(4)).toEqual({ '--wide': 4, '--deep': 1, '--narrow': 2, '--tall': 2 })
     expect(fitGrid(6)).toEqual({ '--wide': 3, '--deep': 2, '--narrow': 3, '--tall': 2 })
+  })
+})
+
+describe('coinWidth: a coin is as large as the fullest tile lets it be', () => {
+  it.each([[1, 'w-[70%]'], [2, 'w-[44%]'], [4, 'w-[44%]'], [5, 'w-[28%]'], [0, 'w-[28%]']])('%s coins', (most, width) => {
+    expect(coinWidth(most)).toBe(width)
   })
 })

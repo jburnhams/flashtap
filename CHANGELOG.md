@@ -1,5 +1,26 @@
 # Changelog
 
+## 2027-01-02: the same shape in another size, and squares on a plan (0.173.0)
+
+**Two Key Stage 1 skills no generator could ask, and a first step of days with two to order**
+
+- `src/flashtap/mechanics.py`: **new** drawing `shape`, a flat shape at a size, turned or stretched, for
+  `authored_choice`; `MapPicture.squares`, a plan ruled into squares. `web/play/Board.tsx` draws both.
+- `src/flashtap/templates/families/maps_cycles.py`: `flashtap.hotspot_map` variant `squares`: tap the square with a letter
+  and a number, or say which square a thing is in; `side` is 2 to 4.
+- `src/flashtap/templates/families/charts_dates_timekeeping.py`: days and months in order may start with two; a step that
+  asked for two had three.
+  From review: with three squares or more to pick from, one wrong square shares the letter and another the number, so both
+  are read; a tap on a square may come as a point. A screen reader hears where each thing on the plan is, and what is
+  seen of a shape, never the name that may be the answer.
+- `web/play/Board.tsx`, `web/play/fit.ts`, from trying 22 new drafts on screen: pictures in boxed groups have a size (pairs
+  grew until they ran off the screen); coins and arrays on tiles share one scale, as large as fits; a tall picture of tens
+  and ones no longer shrinks the question; a sum as short as "2 + 4" stays on one line.
+  `web/tests/visual/baselines/`: Count the groups and Tens and ones changed for this.
+- `tests/unit/test_compass_plan.py`, `test_authored_choice.py`, `test_templates_charts_dates_timekeeping.py`, `test_templates_maps_cycles.py`, `web/tests/integration/maps.test.tsx`,
+  `charts.test.tsx`, `web/tests/unit/fit.test.ts`: these. `web/src/mocks/`, `web/stories/play.stories.tsx`, `web/tests/visual/baselines/`: **new** rounds and
+  pictures of them. `docs/template-controls.md`, `web/openapi.json`, `web/src/api.generated.ts`; `pyproject.toml`, `uv.lock`: 0.173.0.
+
 ## 2027-01-02: a question a template writes can show something to count or read (0.172.0)
 
 **Nine new Year 1 and 2 maths drafts asked about things that were not on the screen, and eight skills could not be asked at all**

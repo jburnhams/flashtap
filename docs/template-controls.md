@@ -113,7 +113,7 @@ Write the question instead: `flashtap.authored_choice` (a question and its answe
 (`{"kind": "picture_row", "items": ["noto:cat", "noto:cat"]}`, `rows`, `groups`, `plate`, or `take_away` with the ones
 that went crossed out), or `drawing`, a maths picture by its `kind`: `ten_frame`, `number_line`, `jumps` (counting on,
 back or in steps), `array`, `groups`, `base_ten`, `bond`, `tally`, `pictogram`, `blocks` (a block diagram), `table`,
-`ruler`, `thermometer`, `parts` (a shape cut up, parts shaded), `coins`, `length`, `fill`,
+`ruler`, `thermometer`, `parts` (a shape cut up, parts shaded), `shape` (a flat shape at a `size`, turned by `rotate`), `coins`, `length`, `fill`,
 `money`, `solid`, `balance`, `rekenrek` and `turn` (`src/flashtap/mechanics.py`; the science pictures, the globe and the
 book have generators of their own). `drawings` puts one on every tile in
 place of its text, for "which picture shows it?". Nothing checks that a picture agrees with the answer.

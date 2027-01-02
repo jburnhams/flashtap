@@ -104,7 +104,7 @@ describe('A north-up plan', () => {
     { label: 'school', picture: 'noto:school', x: 0.5, y: 0.5 },
     { label: 'church', picture: 'noto:church', x: 0.5, y: 0.17 },
   ]
-  const plan = { title: 'A plan of a village', aspect: 1, image: '', compass: true, places, regions: [] }
+  const plan = { title: 'A plan of a village', aspect: 1, image: '', compass: true, squares: null, places, regions: [] }
 
   it('draws the places and the compass over regions that are tapped', () => {
     const round = roundFor('find_country')
@@ -122,5 +122,23 @@ describe('A north-up plan', () => {
     expect(within(drawn).queryByRole('button')).toBeNull()
     expect(within(drawn).getByRole('img', { name: 'Compass: north is up, east is right' })).toBeInTheDocument()
     expect(screen.getByRole('grid', { name: 'Choices' })).toBeInTheDocument()
+  })
+
+  it('rules its squares, with letters along the bottom and numbers up the side', () => {
+    const map = { ...plan, title: 'A plan in squares', compass: false, squares: { columns: 2, rows: 2 } }
+    render(<Board round={{ ...roundFor('find_country'), map }} onNext={() => {}} />, { wrapper: StrataQueryProvider })
+    const drawn = screen.getByRole('group', { name: 'A plan in squares' })
+    const at = (text: string) => within(drawn).getByText(text).style
+    expect(parseFloat(at('A').left)).toBeLessThan(parseFloat(at('B').left))
+    expect(parseFloat(at('1').top)).toBeGreaterThan(parseFloat(at('2').top))
+    expect(drawn.querySelectorAll('rect')).toHaveLength(4)
+  })
+
+  it('says where each thing is by counting squares, for who cannot see them', () => {
+    const at = (x: number, y: number) => ({ x: x / 2.6, y: y / 2.6 })
+    const map = { ...plan, title: 'A plan in squares', compass: false, squares: { columns: 2, rows: 2 }, places: [{ label: 'tree', picture: 'noto:deciduous-tree', ...at(2, 1.6) }, { label: 'house', picture: 'noto:house', ...at(1, 0.6) }] }
+    render(<Board round={{ ...roundFor('find_country'), map }} onNext={() => {}} />, { wrapper: StrataQueryProvider })
+    expect(screen.getByRole('img', { name: 'tree, 2 across, 1 up' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'house, 1 across, 2 up' })).toBeInTheDocument()
   })
 })

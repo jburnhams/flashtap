@@ -5,7 +5,7 @@ from __future__ import annotations
 import random
 
 import pytest
-from strata_python.templates import GeneratorRegistry, Step, Wording, verify_template
+from strata_python.templates import GeneratorRegistry, Step, VerificationContext, Wording, verify_template
 from strata_python.templates.verify import strip_answer
 
 from flashtap import rounds
@@ -223,3 +223,36 @@ def test_timekeeping_check_and_edge_branches() -> None:
         seen_reasons.update(o.distractor for o in b_hl.options if not o.correct)
     assert "roman_mirror" in seen_reasons
     assert "near_number" in seen_reasons
+
+
+@pytest.mark.parametrize("mode", ["days", "months"])
+def test_the_first_step_of_an_order_can_have_two(mode: str) -> None:
+    gen = DatesGenerator()
+    for seed in range(20):
+        built = gen.generate(
+            VerificationContext(),
+            DatesParams.model_validate({"mode": mode}),
+            gen.DataModel(),
+            Wording(),
+            Step(label="Two", scaffolding="independent", choices=2),
+            random.Random(seed),
+        )
+        assert len(built.pieces) == len(built.places) == 2
+        assert [p.id for p in built.pieces] != built.key["expected_order"]
+        # What the verifier asks of every step before a template is saved.
+        traps = gen.sample_responses(built, built.key).traps
+        assert [t.misconception for t in traps] == ["reversed"]
+        for trap in traps:
+            verdict = gen.check(built.key, trap.response)
+            assert not verdict.correct
+            assert verdict.reason == trap.misconception
+
+
+def test_two_days_to_order_pass_the_verifier() -> None:
+    reg = GeneratorRegistry()
+    reg.register(DatesGenerator())
+    tpl = syn.synthetic_mode_template(Mode.DAYS, "flashtap.dates", params={"mode": "days"})
+    step = tpl.steps[0].model_copy(update={"choices": 2, "params": {"top": 6}})
+    tpl = tpl.model_copy(update={"steps": (step,)})
+    report = verify_template(tpl, reg, build_verification_context(), mode="draft", seeds=50)
+    assert report.ok, report.issues
