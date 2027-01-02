@@ -115,6 +115,39 @@ def test_a_long_build_lets_the_jobs_behind_it_run(fake_models, tmp_path, voice_l
     database(app).close()
 
 
+def test_the_time_to_work_out_the_lines_is_part_of_a_builds_half_hour(fake_models, tmp_path, voice_lines, monkeypatch):
+    speaker(fake_models, tmp_path)
+    monkeypatch.setattr(jobs, "BUILD_S", 0.2)
+    real = voice.wanted
+
+    def slow(*args: object) -> list[str]:
+        time.sleep(0.3)
+        return real(*args)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(voice, "wanted", slow)
+    app = create_app()
+    q = job_queue(app)
+    jid = q.enqueue(jobs.VOICE_BUILD, {"limit": 4})
+    assert q.step(jobs.HANDLERS) is not None
+    after = q.get(jid)
+    assert after is not None
+    assert after.state == "queued"
+    assert fake_models.jobs == []
+    database(app).close()
+
+
+def test_rounds_to_play_are_made_before_the_jobs_already_waiting(voice_lines):
+    app = create_app()
+    q = job_queue(app)
+    for left in ("one", "two"):  # two unfinished builds used to take turns in front of the night job
+        q.enqueue(jobs.VOICE_BUILD, {"after": left})
+    jobs.queue_rounds_make(q)
+    first = q.claim(list(jobs.HANDLERS))
+    assert first is not None
+    assert first.kind == jobs.ROUNDS_MAKE
+    database(app).close()
+
+
 def test_the_served_app_queues_a_build_at_start_and_stops_its_worker_with_the_server(
     fake_models, tmp_path, voice_lines
 ):

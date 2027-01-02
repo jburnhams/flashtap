@@ -93,6 +93,8 @@ voice over the recogniser (2027-01-01), so the night asks it nothing.
 
 The job's result gains `voice`: `checked`, `lines` (said by the night's rounds) and `made` (clips made tonight).
 
+The job goes before any other job waiting (0.173.1), and a voice build stops for it after half an hour.
+
 No database transaction is open while a round is voiced (0.142.0): the first night of new lines takes half an hour, and
 Postgres ends a session idle in a transaction after two minutes. The set is still written in one commit at the end.
 

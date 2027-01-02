@@ -83,7 +83,8 @@ def rebuild(q: "Queue", body: RebuildIn) -> RebuildOut:
     if body.size == made.FULL and body.template is not None:
         raise ValueError("The whole night job is for every kind. Make one kind again with the quick size.")
     options: dict[str, Any] = {"size": body.size} | ({"templates": [body.template]} if body.template else {})
-    job = q.get(q.enqueue(jobs.ROUNDS_MAKE, options, dedupe=True, resources=["rounds"]))
+    job_id = q.enqueue(jobs.ROUNDS_MAKE, options, dedupe=True, resources=["rounds"], priority=jobs.ROUNDS_FIRST)
+    job = q.get(job_id)
     assert job is not None  # noqa: S101 - just queued
     return _rebuilt(job.to_task())
 
