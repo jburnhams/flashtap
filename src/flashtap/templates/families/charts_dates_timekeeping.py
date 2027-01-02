@@ -340,14 +340,14 @@ def _sample_responses_for_key(key: Mapping[str, Any]) -> SampleResponses:
     placement = {str(plc["takes"][0]): str(plc["id"]) for plc in places_raw}
     expected = [str(item) for item in cast("list[Any]", key["expected_order"])]
     reversed_order = list(reversed(expected))
-    swapped_order = [expected[1], expected[0], *expected[2:]]
+    traps = [TrapResponse(response={"order": reversed_order}, misconception="reversed")]
+    if len(expected) > 2:  # two swapped are two reversed
+        swapped_order = [expected[1], expected[0], *expected[2:]]
+        traps.append(TrapResponse(response={"order": swapped_order}, misconception="adjacent_swap"))
     return SampleResponses(
         valid=({"placement": placement}, {"order": expected}),
         invalid=({"placement": {}}, {"order": reversed_order}),
-        traps=(
-            TrapResponse(response={"order": reversed_order}, misconception="reversed"),
-            TrapResponse(response={"order": swapped_order}, misconception="adjacent_swap"),
-        ),
+        traps=tuple(traps),
     )
 
 

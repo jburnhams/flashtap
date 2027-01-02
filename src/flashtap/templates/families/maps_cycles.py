@@ -375,7 +375,13 @@ class HotspotMapParams(BaseModel):
         description="`compass`: tap the place that is north (and so on) of the school, or say which way one is. "
         "`squares`: `place` taps the square named by its letter and number, `direction` says which square a thing is in.",
     )
-    side: int = Field(default=2, ge=2, le=4, description="`squares` only: how many squares along and up.")
+    side: int = Field(
+        default=2,
+        ge=2,
+        le=4,
+        description="`squares` only: how many squares along and up. Every one can be tapped with "
+        "`ask` `place`, so a step leaves its `choices` out.",
+    )
     variant: Literal["find", "which", "name", "compass", "squares"] = Field(
         default="find",
         description="`find`: tap the named place. `name`: one place is coloured in, pick its name (`uk`, `oceans`, "

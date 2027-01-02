@@ -10,8 +10,8 @@
   and a number, or say which square a thing is in; `side` is 2 to 4.
 - `src/flashtap/templates/families/charts_dates_timekeeping.py`: days and months in order may start with two; a step that
   asked for two had three.
-- `tests/unit/test_compass_plan.py`, `test_authored_choice.py`, `test_templates_charts_dates_timekeeping.py`, `web/tests/integration/maps.test.tsx`,
-  `TemplateBoard.test.tsx`: these. `web/src/mocks/`, `web/stories/play.stories.tsx`, `web/tests/visual/baselines/`: **new** rounds and
+- `tests/unit/test_compass_plan.py`, `test_authored_choice.py`, `test_templates_charts_dates_timekeeping.py`, `test_templates_maps_cycles.py`, `web/tests/integration/maps.test.tsx`,
+  `charts.test.tsx`: these. `web/src/mocks/`, `web/stories/play.stories.tsx`, `web/tests/visual/baselines/`: **new** rounds and
   pictures of them. `docs/template-controls.md`, `web/openapi.json`, `web/src/api.generated.ts`; `pyproject.toml`, `uv.lock`: 0.173.0.
 
 ## 2027-01-02: a question a template writes can show something to count or read (0.172.0)

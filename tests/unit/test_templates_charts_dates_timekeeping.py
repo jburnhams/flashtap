@@ -239,3 +239,18 @@ def test_the_first_step_of_an_order_can_have_two(mode: str) -> None:
         )
         assert len(built.pieces) == len(built.places) == 2
         assert [p.id for p in built.pieces] != built.key["expected_order"]
+        # What the verifier asks of every step before a template is saved.
+        for trap in gen.sample_responses(built, built.key).traps:
+            verdict = gen.check(built.key, trap.response)
+            assert not verdict.correct
+            assert verdict.reason == trap.misconception
+
+
+def test_two_days_to_order_pass_the_verifier() -> None:
+    reg = GeneratorRegistry()
+    reg.register(DatesGenerator())
+    tpl = syn.synthetic_mode_template(Mode.DAYS, "flashtap.dates", params={"mode": "days"})
+    step = tpl.steps[0].model_copy(update={"choices": 2, "params": {"top": 6}})
+    tpl = tpl.model_copy(update={"steps": (step,)})
+    report = verify_template(tpl, reg, build_verification_context(), mode="draft", seeds=50)
+    assert report.ok, report.issues

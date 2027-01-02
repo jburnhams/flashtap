@@ -678,7 +678,7 @@ export const sameShapeRound = http.get(at(paths.round), () => {
   const base = roundFor('number_line').options
   return HttpResponse.json({
     ...roundFor('number_line'), prompt: 'Find the same shape.', say: 'Find the same shape.', drawing: flat('square', 100), answer: 'small square', choices: 3, say_on_hover: false,
-    options: tiles.map(([word, drawing]) => ({ ...base.find(o => o.correct === (word === 'small square'))!, id: word, picture: word, word, drawing })),
+    options: tiles.map(([word, drawing]) => ({ ...base.find(o => o.correct === (word === 'small square'))!, id: word, picture: word, word, drawing, feedback: word === 'small square' ? 'Yes! It is a square too.' : `That is a ${word}.`, reveal: word === 'small square' ? 'It was the small square.' : '' })),
   })
 })
 /** A plan in squares to tap (`hotspot_map` `squares`). */
