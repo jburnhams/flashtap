@@ -6,6 +6,7 @@ tests/integration/test_jobs.py runs the same through a served app."""
 import time
 from collections.abc import Callable
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -119,11 +120,12 @@ def test_a_long_build_lets_the_jobs_behind_it_run(fake_models, tmp_path, voice_l
 
 def test_the_time_to_work_out_the_lines_is_part_of_a_builds_half_hour(fake_models, tmp_path, voice_lines, monkeypatch):
     speaker(fake_models, tmp_path)
-    monkeypatch.setattr(jobs, "BUILD_S", 0.2)
+    now = [0.0]  # the job's clock, moved only by working out the lines
+    monkeypatch.setattr(jobs, "time", SimpleNamespace(monotonic=lambda: now[0]))
     real = voice.wanted
 
     def slow(*args: object) -> list[str]:
-        time.sleep(0.3)
+        now[0] += jobs.BUILD_S
         return real(*args)  # type: ignore[arg-type]
 
     monkeypatch.setattr(voice, "wanted", slow)
@@ -247,7 +249,6 @@ def test_a_build_makes_the_lines_of_the_kinds_learners_can_reach_and_every_line_
 
 
 def test_job_retry_and_story_edit_error_paths(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    from types import SimpleNamespace
 
     from flashtap import soundclips, stories, talk
     from flashtap.learners import db as learner_db
