@@ -186,6 +186,13 @@ async function runRenderChecks(page) {
         const hit = document.elementFromPoint(at.x, at.y)
         if (hit === line || line.contains(hit)) reached += 1
       }
+      if (!tried) {
+        issues.push({
+          code: 'OVERLAPPING_HIT_TARGETS',
+          severity: 'error',
+          message: `Line "${(line.getAttribute('aria-label') || '').trim().slice(0, 40)}" is wholly off the screen, so it cannot be pressed.`,
+        })
+      }
       if (reached < tried / 2) {
         issues.push({
           code: 'OVERLAPPING_HIT_TARGETS',
