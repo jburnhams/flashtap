@@ -7,10 +7,9 @@
 
 /** A picture name from the server's catalogue (`noto:cat`, `lucide:ear`), or artwork made for a template (`art:scene-farm-yard`). */
 export const PICTURE_NAME = /^(noto|lucide|art):[a-z0-9-]+$/
-/** A number sentence ("4 + 2 = 6 + 0", "34 and 44"): numerals and a space, never a picture name. */
+/** A number sentence or an amount ("4 + 2 = 6 + 0", "34 and 44", "2 + 4", "6 cm"): numerals and a space, never a picture
+ * name. However short, it is one line: broken over two it reads as two things. */
 const SENTENCE = /^(?=.*\d)(?=.* )[\d?+−=<> a-z]+$/
-/** An amount and its unit ("6 cm"), however short: broken over two lines it reads as two things. */
-const AMOUNT = /^\d+ [a-z]+$/
 /** Text longer than a word or two that wraps on its tile: a story's answer ("The glue held it"). */
 export const WRAPS_FROM = 12
 
@@ -22,7 +21,7 @@ export type TileText =
 
 /** What a tile's `picture` string is, which decides how it is drawn. */
 export function tileText(picture: string): TileText {
-  if (AMOUNT.test(picture) || (SENTENCE.test(picture) && picture.length > 5)) return 'sentence'
+  if (SENTENCE.test(picture)) return 'sentence'
   if (PICTURE_NAME.test(picture)) return 'picture'
   // A run of picture names (a group of bananas) is drawn by its own view, not as words.
   if (picture.split(' ').every(t => PICTURE_NAME.test(t))) return 'plain'
@@ -73,3 +72,7 @@ export function fitGrid(n: number) {
     '--tall': Math.ceil(n / (few ? 2 : 3)),
   }
 }
+
+/** How wide each coin is where the tile with the most has `most`: as large as they fit, and the same on every tile, so
+ * that a 2p is no bigger for being alone. 0: not on a tile, where a row of three is as wide as it gets. */
+export const coinWidth = (most: number) => (most === 1 ? 'w-[70%]' : most >= 2 && most <= 4 ? 'w-[44%]' : 'w-[28%]')

@@ -10,8 +10,12 @@
   and a number, or say which square a thing is in; `side` is 2 to 4.
 - `src/flashtap/templates/families/charts_dates_timekeeping.py`: days and months in order may start with two; a step that
   asked for two had three.
+- `web/play/Board.tsx`, `web/play/fit.ts`, from trying 22 new drafts on screen: pictures in boxed groups have a size (pairs
+  grew until they ran off the screen); coins and arrays on tiles share one scale, as large as fits; a tall picture of tens
+  and ones no longer shrinks the question; a sum as short as "2 + 4" stays on one line.
+  `web/tests/visual/baselines/`: Count the groups and Tens and ones changed for this.
 - `tests/unit/test_compass_plan.py`, `test_authored_choice.py`, `test_templates_charts_dates_timekeeping.py`, `test_templates_maps_cycles.py`, `web/tests/integration/maps.test.tsx`,
-  `charts.test.tsx`: these. `web/src/mocks/`, `web/stories/play.stories.tsx`, `web/tests/visual/baselines/`: **new** rounds and
+  `charts.test.tsx`, `web/tests/unit/fit.test.ts`: these. `web/src/mocks/`, `web/stories/play.stories.tsx`, `web/tests/visual/baselines/`: **new** rounds and
   pictures of them. `docs/template-controls.md`, `web/openapi.json`, `web/src/api.generated.ts`; `pyproject.toml`, `uv.lock`: 0.173.0.
 
 ## 2027-01-02: a question a template writes can show something to count or read (0.172.0)

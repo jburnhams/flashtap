@@ -681,6 +681,28 @@ export const sameShapeRound = http.get(at(paths.round), () => {
     options: tiles.map(([word, drawing]) => ({ ...base.find(o => o.correct === (word === 'small square'))!, id: word, picture: word, word, drawing, feedback: word === 'small square' ? 'Yes! It is a square too.' : `That is a ${word}.`, reveal: word === 'small square' ? 'It was the small square.' : '' })),
   })
 })
+/** Drawings on the tiles that are told apart by how many: one scale for them all. */
+const drawnTiles = (prompt: string, tiles: [string, Round['drawing']][]) => http.get(at(paths.round), () => {
+  const base = roundFor('number_line').options
+  return HttpResponse.json({
+    ...roundFor('number_line'), prompt, say: prompt, drawing: null, answer: tiles[0]![0], choices: tiles.length, say_on_hover: false,
+    options: tiles.map(([word, drawing], i) => ({ ...base.find(o => o.correct === (i === 0))!, id: word, picture: word, word, drawing, feedback: i ? 'Look again.' : `Yes! ${word}.`, reveal: i ? '' : `It was ${word}.` })),
+  })
+})
+export const coinTilesRound = drawnTiles('Which makes 7p?', [['5p and 2p', { kind: 'coins', pence: [5, 2] }], ['5p', { kind: 'coins', pence: [5] }], ['three coins', { kind: 'coins', pence: [5, 1, 2] }]])
+export const arrayTilesRound = drawnTiles('Which is a square?', [['two by two', { kind: 'array', rows: 2, columns: 2 }], ['two by four', { kind: 'array', rows: 2, columns: 4 }], ['three by one', { kind: 'array', rows: 3, columns: 1 }]])
+const cats = (n: number) => Array.from({ length: n }, () => 'noto:cat')
+/** Groups of two to count, in boxes. */
+export const groupsOfTwoRound = http.get(at(paths.round), () => {
+  const round = roundFor('number_line')
+  const [right, wrong] = [round.options.find(o => o.correct)!, round.options.find(o => !o.correct)!]
+  return HttpResponse.json({
+    ...round, prompt: 'How many groups are there?', say: 'How many groups are there?', drawing: null, display: { kind: 'groups', groups: [cats(2), cats(2), cats(2), cats(2)] }, answer: '4', choices: 2,
+    options: ['2', '4'].map(n => ({ ...(n === '4' ? right : wrong), id: n, picture: n, word: n, feedback: n === '4' ? 'Yes! Four groups.' : 'Count the boxes.', reveal: n === '4' ? 'It was 4.' : '' })),
+  })
+})
+/** Short sums on the tiles. */
+export const shortSumsRound = readFrom('Which makes 6?', { kind: 'groups', groups: 2, per_group: 3 }, '2 + 4', ['2 + 1', '5 + 2'])
 /** A plan in squares to tap (`hotspot_map` `squares`). */
 export const squaresRound = http.get(at(paths.round), () => {
   const names = ['A1', 'B1', 'A2', 'B2']

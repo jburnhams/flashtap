@@ -43,7 +43,7 @@ import { PLACE_MECHANICS, type Answered, type FirstAnswer, type OnAnswered, type
 import { Picture } from './Picture'
 import { FitScreen } from './FitScreen'
 import { Demonstrate, toWatch, WatchFirst } from './WatchFirst'
-import { fitGrid, longestSharedLine, longestSharedWord, PICTURE_NAME, promptSize, sharedWordSize, tileText } from './fit'
+import { coinWidth, fitGrid, longestSharedLine, longestSharedWord, PICTURE_NAME, promptSize, sharedWordSize, tileText } from './fit'
 import { Addresses, StoryPicture, SvgPicture } from './pictures'
 import { useTalk } from './talk'
 import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
@@ -442,7 +442,7 @@ function Choose({ round, prompted = false, quiet = prompted, onNext, onAnswered 
         items={round.options}
         itemKey={o => o.id}
         itemLabel={o => o.word}
-        renderPicture={o => (groupSize !== null ? <GroupView group={o.group!} box={groupSize} /> : sharedWord ? <span style={{ fontSize: sharedWordSize(sharedWord) }}>{o.picture}</span> : sharedLine ? <FitLine text={o.picture} chars={sharedLine} /> : tilePicture(o, done))}
+        renderPicture={o => (groupSize !== null ? <GroupView group={o.group!} box={groupSize} /> : sharedWord ? <span style={{ fontSize: sharedWordSize(sharedWord) }}>{o.picture}</span> : sharedLine ? <FitLine text={o.picture} chars={sharedLine} /> : tilePicture(o, done, round.options))}
         state={tileState}
         marks={marks}
         onChoose={o => tap(o.id)}
@@ -576,9 +576,9 @@ function MapView({ map, label, state, marks, onChoose }: { map: NonNullable<Roun
  * beside the clocks"), so every clock answered is also seen written; not before, where the digits would read the
  * clock for the learner.
  */
-function tilePicture(o: Option, over = false) {
+function tilePicture(o: Option, over: boolean, among: readonly Option[]) {
   if (o.fraction) return <span aria-hidden className="block w-full"><FractionView fraction={o.fraction} /></span>
-  if (o.drawing) return <span aria-hidden className="block w-full"><DrawingView drawing={o.drawing} /></span>
+  if (o.drawing) return <span aria-hidden className="block w-full"><DrawingView drawing={o.drawing} among={among.flatMap(other => other.drawing ?? [])} /></span>
   if (o.plates) return <ShareView plates={o.plates} />
   if (!o.clock) return pictureNode(o.picture)
   return <span aria-hidden className="block w-full"><ClockView clock={o.clock} digits={over || o.clock.digits} /></span>
@@ -827,11 +827,13 @@ const GROUP_COLUMNS: Record<number, string> = { 2: 'grid-cols-2', 5: 'grid-cols-
  * the groups to count in steps and not one long row of things to count in ones.
  */
 function GroupsView({ groups }: { groups: string[][] }) {
+  // A size of their own: left to fill their box, pairs grew until their boxes stacked up and ran off the screen.
+  const size = groups.flat().length <= 12 ? 'size-[3em]' : 'size-[2em]'
   return (
     <div aria-hidden className="flex flex-wrap justify-center justify-self-center gap-3 type-title">
       {groups.map((things, i) => (
         <div key={i} className={cn('grid gap-1 rounded-surface border border-border p-2', GROUP_COLUMNS[things.length])}>
-          {things.map((thing, j) => <span key={j}>{pictureNode(thing)}</span>)}
+          {things.map((thing, j) => <span key={j} className="leading-none">{pictureNode(thing, size)}</span>)}
         </div>
       ))}
     </div>
@@ -918,7 +920,7 @@ const CIRCUIT_PARTS = [
 
 const SHOWN_WIDTH: Record<RoundDrawing['kind'], string> = {
   money: 'w-48', coins: 'w-96', solid: 'w-48', fill: 'w-48', turn: 'w-48', balance: 'w-80', length: 'w-96', ten_frame: 'w-80', rekenrek: 'w-96', bond: 'w-80',
-  tally: 'w-80', pictogram: 'w-96', base_ten: 'w-80', number_line: 'w-96', groups: 'w-96', array: 'w-80', food_web: 'w-96 max-w-full', particles: 'w-80', daylight: 'w-96 max-w-full', globe: 'w-80 max-w-full', circuit: 'w-96 max-w-full', key: 'w-96 max-w-full', book: 'w-96',
+  tally: 'w-80', pictogram: 'w-96', base_ten: 'w-80 max-h-52', number_line: 'w-96', groups: 'w-96', array: 'w-80', food_web: 'w-96 max-w-full', particles: 'w-80', daylight: 'w-96 max-w-full', globe: 'w-80 max-w-full', circuit: 'w-96 max-w-full', key: 'w-96 max-w-full', book: 'w-96',
   jumps: 'w-96', ruler: 'w-96', thermometer: 'w-44', blocks: 'w-80', table: 'w-80', parts: 'w-48', shape: 'w-48',
 }
 
@@ -957,11 +959,25 @@ export function PicturedBalance({ left, right, down, label, className }: { left:
   )
 }
 
+/** An array on a tile at the scale of the largest beside it, in a square: sized by its own rows and columns, each tile
+ * was a different height and its dots another size. The numbers are strata-react's `ArrayGrid` (dots 14 apart, 10 across). */
+function ArrayTile({ rows, columns, among }: { rows: number; columns: number; among: readonly RoundDrawing[] }) {
+  const across = (n: number) => n * 14 + 4
+  const most = Math.max(...among.flatMap(d => (d.kind === 'array' ? [d.rows, d.columns] : [])))
+  return (
+    <span className="grid aspect-square w-full place-items-center">
+      <span className="block [&>div]:w-full [&_svg]:!w-full" style={{ width: `${(across(columns) / across(most)) * 100}%` }}>
+        <ArrayGrid rows={rows} columns={columns} />
+      </span>
+    </span>
+  )
+}
+
 /**
  * A measure, a coin or note, a 3-D shape or a turn (0.44.0, the server's `kinds/measures.py`), each drawn by its
  * strata-react component: on a tile, filling it, or as the big picture.
  */
-export function DrawingView({ drawing, label, className }: { drawing: RoundDrawing; label?: string; className?: string }) {
+export function DrawingView({ drawing, label, className, among = [drawing] }: { drawing: RoundDrawing; label?: string; className?: string; among?: readonly RoundDrawing[] }) {
   switch (drawing.kind) {
     case 'money':
       return <Money pence={drawing.pence} toScale={drawing.to_scale} label={label} className={className} />
@@ -969,7 +985,7 @@ export function DrawingView({ drawing, label, className }: { drawing: RoundDrawi
       // Each coin to scale beside the others, in a row that wraps; on a tile (no label) they share its width.
       return (
         <span role="img" aria-label={label ?? 'Some coins'} className={cn('flex flex-wrap items-center justify-center gap-1', className)}>
-          {drawing.pence.map((p, i) => <Money key={i} pence={p} toScale label="" className="w-[28%] min-w-8" />)}
+          {drawing.pence.map((p, i) => <Money key={i} pence={p} toScale label="" className={cn('min-w-8', coinWidth(label ? 0 : Math.max(...among.map(d => (d.kind === 'coins' ? d.pence.length : 0)))))} />)}
         </span>
       )
     case 'solid':
@@ -1061,6 +1077,7 @@ export function DrawingView({ drawing, label, className }: { drawing: RoundDrawi
         </div>
       )
     case 'array':
+      if (!label) return <ArrayTile rows={drawing.rows} columns={drawing.columns} among={among} />
       return <ArrayGrid rows={drawing.rows} columns={drawing.columns} label={label && `${drawing.rows} rows with ${drawing.columns} dots in each`} className={className} />
     case 'book':
       // Only to look at: its parts are buttons for a round that taps them (strata-react 2.4.3 `BookScene`), here the
