@@ -165,8 +165,24 @@ def either_side(
     near = [(k, NEAR_NUMBER) for k in near_numbers(n, low, high, rng)]
     ranked = [(k, why) for k, why in [*slips, *near] if k >= low and k not in out]
     below, above = [x for x in ranked if x[0] < n], [x for x in ranked if x[0] > n]
+    return _split(rng, wanted, below, above)
+
+
+def steps_either_side(
+    rng: random.Random, n: int, wanted: int, step: int, high: int, skip: Collection[int]
+) -> list[tuple[int, str]]:
+    """`wanted` wrong multiples of `step` from 0 to `high`, the nearest on each side first, shared out as `either_side`
+    shares them."""
+    near = [(m, NEAR_NUMBER) for m in range(0, high + 1, step) if m != n and m not in skip]
+    near.sort(key=lambda x: abs(x[0] - n))
+    return _split(rng, wanted, [x for x in near if x[0] < n], [x for x in near if x[0] > n])
+
+
+def _split(
+    rng: random.Random, wanted: int, below: Sequence[tuple[int, str]], above: Sequence[tuple[int, str]]
+) -> list[tuple[int, str]]:
     under = max(wanted - len({k for k, _ in above}), min(rng.randint(0, wanted), len({k for k, _ in below})))
-    return [*fill(rng, under, below, (), out), *fill(rng, wanted - under, above, (), out)]
+    return [*fill(rng, under, below, (), set()), *fill(rng, wanted - under, above, (), set())]
 
 
 def reversal(n: int) -> int | None:

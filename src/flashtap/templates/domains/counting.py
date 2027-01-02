@@ -27,6 +27,7 @@ from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.kinds import Body
 from flashtap.mechanics import GroupsDisplay, Option
+from flashtap.templates.domains.even import even
 
 MOST = 4  # numerals or words to pick from at most
 RUN = 5  # numbers in a run, the gap included (as Missing number)
@@ -126,6 +127,7 @@ def _run(run: list[int], gap: int, prompt: str, say: str, n: int, shown: list[tu
 # Count on
 
 
+@even
 def count_on(
     rng: random.Random,
     choices: int,
@@ -136,7 +138,8 @@ def count_on(
     at_end: bool = False,
 ) -> Body:
     """`most` (whole tens) brings the run under the step's own limit, so it can go to 20, then 30, then 50. `at_end`: the
-    number missing is always the last, which asks only for the next one. `fair`: the answer is no more often one tile's
+    number missing is always the last, which asks only for the next one: of any run up to `most`, as the runs across a ten
+    to 20 left four answers, and 20 was half of them. `fair`: the answer is no more often one tile's
     place than another's, which with the gap at the end it would be, as the numbers before it are on the board."""
     top = THE_TEN if top is None else top
     high = min(most or 100, 30 if top == ON_TO_30 else 100)
@@ -150,6 +153,8 @@ def count_on(
     else:
         first = rng.randint(ten + 1, min(ten + RUN - 2, high)) if back else rng.randint(ten - RUN + 2, ten - 1)
         gap = RUN - 1 if at_end else rng.randrange(RUN)
+        if at_end and most is not None:
+            first = rng.randint(RUN, high) if back else rng.randint(1, high - RUN + 1)
     run = [first - i if back else first + i for i in range(RUN)]
     if min(run) < 0 or max(run) > high:  # near 0 or the top: start from the end instead, still across the ten
         run = [x - (min(run) if min(run) < 0 else max(run) - high) for x in run]
@@ -200,6 +205,7 @@ def next_number(rng: random.Random, choices: int, top: int | None = None) -> Bod
 # Count in steps
 
 
+@even
 def count_steps(
     rng: random.Random,
     choices: int,
@@ -230,10 +236,7 @@ def count_steps(
     preferred = [(before + sign, dx.IN_ONES), *((before + sign * s, dx.NEAR_NUMBER) for s in others)]
     if fair:
         past = MOST if most is not None else 0  # a short range has too few numbers outside the run to fill the tiles
-        near = sorted(
-            (m for m in range(0, high + step * (1 + past), step) if m not in run), key=lambda m: (abs(m - n), m)
-        )
-        wrong = dx.fill(rng, min(choices, MOST) - 1, [(m, dx.NEAR_NUMBER) for m in near], near, {n})
+        wrong = dx.steps_either_side(rng, n, min(choices, MOST) - 1, step, high + step * past, run)
         shown = [(n, ""), *wrong]
         rng.shuffle(shown)
     else:

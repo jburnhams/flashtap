@@ -1,5 +1,37 @@
 # Changelog
 
+## 2027-01-01: every place among the tiles wins as often as the next (0.170.0)
+
+**Trying the gentler number drafts at 400 rounds a step showed steps where the smallest tile was right up to three times in four**
+
+`fair` drew wrong tiles on both sides of the answer, which does nothing for an answer with no number under it: the
+missing part of a bond to 5 is mostly 1 or 2. No stored template in play uses a round this changes.
+
+- `src/flashtap/templates/domains/even.py` **new**: with `fair`, the answer's place among the tiles is drawn first and the
+  round built again until it is there. On `bonds_5`, `bonds_10`, `doubles`, `add`, `take_away`, `count_on`, `count_steps`,
+  `number_bond` and `ten_frame`. Without `fair` a seed builds as it did; with it, another round than before.
+- `src/flashtap/distractors.py` **new** `steps_either_side`: `count_steps` takes wrong multiples from both sides.
+- `src/flashtap/templates/domains/counting.py`: `count_on` with `most` and `at_end` asks for what follows any run to `most`.
+  Correction: every run crossed a ten, so to 20 the answer was 20 half the time, and otherwise 11, 12 or 13.
+- `src/flashtap/templates/domains/position.py`: `how_many_between` spreads its tiles too, 0 among them. Both mistakes of
+  counting the ends are over the answer, so it was always the smallest tile.
+- `web/play/TemplateBoard.tsx`: an answer sent again after a miss counts as the same one only when it is the same. A board
+  whose press is the answer sends before the miss has cleared, and its next try was lost.
+- `src/flashtap/templates/domains/calculation.py`, `src/flashtap/templates/families/maths_early_place.py`: `most` for
+  `doubles`, so its first step can stop at double 3. A review found an 11 among its tiles in a band that works to 10.
+- `web/play/Board.tsx`: the cross over a picture taken away is two thin lines. The thick one hid what was under it.
+- `src/flashtap/templates/domains/structured.py`: a `fair` number bond says the part it shows ("3 and how many make 5?")
+  and, after the last miss, the whole fact. It said only the whole, and then "It was 2.".
+  A `fair` ten frame of one says "There is one counter.".
+- `web/play/Board.tsx`: the right number goes in a number bond's empty box once the round is over, and things given to a
+  basket sit in it (strata-react's `basket`) and not on the page under a picture of one.
+- Boards with one thing to a place (days in order, numbers in order, capitals): what is placed is large and in the middle
+  of its box, where it was small in a corner, and all words are one size. From strata-react, with the baselines.
+- `web/tests/integration/TemplateBoard.test.tsx`: where a press is the answer, another press after a miss is the next try.
+- `web/package.json`, `web/package-lock.json`: strata-react 3.26.6, for the basket and the boards above.
+- `uv.lock`: strata-python 1.18.8, whose shortest of three roads is not always the middle one.
+- `tests/unit/test_small_steps.py`, `tests/unit/test_first_steps.py`, `docs/template-controls.md`.
+
 ## 2027-01-01: the two questions between rounds are gone (0.169.0)
 
 **"How was the last round?" and "Which one next?" are no longer asked**

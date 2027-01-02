@@ -143,14 +143,12 @@ _STRUCTURED_BUILDERS: Mapping[StructuredVariant, Callable[[random.Random, int, i
     "groups_sum": structured.groups_sum,
     "tally_for_number": structured.tally_for_number,
 }
+# `add`, `take_away` and `doubles` take a size of their own (`most`), so `CalculationGenerator` calls them itself.
 _CALCULATION_BUILDERS: Mapping[CalculationVariant, Callable[[random.Random, int, int | None], Body]] = {
     "more_fewer": calculation.more_fewer,
     "bonds_5": calculation.bonds_5,
     "bonds_10": calculation.bonds_10,
-    "doubles": calculation.doubles,
     "odd_even": calculation.odd_even,
-    "add": calculation.add,
-    "take_away": calculation.take_away,
     "more_or_same": _plain_body(calculation.more_or_same),
     "pairs_5": calculation.pairs_5,
     "pairs_10": calculation.pairs_10,
@@ -160,13 +158,10 @@ _CALCULATION_BUILDERS: Mapping[CalculationVariant, Callable[[random.Random, int,
     "take_missing": calculation.take_missing,
 }
 _FAIR_CALCULATION: Mapping[str, Callable[..., Body]] = {
-    "doubles": calculation.doubles,
     "bonds_5": calculation.bonds_5,
     "bonds_10": calculation.bonds_10,
     "pairs_5": calculation.pairs_5,
     "pairs_10": calculation.pairs_10,
-    "add": calculation.add,
-    "take_away": calculation.take_away,
 }
 _EQUATION_BUILDERS: Mapping[EquationVariant, Callable[[random.Random, int, int | None], Body]] = {
     "sign": equations.sign,
@@ -469,7 +464,8 @@ class CalculationParams(BaseModel):
         default=None,
         ge=2,
         le=20,
-        description="The largest total to add to, or number to take from, under the step's own limit. Only for add and take_away.",
+        description="The largest total to add to, or number to take from, under the step's own limit. "
+        "For doubles, the largest double. Only for add, take_away and doubles.",
     )
     most_second: int | None = Field(
         default=None, ge=1, le=9, description="The largest number added on or taken away. Only for add and take_away."
@@ -481,9 +477,10 @@ class CalculationParams(BaseModel):
             _only_for(self.variant, "fair", _FAIR)
         if self.only_ten:
             _only_for(self.variant, "only_ten", _ONLY_TEN)
-        for name in ("most", "most_second"):
-            if getattr(self, name) is not None:
-                _only_for(self.variant, name, _SMALL)
+        if self.most is not None:
+            _only_for(self.variant, "most", _SMALL | {"doubles"})
+        if self.most_second is not None:
+            _only_for(self.variant, "most_second", _SMALL)
         return self
 
 
@@ -545,6 +542,8 @@ class CalculationGenerator:
         elif p.variant in _SMALL:
             sum_of = calculation.add if p.variant == "add" else calculation.take_away
             body = sum_of(rng, choices, p.top, fair=p.fair, most=p.most, most_second=p.most_second)
+        elif p.variant == "doubles":
+            body = calculation.doubles(rng, choices, p.top, fair=p.fair, most=p.most)
         elif p.fair:
             body = _FAIR_CALCULATION[p.variant](rng, choices, p.top, fair=True)
         else:

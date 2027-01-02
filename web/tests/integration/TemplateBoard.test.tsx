@@ -10,7 +10,7 @@ import { samplePyramidRound, sampleScienceRound } from '../../src/mocks/template
 import { HOLD_MS } from '../../src/NotThis'
 import game from '../utils/game-round.json'
 import { fireEvent } from '@testing-library/react'
-import { openApp, screen, waitFor } from '../utils/render'
+import { openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
 
 const mount = (el: React.ReactElement) => ({ user: userEvent.setup(), ...renderRoutes([{ index: true, element: el }]) })
@@ -173,6 +173,26 @@ describe('TemplateBoard', () => {
     const cone = await screen.findByRole('row', { name: /cone/ })
     expect(cone.querySelector('svg')).not.toBeNull()
     expect(cone).not.toHaveTextContent('cone')
+  })
+
+  it('takes another press as the next try where a press is the answer, though the miss has not cleared yet', async () => {
+    const onCheck = vi.fn()
+      .mockResolvedValueOnce({ correct: false, score: 0, reason: '' })
+      .mockResolvedValueOnce({ correct: true, score: 1, reason: null })
+    const [dog, cat] = ['dog', 'cat'].map(token => ({ token }))
+    const stimulus = { kind: 'pattern_continue', mode: 'objects', input: 'choose', instruction: 'What comes next?', rows: [{ shown: [dog, cat, dog], ask: 1 }], bank: [dog, cat] }
+    const round = { ...samplePyramidRound, prompt: 'What comes next?', say: 'What comes next?', stimulus } as unknown as TemplateRoundOut
+    const { user } = mount(<TemplateBoard round={round} onNext={() => undefined} onCheck={onCheck} />)
+    const choice = (name: string) => within(screen.getByRole('group', { name: 'Choices' })).getByRole('button', { name })
+    await screen.findByRole('heading', { level: 1, name: 'What comes next?' })
+    await user.click(choice('dog'))
+    expect(await screen.findByText('Not quite yet. Have another try.')).toBeInTheDocument()
+    // The same thing again is no new try; another is.
+    await user.click(choice('dog'))
+    expect(onCheck).toHaveBeenCalledTimes(1)
+    await user.click(choice('cat'))
+    expect(await screen.findByText('That’s right.')).toBeInTheDocument()
+    expect(onCheck.mock.calls.map(([response]) => response)).toEqual([{ rows: [['dog']] }, { rows: [['cat']] }])
   })
 
   it('plays a NumberPyramid verifier_check round through retry, right answer and Next', async () => {
