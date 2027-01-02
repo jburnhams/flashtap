@@ -661,7 +661,7 @@ const readFrom = (prompt: string, drawing: Round['drawing'], answer: string, oth
   http.get(at(paths.round), () => {
     const round = roundFor('number_line')
     const [right, wrong] = [round.options.find(o => o.correct)!, round.options.find(o => !o.correct)!]
-    const options = [...others, answer].sort().map(word => ({ ...(word === answer ? right : wrong), id: word, picture: word, word }))
+    const options = [...others, answer].sort().map(word => ({ ...(word === answer ? right : wrong), id: word, picture: word, word, feedback: word === answer ? `Yes! It is ${word}.` : `That is ${word}. Look again.`, reveal: word === answer ? `It was ${word}.` : '' }))
     return HttpResponse.json({ ...round, prompt, say: prompt, drawing, options, answer, choices: options.length })
   })
 const PETS = [{ label: 'Cats', value: 4 }, { label: 'Dogs', value: 6 }, { label: 'Fish', value: 2 }]
