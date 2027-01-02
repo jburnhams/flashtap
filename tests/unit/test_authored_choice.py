@@ -342,7 +342,9 @@ def test_a_line_is_judged_on_the_numerals_it_shows() -> None:
 @pytest.mark.parametrize("top", [5, 10, 20, 37, 50, 99, 100])
 def test_lines_to_choose_from_can_be_drawn_at_every_length(top: int) -> None:
     for seed in range(5):
-        assert line_for_number(random.Random(seed), 3, top).options
+        tiles = [o.drawing for o in line_for_number(random.Random(seed), 3, top).options]
+        every = 1 if top <= 10 else 5 if top < 100 else 10
+        assert [t.label_every for t in tiles if isinstance(t, NumberLineDrawing)] == [every] * 3
         assert number_line(random.Random(seed), 3, top).drawing
 
 
