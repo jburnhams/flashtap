@@ -1,5 +1,14 @@
 # Changelog
 
+## 2027-01-02: which sound is faster (0.174.0)
+
+**A round for fast and slow, the half of the loud and quiet skill that had none** (`docs/music.md`, Left)
+
+- `src/flashtap/templates/tempo.py` **new** (`flashtap.tempo_compare@1`): two or three runs of one beat, heard from
+  buttons; tap the faster or the slower.
+- `src/flashtap/mechanics.py`: a ladder sound can be a run of beats.
+- `web/package.json`: strata-react 3.26.8, whose `PitchLadder` plays them.
+
 ## 2027-01-02: the same shape in another size, and squares on a plan (0.173.0)
 
 **Two Key Stage 1 skills no generator could ask, and a first step of days with two to order**

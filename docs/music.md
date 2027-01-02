@@ -36,4 +36,4 @@ Every said line is a clip, so the rhythm to copy is printed in the prompt (not s
 
 ## Left
 
-A tempo kind (fast and slow) on `music.dynamics.loud_quiet`'s research skill, a sequencer with more rows or a longer pattern, and playing the target rhythm aloud (the target is printed, not heard).
+A sequencer with more rows or a longer pattern, and playing the target rhythm aloud (the target is printed, not heard).

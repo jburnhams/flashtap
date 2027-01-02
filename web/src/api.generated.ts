@@ -2866,8 +2866,18 @@ export interface components {
         };
         /** LadderTone */
         LadderTone: {
+            /**
+             * Beats
+             * @default 1
+             */
+            beats: number;
             /** Frequency */
             frequency: number;
+            /**
+             * Gap
+             * @default 1000
+             */
+            gap: number;
             /** Key */
             key: string;
             /** Ms */

@@ -4036,11 +4036,25 @@
    },
    "LadderTone": {
     "properties": {
+     "beats": {
+      "default": 1,
+      "maximum": 16.0,
+      "minimum": 1.0,
+      "title": "Beats",
+      "type": "integer"
+     },
      "frequency": {
       "exclusiveMaximum": 5000.0,
       "exclusiveMinimum": 20.0,
       "title": "Frequency",
       "type": "number"
+     },
+     "gap": {
+      "default": 1000,
+      "maximum": 2000.0,
+      "minimum": 150.0,
+      "title": "Gap",
+      "type": "integer"
      },
      "key": {
       "title": "Key",
@@ -4063,7 +4077,9 @@
      "key",
      "frequency",
      "volume",
-     "ms"
+     "ms",
+     "beats",
+     "gap"
     ],
     "title": "LadderTone",
     "type": "object"

@@ -1209,6 +1209,8 @@ class LadderTone(ApiModel):
     frequency: float = Field(gt=20, lt=5000)  # Hz
     volume: float = Field(ge=0.05, le=1)
     ms: int = Field(ge=100, le=3000)
+    beats: int = Field(default=1, ge=1, le=16)  # a run of the note: how fast it goes
+    gap: int = Field(default=1000, ge=150, le=2000)  # ms from one beat to the next
 
 
 class LadderPicture(ApiModel):
