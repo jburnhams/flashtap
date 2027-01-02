@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { rounds } from '../../src/mocks/fixtures'
 import {
-  blocksForNumberRound, blocksRound, jumpsRound, rulerRound, tableRound, thermometerRound, groupsOfRound, groupsSumRound, lineForNumberRound, numberLineRound, partsRound, pictogramCountRound,
+  blocksForNumberRound, blocksRound, jumpsRound, rulerRound, sameShapeRound, tableRound, thermometerRound, groupsOfRound, groupsSumRound, lineForNumberRound, numberLineRound, partsRound, pictogramCountRound,
   pictogramMostRound, pictogramReadRound, tallyCountRound, tallyForNumberRound, tensOnesRound,
 } from '../../src/mocks/handlers'
 import { server } from '../utils/server'
@@ -39,6 +39,7 @@ describe('Pictures of how a number or a count is made', () => {
     ['a block diagram', blocksRound, 'img', 'A block diagram', '6'],
     ['a table', tableRound, 'table', 'A table', '2'],
     ['a shape in parts', partsRound, 'img', 'A shape', '1'],
+    ['a shape in another size', sameShapeRound, 'img', 'A shape', 'small square'],
   ] as const)('draws %s above the answers, named for what it is', async (_name, handler, role, label, right) => {
     server.use(handler)
     const { user } = openApp('/')

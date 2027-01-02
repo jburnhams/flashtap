@@ -671,6 +671,40 @@ export const thermometerRound = readFrom('How warm is it?', { kind: 'thermometer
 export const blocksRound = readFrom('How many dogs?', { kind: 'blocks', rows: PETS, axis: true }, '6', ['4', '5'])
 export const tableRound = readFrom('How many fish?', { kind: 'table', rows: PETS, headings: ['Pet', 'How many'] }, '2', ['4', '6'])
 export const partsRound = readFrom('How many parts are coloured?', { kind: 'parts', shape: 'circle', parts: 4, shaded: [0], cut: 'strips' }, '1', ['2', '3'])
+const flat = (shape: 'square' | 'circle' | 'triangle', size: number, rotate = 0) => ({ kind: 'shape' as const, shape, sides: 5, ratio: null, size, rotate })
+/** The same shape in another size (`authored_choice` `drawings`). */
+export const sameShapeRound = http.get(at(paths.round), () => {
+  const tiles = [['small square', flat('square', 45)], ['circle', flat('circle', 90)], ['triangle', flat('triangle', 90)]] as const
+  const base = roundFor('number_line').options
+  return HttpResponse.json({
+    ...roundFor('number_line'), prompt: 'Find the same shape.', say: 'Find the same shape.', drawing: flat('square', 100), answer: 'small square', choices: 3, say_on_hover: false,
+    options: tiles.map(([word, drawing]) => ({ ...base.find(o => o.correct === (word === 'small square'))!, id: word, picture: word, word, drawing })),
+  })
+})
+/** A plan in squares to tap (`hotspot_map` `squares`). */
+export const squaresRound = http.get(at(paths.round), () => {
+  const names = ['A1', 'B1', 'A2', 'B2']
+  const base = roundFor('find_country')
+  const side = 1 / 2.6
+  const box = (i: number): [number, number][] => {
+    const [x, y] = [(0.5 + (i % 2)) * side, (i < 2 ? 1.1 : 0.1) * side]
+    return [[x, y], [x + side, y], [x + side, y + side], [x, y + side]]
+  }
+  return HttpResponse.json({
+    ...base, prompt: 'Tap square B2.', say: 'Tap square B2.', answer: 'B2',
+    options: names.map(n => ({ ...base.options[0]!, id: n, picture: n, word: n, correct: n === 'B2', feedback: n === 'B2' ? 'Yes! B2.' : `No, that is ${n}.`, distractor: n === 'B2' ? '' : 'other_place' })),
+    map: { title: 'A plan in squares', aspect: 1, image: '', compass: false, squares: { columns: 2, rows: 2 }, places: [], regions: names.map((id, i) => ({ id, label: `Square ${id}`, points: box(i) })) },
+  })
+})
+/** Which square the tree is in: the same plan, read. */
+export const whichSquareRound = http.get(at(paths.round), () => {
+  const base = roundFor('number_line')
+  return HttpResponse.json({
+    ...base, prompt: 'Which square is the tree in?', say: 'Which square is the tree in?', answer: 'B1', drawing: null,
+    options: ['A1', 'B1', 'B2'].map(n => ({ ...base.options[0]!, id: n, picture: n, word: n, correct: n === 'B1', feedback: n === 'B1' ? 'Yes! B1.' : 'No.', distractor: n === 'B1' ? '' : 'other_place' })),
+    map: { title: 'A plan in squares', aspect: 1, image: '', compass: false, squares: { columns: 2, rows: 2 }, regions: [], places: [['tree', 'noto:deciduous-tree', 2, 1.6], ['house', 'noto:house', 1, 0.6], ['duck pond', 'noto:duck', 1, 1.6], ['castle', 'noto:castle', 2, 0.6]].map(([label, picture, x, y]) => ({ label, picture, x: Number(x) / 2.6, y: Number(y) / 2.6 })) },
+  })
+})
 export const groupsOfRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('groups_of')))
 /** A sentence to build from word tiles (`flashtap.sentence_build`). */
 export const sentenceRound = http.get(at(paths.round), () => {

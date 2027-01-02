@@ -1,5 +1,19 @@
 # Changelog
 
+## 2027-01-02: the same shape in another size, and squares on a plan (0.173.0)
+
+**Two Key Stage 1 skills no generator could ask, and a first step of days with two to order**
+
+- `src/flashtap/mechanics.py`: **new** drawing `shape`, a flat shape at a size, turned or stretched, for
+  `authored_choice`; `MapPicture.squares`, a plan ruled into squares. `web/play/Board.tsx` draws both.
+- `src/flashtap/templates/families/maps_cycles.py`: `flashtap.hotspot_map` variant `squares`: tap the square with a letter
+  and a number, or say which square a thing is in; `side` is 2 to 4.
+- `src/flashtap/templates/families/charts_dates_timekeeping.py`: days and months in order may start with two; a step that
+  asked for two had three.
+- `tests/unit/test_compass_plan.py`, `test_authored_choice.py`, `test_templates_charts_dates_timekeeping.py`, `web/tests/integration/maps.test.tsx`,
+  `TemplateBoard.test.tsx`: these. `web/src/mocks/`, `web/stories/play.stories.tsx`, `web/tests/visual/baselines/`: **new** rounds and
+  pictures of them. `docs/template-controls.md`, `web/openapi.json`, `web/src/api.generated.ts`; `pyproject.toml`, `uv.lock`: 0.173.0.
+
 ## 2027-01-02: a question a template writes can show something to count or read (0.172.0)
 
 **Nine new Year 1 and 2 maths drafts asked about things that were not on the screen, and eight skills could not be asked at all**

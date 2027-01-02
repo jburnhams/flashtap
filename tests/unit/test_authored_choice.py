@@ -397,6 +397,8 @@ def test_a_long_line_numbers_only_the_ticks_it_has_room_for():
         ({"kind": "table", "headings": ["Pet", "How many"], "rows": [{"label": "Cats", "value": 1}] * 2}, "same name"),
         ({"kind": "table", "headings": ["Pet", "pet"], "rows": [{"label": "Cats", "value": 1}]}, "different headings"),
         ({"kind": "parts", "shape": "circle", "parts": 4, "shaded": [4]}, "parts from 0 to 3"),
+        ({"kind": "shape", "shape": "square", "ratio": 2}, "a square has one shape"),
+        ({"kind": "shape", "shape": "circle", "sides": 4}, "only for a `regular` shape"),
     ],
 )
 def test_a_picture_to_read_from_that_cannot_be_drawn_is_refused(drawing: dict[str, object], says: str) -> None:
@@ -415,6 +417,7 @@ def test_a_picture_to_read_from_that_cannot_be_drawn_is_refused(drawing: dict[st
         {"kind": "blocks", "rows": [{"label": "Cats", "value": 5}], "axis": True},
         {"kind": "table", "rows": [{"label": "Cats", "value": 5}], "headings": ["Pet", "How many"]},
         {"kind": "parts", "shape": "square", "parts": 2, "shaded": [0], "cut": "unequal"},
+        {"kind": "shape", "shape": "rectangle", "sides": 5, "ratio": 3, "size": 40, "rotate": 30},
     ],
 )
 def test_a_picture_to_read_from_reaches_the_board(drawing: dict[str, object]) -> None:

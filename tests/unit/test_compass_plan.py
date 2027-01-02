@@ -42,7 +42,55 @@ def test_the_answer_is_the_place_drawn_that_way(ask: str, seed: int) -> None:
         assert not drawn["regions"]
 
 
-@pytest.mark.parametrize("params", [{"variant": "compass", "map_id": "uk"}, {"variant": "find"}])
+@pytest.mark.parametrize(
+    "params", [{"variant": "compass", "map_id": "uk"}, {"variant": "find"}, {"variant": "squares", "map_id": "uk"}]
+)
 def test_a_map_is_named_only_where_one_is_used(params: dict[str, str]) -> None:
     with pytest.raises(ValidationError):
         HotspotMapParams(**params)  # type: ignore[arg-type]
+
+
+def _squares(ask: str, side: int, seed: int, choices: int | None = None):
+    return HotspotMapGenerator().generate(
+        VerificationContext(),
+        HotspotMapParams(variant="squares", ask=ask, side=side),  # type: ignore[arg-type]
+        EmptyModel(),
+        Wording(),
+        Step(label="Squares", scaffolding="independent", choices=choices),
+        random.Random(seed),
+    )
+
+
+@pytest.mark.parametrize("seed", range(20))
+@pytest.mark.parametrize("side", [2, 3, 4])
+def test_the_square_to_tap_is_over_its_letter_and_beside_its_number(side: int, seed: int) -> None:
+    built = _squares("place", side, seed)
+    drawn = built.stimulus["map"]
+    assert built.prompt == f"Tap square {built.answer}."
+    assert [r["id"] for r in drawn["regions"]] == [o.id for o in built.options]
+    assert len(drawn["regions"]) == side * side
+    assert not drawn["places"]  # a picture would name the square another way
+    left, top = next(r for r in drawn["regions"] if r["id"] == built.answer)["points"][0]
+    letter, number = str(built.answer)
+    assert left == pytest.approx(("ABCD".index(letter) + 0.5) / (side + 0.6))
+    assert top == pytest.approx((side - int(number) + 0.1) / (side + 0.6))
+
+
+@pytest.mark.parametrize("seed", range(20))
+@pytest.mark.parametrize("side", [2, 3, 4])
+def test_the_named_thing_is_in_the_square_that_is_right(side: int, seed: int) -> None:
+    built = _squares("direction", side, seed, choices=3)
+    drawn = built.stimulus["map"]
+    thing = built.prompt.removeprefix("Which square is the ").removesuffix(" in?")
+    at = next(p for p in drawn["places"] if p["label"] == thing)
+    letter, number = str(built.answer)
+    assert at["x"] == pytest.approx(("ABCD".index(letter) + 1) / (side + 0.6))
+    assert at["y"] == pytest.approx((side - int(number) + 0.6) / (side + 0.6))
+    assert len(built.options) == 3
+    # The two beside it: each shares its letter or its number, so both halves of the name are read.
+    assert all((o.id[0] == letter) != (o.id[1] == number) for o in built.options if not o.correct)
+
+
+def test_a_side_is_for_squares() -> None:
+    with pytest.raises(ValidationError, match="only for `squares`"):
+        HotspotMapParams(map_id="uk", side=3)

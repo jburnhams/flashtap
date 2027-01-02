@@ -38,7 +38,7 @@
 
 import { ArrowRight, Check } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type FocusEvent } from 'react'
-import { ArrayGrid, BlockDiagram, BranchingKey, CountTable, Ruler, Thermometer, CircuitBench, DaylightModel, FoodWeb, Globe, ParticleBox, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CueSign, CycleWheel, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, ReadyLight, SayAgain, SayPicture, SentenceBuilder, CAPITAL_KEY, STOP_KEY, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useShowing, useSpeaking, type ChoiceState, type CueSignName, type ClockTime, type PlaceState } from 'strata-react'
+import { ArrayGrid, BlockDiagram, BranchingKey, CountTable, Ruler, Thermometer, CircuitBench, DaylightModel, FoodWeb, Globe, ParticleBox, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CueSign, CycleWheel, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FlatShape, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, ReadyLight, SayAgain, SayPicture, SentenceBuilder, CAPITAL_KEY, STOP_KEY, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useShowing, useSpeaking, type ChoiceState, type CueSignName, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type Taps, type TileGroup } from './round'
 import { Picture } from './Picture'
 import { FitScreen } from './FitScreen'
@@ -479,6 +479,7 @@ function MapPlaces({ map }: { map: NonNullable<Round['map']> }) {
           <Picture name={p.picture} label={p.label} className="size-12" />
         </span>
       ))}
+      {map.squares && <MapRuling squares={map.squares} />}
       {map.compass && (
         <span role="img" aria-label="Compass: north is up, east is right" className="pointer-events-none absolute top-1 right-1 grid grid-cols-3 text-center type-label text-muted-foreground">
           <span className="col-start-2">N</span>
@@ -492,10 +493,31 @@ function MapPlaces({ map }: { map: NonNullable<Round['map']> }) {
   )
 }
 
+/** A plan's squares: ruled lines, a letter under each column and a number beside each row, in the margins the server left (`maps_cycles.py` `SQUARES_LEFT`, `SQUARES_EDGE`). */
+function MapRuling({ squares: { columns, rows } }: { squares: NonNullable<NonNullable<Round['map']>['squares']> }) {
+  const across = 100 / (columns + 0.6)
+  const up = 100 / (rows + 0.6)
+  return (
+    <>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full">
+        {Array.from({ length: columns * rows }, (_, i) => (
+          <rect key={i} x={across * (0.5 + (i % columns))} y={up * (0.1 + Math.floor(i / columns))} width={across} height={up} className="fill-none stroke-foreground" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+        ))}
+      </svg>
+      {Array.from({ length: columns }, (_, i) => (
+        <span key={`c${i}`} className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 type-title" style={{ left: `${across * (i + 1)}%`, top: `${up * (rows + 0.35)}%` }}>{'ABCDEF'[i]}</span>
+      ))}
+      {Array.from({ length: rows }, (_, i) => (
+        <span key={`r${i}`} className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 type-title" style={{ left: `${across / 4}%`, top: `${up * (rows - 0.4 - i)}%` }}>{i + 1}</span>
+      ))}
+    </>
+  )
+}
+
 /** A plan that is read and not tapped: its places, with the answer picked from the tiles below. */
 function PlanView({ map }: { map: NonNullable<Round['map']> }) {
   return (
-    <div role="group" aria-label={map.title} className="relative mx-auto aspect-square w-full max-w-xs rounded-surface border border-border bg-muted">
+    <div role="group" aria-label={map.title} className="relative mx-auto mb-4 aspect-square w-full max-w-xs rounded-surface border border-border bg-muted">
       <MapPlaces map={map} />
     </div>
   )
@@ -885,6 +907,7 @@ const DRAWN: Record<RoundDrawing['kind'], string> = {
   blocks: 'A block diagram',
   table: 'A table',
   parts: 'A shape',
+  shape: 'A shape',
 }
 
 const CIRCUIT_PARTS = [
@@ -896,7 +919,7 @@ const CIRCUIT_PARTS = [
 const SHOWN_WIDTH: Record<RoundDrawing['kind'], string> = {
   money: 'w-48', coins: 'w-96', solid: 'w-48', fill: 'w-48', turn: 'w-48', balance: 'w-80', length: 'w-96', ten_frame: 'w-80', rekenrek: 'w-96', bond: 'w-80',
   tally: 'w-80', pictogram: 'w-96', base_ten: 'w-80', number_line: 'w-96', groups: 'w-96', array: 'w-80', food_web: 'w-96 max-w-full', particles: 'w-80', daylight: 'w-96 max-w-full', globe: 'w-80 max-w-full', circuit: 'w-96 max-w-full', key: 'w-96 max-w-full', book: 'w-96',
-  jumps: 'w-96', ruler: 'w-96', thermometer: 'w-44', blocks: 'w-80', table: 'w-80', parts: 'w-48',
+  jumps: 'w-96', ruler: 'w-96', thermometer: 'w-44', blocks: 'w-80', table: 'w-80', parts: 'w-48', shape: 'w-48',
 }
 
 /**
@@ -991,6 +1014,15 @@ export function DrawingView({ drawing, label, className }: { drawing: RoundDrawi
       return <CountTable rows={drawing.rows} headings={[drawing.headings[0], drawing.headings[1]]} label={label} className={className} />
     case 'parts':
       return <FractionView fraction={drawing} label={label} className={className} />
+    case 'shape':
+      // Its own size in the tile, so a small square beside a big one is small: the tile would otherwise be filled by both.
+      return (
+        <span className={cn('grid aspect-square w-full place-items-center', className)}>
+          <span className="block" style={{ width: `${drawing.size}%` }}>
+            <FlatShape shape={drawing.shape} sides={drawing.sides} ratio={drawing.ratio ?? undefined} rotate={drawing.rotate} label={label} />
+          </span>
+        </span>
+      )
     case 'groups':
       return <EqualGroups groups={drawing.groups} perGroup={drawing.per_group} label={label} className={className} />
     case 'particles':

@@ -643,7 +643,7 @@ class DatesGenerator:
             names = dates.DAYS if p.mode == "days" else dates.MONTHS
             prefix = "d" if names is dates.DAYS else "m"
             most = dates.ORDER_MOST_DAYS if names is dates.DAYS else dates.ORDER_MOST_MONTHS
-            k = max(3, min(most, choices))
+            k = max(2, min(most, choices))
             start = _date_start(rng, names, p.top)
             run = [(start + i) % len(names) for i in range(k)]
             raw_pieces = [Piece(id=f"{prefix}_{names[i].lower()}", picture=names[i], word=names[i]) for i in run]

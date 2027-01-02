@@ -4581,6 +4581,16 @@
       "title": "Regions",
       "type": "array"
      },
+     "squares": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MapSquares"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "title": {
       "title": "Title",
       "type": "string"
@@ -4592,7 +4602,8 @@
      "regions",
      "image",
      "places",
-     "compass"
+     "compass",
+     "squares"
     ],
     "title": "MapPicture",
     "type": "object"
@@ -4661,6 +4672,29 @@
      "points"
     ],
     "title": "MapRegion",
+    "type": "object"
+   },
+   "MapSquares": {
+    "description": "A plan ruled into squares: a letter under each column from A, a number beside each row, 1 at the bottom. The\nboard draws them in a margin half a square wide on the left and below, with a tenth of one on the other sides.",
+    "properties": {
+     "columns": {
+      "maximum": 6.0,
+      "minimum": 2.0,
+      "title": "Columns",
+      "type": "integer"
+     },
+     "rows": {
+      "maximum": 6.0,
+      "minimum": 2.0,
+      "title": "Rows",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "columns",
+     "rows"
+    ],
+    "title": "MapSquares",
     "type": "object"
    },
    "Mark": {
@@ -5884,6 +5918,7 @@
           "pictogram": "#/components/schemas/PictogramDrawing",
           "rekenrek": "#/components/schemas/RekenrekDrawing",
           "ruler": "#/components/schemas/RulerDrawing",
+          "shape": "#/components/schemas/ShapeDrawing",
           "solid": "#/components/schemas/SolidDrawing",
           "table": "#/components/schemas/TableDrawing",
           "tally": "#/components/schemas/TallyDrawing",
@@ -5980,6 +6015,9 @@
          },
          {
           "$ref": "#/components/schemas/PartsDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/ShapeDrawing"
          }
         ]
        },
@@ -7022,6 +7060,7 @@
           "pictogram": "#/components/schemas/PictogramDrawing",
           "rekenrek": "#/components/schemas/RekenrekDrawing",
           "ruler": "#/components/schemas/RulerDrawing",
+          "shape": "#/components/schemas/ShapeDrawing",
           "solid": "#/components/schemas/SolidDrawing",
           "table": "#/components/schemas/TableDrawing",
           "tally": "#/components/schemas/TallyDrawing",
@@ -7118,6 +7157,9 @@
          },
          {
           "$ref": "#/components/schemas/PartsDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/ShapeDrawing"
          }
         ]
        },
@@ -8400,6 +8442,7 @@
           "pictogram": "#/components/schemas/PictogramDrawing",
           "rekenrek": "#/components/schemas/RekenrekDrawing",
           "ruler": "#/components/schemas/RulerDrawing",
+          "shape": "#/components/schemas/ShapeDrawing",
           "solid": "#/components/schemas/SolidDrawing",
           "table": "#/components/schemas/TableDrawing",
           "tally": "#/components/schemas/TallyDrawing",
@@ -8496,6 +8539,9 @@
          },
          {
           "$ref": "#/components/schemas/PartsDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/ShapeDrawing"
          }
         ]
        },
@@ -9581,6 +9627,79 @@
     ],
     "title": "SetAside",
     "type": "string"
+   },
+   "ShapeDrawing": {
+    "description": "A flat shape (`FlatShape`) at a `size`, turned or stretched: the same shape in another size, or one seldom seen\nresting on its corner.",
+    "properties": {
+     "kind": {
+      "const": "shape",
+      "default": "shape",
+      "title": "Kind",
+      "type": "string"
+     },
+     "ratio": {
+      "anyOf": [
+       {
+        "maximum": 4.0,
+        "minimum": 0.25,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Width to height, for an `ellipse`, `rectangle`, `right_triangle`, `rhombus`, `parallelogram`, `trapezium` or `kite`.",
+      "title": "Ratio"
+     },
+     "rotate": {
+      "default": 0,
+      "description": "Degrees clockwise.",
+      "maximum": 360.0,
+      "minimum": -360.0,
+      "title": "Rotate",
+      "type": "integer"
+     },
+     "shape": {
+      "enum": [
+       "circle",
+       "ellipse",
+       "semicircle",
+       "square",
+       "rectangle",
+       "triangle",
+       "right_triangle",
+       "rhombus",
+       "parallelogram",
+       "trapezium",
+       "kite",
+       "regular",
+       "star"
+      ],
+      "title": "Shape",
+      "type": "string"
+     },
+     "sides": {
+      "default": 5,
+      "description": "Of a `regular` shape, or the points of a `star`.",
+      "maximum": 12.0,
+      "minimum": 3.0,
+      "title": "Sides",
+      "type": "integer"
+     },
+     "size": {
+      "default": 100,
+      "description": "Its share of the tile, as a percentage.",
+      "maximum": 100.0,
+      "minimum": 30.0,
+      "title": "Size",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "shape"
+    ],
+    "title": "ShapeDrawing",
+    "type": "object"
    },
    "SimReport": {
     "properties": {
