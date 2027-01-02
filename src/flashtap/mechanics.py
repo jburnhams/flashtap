@@ -24,6 +24,7 @@ Every wrong option names the generator that chose it (`distractor`: `near_number
 six is a reversal, not a miscount).
 """
 
+import itertools
 from enum import StrEnum
 from itertools import combinations, pairwise, product
 from random import Random
@@ -700,6 +701,19 @@ class JumpsDrawing(BaseModel):
                 raise ValueError(f"A jump is between two numbers on the line, not {j.start} to {j.end}.")
         if len({frozenset((j.start, j.end)) for j in self.jumps}) != len(self.jumps):
             raise ValueError("Two jumps between the same two numbers would be drawn over each other.")
+        # strata-react's `NumberLine` refuses labels written over each other, which in play is a broken board, so the same
+        # sum is done here first: the line is 352 units long, a letter 8, and an arc half its length high, 16 to 42.
+        unit = 352 / (self.high - self.low)
+        tops = [
+            ((j.start + j.end) * unit / 2, min(42, max(16, abs(j.end - j.start) * unit / 2)), len(j.label) * 4, j)
+            for j in self.jumps
+            if j.label
+        ]
+        for (x, high, half, j), (x2, high2, half2, k) in itertools.combinations(tops, 2):
+            if abs(x - x2) < half + half2 and abs(high - high2) < 16:
+                raise ValueError(
+                    f"The labels of the jumps {j.start} to {j.end} and {k.start} to {k.end} would be over each other."
+                )
         return self
 
 
