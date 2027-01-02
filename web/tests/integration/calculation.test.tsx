@@ -64,10 +64,11 @@ describe('Number rounds', () => {
     const lines = () => [...document.querySelectorAll('[data-halves] > [data-pictures]')].map(l => l.childElementCount)
     const ducks = (n: number) => Array<string>(n).fill('noto:duck')
     const shown = (display: object) => server.use(http.get('*/api/round', () => HttpResponse.json({ ...roundFor('bonds_5'), show: '', display })))
-    shown({ kind: 'groups', groups: [ducks(2), ducks(2), ducks(2), ducks(2)] })
+    shown({ kind: 'groups', groups: [ducks(2), ducks(2), ducks(2), []] }) // an empty group is a box too, with room in it
     const first = openApp('/')
     await screen.findByRole('heading', { level: 1 })
     expect(lines()).toEqual([2, 2])
+    expect(document.querySelectorAll('[data-pictures] > :empty.size-\\[3\\.5em\\]')).toHaveLength(1)
     first.unmount()
     shown({ kind: 'take_away', items: ducks(9).map((picture, i) => ({ picture, gone: i > 6 })) })
     openApp('/')
