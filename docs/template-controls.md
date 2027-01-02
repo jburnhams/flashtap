@@ -109,6 +109,15 @@ built-in kinds' cues are in `cues.NATIVE`, and a template's own stands in for it
 Write the question instead: `flashtap.authored_choice` (a question and its answers, pictures allowed),
 `flashtap.authored_sort` (things into groups) or `flashtap.authored_build` (an order or a sentence from pieces).
 
+`authored_choice` draws one thing above its tiles (0.172.0): `picture`, or `things` to count
+(`{"kind": "picture_row", "items": ["noto:cat", "noto:cat"]}`, `rows`, `groups`, `plate`, or `take_away` with the ones
+that went crossed out), or `drawing`, a maths picture by its `kind`: `ten_frame`, `number_line`, `jumps` (counting on,
+back or in steps), `array`, `groups`, `base_ten`, `bond`, `tally`, `pictogram`, `blocks` (a block diagram), `table`,
+`ruler`, `thermometer`, `parts` (a shape cut up, parts shaded), `coins`, `length`, `fill`,
+`money`, `solid`, `balance`, `rekenrek` and `turn` (`src/flashtap/mechanics.py`; the science pictures, the globe and the
+book have generators of their own). `drawings` puts one on every tile in
+place of its text, for "which picture shows it?". Nothing checks that a picture agrees with the answer.
+
 ## Limits
 
 - A round with no tiles to filter (set a clock, build a chart, stamp grid, mix paints, step pattern) takes no

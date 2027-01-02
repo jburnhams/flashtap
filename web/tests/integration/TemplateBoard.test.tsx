@@ -18,6 +18,21 @@ import { mock, server } from '../utils/server'
 const mount = (el: React.ReactElement) => ({ user: userEvent.setup(), ...renderRoutes([{ index: true, element: el }]) })
 
 describe('TemplateBoard', () => {
+  it('draws what a template puts above its tiles and on each of them', () => {
+    const ruler = (length: number) => ({ kind: 'ruler' as const, length, start: 0, ruler: 10, look: 'ribbon' as const })
+    const round: TemplateRoundOut = {
+      ...sampleScienceRound,
+      stimulus: { drawing: { kind: 'jumps', low: 0, high: 10, jumps: [{ start: 2, end: 5, label: '+3' }], label_every: 1 } },
+      options: sampleScienceRound.options!.map((o, i) => ({ ...o, picture: null, drawing: ruler(i + 2) })),
+    }
+    expect(templateRoundToRound(round).options.map(o => o.drawing)).toEqual(round.options!.map((_, i) => ruler(i + 2)))
+    mount(<TemplateBoard round={round} onNext={() => undefined} onAnswered={() => undefined} />)
+    expect(within(screen.getByRole('img', { name: 'Jumps on a number line' })).getByText('+3')).toBeInTheDocument()
+    expect(within(screen.getByRole('grid', { name: 'Choices' })).queryAllByText(sampleScienceRound.options![0]!.label)).toHaveLength(0)
+    const drawn = within(screen.getByRole('grid', { name: 'Choices' })).getAllByRole('img', { name: 'A 10 centimetre ruler', hidden: true })
+    expect(new Set(drawn.map(svg => svg.innerHTML)).size).toBe(round.options!.length) // a ribbon of its own length on each
+  })
+
   it('maps option_match rounds onto Board, handles null pictures and optional fields, and respects still mode', async () => {
     const bare: TemplateRoundOut = {
       template_id: 'bare_tpl',

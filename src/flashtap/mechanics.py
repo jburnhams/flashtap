@@ -24,12 +24,13 @@ Every wrong option names the generator that chose it (`distractor`: `near_number
 six is a reversal, not a miscount).
 """
 
+import itertools
 from enum import StrEnum
 from itertools import combinations, pairwise, product
 from random import Random
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal, Self
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from strata_python.contracts import ApiModel
 
 from flashtap import lessonmodes
@@ -519,6 +520,12 @@ class LengthDrawing(BaseModel):
     look: LengthLook = "ribbon"
     upright: bool = False
 
+    @model_validator(mode="after")
+    def _in_its_frame(self) -> Self:
+        if self.length > self.max:
+            raise ValueError(f"A thing {self.length} long does not fit a frame {self.max} long.")
+        return self
+
 
 class TenFrameDrawing(BaseModel):
     """Counters on one or two ten frames (`TenFrame`): `count` up to 20, a second frame from 11."""
@@ -542,6 +549,16 @@ class BondDrawing(BaseModel):
     whole: int | None = Field(ge=0, le=100)
     parts: list[int | None] = Field(min_length=2, max_length=2)
 
+    @model_validator(mode="after")
+    def _adds_up(self) -> Self:
+        known = [p for p in self.parts if p is not None]
+        if self.whole is None and len(known) < 2:
+            raise ValueError("A bond with its whole hidden needs both parts.")
+        room = 100 if self.whole is None else self.whole
+        if any(p < 0 for p in known) or sum(known) > room or (len(known) == 2 and self.whole not in (None, sum(known))):
+            raise ValueError(f"The parts of a bond add up to its whole ({room} at most), not {sum(known)}.")
+        return self
+
 
 class TallyDrawing(BaseModel):
     """Tally marks (`TallyMarks`): `count` strokes, four upright and the fifth across them, up to 50."""
@@ -564,6 +581,13 @@ class PictogramDrawing(BaseModel):
     rows: list[PictogramRow] = Field(min_length=1, max_length=8)
     each: int = Field(default=1, ge=1)
 
+    @model_validator(mode="after")
+    def _whole_pictures(self) -> Self:
+        for row in self.rows:
+            if row.value % self.each or row.value // self.each > 12:
+                raise ValueError(f"{row.label} must be up to 12 whole pictures of {self.each}, not {row.value}.")
+        return self
+
 
 class BaseTenDrawing(BaseModel):
     """Base-ten blocks (`BaseTenBlocks`): a rod for each of `tens` and a square for each of `ones`, up to nine of each."""
@@ -573,6 +597,19 @@ class BaseTenDrawing(BaseModel):
     ones: int = Field(ge=0, le=9)
 
 
+def _numerals_fit(low: int, high: int, every: int) -> bool:
+    """Whether a numeral under every `every`th tick from `low` clears the next: the line is 352 units long, a digit 8."""
+    shown = [len(str(n)) for n in range(low, high + 1, every)]  # only these: a line from 1 by fives never shows its 100
+    widest = max((a + b for a, b in pairwise(shown)), default=0)
+    return every * 352 >= (high - low) * (4 * widest + 1)
+
+
+def _every(line: dict[str, Any]) -> int:
+    """The closest numerals that can still be read, for a line whose template names none."""
+    low, high = line.get("low", 0), line.get("high", 1)
+    return next((n for n in (1, 2, 5, 10, 20, 50) if _numerals_fit(low, high, n)), 100)
+
+
 class NumberLineDrawing(BaseModel):
     """A number line (`NumberLine`) from `low` to `high`, a dot at `mark`, a numeral under every `label_every`th tick."""
 
@@ -580,7 +617,17 @@ class NumberLineDrawing(BaseModel):
     low: int = Field(ge=0)
     high: int = Field(ge=1, le=1000)
     mark: int = Field(ge=0)
-    label_every: int = Field(default=1, ge=1)
+    label_every: int = Field(default_factory=_every, ge=1)
+
+    @model_validator(mode="after")
+    def _on_the_line(self) -> Self:
+        if not self.low <= self.mark <= self.high or not 0 < self.high - self.low <= 100:
+            raise ValueError(
+                f"A number line is up to 100 long with its mark on it, not {self.low} to {self.high} at {self.mark}."
+            )
+        if not _numerals_fit(self.low, self.high, self.label_every):
+            raise ValueError(f"A numeral every {self.label_every} from {self.low} to {self.high} runs into the next.")
+        return self
 
 
 class GroupsDrawing(BaseModel):
@@ -684,6 +731,130 @@ class BookDrawing(BaseModel):
     angle: Literal["", "front", "front-spine", "back", "back-spine", "left", "centre", "right"] = ""
 
 
+class LineJump(BaseModel):
+    """A jump along a number line, back when `end` is the smaller; `label` is words over it ("+2")."""
+
+    start: int = Field(ge=0)
+    end: int = Field(ge=0)
+    label: str = ""
+
+
+class JumpsDrawing(BaseModel):
+    """A number line with jumps over it (`NumberLine jumps`): counting on, back or in steps as a thing to see."""
+
+    kind: Literal["jumps"] = "jumps"
+    low: int = Field(default=0, ge=0)
+    high: int = Field(ge=1, le=100)
+    jumps: list[LineJump] = Field(min_length=1, max_length=12)
+    label_every: int = Field(default_factory=_every, ge=1)
+
+    @model_validator(mode="after")
+    def _on_the_line(self) -> Self:
+        for j in self.jumps:
+            if j.start == j.end or not all(self.low <= n <= self.high for n in (j.start, j.end)):
+                raise ValueError(f"A jump is between two numbers on the line, not {j.start} to {j.end}.")
+        if len({frozenset((j.start, j.end)) for j in self.jumps}) != len(self.jumps):
+            raise ValueError("Two jumps between the same two numbers would be drawn over each other.")
+        if not _numerals_fit(self.low, self.high, self.label_every):
+            raise ValueError(f"A numeral every {self.label_every} from {self.low} to {self.high} runs into the next.")
+        # strata-react's `NumberLine` refuses labels written over each other, which in play is a broken board, so the same
+        # sum is done here first: the line is 352 units long, a letter 8, and an arc half its length high, 16 to 42.
+        # The hundredth over is for labels that just touch, where the two languages' sums round differently.
+        unit = 352 / (self.high - self.low)
+        tops = [
+            ((j.start + j.end) * unit / 2, min(42, max(16, abs(j.end - j.start) * unit / 2)), len(j.label) * 4, j)
+            for j in self.jumps
+            if j.label
+        ]
+        for (x, high, half, j), (x2, high2, half2, k) in itertools.combinations(tops, 2):
+            if abs(x - x2) < half + half2 + 0.01 and abs(high - high2) < 16.01:
+                raise ValueError(
+                    f"The labels of the jumps {j.start} to {j.end} and {k.start} to {k.end} would be over each other."
+                )
+        return self
+
+
+class RulerDrawing(BaseModel):
+    """A ribbon or a pencil laid along a centimetre ruler (`Ruler thing`), from `start`. Only whole centimetres: between
+    two is a later skill, and millimetre marks are too fine to read on a small screen."""
+
+    kind: Literal["ruler"] = "ruler"
+    length: int = Field(ge=1, le=20, description="How long the thing is, in centimetres.")
+    start: int = Field(default=0, ge=0)
+    ruler: int = Field(default=10, ge=1, le=20, description="How long the ruler is.")
+    look: Literal["ribbon", "pencil"] = "ribbon"
+
+    @model_validator(mode="after")
+    def _on_the_ruler(self) -> Self:
+        if self.start + self.length > self.ruler:
+            raise ValueError(f"The thing ends at {self.start + self.length}, past the end of a {self.ruler} cm ruler.")
+        return self
+
+
+class ThermometerDrawing(BaseModel):
+    """A thermometer (`Thermometer`) to read: a mark every `step` degrees, a number on every `label_every`th."""
+
+    kind: Literal["thermometer"] = "thermometer"
+    value: int
+    low: int = 0
+    high: int = 30
+    step: int = Field(default=1, ge=1)
+    label_every: int = Field(default=5, ge=1)
+
+    @model_validator(mode="after")
+    def _on_the_scale(self) -> Self:
+        if not self.low <= self.value <= self.high or not self.step <= self.high - self.low <= 500 * self.step:
+            raise ValueError(f"{self.value} is not on a scale from {self.low} to {self.high} in steps of {self.step}.")
+        return self
+
+
+class BlocksDrawing(BaseModel):
+    """A block diagram (`BlockDiagram`): a column of blocks for each thing counted, numbers up the side with `axis`."""
+
+    kind: Literal["blocks"] = "blocks"
+    rows: list[PictogramRow] = Field(min_length=1, max_length=6)
+    axis: bool = True
+
+    @model_validator(mode="after")
+    def _fits(self) -> Self:
+        _counted_once(self.rows)
+        if any(r.value > 12 for r in self.rows):
+            raise ValueError("A column holds at most 12 blocks.")
+        return self
+
+
+class TableDrawing(BaseModel):
+    """A simple table (`CountTable`): what was counted beside how many."""
+
+    kind: Literal["table"] = "table"
+    rows: list[PictogramRow] = Field(min_length=1, max_length=8)
+    headings: tuple[str, str]
+
+    @model_validator(mode="after")
+    def _names_differ(self) -> Self:
+        if self.headings[0].casefold() == self.headings[1].casefold():
+            raise ValueError("The two columns of a table have different headings.")
+        _counted_once(self.rows)
+        return self
+
+
+class PartsDrawing(Fraction):
+    """`Fraction` as one of the drawings, so that a question a template writes can show a shape cut into parts."""
+
+    kind: Literal["parts"] = "parts"
+
+    @model_validator(mode="after")
+    def _shaded_are_parts(self) -> Self:
+        if len(set(self.shaded)) != len(self.shaded) or not all(0 <= n < self.parts for n in self.shaded):
+            raise ValueError(f"`shaded` lists parts from 0 to {self.parts - 1}, each once.")
+        return self
+
+
+def _counted_once(rows: list[PictogramRow]) -> None:
+    if len({r.label for r in rows}) != len(rows):
+        raise ValueError("Each thing in a chart is counted once: two rows have the same name.")
+
+
 Drawing = Annotated[
     MoneyDrawing
     | CoinsDrawing
@@ -707,7 +878,13 @@ Drawing = Annotated[
     | CircuitDrawing
     | GlobeDrawing
     | KeyDrawing
-    | BookDrawing,
+    | BookDrawing
+    | JumpsDrawing
+    | RulerDrawing
+    | ThermometerDrawing
+    | BlocksDrawing
+    | TableDrawing
+    | PartsDrawing,
     Field(discriminator="kind"),
 ]
 

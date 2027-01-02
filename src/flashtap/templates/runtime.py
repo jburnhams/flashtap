@@ -686,6 +686,11 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
         piece_pictures = {p.id: p.picture for p in b.built.pieces}
         place_pictures = {p.id: p.picture for p in b.built.places}
         options = [drawn_as(o, option_pictures) for o in options]
+        # Tiles drawn by the board itself (`authored_choice`'s `drawings`): a built-in kind's are set from `seen`.
+        tile_drawings = cast("dict[str, dict[str, Any]]", stimulus.pop("option_drawings", None) or {})
+        options = [
+            o.model_copy(update={"drawing": tile_drawings[o.id]}) if o.id in tile_drawings else o for o in options
+        ]
         pieces = [drawn_as(p, piece_pictures) for p in pieces]
         places = [drawn_as(p, place_pictures) for p in places]
         shown = [drawn for p in shared_out.pictures if (drawn := drawable(p))]

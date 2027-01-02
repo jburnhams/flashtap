@@ -1562,6 +1562,24 @@ export interface components {
             tens: number;
         };
         /**
+         * BlocksDrawing
+         * @description A block diagram (`BlockDiagram`): a column of blocks for each thing counted, numbers up the side with `axis`.
+         */
+        BlocksDrawing: {
+            /**
+             * Axis
+             * @default true
+             */
+            axis: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "blocks";
+            /** Rows */
+            rows: components["schemas"]["PictogramRow"][];
+        };
+        /**
          * BondDrawing
          * @description A number bond (`NumberBond`): the whole, and two parts. A `None` part or whole is left empty for the learner to
          *     find (a hidden whole needs both parts).
@@ -2643,6 +2661,28 @@ export interface components {
             tries: number;
         };
         /**
+         * JumpsDrawing
+         * @description A number line with jumps over it (`NumberLine jumps`): counting on, back or in steps as a thing to see.
+         */
+        JumpsDrawing: {
+            /** High */
+            high: number;
+            /** Jumps */
+            jumps: components["schemas"]["LineJump"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "jumps";
+            /** Label Every */
+            label_every?: number;
+            /**
+             * Low
+             * @default 0
+             */
+            low: number;
+        };
+        /**
          * KeyDrawing
          * @description A yes/no key (`BranchingKey`, only to read).
          */
@@ -2892,6 +2932,21 @@ export interface components {
              * @default false
              */
             upright: boolean;
+        };
+        /**
+         * LineJump
+         * @description A jump along a number line, back when `end` is the smaller; `label` is words over it ("+2").
+         */
+        LineJump: {
+            /** End */
+            end: number;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /** Start */
+            start: number;
         };
         /**
          * Logged
@@ -3278,11 +3333,8 @@ export interface components {
              * @enum {string}
              */
             kind: "number_line";
-            /**
-             * Label Every
-             * @default 1
-             */
-            label_every: number;
+            /** Label Every */
+            label_every?: number;
             /** Low */
             low: number;
             /** Mark */
@@ -3373,7 +3425,7 @@ export interface components {
              */
             distractor: string;
             /** Drawing */
-            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["DaylightDrawing"] | components["schemas"]["CircuitDrawing"] | components["schemas"]["GlobeDrawing"] | components["schemas"]["KeyDrawing"] | components["schemas"]["BookDrawing"]) | null;
+            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["DaylightDrawing"] | components["schemas"]["CircuitDrawing"] | components["schemas"]["GlobeDrawing"] | components["schemas"]["KeyDrawing"] | components["schemas"]["BookDrawing"] | components["schemas"]["JumpsDrawing"] | components["schemas"]["RulerDrawing"] | components["schemas"]["ThermometerDrawing"] | components["schemas"]["BlocksDrawing"] | components["schemas"]["TableDrawing"] | components["schemas"]["PartsDrawing"]) | null;
             /** Feedback */
             feedback: string;
             fraction?: components["schemas"]["Fraction"] | null;
@@ -3583,6 +3635,32 @@ export interface components {
             spacing: "close" | "apart";
         };
         /**
+         * PartsDrawing
+         * @description `Fraction` as one of the drawings, so that a question a template writes can show a shape cut into parts.
+         */
+        PartsDrawing: {
+            /**
+             * Cut
+             * @default strips
+             * @enum {string}
+             */
+            cut: "strips" | "rows" | "grid" | "diagonal" | "unequal";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "parts";
+            /** Parts */
+            parts: number;
+            /** Shaded */
+            shaded: number[];
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "circle" | "square" | "rectangle" | "triangle";
+        };
+        /**
          * PathEvent
          * @description One move the player made along a learner's journey.
          */
@@ -3745,7 +3823,7 @@ export interface components {
              */
             caption: string;
             /** Drawing */
-            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["DaylightDrawing"] | components["schemas"]["CircuitDrawing"] | components["schemas"]["GlobeDrawing"] | components["schemas"]["KeyDrawing"] | components["schemas"]["BookDrawing"]) | null;
+            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["DaylightDrawing"] | components["schemas"]["CircuitDrawing"] | components["schemas"]["GlobeDrawing"] | components["schemas"]["KeyDrawing"] | components["schemas"]["BookDrawing"] | components["schemas"]["JumpsDrawing"] | components["schemas"]["RulerDrawing"] | components["schemas"]["ThermometerDrawing"] | components["schemas"]["BlocksDrawing"] | components["schemas"]["TableDrawing"] | components["schemas"]["PartsDrawing"]) | null;
             /** Id */
             id: string;
             /** Picture */
@@ -4244,7 +4322,7 @@ export interface components {
              */
             done_feedback: string;
             /** Drawing */
-            drawing: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["DaylightDrawing"] | components["schemas"]["CircuitDrawing"] | components["schemas"]["GlobeDrawing"] | components["schemas"]["KeyDrawing"] | components["schemas"]["BookDrawing"]) | null;
+            drawing: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["FoodWebDrawing"] | components["schemas"]["ParticleDrawing"] | components["schemas"]["DaylightDrawing"] | components["schemas"]["CircuitDrawing"] | components["schemas"]["GlobeDrawing"] | components["schemas"]["KeyDrawing"] | components["schemas"]["BookDrawing"] | components["schemas"]["JumpsDrawing"] | components["schemas"]["RulerDrawing"] | components["schemas"]["ThermometerDrawing"] | components["schemas"]["BlocksDrawing"] | components["schemas"]["TableDrawing"] | components["schemas"]["PartsDrawing"]) | null;
             experiment: components["schemas"]["ExperimentPicture"] | null;
             /** Exposure Ms */
             exposure_ms: number | null;
@@ -4380,6 +4458,40 @@ export interface components {
              * @default 1
              */
             up_after: number;
+        };
+        /**
+         * RulerDrawing
+         * @description A ribbon or a pencil laid along a centimetre ruler (`Ruler thing`), from `start`. Only whole centimetres: between
+         *     two is a later skill, and millimetre marks are too fine to read on a small screen.
+         */
+        RulerDrawing: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "ruler";
+            /**
+             * Length
+             * @description How long the thing is, in centimetres.
+             */
+            length: number;
+            /**
+             * Look
+             * @default ribbon
+             * @enum {string}
+             */
+            look: "ribbon" | "pencil";
+            /**
+             * Ruler
+             * @description How long the ruler is.
+             * @default 10
+             */
+            ruler: number;
+            /**
+             * Start
+             * @default 0
+             */
+            start: number;
         };
         /** RunIn */
         RunIn: {
@@ -4986,6 +5098,24 @@ export interface components {
                 [key: string]: boolean;
             };
         };
+        /**
+         * TableDrawing
+         * @description A simple table (`CountTable`): what was counted beside how many.
+         */
+        TableDrawing: {
+            /** Headings */
+            headings: [
+                string,
+                string
+            ];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "table";
+            /** Rows */
+            rows: components["schemas"]["PictogramRow"][];
+        };
         /** TakeAwayDisplay */
         TakeAwayDisplay: {
             /** Items */
@@ -5432,6 +5562,39 @@ export interface components {
              * @enum {string}
              */
             kind: "ten_frame";
+        };
+        /**
+         * ThermometerDrawing
+         * @description A thermometer (`Thermometer`) to read: a mark every `step` degrees, a number on every `label_every`th.
+         */
+        ThermometerDrawing: {
+            /**
+             * High
+             * @default 30
+             */
+            high: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "thermometer";
+            /**
+             * Label Every
+             * @default 5
+             */
+            label_every: number;
+            /**
+             * Low
+             * @default 0
+             */
+            low: number;
+            /**
+             * Step
+             * @default 1
+             */
+            step: number;
+            /** Value */
+            value: number;
         };
         /**
          * TileGroup

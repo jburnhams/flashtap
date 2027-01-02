@@ -1,5 +1,43 @@
 # Changelog
 
+## 2027-01-02: a question a template writes can show something to count or read (0.172.0)
+
+**Nine new Year 1 and 2 maths drafts asked about things that were not on the screen, and eight skills could not be asked at all**
+
+`flashtap.authored_choice` showed one catalogue picture at most. The board could already draw ten frames, number lines,
+arrays and the rest, for the built-in kinds only.
+
+- `src/flashtap/templates/authored_choice.py`: `drawing` (any of the board's maths pictures) or `things` (pictures to
+  count: a row, rows, groups, a plate, some crossed out) above the tiles, and `drawings` on every tile. One thing above
+  the tiles, and a drawing for every tile or none, or the odd one out is a clue.
+- `src/flashtap/mechanics.py` **new** drawings: `jumps` on a number line, something on a `ruler`, a `thermometer`, a block
+  diagram (`blocks`), a `table` and a shape in `parts`; each refuses what its picture could not draw. `web/play/Board.tsx` draws them
+  with strata-react, where jumps, the thing on a ruler, the block diagram and the table are new in 3.26.7.
+- `src/flashtap/templates/runtime.py`: a template that is no built-in kind sends its tiles' drawings.
+- `web/play/fit.ts`: an amount ("6 cm") stays on one line however short. `web/play/Board.tsx`: a sum or an amount on a tile
+  is in the middle of it; it sat low, on the line of the tile's own larger type. Tiles with one among them are all written at
+  the longest one's size: a lone "2p" beside "2p and 1p" filled its tile and pointed at the answer.
+- `src/flashtap/templates/domains/structured.py`: a line to choose from that goes to 100 is numbered in tens, as 95 and
+  100 touched in fives.
+- `src/flashtap/mechanics.py`: a number line, a length, a bond and a pictogram are refused when the board could not draw
+  them, now that a template may write one; a long line numbers only the ticks it has room for.
+- `tests/unit/test_authored_choice.py`, `tests/unit/test_params_used.py`: the new parameters and what is refused.
+- `web/src/mocks/handlers.ts`, `web/stories/play.stories.tsx`: **new** rounds and stories for the five pictures.
+  `web/tests/integration/charts.test.tsx`, `pictures.test.tsx`, `TemplateBoard.test.tsx`, `web/tests/unit/fit.test.ts`: how they and the sums are
+  drawn. `web/tests/visual/baselines/`: **new** ones for the five; those with a sum on their tiles moved up.
+- `web/package.json`, `web/package-lock.json`: strata-react 3.26.7. `pyproject.toml`, `uv.lock`: 0.172.0.
+- `docs/template-controls.md`, `web/openapi.json`, `web/src/api.generated.ts`.
+
+**A voice build of 454,748 clips held up every other job, the night's rounds and the nightly update**
+
+- `src/flashtap/voice.py`: a board that is built (a chart, a clock, a stamped grid, a paint mix, a rhythm) lists every
+  answer it could end up as; none is a tile, so none is voiced (`shown_tiles`). Make a pictogram alone had asked for
+  413,868 lines since names were said on mouse-over (0.147.0). `src/flashtap/reviewkit.py` leaves them out too.
+- `src/flashtap/jobs.py`: a voice build stops after half an hour for the jobs behind it and goes on afterwards, and its
+  progress counts the clips that are there and not those that failed. One clip is waited for ten minutes at most.
+  Tests: `tests/unit/test_jobs.py`, `test_builds.py`, `test_made_voice.py`;
+  `tests/fixtures/player-journey.json` no longer lists every time a clock can be set to.
+
 ## 2027-01-01: a dot on the globe (0.171.0)
 
 **A round about continents and oceans on a real globe, not a flat map**

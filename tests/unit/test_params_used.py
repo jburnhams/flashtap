@@ -258,6 +258,9 @@ _cases(
     hint="Think of food.",
     hints={"car": "A car is driven."},
     said={"apple": "an apple"},
+    drawing={"kind": "ten_frame", "count": 3},
+    things={"kind": "picture_row", "items": ["noto:cat", "noto:cat"]},
+    drawings={w: {"kind": "tally", "count": n} for n, w in enumerate(("apple", "car", "shoe", "cup"), 1)},
 )
 _cases(
     "flashtap.authored_build",
