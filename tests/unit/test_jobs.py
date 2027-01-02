@@ -161,14 +161,15 @@ def test_rounds_to_play_are_made_before_the_jobs_already_waiting(ask: Callable[[
     database(app).close()
 
 
-def test_the_fit_asked_for_at_a_start_is_ready_for_the_nights_rounds() -> None:
+def test_the_fit_asked_for_at_a_start_goes_before_rounds_left_waiting(monkeypatch: pytest.MonkeyPatch) -> None:
     app = create_app()
     q = job_queue(app)
+    jobs.queue_rounds_make(q)  # by the last server, which stopped before it ran
+    kinds = list(jobs.HANDLERS)
+    monkeypatch.setattr(jobs, "HANDLERS", {})  # the worker takes nothing, so the order is there to read
     jobs.start(q).stop()
-    (fit,) = q.page(kind=jobs.ENGINE_FIT).items
-    job = q.get(fit.id)
-    assert job is not None
-    assert job.priority == jobs.ROUNDS_FIRST
+    order = [q.claim(kinds), q.claim(kinds)]
+    assert [j.kind for j in order if j is not None] == [jobs.ENGINE_FIT, jobs.ROUNDS_MAKE]
     database(app).close()
 
 
