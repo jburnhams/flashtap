@@ -96,6 +96,19 @@ def test_verify_template_draft_200_seeds(mode: Mode) -> None:
     assert not [i for i in report.issues if i.severity == "error"]
 
 
+@pytest.mark.parametrize("ask", ["place", "direction"])
+@pytest.mark.parametrize("side", [2, 4])
+def test_a_plan_in_squares_passes_the_verifier(ask: str, side: int) -> None:
+    mode = Mode.FIND_COUNTRY
+    tpl = syn.synthetic_mode_template(
+        mode, "flashtap.hotspot_map", params={"variant": "squares", "ask": ask, "side": side}
+    )
+    steps = tuple(s.model_copy(update={"choices": None if ask == "place" else 3}) for s in tpl.steps[:1])
+    tpl = tpl.model_copy(update={"steps": steps})
+    report = verify_template(tpl, _registry(), build_verification_context(), mode="draft", seeds=50)
+    assert report.ok, report.issues
+
+
 def test_hotspot_map_generator_contract_and_checks() -> None:
     gen = HotspotMapGenerator()
     ctx = build_verification_context()

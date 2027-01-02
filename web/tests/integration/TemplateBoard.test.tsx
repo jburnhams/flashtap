@@ -1,3 +1,5 @@
+import { Addresses } from '../../play/pictures'
+import { addresses } from '../../src/pictures'
 import { act, StrictMode, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import userEvent from '@testing-library/user-event'
@@ -10,12 +12,27 @@ import { samplePyramidRound, sampleScienceRound } from '../../src/mocks/template
 import { HOLD_MS } from '../../src/NotThis'
 import game from '../utils/game-round.json'
 import { fireEvent } from '@testing-library/react'
-import { openApp, screen, waitFor } from '../utils/render'
+import { openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
 
 const mount = (el: React.ReactElement) => ({ user: userEvent.setup(), ...renderRoutes([{ index: true, element: el }]) })
 
 describe('TemplateBoard', () => {
+  it('draws what a template puts above its tiles and on each of them', () => {
+    const ruler = (length: number) => ({ kind: 'ruler' as const, length, start: 0, ruler: 10, look: 'ribbon' as const })
+    const round: TemplateRoundOut = {
+      ...sampleScienceRound,
+      stimulus: { drawing: { kind: 'jumps', low: 0, high: 10, jumps: [{ start: 2, end: 5, label: '+3' }], label_every: 1 } },
+      options: sampleScienceRound.options!.map((o, i) => ({ ...o, picture: null, drawing: ruler(i + 2) })),
+    }
+    expect(templateRoundToRound(round).options.map(o => o.drawing)).toEqual(round.options!.map((_, i) => ruler(i + 2)))
+    mount(<TemplateBoard round={round} onNext={() => undefined} onAnswered={() => undefined} />)
+    expect(within(screen.getByRole('img', { name: 'Jumps on a number line' })).getByText('+3')).toBeInTheDocument()
+    expect(within(screen.getByRole('grid', { name: 'Choices' })).queryAllByText(sampleScienceRound.options![0]!.label)).toHaveLength(0)
+    const drawn = within(screen.getByRole('grid', { name: 'Choices' })).getAllByRole('img', { name: 'A 10 centimetre ruler', hidden: true })
+    expect(new Set(drawn.map(svg => svg.innerHTML)).size).toBe(round.options!.length) // a ribbon of its own length on each
+  })
+
   it('maps option_match rounds onto Board, handles null pictures and optional fields, and respects still mode', async () => {
     const bare: TemplateRoundOut = {
       template_id: 'bare_tpl',
@@ -112,6 +129,38 @@ describe('TemplateBoard', () => {
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
   })
 
+  it('asks strata-etch for the globe where there is one', async () => {
+    const round = {
+      ...sampleScienceRound, scoring: 'option_match', interaction: 'select_one', prompt: 'Which continent is the dot on?',
+      stimulus: { mechanic: 'select_one', drawing: { kind: 'globe', lat: 10, lon: 20 } },
+      options: [{ id: 'Africa', label: 'Africa', picture: null }, { id: 'Asia', label: 'Asia', picture: null }],
+    } as unknown as TemplateRoundOut
+    mount(
+      <Addresses.Provider value={addresses({ url: '/etch/', pictures: {} })}>
+        <TemplateBoard round={round} onNext={() => undefined} />
+      </Addresses.Provider>,
+    )
+    const globe = await screen.findByRole('img', { name: 'A dot on a globe' })
+    const asked = new URL(globe.querySelector('img')!.getAttribute('src')!, 'http://x').searchParams.get('name')
+    expect(asked).toBe('map:world by=continents view=globe centre=10,20 dot=true')
+    // A picture that fails to load leaves the round a globe to look at.
+    fireEvent.error(globe.querySelector('img')!)
+    expect(globe.querySelector('[data-marker="dot"]')).not.toBeNull()
+  })
+
+  it('draws the globe of a template round facing its dot, with nothing to turn', async () => {
+    const round = {
+      ...sampleScienceRound, scoring: 'option_match', interaction: 'select_one', prompt: 'Which continent is the dot on?',
+      stimulus: { mechanic: 'select_one', drawing: { kind: 'globe', lat: 10, lon: 20 } },
+      options: [{ id: 'Africa', label: 'Africa', picture: null }, { id: 'Asia', label: 'Asia', picture: null }],
+    } as unknown as TemplateRoundOut
+    mount(<TemplateBoard round={round} onNext={() => undefined} />)
+    expect(await screen.findByRole('img', { name: 'A dot on a globe' })).toBeInTheDocument()
+    // Facing the dot puts it in the middle of the face, and the turning buttons' row is hidden by the wrapper.
+    expect(document.querySelector('[data-marker="dot"]')).toHaveAttribute('transform', 'translate(0.0 0.0)')
+    expect(screen.getByRole('button', { name: 'Turn left', hidden: true }).closest('[inert]')).toHaveClass('[&_div:has(>button)]:hidden')
+  })
+
   it.each([
     [true, [['cell.a', 'switch.a']], 'A circuit: switch on, 1 wire'],
     [false, [['cell.a', 'switch.a'], ['switch.b', 'lamp.a']], 'A circuit: switch off, 2 wires'],
@@ -173,6 +222,26 @@ describe('TemplateBoard', () => {
     const cone = await screen.findByRole('row', { name: /cone/ })
     expect(cone.querySelector('svg')).not.toBeNull()
     expect(cone).not.toHaveTextContent('cone')
+  })
+
+  it('takes another press as the next try where a press is the answer, though the miss has not cleared yet', async () => {
+    const onCheck = vi.fn()
+      .mockResolvedValueOnce({ correct: false, score: 0, reason: '' })
+      .mockResolvedValueOnce({ correct: true, score: 1, reason: null })
+    const [dog, cat] = ['dog', 'cat'].map(token => ({ token }))
+    const stimulus = { kind: 'pattern_continue', mode: 'objects', input: 'choose', instruction: 'What comes next?', rows: [{ shown: [dog, cat, dog], ask: 1 }], bank: [dog, cat] }
+    const round = { ...samplePyramidRound, prompt: 'What comes next?', say: 'What comes next?', stimulus } as unknown as TemplateRoundOut
+    const { user } = mount(<TemplateBoard round={round} onNext={() => undefined} onCheck={onCheck} />)
+    const choice = (name: string) => within(screen.getByRole('group', { name: 'Choices' })).getByRole('button', { name })
+    await screen.findByRole('heading', { level: 1, name: 'What comes next?' })
+    await user.click(choice('dog'))
+    expect(await screen.findByText('Not quite yet. Have another try.')).toBeInTheDocument()
+    // The same thing again is no new try; another is.
+    await user.click(choice('dog'))
+    expect(onCheck).toHaveBeenCalledTimes(1)
+    await user.click(choice('cat'))
+    expect(await screen.findByText('That’s right.')).toBeInTheDocument()
+    expect(onCheck.mock.calls.map(([response]) => response)).toEqual([{ rows: [['dog']] }, { rows: [['cat']] }])
   })
 
   it('plays a NumberPyramid verifier_check round through retry, right answer and Next', async () => {

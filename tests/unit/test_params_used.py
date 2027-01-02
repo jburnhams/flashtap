@@ -258,6 +258,9 @@ _cases(
     hint="Think of food.",
     hints={"car": "A car is driven."},
     said={"apple": "an apple"},
+    drawing={"kind": "ten_frame", "count": 3},
+    things={"kind": "picture_row", "items": ["noto:cat", "noto:cat"]},
+    drawings={w: {"kind": "tally", "count": n} for n, w in enumerate(("apple", "car", "shoe", "cup"), 1)},
 )
 _cases(
     "flashtap.authored_build",
@@ -294,6 +297,7 @@ _cases(
 _cases("flashtap.daylight", {}, positions=[90])
 _cases("flashtap.early_quantity", {"variant": "count_none", "top": 3}, plate=True)
 _cases("flashtap.counting_sequence", {"variant": "count_on", "top": 0}, at_end=True)
+_cases("flashtap.globe", {}, ask="ocean", names=["Africa", "Asia"])
 _KEY = {
     "ask": "Legs?",
     "yes_says": "It has legs.",

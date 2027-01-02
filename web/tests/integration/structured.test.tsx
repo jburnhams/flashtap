@@ -34,4 +34,11 @@ describe('Counting pictures with structure', () => {
     expect(screen.getByRole('img', { name: 'A number bond with a part missing' })).toBeInTheDocument()
     expect(tiles()).toHaveLength(4)
   })
+
+  it('puts the right number in the empty box of a number bond once it is found', async () => {
+    server.use(numberBond)
+    const { user } = openApp('/')
+    await user.click(await screen.findByRole('row', { name: /^1/ }))
+    expect(await screen.findByRole('img', { name: 'Five, made of four and one' })).toBeInTheDocument()
+  })
 })

@@ -1,6 +1,6 @@
 # Changelog
 
-## 2027-01-02: no word of six sounds to count (0.169.1)
+## 2027-01-02: no word of six sounds to count (0.173.3)
 
 **"Count the sounds" said up to five and asked for "monster"**
 
@@ -9,7 +9,130 @@ Asked: repair what the review of the last English drafts found.
 - `src/flashtap/templates/domains/phonics.py`: the last step of `count_sounds` takes no word of more than five sounds (**new** `MOST_COUNTED`). `src/flashtap/rounds.py`: Count the sounds is version 3.
 - `src/flashtap/templates/domains/place.py`: `first_sounds` takes `top` 1, one letter and two pictures to choose from, so a first step can be one thing to do. A stored template gets it only once its first step says `top` 1. `src/flashtap/templates/families/maths_early_place.py`: the sample wrong answer for a round of one pair is the spare picture, so such a template passes its checks. `tests/unit/test_rounds.py`, `tests/unit/test_first_steps.py`: that step. `docs/template-controls.md`: the value.
 - `src/flashtap/templates/nudges.py`: a wrong tile that starts as the answer does says "It starts the same. Check the rest of the word." It sent a learner to the end of the word, which is the same too when both end in er. In Odd one out by start the wrong pictures start like each other, so that kind's own hint (listen to the first sound) is said instead.
-- `tests/unit/test_phonics.py`: a word of six sounds is left out. `tests/unit/test_start_sounds.py`: the hint in Odd one out by start. `docs/reading-spine.md`: both findings. `pyproject.toml`, `uv.lock`: 0.169.1.
+- `tests/unit/test_phonics.py`: a word of six sounds is left out. `tests/unit/test_start_sounds.py`: the hint in Odd one out by start. `docs/reading-spine.md`: both findings. `pyproject.toml`, `uv.lock`: 0.173.3.
+
+## 2027-01-02: the picture on the right is on the right among the tiles too (0.173.2)
+
+**"Which one is on the right?" had the same pictures as tiles below the row, shuffled, so the tile on the right could be marked wrong**
+
+Found by the nightly round review, which withdrew the round.
+
+- `src/flashtap/templates/domains/position.py`, `src/flashtap/templates/families/fractions_measures_space.py`: Left and
+  right keeps its tiles in the row's order, and so does "Which one is between" with four pictures, where a wrong tile
+  could stand between the two named. Rounds already made keep the order they have.
+- `tests/unit/test_position.py`; `docs/content.md`; `AGENTS.md`, `pyproject.toml`, `uv.lock`: 0.173.2, and strata-python
+  1.18.10, whose checks let a question about a place keep its tiles in order.
+
+## 2027-01-02: old voice jobs cannot hold up the night's rounds (0.173.1)
+
+**After the restart onto 0.173.0 the night job still waited behind two old voice builds**
+
+- `src/flashtap/jobs.py`, `src/flashtap/engine/tomorrow.py`: a voice build's half hour counts the time spent working out
+  its lines, which alone had passed it (0.172.0 counted only the clips); the lines are kept, so the next try starts on the
+  clips. Jobs that make rounds to play run before any other job waiting: two unfinished builds could take turns in front.
+  The engine's fit goes before them, since the night plans by it.
+- `tests/unit/test_jobs.py`: both. `docs/night-job.md`; `pyproject.toml`, `uv.lock`: 0.173.1.
+
+## 2027-01-02: the same shape in another size, and squares on a plan (0.173.0)
+
+**Two Key Stage 1 skills no generator could ask, and a first step of days with two to order**
+
+- `src/flashtap/mechanics.py`: **new** drawing `shape`, a flat shape at a size, turned or stretched, for
+  `authored_choice`; `MapPicture.squares`, a plan ruled into squares. `web/play/Board.tsx` draws both.
+- `src/flashtap/templates/families/maps_cycles.py`: `flashtap.hotspot_map` variant `squares`: tap the square with a letter
+  and a number, or say which square a thing is in; `side` is 2 to 4.
+- `src/flashtap/templates/families/charts_dates_timekeeping.py`: days and months in order may start with two; a step that
+  asked for two had three.
+  From review: with three squares or more to pick from, one wrong square shares the letter and another the number, so both
+  are read; a tap on a square may come as a point. A screen reader hears where each thing on the plan is, and what is
+  seen of a shape, never the name that may be the answer.
+- `web/play/Board.tsx`, `web/play/fit.ts`, from trying 22 new drafts on screen: pictures in boxed groups have a size (pairs
+  grew until they ran off the screen); coins and arrays on tiles share one scale, as large as fits; a tall picture of tens
+  and ones no longer shrinks the question; a sum as short as "2 + 4" stays on one line.
+  `web/tests/visual/baselines/`: Count the groups and Tens and ones changed for this.
+- `tests/unit/test_compass_plan.py`, `test_authored_choice.py`, `test_templates_charts_dates_timekeeping.py`, `test_templates_maps_cycles.py`, `web/tests/integration/maps.test.tsx`,
+  `charts.test.tsx`, `web/tests/unit/fit.test.ts`: these. `web/src/mocks/`, `web/stories/play.stories.tsx`, `web/tests/visual/baselines/`: **new** rounds and
+  pictures of them. `docs/template-controls.md`, `web/openapi.json`, `web/src/api.generated.ts`; `pyproject.toml`, `uv.lock`: 0.173.0.
+
+## 2027-01-02: a question a template writes can show something to count or read (0.172.0)
+
+**Nine new Year 1 and 2 maths drafts asked about things that were not on the screen, and eight skills could not be asked at all**
+
+`flashtap.authored_choice` showed one catalogue picture at most. The board could already draw ten frames, number lines,
+arrays and the rest, for the built-in kinds only.
+
+- `src/flashtap/templates/authored_choice.py`: `drawing` (any of the board's maths pictures) or `things` (pictures to
+  count: a row, rows, groups, a plate, some crossed out) above the tiles, and `drawings` on every tile. One thing above
+  the tiles, and a drawing for every tile or none, or the odd one out is a clue.
+- `src/flashtap/mechanics.py` **new** drawings: `jumps` on a number line, something on a `ruler`, a `thermometer`, a block
+  diagram (`blocks`), a `table` and a shape in `parts`; each refuses what its picture could not draw. `web/play/Board.tsx` draws them
+  with strata-react, where jumps, the thing on a ruler, the block diagram and the table are new in 3.26.7.
+- `src/flashtap/templates/runtime.py`: a template that is no built-in kind sends its tiles' drawings.
+- `web/play/fit.ts`: an amount ("6 cm") stays on one line however short. `web/play/Board.tsx`: a sum or an amount on a tile
+  is in the middle of it; it sat low, on the line of the tile's own larger type. Tiles with one among them are all written at
+  the longest one's size: a lone "2p" beside "2p and 1p" filled its tile and pointed at the answer.
+- `src/flashtap/templates/domains/structured.py`: a line to choose from that goes to 100 is numbered in tens, as 95 and
+  100 touched in fives.
+- `src/flashtap/mechanics.py`: a number line, a length, a bond and a pictogram are refused when the board could not draw
+  them, now that a template may write one; a long line numbers only the ticks it has room for.
+- `tests/unit/test_authored_choice.py`, `tests/unit/test_params_used.py`: the new parameters and what is refused.
+- `web/src/mocks/handlers.ts`, `web/stories/play.stories.tsx`: **new** rounds and stories for the five pictures.
+  `web/tests/integration/charts.test.tsx`, `pictures.test.tsx`, `TemplateBoard.test.tsx`, `web/tests/unit/fit.test.ts`: how they and the sums are
+  drawn. `web/tests/visual/baselines/`: **new** ones for the five; those with a sum on their tiles moved up.
+- `web/package.json`, `web/package-lock.json`: strata-react 3.26.7. `pyproject.toml`, `uv.lock`: 0.172.0.
+- `docs/template-controls.md`, `web/openapi.json`, `web/src/api.generated.ts`.
+
+**A voice build of 454,748 clips held up every other job, the night's rounds and the nightly update**
+
+- `src/flashtap/voice.py`: a board that is built (a chart, a clock, a stamped grid, a paint mix, a rhythm) lists every
+  answer it could end up as; none is a tile, so none is voiced (`shown_tiles`). Make a pictogram alone had asked for
+  413,868 lines since names were said on mouse-over (0.147.0). `src/flashtap/reviewkit.py` leaves them out too.
+- `src/flashtap/jobs.py`: a voice build stops after half an hour for the jobs behind it and goes on afterwards, and its
+  progress counts the clips that are there and not those that failed. One clip is waited for ten minutes at most.
+  Tests: `tests/unit/test_jobs.py`, `test_builds.py`, `test_made_voice.py`;
+  `tests/fixtures/player-journey.json` no longer lists every time a clock can be set to.
+
+## 2027-01-01: a dot on the globe (0.171.0)
+
+**A round about continents and oceans on a real globe, not a flat map**
+
+- `src/flashtap/templates/globe.py` (`flashtap.globe@1`): the globe faces a dot, and one tap says land or sea, which
+  continent, or which ocean. The places are well inside what they are called.
+- `web/play/Board.tsx`: strata-etch draws the globe (`map:world ... view=globe centre=... dot=true`); without Etch,
+  strata-react's `Globe` does, with no turning buttons.
+- `web/package.json`: strata-react 3.26.5, whose `Globe` no longer paints sea as land from some sides.
+
+## 2027-01-01: every place among the tiles wins as often as the next (0.170.0)
+
+**Trying the gentler number drafts at 400 rounds a step showed steps where the smallest tile was right up to three times in four**
+
+`fair` drew wrong tiles on both sides of the answer, which does nothing for an answer with no number under it: the
+missing part of a bond to 5 is mostly 1 or 2. No stored template in play uses a round this changes.
+
+- `src/flashtap/templates/domains/even.py` **new**: with `fair`, the answer's place among the tiles is drawn first and the
+  round built again until it is there. On `bonds_5`, `bonds_10`, `doubles`, `add`, `take_away`, `count_on`, `count_steps`,
+  `number_bond` and `ten_frame`. Without `fair` a seed builds as it did; with it, another round than before.
+- `src/flashtap/distractors.py` **new** `steps_either_side`: `count_steps` takes wrong multiples from both sides.
+- `src/flashtap/templates/domains/counting.py`: `count_on` with `most` and `at_end` asks for what follows any run to `most`.
+  Correction: every run crossed a ten, so to 20 the answer was 20 half the time, and otherwise 11, 12 or 13.
+- `src/flashtap/templates/domains/position.py`: `how_many_between` spreads its tiles too, 0 among them. Both mistakes of
+  counting the ends are over the answer, so it was always the smallest tile.
+- `web/play/TemplateBoard.tsx`: an answer sent again after a miss counts as the same one only when it is the same. A board
+  whose press is the answer sends before the miss has cleared, and its next try was lost.
+- `src/flashtap/templates/domains/calculation.py`, `src/flashtap/templates/families/maths_early_place.py`: `most` for
+  `doubles`, so its first step can stop at double 3. A review found an 11 among its tiles in a band that works to 10.
+- `web/play/Board.tsx`: the cross over a picture taken away is two thin lines. The thick one hid what was under it.
+- `src/flashtap/templates/domains/structured.py`: a `fair` number bond says the part it shows ("3 and how many make 5?")
+  and, after the last miss, the whole fact. It said only the whole, and then "It was 2.".
+  A `fair` ten frame of one says "There is one counter.".
+- `web/play/Board.tsx`: the right number goes in a number bond's empty box once the round is over, and things given to a
+  basket sit in it (strata-react's `basket`) and not on the page under a picture of one.
+- Boards with one thing to a place (days in order, numbers in order, capitals): what is placed is large and in the middle
+  of its box, where it was small in a corner, and all words are one size. From strata-react, with the baselines.
+- `web/tests/integration/TemplateBoard.test.tsx`: where a press is the answer, another press after a miss is the next try.
+- `web/package.json`, `web/package-lock.json`: strata-react 3.26.6, for the basket and the boards above.
+- `uv.lock`: strata-python 1.18.8, whose shortest of three roads is not always the middle one.
+- `tests/unit/test_small_steps.py`, `tests/unit/test_first_steps.py`, `docs/template-controls.md`.
 
 ## 2027-01-01: the two questions between rounds are gone (0.169.0)
 

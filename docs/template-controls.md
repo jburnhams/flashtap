@@ -33,9 +33,10 @@ did. A variant that has no use for one refuses it.
 | Param | Where | What it does |
 |---|---|---|
 | `fair` | `bonds_5`, `bonds_10`, `number_bond` | No tile is the part shown or the whole, and a bond never has an empty part. Tiles stay under the whole, unless it is too small to fill them (up to one more than the number of tiles): then the numbers just past it are borrowed |
+| `fair` | `number_bond` | The part shown is said with the whole ("3 and how many make 5?"), and after the last miss so is the whole fact |
 | `fair` | `bonds_5`, `bonds_10`, `number_bond`, `ten_frame` | The answer is no more often the middle tile of three than an end one, where there are numbers on both sides |
 | `fair` | `pairs_5`, `pairs_10` | No two wrong tiles are one pair turned round (2 + 6 and 6 + 2), which rules both out |
-| `fair` | `count_on` | The answer is as likely the smallest or the largest tile as one between |
+| `fair` | every kind in the rows here but `pairs_5` and `pairs_10` | The answer's place among the tiles is drawn first, each as likely as the next of those the step's numbers allow (`templates/domains/even.py`) |
 | `fair` | `count_steps` | Every tile is a multiple of the step, so in tens the right one is not the only one ending in 0 |
 | `fair` | `add`, `take_away`, `doubles` | The answer is as likely to be the biggest or the smallest tile as one between, so neither is a way to win with no sum done |
 | `only_ten` | `bonds_10`, `pairs_10` | Every question makes 10 (by default some make 6 to 9) |
@@ -46,9 +47,10 @@ did. A variant that has no use for one refuses it.
 | `none_share` | `count_none` | How often the frame is empty; half the rounds when left out |
 | `plate` | `count_none` | Things on a plate, or an empty plate, in place of counters on a frame: its empty rings look like counters. Needs a `top` of 5 at most |
 | `most`, `most_second` | `add`, `take_away` | The largest total (or number taken from) and the largest second number, under the step's own limit, so pictures can go to 5, then 7, then 10 |
+| `most` | `doubles` | The largest double asked for, so the first step can stop at double 3 |
 | `most` | `count_steps` | The largest number in the run, so counting in 5s starts at 5 to 25. Never under one whole run: 8 in 2s, 20 in 5s, 40 in 10s |
 | `least` | `give` | The smallest number asked for, beside `top`: a later step never asks for fewer than an easier one |
-| `most`, `at_end` | `count_on` | The largest number in the run, in whole tens from 20; and the number missing is always the last, so a first step asks only what comes next |
+| `most`, `at_end` | `count_on` | The largest number in the run, in whole tens from 20; and the number missing is always the last, so a first step asks only what comes next, after any run up to `most` |
 | `back` | `count_steps` | Always or never counted back; left out, only the mixed step is, half the time |
 | `most_part` | `number_bond` | The largest missing part, so a whole of 13 comes in before an answer over 10 |
 
@@ -106,6 +108,15 @@ built-in kinds' cues are in `cues.NATIVE`, and a template's own stands in for it
 
 Write the question instead: `flashtap.authored_choice` (a question and its answers, pictures allowed),
 `flashtap.authored_sort` (things into groups) or `flashtap.authored_build` (an order or a sentence from pieces).
+
+`authored_choice` draws one thing above its tiles (0.172.0): `picture`, or `things` to count
+(`{"kind": "picture_row", "items": ["noto:cat", "noto:cat"]}`, `rows`, `groups`, `plate`, or `take_away` with the ones
+that went crossed out), or `drawing`, a maths picture by its `kind`: `ten_frame`, `number_line`, `jumps` (counting on,
+back or in steps), `array`, `groups`, `base_ten`, `bond`, `tally`, `pictogram`, `blocks` (a block diagram), `table`,
+`ruler`, `thermometer`, `parts` (a shape cut up, parts shaded), `shape` (a flat shape at a `size`, turned by `rotate`), `coins`, `length`, `fill`,
+`money`, `solid`, `balance`, `rekenrek` and `turn` (`src/flashtap/mechanics.py`; the science pictures, the globe and the
+book have generators of their own). `drawings` puts one on every tile in
+place of its text, for "which picture shows it?". Nothing checks that a picture agrees with the answer.
 
 ## Limits
 

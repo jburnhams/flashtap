@@ -296,6 +296,13 @@ def _cut(text: str) -> tuple[str, ...]:
     return tuple(segments(text))
 
 
+def shown_tiles[T](mechanic: str, options: Iterable[T]) -> Iterable[T]:
+    """The options that are tiles on the screen. A board that is built lists every answer it could end up as ("1 leopard,
+    5 rams"), to be judged by, and none is ever shown or said: voicing them was 413,868 lines of Make a pictogram, a build
+    of over a week that nothing else could run behind."""
+    return () if mechanic in BUILT else options
+
+
 def round_lines(r: rounds.Round) -> Iterable[str]:
     yield from _cut(r.say)
     yield from _cut(r.hear)  # what the big speaker replays, where it is not the question
@@ -313,7 +320,7 @@ def round_lines(r: rounds.Round) -> Iterable[str]:
     if r.run:  # read a part at a time after the question, the gap as "missing" (0.32.0)
         yield from (RUN_GAP_SAID if p == "?" else p for p in r.run)
     if r.read_aloud or r.say_on_hover:  # each tile's word, said as Play reads the tiles in turn and on hover (0.32.0)
-        yield from (t.word for t in (*r.options, *r.pieces, *r.places))
+        yield from (t.word for t in (*shown_tiles(r.mechanic, r.options), *r.pieces, *r.places))
     if r.mechanic is Mechanic.GIVE_N:
         basket = r.places[0]
         for n in range(len(r.pieces) + 1):
@@ -531,7 +538,9 @@ def template_lines(b: "BuiltTemplateRound", step: "Step") -> Iterable[str]:
     yield from board_lines(r.stimulus)
     yield from (RUN_GAP_SAID if p == "?" else p for p in r.stimulus.get("run") or ())
     if (step.aids.read_aloud and not r.stimulus.get(QUIET_TILES)) or says_names(b, step.aids.say_on_hover):
-        yield from (t.word for t in (*r.options, *r.pieces, *r.places) if t.word)
+        yield from (
+            t.word for t in (*shown_tiles(b.spec.mechanics.interaction, r.options), *r.pieces, *r.places) if t.word
+        )
     if b.spec.mechanics.interaction == Mechanic.GIVE_N and r.places:
         yield from (f"You put {n} in {r.places[0].word}." for n in range(len(r.pieces) + 1))
 
@@ -911,13 +920,16 @@ class Built(BaseModel):
 Speak = Callable[..., tuple[dict[str, Any], Any]]  # clients.models.run_with_provenance's shape
 
 
+SPEAK_S = 10 * 60.0  # a clip takes seconds; behind the GPU's longer work it waits, but not for ever with jobs behind it
+
+
 def _speak_default(text: str, **params: Any) -> tuple[dict[str, Any], Any]:
     from strata_python.clients import models
 
-    return models.run_with_provenance("speak", {**params, "text": text}, APP)
+    return models.run_with_provenance("speak", {**params, "text": text}, APP, timeout=SPEAK_S)
 
 
-def _stale(c: Clip, now: RoleSettings | None) -> bool:
+def stale(c: Clip, now: RoleSettings | None) -> bool:
     """Made by another model, or by the same one under other settings. A hash only one side knows (a clip from before
     the service recorded it, or `--model` named, whose settings the registry does not report) compares the model alone."""
     if now is None:
@@ -994,7 +1006,7 @@ def build(
         ph = phoneme_of(line)
         edge = edges[line]
         same_ends = whole or old is None or old.edge == edge
-        if old is not None and old.voice == voice and not force and not _stale(old, now) and same_ends:
+        if old is not None and old.voice == voice and not force and not stale(old, now) and same_ends:
             out.kept.append(line)
             continue
         params: dict[str, Any] = {"voice": voice, "language": LANGUAGE, "seed": 0}
@@ -1054,7 +1066,8 @@ def _sent_lines(tr: Mapping[str, Any]) -> Iterable[str]:
 
     stim: Mapping[str, Any] = tr.get("stimulus") or {}
     options: list[Mapping[str, Any]] = tr.get("options") or []
-    tiles: list[Mapping[str, Any]] = [*options, *(tr.get("pieces") or []), *(tr.get("places") or [])]
+    shown = shown_tiles(str(tr.get("interaction") or ""), options)
+    tiles: list[Mapping[str, Any]] = [*shown, *(tr.get("pieces") or []), *(tr.get("places") or [])]
     yield from _cut(tr.get("say") or tr.get("prompt") or "")
     yield from _cut(tr.get("hear") or "")
     for o in options:

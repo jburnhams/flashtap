@@ -86,8 +86,11 @@ def _tiles(
     choices: int,
     reveal: str,
     exclude: tuple[str, ...] = (),
+    as_row: bool = False,
 ) -> list[Option]:
-    """The right tile and wrong ones, preferred slips first, then the rest of the row; shuffled."""
+    """The right tile and wrong ones, preferred slips first, then the rest of the row; shuffled, or `as_row` in the
+    row's own order. The tiles are a row of pictures too: asked which is on the right, a learner can fairly answer from
+    them, and shuffled they had the wrong picture there (the nightly review, 2027-01-02)."""
     pool = [*wrong, *((t, dx.RANDOM) for t in row if t is not answer and all(t is not w for w, _ in wrong))]
     pool = [(t, why) for t, why in pool if t[1] not in exclude]
     n = max(2, min(choices, MOST, len(row)))
@@ -95,6 +98,9 @@ def _tiles(
         _tile(t, False, f"No, that is {t[1]}.", why, "") for t, why in pool[: n - 1]
     ]
     rng.shuffle(tiles)
+    if as_row:
+        at = {t[1]: i for i, t in enumerate(row)}
+        tiles.sort(key=lambda o: at[o.word])
     return tiles
 
 
@@ -134,6 +140,7 @@ def left_right(rng: random.Random, choices: int, top: int | None = None) -> Body
         choices,
         f"It was {answer[1]}, {where}.",
         exclude,
+        as_row=True,
     )
     return Body(
         prompt=prompt,
@@ -176,7 +183,10 @@ def next_to(rng: random.Random, choices: int, top: int | None = None) -> Body:
             )  # the neighbour on the other side
         elif len(nbrs) == 2:  # two neighbours are right, so the other is never offered as a wrong tile
             exclude = (named[1], row[nbrs[0] if nbrs[1] == j else nbrs[1]][1])
-    tiles = _tiles(rng, row, answer, feedback, wrong, choices, f"It was {answer[1]}.", exclude)
+    # With three there is no wrong picture that could stand between the two named, and in order the middle would always be right.
+    tiles = _tiles(
+        rng, row, answer, feedback, wrong, choices, f"It was {answer[1]}.", exclude, as_row=step == BETWEEN and n > 3
+    )
     return Body(
         prompt=prompt,
         show=_show(row),
@@ -199,15 +209,15 @@ def how_many_between(rng: random.Random, choices: int, top: int | None = None) -
     rng.shuffle(ends)
     between = f"between {ends[0]} and {ends[1]}"
     done = f"{'One is' if n == 1 else f'{word(n).capitalize()} are'} {between}."
-    # Both ends counted in, then one of them, then one too few.
+    # Both ends counted in, then one of them, then one too few. `spread`, as the first two are over the answer and it
+    # was the smallest tile every time.
     slips = [(n + 2, dx.ENDS_COUNTED), (n + 1, dx.ENDS_COUNTED), *([(n - 1, dx.NEAR_NUMBER)] if n > 1 else [])]
     return Body(
         prompt=f"How many are {between}?",
         show=_show(row),
         display=PictureRowDisplay(items=[p for p, _ in row]),
         options=numeral_tiles(
-            n, 1, max(len(row), choices), choices, rng, done,
-            slips, wrong=f"Not that many. How many are {between}? Count only the ones in the middle.",
+            n, 0, max(len(row), choices), choices, rng, done, slips, spread=True, wrong=f"Not that many. How many are {between}? Count only the ones in the middle.",
         ),
         answer=str(n),
     )  # fmt: skip

@@ -38,12 +38,12 @@
 
 import { ArrowRight, Check } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type FocusEvent } from 'react'
-import { ArrayGrid, BranchingKey, CircuitBench, DaylightModel, FoodWeb, ParticleBox, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CueSign, CycleWheel, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, ReadyLight, SayAgain, SayPicture, SentenceBuilder, CAPITAL_KEY, STOP_KEY, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useShowing, useSpeaking, type ChoiceState, type CueSignName, type ClockTime, type PlaceState } from 'strata-react'
+import { ArrayGrid, BlockDiagram, BranchingKey, CountTable, Ruler, Thermometer, CircuitBench, DaylightModel, FoodWeb, Globe, ParticleBox, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CueSign, CycleWheel, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FlatShape, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, ReadyLight, SayAgain, SayPicture, SentenceBuilder, CAPITAL_KEY, STOP_KEY, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useShowing, useSpeaking, type ChoiceState, type CueSignName, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type Taps, type TileGroup } from './round'
 import { Picture } from './Picture'
 import { FitScreen } from './FitScreen'
 import { Demonstrate, toWatch, WatchFirst } from './WatchFirst'
-import { fitGrid, longestSharedWord, PICTURE_NAME, promptSize, sharedWordSize, tileText } from './fit'
+import { coinWidth, fitGrid, longestSharedLine, longestSharedWord, PICTURE_NAME, promptSize, sharedWordSize, tileText } from './fit'
 import { Addresses, StoryPicture, SvgPicture } from './pictures'
 import { useTalk } from './talk'
 import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
@@ -393,6 +393,7 @@ function Choose({ round, prompted = false, quiet = prompted, onNext, onAnswered 
   // a tile with a drawing of its own shows that: its picture string ("cone") only names it
   const drawn = round.options.some(x => x.drawing != null || x.fraction != null || x.clock != null || x.plates != null)
   const sharedWord = drawn ? 0 : longestSharedWord(round.options.map(x => x.picture))
+  const sharedLine = drawn ? 0 : longestSharedLine(round.options.map(x => x.picture))
   // A round of pictures sizes its tiles and the picture to match as one, to what the screen has (theme.css `fit-board`).
   const fit = !drawn && round.options.every(x => x.group == null && tileText(x.picture) === 'picture')
   const n = round.options.length
@@ -412,7 +413,7 @@ function Choose({ round, prompted = false, quiet = prompted, onNext, onAnswered 
       onPointerDown={() => { if (waiting) pressShut() }}
     >
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} title={staged ? round.lead.join(' ') : round.prompt} />
-      {(round.show || round.display || round.clock || round.fraction || round.drawing) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
+      {(round.show || round.display || round.clock || round.fraction || round.drawing) && <Show round={done ? filled(round) : round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
       {/* Its room is kept once the round is over, so the board does not move when the light goes. */}
       <ReadyLight open={!waiting && seen && !settling} words={{ shut: 'Wait', open: 'Go' }} presses={shut} className={cn('justify-self-center', done && 'invisible')} />
       <div className={cn(staged && 'invisible')} inert={waiting} data-staged={staged || undefined} data-waiting={waiting || undefined} onFocus={sayFocused}>
@@ -441,7 +442,7 @@ function Choose({ round, prompted = false, quiet = prompted, onNext, onAnswered 
         items={round.options}
         itemKey={o => o.id}
         itemLabel={o => o.word}
-        renderPicture={o => (groupSize !== null ? <GroupView group={o.group!} box={groupSize} /> : sharedWord ? <span style={{ fontSize: sharedWordSize(sharedWord) }}>{o.picture}</span> : tilePicture(o, done))}
+        renderPicture={o => (groupSize !== null ? <GroupView group={o.group!} box={groupSize} /> : sharedWord ? <span style={{ fontSize: sharedWordSize(sharedWord) }}>{o.picture}</span> : sharedLine ? <FitLine text={o.picture} chars={sharedLine} /> : tilePicture(o, done, round.options))}
         state={tileState}
         marks={marks}
         onChoose={o => tap(o.id)}
@@ -474,10 +475,11 @@ function MapPlaces({ map }: { map: NonNullable<Round['map']> }) {
   return (
     <>
       {map.places?.map(p => (
-        <span key={p.label} className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }}>
+        <span key={p.label} {...(map.squares && { role: 'img', 'aria-label': `${p.label}, ${squareOf(p, map.squares)}` })} className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }}>
           <Picture name={p.picture} label={p.label} className="size-12" />
         </span>
       ))}
+      {map.squares && <MapRuling squares={map.squares} />}
       {map.compass && (
         <span role="img" aria-label="Compass: north is up, east is right" className="pointer-events-none absolute top-1 right-1 grid grid-cols-3 text-center type-label text-muted-foreground">
           <span className="col-start-2">N</span>
@@ -491,11 +493,55 @@ function MapPlaces({ map }: { map: NonNullable<Round['map']> }) {
   )
 }
 
+/** Where a thing on a plan is, as it is counted off the plan: its square's name is the answer, so that is not said. */
+function squareOf({ x, y }: { x: number; y: number }, { columns, rows }: { columns: number; rows: number }) {
+  return `${Math.round(x * (columns + 0.6))} across, ${Math.round(rows + 0.6 - y * (rows + 0.6))} up`
+}
+
+/** A plan's squares: ruled lines, a letter under each column and a number beside each row, in the margins the server left (`maps_cycles.py` `SQUARES_LEFT`, `SQUARES_EDGE`). */
+function MapRuling({ squares: { columns, rows } }: { squares: NonNullable<NonNullable<Round['map']>['squares']> }) {
+  const across = 100 / (columns + 0.6)
+  const up = 100 / (rows + 0.6)
+  return (
+    <>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full">
+        {Array.from({ length: columns * rows }, (_, i) => (
+          <rect key={i} x={across * (0.5 + (i % columns))} y={up * (0.1 + Math.floor(i / columns))} width={across} height={up} className="fill-none stroke-foreground" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+        ))}
+      </svg>
+      {Array.from({ length: columns }, (_, i) => (
+        <span key={`c${i}`} className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 type-title" style={{ left: `${across * (i + 1)}%`, top: `${up * (rows + 0.35)}%` }}>{'ABCDEF'[i]}</span>
+      ))}
+      {Array.from({ length: rows }, (_, i) => (
+        <span key={`r${i}`} className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 type-title" style={{ left: `${across / 4}%`, top: `${up * (rows - 0.4 - i)}%` }}>{i + 1}</span>
+      ))}
+    </>
+  )
+}
+
 /** A plan that is read and not tapped: its places, with the answer picked from the tiles below. */
 function PlanView({ map }: { map: NonNullable<Round['map']> }) {
   return (
-    <div role="group" aria-label={map.title} className="relative mx-auto aspect-square w-full max-w-xs rounded-surface border border-border bg-muted">
+    <div role="group" aria-label={map.title} className="relative mx-auto mb-4 aspect-square w-full max-w-xs rounded-surface border border-border bg-muted">
       <MapPlaces map={map} />
+    </div>
+  )
+}
+
+/** A globe facing a dot, only to look at: strata-etch's picture, or strata-react's own globe where there is no Etch or it does not answer. */
+function GlobeView({ label, lat, lon, className }: { label: string; lat: number; lon: number; className?: string }) {
+  const drawn = useContext(Addresses).picture(`map:world by=continents view=globe centre=${lat},${lon} dot=true`)
+  const [failed, setFailed] = useState<string | null>(null)
+  return (
+    <div role="img" aria-label={label} className={className}>
+      {drawn && drawn !== failed ? (
+        <img src={drawn} alt="" className="aspect-square w-full" onError={() => setFailed(drawn)} />
+      ) : (
+        // It already faces the dot, so its turning buttons are left out.
+        <div inert className="[&_div:has(>button)]:hidden [&_[data-land]]:fill-success/50">
+          <Globe label={label} start={{ lat, lon }} markers={[{ id: 'dot', label: '', at: [lat, lon] }]} />
+        </div>
+      )}
     </div>
   )
 }
@@ -535,9 +581,9 @@ function MapView({ map, label, state, marks, onChoose }: { map: NonNullable<Roun
  * beside the clocks"), so every clock answered is also seen written; not before, where the digits would read the
  * clock for the learner.
  */
-function tilePicture(o: Option, over = false) {
+function tilePicture(o: Option, over: boolean, among: readonly Option[]) {
   if (o.fraction) return <span aria-hidden className="block w-full"><FractionView fraction={o.fraction} /></span>
-  if (o.drawing) return <span aria-hidden className="block w-full"><DrawingView drawing={o.drawing} /></span>
+  if (o.drawing) return <span aria-hidden className="block w-full"><DrawingView drawing={o.drawing} among={among.flatMap(other => other.drawing ?? [])} /></span>
   if (o.plates) return <ShareView plates={o.plates} />
   if (!o.clock) return pictureNode(o.picture)
   return <span aria-hidden className="block w-full"><ClockView clock={o.clock} digits={over || o.clock.digits} /></span>
@@ -551,6 +597,12 @@ function tilePicture(o: Option, over = false) {
 // `tile-picture` fills the room its tile has (src/styles/theme.css).
 export const PICTURE = 'tile-picture mx-auto h-full w-full object-contain'
 
+/** One line of text at the size a line of `chars` letters fits its tile. A block: inline, it sat on the line of the tile's
+ * own far larger type, low in the tile. */
+function FitLine({ text, chars }: { text: string; chars: number }) {
+  return <span className="fit-line block text-center" style={{ '--chars': chars } as CSSProperties}>{text}</span>
+}
+
 /**
  * What a tile's picture string is drawn as (`tileText`): a catalogue picture, a number sentence on one line (0.58.0, the owner:
  * "specify one line and auto size to fit"), a story's answer (text, sized by ChoiceGrid's `fitText`), or the text as it is. A number sentence's size is
@@ -558,7 +610,7 @@ export const PICTURE = 'tile-picture mx-auto h-full w-full object-contain'
  */
 export function pictureNode(picture: string, className = PICTURE) {
   const kind = tileText(picture)
-  if (kind === 'sentence') return <span className="fit-line text-center" style={{ '--chars': picture.length } as CSSProperties}>{picture}</span>
+  if (kind === 'sentence') return <FitLine text={picture} chars={picture.length} />
   // A story's answer (`wrapped`) is words, not a numeral: it is drawn as text and ChoiceGrid's `fitText` sizes it (below).
   if (kind === 'plain' || kind === 'wrapped') return picture
   return <Picture name={picture} label="" className={className} />
@@ -675,7 +727,10 @@ function TakeAwayView({ items }: { items: TakeAwayItem[] }) {
         item.gone ? (
           <span key={i} className="relative">
             <span className="opacity-40">{pictureNode(item.picture)}</span>
-            <span className="absolute inset-0"><Picture name="noto:cross-mark" label="" className="h-full w-full object-contain" /></span>
+            {/* thin lines, not a cross picture: that one hid the thing it crossed out */}
+            <svg viewBox="0 0 10 10" className="absolute inset-0 h-full w-full stroke-danger" strokeWidth={0.4} strokeLinecap="round">
+              <path d="M1 1 9 9M9 1 1 9" />
+            </svg>
           </span>
         ) : (
           <span key={i}>{pictureNode(item.picture)}</span>
@@ -777,11 +832,14 @@ const GROUP_COLUMNS: Record<number, string> = { 2: 'grid-cols-2', 5: 'grid-cols-
  * the groups to count in steps and not one long row of things to count in ones.
  */
 function GroupsView({ groups }: { groups: string[][] }) {
+  // A size of their own: left to fill their box, pairs grew until their boxes stacked up and ran off the screen.
+  // Five in a row, and many pairs, are small enough to fit a phone.
+  const size = groups.flat().length <= 12 && groups.every(things => things.length <= 3) ? 'size-[3em]' : 'size-[2em]'
   return (
     <div aria-hidden className="flex flex-wrap justify-center justify-self-center gap-3 type-title">
       {groups.map((things, i) => (
         <div key={i} className={cn('grid gap-1 rounded-surface border border-border p-2', GROUP_COLUMNS[things.length])}>
-          {things.map((thing, j) => <span key={j}>{pictureNode(thing)}</span>)}
+          {things.map((thing, j) => <span key={j} className="leading-none">{pictureNode(thing, size)}</span>)}
         </div>
       ))}
     </div>
@@ -847,9 +905,41 @@ const DRAWN: Record<RoundDrawing['kind'], string> = {
   food_web: 'Food web',
   particles: 'Particles in a box',
   daylight: 'The Earth going round a lamp',
+  globe: 'A dot on a globe',
   circuit: 'A circuit',
   key: 'A key of yes and no questions',
   book: 'A book with a part highlighted',
+  jumps: 'Jumps on a number line',
+  ruler: 'Something on a ruler',
+  thermometer: 'A thermometer',
+  blocks: 'A block diagram',
+  table: 'A table',
+  parts: 'A shape',
+  shape: 'A shape',
+}
+
+/** A shape shown by itself, by what can be seen of it: enough to match it by, without the name a round may ask for. */
+const SHAPE_SEEN: Record<Extract<RoundDrawing, { kind: 'shape' }>['shape'], string> = {
+  circle: 'A round shape',
+  ellipse: 'A round shape, longer one way',
+  semicircle: 'A shape with one straight side and one curved side',
+  square: 'A shape with 4 equal sides and square corners',
+  rectangle: 'A shape with 4 sides and square corners, longer one way',
+  triangle: 'A shape with 3 sides',
+  right_triangle: 'A shape with 3 sides and one square corner',
+  rhombus: 'A shape with 4 equal sides, leaning',
+  parallelogram: 'A shape with 4 sides, opposite sides equal, leaning',
+  trapezium: 'A shape with 4 sides, two of them parallel',
+  kite: 'A shape with 4 sides, two short and two long',
+  regular: 'equal sides',
+  star: 'points',
+}
+
+/** What a screen reader hears of a drawing shown above the answers: what it is, never what it shows. */
+function drawnAs(drawing: RoundDrawing) {
+  if (drawing.kind !== 'shape') return DRAWN[drawing.kind]
+  const seen = SHAPE_SEEN[drawing.shape]
+  return drawing.shape === 'regular' || drawing.shape === 'star' ? `A shape with ${drawing.sides} ${seen}` : seen
 }
 
 const CIRCUIT_PARTS = [
@@ -860,7 +950,8 @@ const CIRCUIT_PARTS = [
 
 const SHOWN_WIDTH: Record<RoundDrawing['kind'], string> = {
   money: 'w-48', coins: 'w-96', solid: 'w-48', fill: 'w-48', turn: 'w-48', balance: 'w-80', length: 'w-96', ten_frame: 'w-80', rekenrek: 'w-96', bond: 'w-80',
-  tally: 'w-80', pictogram: 'w-96', base_ten: 'w-80', number_line: 'w-96', groups: 'w-96', array: 'w-80', food_web: 'w-96 max-w-full', particles: 'w-80', daylight: 'w-96 max-w-full', circuit: 'w-96 max-w-full', key: 'w-96 max-w-full', book: 'w-96',
+  tally: 'w-80', pictogram: 'w-96', base_ten: 'w-80 max-h-52', number_line: 'w-96', groups: 'w-96', array: 'w-80', food_web: 'w-96 max-w-full', particles: 'w-80', daylight: 'w-96 max-w-full', globe: 'w-80 max-w-full', circuit: 'w-96 max-w-full', key: 'w-96 max-w-full', book: 'w-96',
+  jumps: 'w-96', ruler: 'w-96', thermometer: 'w-44', blocks: 'w-80', table: 'w-80', parts: 'w-48', shape: 'w-48',
 }
 
 /**
@@ -898,11 +989,25 @@ export function PicturedBalance({ left, right, down, label, className }: { left:
   )
 }
 
+/** An array on a tile at the scale of the largest beside it, in a square: sized by its own rows and columns, each tile
+ * was a different height and its dots another size. The numbers are strata-react's `ArrayGrid` (dots 14 apart, 10 across). */
+function ArrayTile({ rows, columns, among }: { rows: number; columns: number; among: readonly RoundDrawing[] }) {
+  const across = (n: number) => n * 14 + 4
+  const most = Math.max(...among.flatMap(d => (d.kind === 'array' ? [d.rows, d.columns] : [])))
+  return (
+    <span className="grid aspect-square w-full place-items-center">
+      <span className="block [&>div]:w-full [&_svg]:!w-full" style={{ width: `${(across(columns) / across(most)) * 100}%` }}>
+        <ArrayGrid rows={rows} columns={columns} />
+      </span>
+    </span>
+  )
+}
+
 /**
  * A measure, a coin or note, a 3-D shape or a turn (0.44.0, the server's `kinds/measures.py`), each drawn by its
  * strata-react component: on a tile, filling it, or as the big picture.
  */
-export function DrawingView({ drawing, label, className }: { drawing: RoundDrawing; label?: string; className?: string }) {
+export function DrawingView({ drawing, label, className, among = [drawing] }: { drawing: RoundDrawing; label?: string; className?: string; among?: readonly RoundDrawing[] }) {
   switch (drawing.kind) {
     case 'money':
       return <Money pence={drawing.pence} toScale={drawing.to_scale} label={label} className={className} />
@@ -910,7 +1015,7 @@ export function DrawingView({ drawing, label, className }: { drawing: RoundDrawi
       // Each coin to scale beside the others, in a row that wraps; on a tile (no label) they share its width.
       return (
         <span role="img" aria-label={label ?? 'Some coins'} className={cn('flex flex-wrap items-center justify-center gap-1', className)}>
-          {drawing.pence.map((p, i) => <Money key={i} pence={p} toScale label="" className="w-[28%] min-w-8" />)}
+          {drawing.pence.map((p, i) => <Money key={i} pence={p} toScale label="" className={cn('min-w-8', coinWidth(label ? 0 : Math.max(...among.map(d => (d.kind === 'coins' ? d.pence.length : 0)))))} />)}
         </span>
       )
     case 'solid':
@@ -943,6 +1048,27 @@ export function DrawingView({ drawing, label, className }: { drawing: RoundDrawi
     case 'number_line':
       // The dot is the mark; a numeral sits under every `label_every`th tick, so the line is read, not guessed.
       return <NumberLine min={drawing.low} max={drawing.high} marks={[{ value: drawing.mark }]} labelEvery={drawing.label_every} label={label} className={className} />
+    case 'jumps':
+      return <NumberLine min={drawing.low} max={drawing.high} labelEvery={drawing.label_every} jumps={drawing.jumps.map(j => ({ from: j.start, to: j.end, label: j.label || undefined }))} label={label} className={className} />
+    case 'ruler':
+      return <Ruler length={drawing.ruler} divisions={1} thing={{ length: drawing.length, start: drawing.start, look: drawing.look }} label={label} className={className} />
+    case 'thermometer':
+      return <Thermometer value={drawing.value} min={drawing.low} max={drawing.high} step={drawing.step} labelEvery={drawing.label_every} label={label} className={className} />
+    case 'blocks':
+      return <BlockDiagram rows={drawing.rows} axis={drawing.axis} label={label} className={className} />
+    case 'table':
+      return <CountTable rows={drawing.rows} headings={[drawing.headings[0], drawing.headings[1]]} label={label} className={className} />
+    case 'parts':
+      return <FractionView fraction={drawing} label={label} className={className} />
+    case 'shape':
+      // Its own size in the tile, so a small square beside a big one is small: the tile would otherwise be filled by both.
+      return (
+        <span className={cn('grid aspect-square w-full place-items-center', className)}>
+          <span className="block" style={{ width: `${drawing.size}%` }}>
+            <FlatShape shape={drawing.shape} sides={drawing.sides} ratio={drawing.ratio ?? undefined} rotate={drawing.rotate} label={label} />
+          </span>
+        </span>
+      )
     case 'groups':
       return <EqualGroups groups={drawing.groups} perGroup={drawing.per_group} label={label} className={className} />
     case 'particles':
@@ -956,6 +1082,8 @@ export function DrawingView({ drawing, label, className }: { drawing: RoundDrawi
           </div>
         </div>
       )
+    case 'globe':
+      return <GlobeView label={label as string} lat={drawing.lat} lon={drawing.lon} className={className} />
     case 'circuit':
       // Only to look at, and named by its wires: which lamp shines is the question, so it is not passed.
       return (
@@ -979,6 +1107,7 @@ export function DrawingView({ drawing, label, className }: { drawing: RoundDrawi
         </div>
       )
     case 'array':
+      if (!label) return <ArrayTile rows={drawing.rows} columns={drawing.columns} among={among} />
       return <ArrayGrid rows={drawing.rows} columns={drawing.columns} label={label && `${drawing.rows} rows with ${drawing.columns} dots in each`} className={className} />
     case 'book':
       // Only to look at: its parts are buttons for a round that taps them (strata-react 2.4.3 `BookScene`), here the
@@ -1341,6 +1470,13 @@ function StepTheRhythm({ round, prompted = false, onNext, onAnswered }: { round:
   )
 }
 
+/** A number bond once its round is over: the right number in the empty box, so the learner sees the whole fact. */
+function filled(round: Round): Round {
+  if (round.drawing?.kind !== 'bond') return round
+  const n = Number(round.options.find(o => o.correct)!.word)
+  return { ...round, drawing: { ...round.drawing, parts: round.drawing.parts.map(p => p ?? n) } }
+}
+
 /**
  * The big picture, word or row above the answer, centred and a step larger than the tiles' pictures. A quick look
  * (`exposure_ms`) is a strata-react `Glimpse`: 3, 2, 1, then the pictures for the round's time with a bar emptying under
@@ -1353,7 +1489,9 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
   // A coin, shape, glass, balance, length or arrow to read (0.44.0), named only by what it is, as reading it is the answer.
   // A balance's pans hold pictures, and a row of cubes sits on a frame of ten, so both are drawn wider than a coin, a
   // shape, a glass or an arrow, which fill their square.
-  if (round.drawing) return <DrawingView drawing={round.drawing} label={DRAWN[round.drawing.kind]} className={cn('justify-self-center', SHOWN_WIDTH[round.drawing.kind])} />
+  // A bond filled in once its round is over says its numbers itself.
+  const whole = round.drawing?.kind === 'bond' && !round.drawing.parts.includes(null) && round.drawing.whole !== null
+  if (round.drawing) return <DrawingView drawing={round.drawing} label={whole ? undefined : drawnAs(round.drawing)} className={cn('justify-self-center', SHOWN_WIDTH[round.drawing.kind])} />
   // What part is shaded (0.35.0): the shape to read, named only "A shape", as its fraction in words is the answer.
   if (round.fraction) return <FractionView fraction={round.fraction} label="A shape" className="w-48 justify-self-center" />
   if (round.clock) {
@@ -1485,6 +1623,7 @@ function Arrange({ round, prompted = false, quiet = prompted, onNext, onAnswered
         places={round.places}
         placeKey={p => p.id}
         placeLabel={p => p.word}
+        basket={round.places.length === 1 && round.places[0]!.picture === 'noto:basket'}
         renderPlace={round.places.some(p => p.picture) ? p => pictureNode(p.picture) : undefined}
         placement={shown}
         onMove={move}

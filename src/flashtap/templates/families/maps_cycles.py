@@ -29,7 +29,7 @@ from strata_python.templates import (
 
 from flashtap import content, etchmaps, rounds, snapshots
 from flashtap.content.model import PackCycle, card_id
-from flashtap.mechanics import MapPicture, MapPlace, MapRegion, Piece, Place, RingPicture, unsolved
+from flashtap.mechanics import MapPicture, MapPlace, MapRegion, MapSquares, Piece, Place, RingPicture, unsolved
 from flashtap.templates.registry import picture_or_none
 from flashtap.templates.seed import pack_skill
 from flashtap.templates.worded import PLACEHOLDERS, worded
@@ -282,6 +282,100 @@ def _compass(ask: str, rng: random.Random) -> BuiltRound:
     )
 
 
+# The margins round a plan's squares, in squares: for the numbers on the left and the letters below, and a line's room on
+# the other two sides. web/play/Board.tsx `MapRuling` has the same two.
+SQUARES_LEFT = 0.5
+SQUARES_EDGE = 0.1
+
+
+def _squares(ask: str, side: int, choices: int | None, rng: random.Random) -> BuiltRound:
+    """A plan ruled into `side` by `side` squares: tap the square with a letter and a number, or say which one a thing
+    is in. The squares to tap are empty: a picture in one would be another way to name it."""
+    names = sorted(_PLACES)
+    cells = [(c, r) for r in range(side) for c in range(side)]
+    step = 1 / (side + SQUARES_LEFT + SQUARES_EDGE)
+    target = rng.choice(cells)
+
+    def called(cell: tuple[int, int]) -> str:
+        return f"{'ABCDEF'[cell[0]]}{cell[1] + 1}"
+
+    def corner(cell: tuple[int, int]) -> tuple[float, float]:
+        return (cell[0] + SQUARES_LEFT) * step, (side - 1 - cell[1] + SQUARES_EDGE) * step
+
+    def place(name: str, cell: tuple[int, int]) -> MapPlace:
+        x, y = corner(cell)
+        return MapPlace(label=name, picture=_PLACES[name], x=x + step / 2, y=y + step / 2)
+
+    regions: list[MapRegion] = []
+    drawn: list[MapPlace] = []
+    if ask == "place":
+        prompt = f"Tap square {called(target)}."
+        offered = cells
+        for cell in cells:
+            x, y = corner(cell)
+            outline = [(x, y), (x + step, y), (x + step, y + step), (x, y + step)]
+            regions.append(MapRegion(id=called(cell), label=f"Square {called(cell)}", points=outline))
+        said = {
+            cell: f"No, that is {called(cell)}. Find {called(target)[0]} along the bottom, then go up."
+            for cell in cells
+        }
+        right = f"{called(target)} was this one."
+    else:
+        shown = rng.sample(names, min(len(names), side * side))
+        at = dict(zip(rng.sample(cells, len(shown)), shown, strict=True))
+        if target not in at:
+            target = rng.choice(sorted(at))
+        drawn = [place(name, cell) for cell, name in at.items()]
+        prompt = f"Which square is the {at[target]} in?"
+        # One with the same letter and one with the same number first, so neither half of the name is enough by itself.
+        same_letter = [c for c in cells if c != target and c[0] == target[0]]
+        same_number = [c for c in cells if c != target and c[1] == target[1]]
+        first = [rng.choice(same_letter), rng.choice(same_number)]
+        rng.shuffle(first)
+        near = [c for c in (*same_letter, *same_number) if c not in first]
+        far = [c for c in cells if c[0] != target[0] and c[1] != target[1]]
+        wrong_cells = [*first, *rng.sample(near, len(near)), *rng.sample(far, len(far))]
+        # The same count as the round is recorded with when a step gives none, or a rebuilt round would lose tiles.
+        wrong_cells = wrong_cells[: (choices or rounds.MIN_CHOICES) - 1]
+        offered = [target, *wrong_cells]
+        rng.shuffle(offered)
+        said = dict.fromkeys(cells, "No. Go down to find its letter, then across to find its number.")
+        right = f"It was {called(target)}."
+    wrong = {called(c): "other_place" for c in offered if c != target}
+    picture = MapPicture(
+        title="A plan in squares",
+        aspect=1.0,
+        regions=regions,
+        places=drawn,
+        squares=MapSquares(columns=side, rows=side),
+    )
+    return BuiltRound(
+        prompt=prompt,
+        say=prompt,
+        options=tuple(
+            BuiltOption(
+                id=called(cell),
+                label=called(cell),
+                word=called(cell),
+                correct=cell == target,
+                feedback=f"Yes! {called(cell)}." if cell == target else said[cell],
+                distractor=wrong.get(called(cell)),
+                reveal=right,
+            )
+            for cell in offered
+        ),
+        answer=called(target),
+        key={
+            "variant": "squares",
+            "option": called(target),
+            "distractors": wrong,
+            # A tap may come as a point on the plan, as on any map.
+            **({"regions": {g.id: [list(pt) for pt in g.points] for g in regions}} if regions else {}),
+        },
+        stimulus={"map": picture.model_dump(mode="json")},
+    )
+
+
 class HotspotMapParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -290,15 +384,24 @@ class HotspotMapParams(BaseModel):
     )
     ask: Literal["place", "direction"] = Field(
         default="place",
-        description="`compass` only: tap the place that is north (and so on) of the school, or say which way one is.",
+        description="`compass`: tap the place that is north (and so on) of the school, or say which way one is. "
+        "`squares`: `place` taps the square named by its letter and number, `direction` says which square a thing is in.",
     )
-    variant: Literal["find", "which", "name", "compass"] = Field(
+    side: int = Field(
+        default=2,
+        ge=2,
+        le=4,
+        description="`squares` only: how many squares along and up. Every one can be tapped with "
+        "`ask` `place`, so a step leaves its `choices` out.",
+    )
+    variant: Literal["find", "which", "name", "compass", "squares"] = Field(
         default="find",
         description="`find`: tap the named place. `name`: one place is coloured in, pick its name (`uk`, `oceans`, "
         "`uk-seas`; needs strata-etch). Its picture is Etch's map with that one place coloured in (for `uk-seas`, the "
         "map of the United Kingdom with the sea coloured: that is the sea map). Its tiles are printed names; "
         "`say_on_hover` reads each one and gives nothing away. `which`: which of these words is a country/continent. `compass`: a north-up plan with a school in the middle "
-        "(takes no `map_id`).",
+        "(takes no `map_id`). `squares`: a plan ruled into `side` by `side` squares, a letter under each column and a "
+        "number beside each row (takes no `map_id`).",
     )
     noun: str = ""
     hints: dict[str, str] = Field(
@@ -309,8 +412,10 @@ class HotspotMapParams(BaseModel):
 
     @model_validator(mode="after")
     def _map_named(self) -> HotspotMapParams:
-        if (self.variant == "compass") == bool(self.map_id):
-            raise ValueError("`compass` takes no `map_id`; every other variant needs one.")
+        if (self.variant in ("compass", "squares")) == bool(self.map_id):
+            raise ValueError("`compass` and `squares` take no `map_id`; every other variant needs one.")
+        if self.side != 2 and self.variant != "squares":  # 2 is what a saved template says when it says nothing
+            raise ValueError("`side` is only for `squares`.")
         return self
 
 
@@ -347,7 +452,7 @@ class HotspotMapGenerator:
     def picture_refs(self, params: BaseModel, data: BaseModel) -> tuple[str, ...]:
         del data
         p = cast("HotspotMapParams", params)
-        if p.variant in ("which", "compass"):
+        if p.variant in ("which", "compass", "squares"):
             return ()
         return (f"map:{p.map_id}",)
 
@@ -364,6 +469,8 @@ class HotspotMapGenerator:
         p = cast("HotspotMapParams", params)
         if p.variant == "compass":
             return _compass(p.ask, rng)
+        if p.variant == "squares":
+            return _squares(p.ask, p.side, step.choices, rng)
         map_pic = _resolve_map(ctx, p.map_id)
         choices = step.choices or rounds.MIN_CHOICES
         hints = _hints(p.map_id, p.hints, [g.label for g in map_pic.regions]) if p.variant != "which" else {}

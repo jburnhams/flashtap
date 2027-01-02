@@ -276,7 +276,7 @@ Each waits on what it builds on (strong edges, `measures.toml`): Longer and tall
 | Tell left from right (`left_right`, L0.4) | Left and right | the left or right end of three, then four, then the picture on a named one's left or right | Say where it is (a picture's side in words: left, middle, right) |
 | Follow moves along a line (`directed_moves`, L1.1) | Hops along a row | a frog hops one place right, then up to three, then either way: "What does it land on?" | Where did it start (the frog has landed; the picture it left) |
 
-Position words come first, then left and right, then moves, then turns (the bundle's strong edges). A row never offers a picture that is also right (the other neighbour of a named picture), so each round has one answer.
+Position words come first, then left and right, then moves, then turns (the bundle's strong edges). A row never offers a picture that is also right (the other neighbour of a named picture), so each round has one answer. Where the question is which side a picture is on, or what is between two of four, the tiles keep the row's order: shuffled, a wrong picture could be the one on the right.
 
 ## Tally, pictogram, tens and ones, number line and equal groups
 

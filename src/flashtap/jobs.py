@@ -23,6 +23,7 @@ The queue's table is in the learner records' schema (`learners.models.JOBS`); th
 
 import json
 import logging
+import time
 from collections.abc import Callable, Iterable
 from datetime import UTC, date, datetime, timedelta, tzinfo
 from pathlib import Path
@@ -50,12 +51,17 @@ STORY_EDIT = "story_edit"
 ROUNDS_MAKE = "rounds_make"
 VOICE_LINES = "voice_lines"
 RETRY_S = 15 * 60.0  # strata-models restarts, or finishes a long batch, in minutes; no need to ask every few seconds
+BUILD_S = 30 * 60.0  # then a voice build lets the jobs waiting behind it run: one of them makes tomorrow's rounds
+ROUNDS_FIRST = 10  # rounds to play are made before any job already waiting: clips can come later, the day cannot
 RETRIES = 8  # about two hours of trying, then the next start
 
 
 def voice_build(job: Job) -> dict[str, Any]:
     """Make the clips that are missing or stale; the counts, and the sounds left to record, as the job's result.
     Options: `limit`, the first that many lines only (as `flashtap voice build --limit`), for a quick build."""
+    # From before the lines are worked out: after a new version or template that alone can take the half hour. They are
+    # kept (`voice.kept`), so the next try starts on the clips.
+    until = time.monotonic() + BUILD_S
     # Only the kinds some learner can reach soon (the owner, 2026-12-01: "made on an as needed basis"), unless asked
     # for every line (`all`, as `flashtap voice build` does): about 4,000 of 33,000 lines for a learner at the start.
     modes = None if job.options.get("all") else reachable()
@@ -67,17 +73,29 @@ def voice_build(job: Job) -> dict[str, Any]:
     limit = job.options.get("limit")
     if isinstance(limit, int) and limit > 0:
         wanted = wanted[:limit]
-    done = 0
-    clips = len(voice.made(wanted))  # a line ending in a noun is two clips (voice.split)
+    now = voice.speak_settings()
+    made = voice.made(wanted)  # a line ending in a noun is two clips (voice.split)
+    clips = len(made)
+    have = voice.Store(voice.home()).read().clips
+    # From what is there already, so a build that stops for others has got further each time, which the queue asks of a
+    # job it runs again and again.
+    done = sum(line in have and not voice.stale(have[line], now) for line in made)
 
     def said(line: str) -> None:
         nonlocal done
-        done += 1
-        report_progress(done, clips, line)
+        done += not line.startswith("FAILED")  # a clip that was not made is not progress
+        report_progress(min(done, clips), clips, line)
 
-    r = voice.build(voice.Store(voice.home()), wanted, now=voice.speak_settings(), say=said, stop=lambda: job.stopping)
-    if r.left:  # stopped between clips (the server shutting down): the rest next time, which may be at once
-        raise RetryLater(f"stopped with {len(r.left)} of {clips} clips still to do", after_s=0)
+    r = voice.build(
+        voice.Store(voice.home()),
+        wanted,
+        now=now,
+        say=said,
+        stop=lambda: job.stopping or time.monotonic() >= until,
+    )
+    if r.left:  # stopped between clips: the server is shutting down (the rest may be at once), or others have waited
+        after = 0 if job.stopping else 60.0  # long enough for the worker to take the next job first
+        raise RetryLater(f"stopped with {len(r.left)} of {clips} clips still to do", after_s=after)
     if r.failed:
         line, why = next(iter(r.failed.items()))
         raise RetryLater(f"{len(r.failed)} of {clips} clips not made yet; {line}: {why}", after_s=RETRY_S)
@@ -421,14 +439,15 @@ def queue_rounds_make(q: Queue, now: datetime | None = None) -> None:
     """Each quarter of an hour (`server/app.py` `run_jobs`): queue the night job when it is due. `dedupe` keeps one
     waiting, and the `rounds` resource keeps a rebuild by hand from running beside it."""
     if make_due(now or datetime.now(UTC), last_made()):
-        q.enqueue(ROUNDS_MAKE, dedupe=True, resources=["rounds"])
+        q.enqueue(ROUNDS_MAKE, dedupe=True, resources=["rounds"], priority=ROUNDS_FIRST)
 
 
 def queue_first_set(q: Queue, learner_id: str) -> None:
     """A new learner's first set, so there is something checked to play before the first night: the quick size of the
     rebuild, which for a learner with no set makes a whole one at the step their record starts at. If it fails, the
     engine serves them as before and the night tries again."""
-    q.enqueue(ROUNDS_MAKE, {"learners": [learner_id], "size": "quick"}, resources=["rounds"])
+    options = {"learners": [learner_id], "size": "quick"}
+    q.enqueue(ROUNDS_MAKE, options, resources=["rounds"], priority=ROUNDS_FIRST)
 
 
 def agent_verdict(job: Job) -> dict[str, Any]:
@@ -475,7 +494,8 @@ def start(q: Queue, *, isolate: bool = True) -> Worker:
         SOUNDS_FETCH, dedupe=True, resources=["voice"]
     )  # before the build, so no sound is made that a recording replaces
     q.enqueue(VOICE_BUILD, dedupe=True, resources=["voice"])
-    q.enqueue(ENGINE_FIT, dedupe=True, resources=["engine"])
+    # Before the rounds, even ones left waiting by the last server: the night plans them by the newest fit.
+    q.enqueue(ENGINE_FIT, dedupe=True, resources=["engine"], priority=ROUNDS_FIRST + 1)
     return Worker(q, HANDLERS, isolate=isolate, lower_priority=True).start()
 
 
