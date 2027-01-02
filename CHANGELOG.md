@@ -17,7 +17,7 @@
 - Tests and stories: `tests/unit/test_authored_choice.py`, `test_voice_templates.py`, `web/tests/integration/calculation.test.tsx`,
   `read-aloud.test.tsx`; `web/src/mocks/handlers.ts` and `web/stories/play.stories.tsx` (**new** stories: take away from
   seven, an empty group), with the baselines of every board above in `web/tests/visual/baselines/`.
-- Written by command: `web/openapi.json`, `web/src/api.generated.ts`, `uv.lock`, `web/package.json`, `web/package-lock.json`.
+- Version and dependencies: `pyproject.toml`. Written by command: `web/openapi.json`, `web/src/api.generated.ts`, `uv.lock`, `web/package.json`, `web/package-lock.json`.
 
 ## 2027-01-02: the picture on the right is on the right among the tiles too (0.173.2)
 
