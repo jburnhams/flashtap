@@ -36,6 +36,26 @@ Asked: check the first-sound rounds on the live word lists. 420 rounds of six ki
 - `src/flashtap/templates/pool_pick.py`: `_odd_start` draws the odd one again when a picture that belongs with the others has another name on its sound (dad, a father, beside a fish: 10 of 1,800 rounds). Other seeds keep their board.
 - `tests/unit/test_start_sounds.py`, `tests/unit/test_rounds.py`: a test for each. `docs/reading-spine.md`: the two findings. `pyproject.toml`, `uv.lock`: 0.168.1.
 
+## 2027-01-01: put back a round the review withdrew (0.168.0)
+
+**The review's withdrawals can be read the next day, and the good ones returned**
+
+Asked: the nightly review withdrew 18 of 280 rounds, some of them judgement calls. The owner: "we can check them next day and
+if ok then carry over to next day".
+
+- `src/flashtap/engine/putback.py` (**new**): the rounds a review withdrew in the last three days with its findings, and
+  putting one back for every learner it was made for: unplayed, clean, in the set in play; or why it cannot be.
+- `src/flashtap/engine/made.py`: a round put back in the last three days goes on to the next set, and through a quick
+  rebuild, though its template sits out for another round; not one on the hold list.
+- `src/flashtap/server/app.py`: `GET /api/v1/made/withdrawn`, `POST /api/v1/made/put-back`. `src/flashtap/cli.py`:
+  `flashtap rounds withdrawn` and `rounds restore ID...`.
+- `web/src/Withdrawn.tsx` (**new**): the list under tomorrow's rounds, with "Put back"; `web/src/madeRound.ts` (**new**): a made
+  round's name and link, moved out of `web/src/screens/RoundsScreen.tsx`; `web/src/api.ts`, `web/src/api.generated.ts`,
+  `web/openapi.json`, `web/src/mocks/handlers.ts`.
+- `tests/unit/test_putback.py` (**new**), `web/tests/integration/RoundsScreen.test.tsx`, `web/stories/rounds.stories.tsx` and two
+  new screenshots, light and dark.
+- `docs/night-job.md`, `AGENTS.md`: say so. `pyproject.toml`, `uv.lock`: 0.168.0.
+
 ## 2027-01-01: no rat that could be a mouse, and two reading rounds kept to their step (0.167.1)
 
 **The review of tonight's made rounds found a rat that reads as a mouse in a sort by first sound**
