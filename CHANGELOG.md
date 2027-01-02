@@ -11,6 +11,31 @@ Asked: repair what the review of the last English drafts found.
 - `src/flashtap/templates/nudges.py`: a wrong tile that starts as the answer does says "It starts the same. Check the rest of the word." It sent a learner to the end of the word, which is the same too when both end in er. In Odd one out by start the wrong pictures start like each other, so that kind's own hint (listen to the first sound) is said instead.
 - `tests/unit/test_phonics.py`: a word of six sounds is left out. `tests/unit/test_start_sounds.py`: the hint in Odd one out by start. `docs/reading-spine.md`: both findings. `pyproject.toml`, `uv.lock`: 0.169.1.
 
+## 2027-01-01: the two questions between rounds are gone (0.169.0)
+
+**"How was the last round?" and "Which one next?" are no longer asked**
+
+The owner: "remove the "how was last round" and "choose which one next", neither is useful". Every fourth round put three
+faces on a screen of their own, and every fifth offered two kinds to choose from. A round now goes straight on to the next,
+on Play, in a break and when a grown-up picks the kind. This takes back the faces' own screen of 2026-12-30.
+
+- `web/play/Board.tsx`, `TemplateBoard.tsx`, `Rounds.tsx`, `index.ts`, `round.ts`, `talk.ts`, `web/player/source.ts`: the faces and
+  `onRated`, `rate` and `rateEvery` are gone, and so is the line that asked which of two.
+- `web/src/screens/PlayScreen.tsx`, `BreakScreen.tsx`, `web/src/api.ts`: no choice of two, and nothing waits behind a pick.
+- `src/flashtap/settings.py`, `server/app.py`, `web/src/screens/SettingsScreen.tsx`: the settings `choice_every` and `rate_every` are
+  gone. A saved value of either is ignored. `web/openapi.json` and `web/src/api.generated.ts` follow.
+- `src/flashtap/engine/held.py`: a session planned with choices is not resumed on a reload; a new one starts, and a made
+  round it had ready but never showed is put back to play (`_put_back`).
+- `src/flashtap/voice.py`, `talk.py`: the clips for both questions and for every pair of kinds ("Counting or Listen?") are no longer
+  wanted, nor the written lines that asked. `player/journey.py`: a comment. `tests/fixtures/player-journey.json`: written again.
+- Kept: the engine's `Config` fields and its choice and rating code, so older sessions replay; the pick and rating routes, for
+  any still waiting on a device; and the faces and picks already given, on a learner's Engagement tab.
+- `web/src/mocks/fixtures.ts`, `handlers.ts`, `web/stories/play.stories.tsx`, `web/strata-visual.config.ts` and the baselines: the two
+  screens are gone, and the Sessions tab is two fields shorter.
+- `tests/unit/test_held.py`, `test_picker.py`: **new** tests that a session which offered choices is not resumed, and that its unseen round is put
+  back. The other tests under `tests/unit/` and `web/tests/` no longer expect the questions.
+- `README.md`, `AGENTS.md`, `docs/data-protection.md`, `implementation-plan.md`, `night-job.md`, `overview.md`: say so.
+
 ## 2027-01-01: a picture that fits two letters is not asked for one (0.168.1)
 
 **First sounds put a rat on r beside an m, and a nut on n beside a p**

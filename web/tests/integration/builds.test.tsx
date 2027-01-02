@@ -56,14 +56,4 @@ describe('Make a pictogram', () => {
     expect(screen.getByText('Ducks, 5')).toBeInTheDocument()
   })
 
-  it('asks how it was once the tally is right, for a learner whose faces are asked', async () => {
-    mock.settings = { ...mock.settings, rate_every: 1 }
-    const { user } = openApp(`/?mode=make_tally&learner=${'a'.repeat(32)}`)
-    await screen.findByRole('heading', { level: 1, name: 'Make a tally of 4.' })
-    for (let i = 0; i < 4; i++) await user.click(screen.getByRole('button', { name: 'Add one Tally' }))
-    await user.click(screen.getByRole('button', { name: 'Check' }))
-    await user.click(await screen.findByRole('button', { name: /^Next/ }))
-    expect(await screen.findByRole('heading', { name: 'How was the last round?' })).toBeInTheDocument()
-    expectOneFilledButton()
-  })
 })
