@@ -104,19 +104,21 @@ async function runRenderChecks(page) {
       }
     }
 
+    // A road on a map is a curved line: two in one picture have boxes that cross wherever the lines themselves run. What
+    // counts is whether the line can be pressed, so that is checked below and its box is not.
+    const isLine = el => typeof el.getPointAtLength === 'function'
+
     // 4. Overlapping interactive hit targets and unclickable Hotspots regions.
     const controls = Array.from(root.querySelectorAll('button, [role="button"], a[href]')).filter(el => {
       if (el.hasAttribute('disabled') || el.getAttribute('aria-disabled') === 'true') return false
       if (el.closest('[inert]')) return false
       if (!isVisible(el)) return false
       const rect = el.getBoundingClientRect()
+      if (isLine(el)) return rect.width > 1 || rect.height > 1 // a straight road's box has no height
       return rect.width > 1 && rect.height > 1
     })
 
     const isClipped = el => window.getComputedStyle(el).clipPath !== 'none'
-    // A road on a map is a curved line: two in one picture have boxes that cross wherever the lines themselves run. What
-    // counts is whether the line can be pressed, so that is checked below and its box is not.
-    const isLine = el => typeof el.getPointAtLength === 'function'
     for (let i = 0; i < controls.length; i += 1) {
       const a = controls[i]
       const ra = a.getBoundingClientRect()
@@ -142,30 +144,6 @@ async function runRenderChecks(page) {
       }
     }
 
-    // A line that something else lies over for half its length or more: what a learner presses is often not it.
-    const POINTS = 40
-    for (const line of controls.filter(isLine)) {
-      const length = line.getTotalLength()
-      const onScreen = line.getScreenCTM()
-      if (!length || !onScreen) continue
-      let reached = 0
-      for (let i = 0; i < POINTS; i += 1) {
-        const at = line.getPointAtLength(((i + 0.5) / POINTS) * length).matrixTransform(onScreen)
-        if (at.x < 0 || at.y < 0 || at.x >= innerWidth || at.y >= innerHeight) { reached += 1; continue } // off the screen: nothing is hit there
-        const hit = document.elementFromPoint(at.x, at.y)
-        if (hit === line || line.contains(hit)) reached += 1
-      }
-      if (reached < POINTS / 2) {
-        issues.push({
-          code: 'OVERLAPPING_HIT_TARGETS',
-          severity: 'error',
-          message: `Line "${(line.getAttribute('aria-label') || '').trim().slice(0, 40)}" can be pressed on only ${Math.round((reached / POINTS) * 100)}% of its length.`,
-        })
-      }
-    }
-
-    // Check clickable Hotspots regions: some point of the box must reach the region. A sea or a country in parts
-    // is often hollow or bent, so the average of its corners can lie outside it; hit testing honours clip-path.
     const STEPS = 48
     const reaches = (btn, rect) => {
       for (let i = 0; i < STEPS; i += 1) {
@@ -180,6 +158,45 @@ async function runRenderChecks(page) {
       return false
     }
 
+    // A road drawn right over something else that is pressed: their boxes were not compared above.
+    for (const el of controls) {
+      if (isLine(el) || isClipped(el)) continue // a clipped region is checked below
+      const box = el.getBoundingClientRect()
+      const over = document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2)
+      if (!over || !isLine(over) || reaches(el, box)) continue
+      issues.push({
+        code: 'OVERLAPPING_HIT_TARGETS',
+        severity: 'error',
+        message: `"${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 40)}" lies under a line and cannot be pressed.`,
+      })
+    }
+
+    // A line that something else lies over for half its length or more: what a learner presses is often not it.
+    const POINTS = 40
+    for (const line of controls.filter(isLine)) {
+      const length = line.getTotalLength()
+      const onScreen = line.getScreenCTM()
+      if (!length || !onScreen) continue
+      let reached = 0
+      let tried = 0 // off the screen nothing is hit, so only what is on it counts
+      for (let i = 0; i < POINTS; i += 1) {
+        const at = line.getPointAtLength(((i + 0.5) / POINTS) * length).matrixTransform(onScreen)
+        if (at.x < 0 || at.y < 0 || at.x >= innerWidth || at.y >= innerHeight) continue
+        tried += 1
+        const hit = document.elementFromPoint(at.x, at.y)
+        if (hit === line || line.contains(hit)) reached += 1
+      }
+      if (reached < tried / 2) {
+        issues.push({
+          code: 'OVERLAPPING_HIT_TARGETS',
+          severity: 'error',
+          message: `Line "${(line.getAttribute('aria-label') || '').trim().slice(0, 40)}" can be pressed on only ${Math.round((reached / tried) * 100)}% of its length on the screen.`,
+        })
+      }
+    }
+
+    // Check clickable Hotspots regions: some point of the box must reach the region. A sea or a country in parts
+    // is often hollow or bent, so the average of its corners can lie outside it; hit testing honours clip-path.
     for (const btn of root.querySelectorAll('[data-hotspot], button[style*="clip-path"]')) {
       if (btn.closest('[inert]') || btn.hasAttribute('disabled') || !isVisible(btn)) continue
       const rect = btn.getBoundingClientRect()

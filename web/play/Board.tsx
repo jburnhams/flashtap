@@ -856,11 +856,14 @@ function GroupsView({ groups }: { groups: string[][] }) {
   // A size of their own: left to fill their box, pairs grew until their boxes stacked up and ran off the screen.
   // Five in a row, and many pairs, are small enough to fit a phone.
   const size = groups.flat().length <= 12 && groups.every(things => things.length <= 3) ? 'size-[3em]' : 'size-[2em]'
+  // An empty group keeps the room the biggest one takes, so its box is the same size with nothing in it.
+  const most = Math.max(...groups.map(things => things.length))
   return (
     <div aria-hidden className="flex justify-center justify-self-center type-title">
       <Evenly gap="gap-3" whole={3}>{groups.map((things, i) => (
-        <div key={i} className={cn('grid gap-1 rounded-surface border border-border p-2', GROUP_COLUMNS[things.length], things.length === 0 && 'size-[3.5em]')}>
+        <div key={i} data-group={things.length} className={cn('grid gap-1 rounded-surface border border-border p-2', GROUP_COLUMNS[things.length || most])}>
           {things.map((thing, j) => <span key={j} className="leading-none">{pictureNode(thing, size)}</span>)}
+          {things.length === 0 && Array.from({ length: most }, (_, j) => <span key={j} className={size} />)}
         </div>
       ))}</Evenly>
     </div>

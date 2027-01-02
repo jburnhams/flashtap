@@ -5,8 +5,8 @@
 **The review of 31 maths rounds found five faults in the drawing and not in the rounds**
 
 - `src/flashtap/mechanics.py`: **new** `CountedRow`: a column of a block diagram or a row of a table takes a `picture`, drawn with
-  its name. `templates/runtime.py` finds its artwork; `voice.py` (**new** `chart_names`) voices the names, which
-  `web/play/Board.tsx` says as a mouse comes over one.
+  its name, above the tiles or on one. `templates/runtime.py` (**new** `drawn_chart`) finds its artwork; `voice.py`
+  (**new** `chart_names`) voices the names, in a round made overnight too, which `web/play/Board.tsx` says as a mouse comes over one.
 - `web/play/Board.tsx`: **new** `Evenly`: groups, and things to take away, that do not fit on one line split in even lines
   (four groups were three and one alone; seven with some crossed out were one tall column). An empty group is as big
   as the others. The empty places of a bond fill with its things once the round is over. An array above the tiles is in
@@ -14,7 +14,10 @@
 - `web/scripts/review-shots.mjs`: two roads on a map no longer "overlap" because the boxes round their curves cross. A
   road is reported only when most of its own line cannot be pressed.
 - strata-python 1.18.9 or later (odd or even sorting from one number), strata-react 3.26.9 (pictures in its charts).
-- Tests for each; `web/openapi.json`, `web/src/api.generated.ts`.
+- Tests and stories: `tests/unit/test_authored_choice.py`, `test_voice_templates.py`, `web/tests/integration/calculation.test.tsx`,
+  `read-aloud.test.tsx`; `web/src/mocks/handlers.ts` and `web/stories/play.stories.tsx` (**new** stories: take away from
+  seven, an empty group), with the baselines of every board above in `web/tests/visual/baselines/`.
+- Written by command: `web/openapi.json`, `web/src/api.generated.ts`, `uv.lock`, `web/package.json`, `web/package-lock.json`.
 
 ## 2027-01-02: the picture on the right is on the right among the tiles too (0.173.2)
 

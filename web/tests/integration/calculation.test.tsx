@@ -68,7 +68,8 @@ describe('Number rounds', () => {
     const first = openApp('/')
     await screen.findByRole('heading', { level: 1 })
     expect(lines()).toEqual([2, 2])
-    expect(document.querySelectorAll('[data-pictures] > :empty.size-\\[3\\.5em\\]')).toHaveLength(1)
+    const empty = document.querySelector('[data-group="0"]')!
+    expect([empty.childElementCount, empty.querySelectorAll('img').length]).toEqual([2, 0])
     first.unmount()
     shown({ kind: 'take_away', items: ducks(9).map((picture, i) => ({ picture, gone: i > 6 })) })
     openApp('/')

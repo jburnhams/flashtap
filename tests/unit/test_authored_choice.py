@@ -301,6 +301,10 @@ def test_a_chart_reaches_the_board_with_the_pictures_it_has(kind: str) -> None:
     chart = {"kind": kind, "rows": rows} | ({"headings": ["Pet", "How many"]} if kind == "table" else {})
     shown = _served({**COUNTED, "drawing": chart}).stimulus["drawing"]
     assert [r.get("picture") for r in shown["rows"]] == ["noto:cat", None, None]
+    on_tiles = _served({**COUNTED, "drawings": dict.fromkeys(("5", "4", "6"), chart)})
+    on_each = [[r.get("picture") for r in (o.drawing or {})["rows"]] for o in on_tiles.options]
+    assert on_each
+    assert all(row == ["noto:cat", None, None] for row in on_each)
 
 
 def test_things_to_count_reach_the_board_with_their_picture_set() -> None:

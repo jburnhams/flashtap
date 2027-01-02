@@ -68,7 +68,9 @@ describe('Reading the tiles aloud', () => {
     await waitFor(() => expect(speech.texts().at(-1)).toBe('How many dogs?'))
     const dogs = () => document.querySelector('[data-column="Dogs"]')!
     expect(dogs().querySelector('img')).toHaveAttribute('src', expect.stringContaining('dog'))
-    expect(document.querySelector('[data-column="Fish"] img')).toBeNull() // no picture of it yet: its name alone
+    const fish = document.querySelector('[data-column="Fish"]')!
+    expect(fish).toHaveTextContent('Fish')
+    expect(fish.querySelector('img')).toBeNull() // no picture of it yet: its name alone
     fireEvent.pointerEnter(dogs(), { pointerType: 'mouse' })
     expect(speech.texts().at(-1)).toBe('How many dogs?')
     speech.finish()
