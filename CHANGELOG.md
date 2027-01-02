@@ -1,5 +1,14 @@
 # Changelog
 
+## 2027-01-02: which sound is faster (0.174.0)
+
+**A round for fast and slow, the half of the loud and quiet skill that had none** (`docs/music.md`, Left)
+
+- `src/flashtap/templates/tempo.py` **new** (`flashtap.tempo_compare@1`): two or three runs of one beat, heard from
+  buttons; tap the faster or the slower.
+- `src/flashtap/mechanics.py`: a ladder sound can be a run of beats.
+- `web/package.json`: strata-react 3.26.8, whose `PitchLadder` plays them.
+
 ## 2027-01-02: the picture on the right is on the right among the tiles too (0.173.2)
 
 **"Which one is on the right?" had the same pictures as tiles below the row, shuffled, so the tile on the right could be marked wrong**
