@@ -890,6 +890,10 @@ class ShapeDrawing(BaseModel):
     def _has_what_it_is_given(self) -> Self:
         if self.ratio is not None and self.shape not in STRETCHED:
             raise ValueError(f"`ratio` is only for {', '.join(sorted(STRETCHED))}: a {self.shape} has one shape.")
+        if self.ratio == 1 and self.shape in ("ellipse", "rectangle", "rhombus"):
+            raise ValueError(
+                f"A {self.shape} of `ratio` 1 is drawn as a circle or a square: ask for that, or stretch it."
+            )
         if self.sides != 5 and self.shape not in ("regular", "star"):
             raise ValueError("`sides` is only for a `regular` shape or a `star`.")
         return self
