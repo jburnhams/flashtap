@@ -6,13 +6,16 @@ tests/integration/test_jobs.py runs the same through a served app."""
 import time
 from collections.abc import Callable
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 from strata_python.db.web import database
+from strata_python.tasks.queue import Queue
 from strata_python.testing import sine_wav
 
 from flashtap import jobs, voice
+from flashtap.engine import tomorrow
 from flashtap.server.app import create_app, job_queue, run_jobs
 
 
@@ -115,6 +118,61 @@ def test_a_long_build_lets_the_jobs_behind_it_run(fake_models, tmp_path, voice_l
     database(app).close()
 
 
+def test_the_time_to_work_out_the_lines_is_part_of_a_builds_half_hour(fake_models, tmp_path, voice_lines, monkeypatch):
+    speaker(fake_models, tmp_path)
+    now = [0.0]  # the job's clock, moved only by working out the lines
+    monkeypatch.setattr(jobs, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    real = voice.wanted
+
+    def slow(*args: object) -> list[str]:
+        now[0] += jobs.BUILD_S
+        return real(*args)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(voice, "wanted", slow)
+    app = create_app()
+    q = job_queue(app)
+    jid = q.enqueue(jobs.VOICE_BUILD, {"limit": 4})
+    assert q.step(jobs.HANDLERS) is not None
+    after = q.get(jid)
+    assert after is not None
+    assert after.state == "queued"
+    assert fake_models.jobs == []
+    database(app).close()
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        jobs.queue_rounds_make,
+        lambda q: jobs.queue_first_set(q, "a-learner"),
+        lambda q: tomorrow.rebuild(q, tomorrow.RebuildIn()),
+    ],
+    ids=["night", "first set", "by hand"],
+)
+def test_rounds_to_play_are_made_before_the_jobs_already_waiting(ask: Callable[[Queue], object]) -> None:
+    app = create_app()
+    q = job_queue(app)
+    for left in ("one", "two"):  # two unfinished builds used to take turns in front of the night job
+        q.enqueue(jobs.VOICE_BUILD, {"after": left})
+    ask(q)
+    first = q.claim(list(jobs.HANDLERS))
+    assert first is not None
+    assert first.kind == jobs.ROUNDS_MAKE
+    database(app).close()
+
+
+def test_the_fit_asked_for_at_a_start_goes_before_rounds_left_waiting(monkeypatch: pytest.MonkeyPatch) -> None:
+    app = create_app()
+    q = job_queue(app)
+    jobs.queue_rounds_make(q)  # by the last server, which stopped before it ran
+    kinds = list(jobs.HANDLERS)
+    monkeypatch.setattr(jobs, "HANDLERS", {})  # the worker takes nothing, so the order is there to read
+    jobs.start(q).stop()
+    order = [q.claim(kinds), q.claim(kinds)]
+    assert [j.kind for j in order if j is not None] == [jobs.ENGINE_FIT, jobs.ROUNDS_MAKE]
+    database(app).close()
+
+
 def test_the_served_app_queues_a_build_at_start_and_stops_its_worker_with_the_server(
     fake_models, tmp_path, voice_lines
 ):
@@ -192,7 +250,6 @@ def test_a_build_makes_the_lines_of_the_kinds_learners_can_reach_and_every_line_
 
 
 def test_job_retry_and_story_edit_error_paths(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    from types import SimpleNamespace
 
     from flashtap import soundclips, stories, talk
     from flashtap.learners import db as learner_db

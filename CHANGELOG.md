@@ -1,5 +1,15 @@
 # Changelog
 
+## 2027-01-02: old voice jobs cannot hold up the night's rounds (0.173.1)
+
+**After the restart onto 0.173.0 the night job still waited behind two old voice builds**
+
+- `src/flashtap/jobs.py`, `src/flashtap/engine/tomorrow.py`: a voice build's half hour counts the time spent working out
+  its lines, which alone had passed it (0.172.0 counted only the clips); the lines are kept, so the next try starts on the
+  clips. Jobs that make rounds to play run before any other job waiting: two unfinished builds could take turns in front.
+  The engine's fit goes before them, since the night plans by it.
+- `tests/unit/test_jobs.py`: both. `docs/night-job.md`; `pyproject.toml`, `uv.lock`: 0.173.1.
+
 ## 2027-01-02: the same shape in another size, and squares on a plan (0.173.0)
 
 **Two Key Stage 1 skills no generator could ask, and a first step of days with two to order**
