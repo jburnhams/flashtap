@@ -1,6 +1,6 @@
 // The shared play UI (docs/player.md, "One repo, three parts"): a round drawn and answered, the same in Flashtap and
 // in the Flashtap player. It knows nothing of where rounds come from or where answers go: a round comes in, its report
-// goes out through `onAnswered`, a face through `onRated`, and `onNext` asks for the next one (a round source,
+// goes out through `onAnswered`, and `onNext` asks for the next one (a round source,
 // ./Rounds.tsx, does that loop). What it says, it says through `useVoice` and `useTalk` (./voice.ts, ./talk.ts),
 // which each player provides from its own clips and pools.
 //
@@ -28,8 +28,7 @@
 // With a limit on tries (Settings), running out shows the answer: taps for a one-tap round, checks
 // for an arrangement. Once a round is over, Next counts down from three (Settings, `next_after`) and
 // the next round comes by itself, so a young learner never has to find the button; a tap on Next goes
-// at once. With the three faces asked, the count starts once a face is tapped, so it never takes the
-// faces away; untapped, Next waits.
+// at once.
 //
 // The screen (the owner, 2026-11-27, 2027-01-01): a round fills the window (./FitScreen.tsx, inside a `FitArea`); the
 // tiles, and an arrangement's pieces and places, share the row out between them (`stretch`) and the pictures grow with the screen
@@ -38,9 +37,9 @@
 // learner who does not know what to do sees what to press.
 
 import { ArrowRight, Check } from 'lucide-react'
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ArrayGrid, BranchingKey, CircuitBench, DaylightModel, FoodWeb, Globe, ParticleBox, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, Dialog, ChoiceGrid, CueSign, CycleWheel, DotArrangement, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, ReadyLight, SayAgain, SayPicture, SentenceBuilder, CAPITAL_KEY, STOP_KEY, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useShowing, useSpeaking, type ChoiceState, type CueSignName, type ClockTime, type PlaceState } from 'strata-react'
-import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type Taps, type TileGroup } from './round'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type FocusEvent } from 'react'
+import { ArrayGrid, BranchingKey, CircuitBench, DaylightModel, FoodWeb, Globe, ParticleBox, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CueSign, CycleWheel, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, ReadyLight, SayAgain, SayPicture, SentenceBuilder, CAPITAL_KEY, STOP_KEY, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useShowing, useSpeaking, type ChoiceState, type CueSignName, type ClockTime, type PlaceState } from 'strata-react'
+import { PLACE_MECHANICS, type Answered, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type Taps, type TileGroup } from './round'
 import { Picture } from './Picture'
 import { FitScreen } from './FitScreen'
 import { Demonstrate, toWatch, WatchFirst } from './WatchFirst'
@@ -81,56 +80,8 @@ export const NextAfter = createContext(0)
 /** Seconds a quick look counts down before each look (3); a story sets 0 so its screenshot holds still. */
 export const LookCount = createContext(3)
 
-/** Marks for a tile that is neither right nor wrong (a pick between two offers): whichever is tapped is picked. */
+/** Marks for a tile that is neither right nor wrong (a game or more rounds, src/games.tsx): whichever is tapped is picked. */
 export const pickMarks = { wrong: 'Not this one', right: 'Picked', answer: 'Picked' }
-
-/** The three steps of the rating, happiest first, each with the number the app stores (never an answer: no step is right or wrong). */
-const FACE_STEPS = [
-  { value: 1, word: 'Liked it' },
-  { value: 0, word: 'It was all right' },
-  { value: -1, word: 'Did not like it' },
-] as const
-
-/** What the faces' own screen asks, said aloud and drawn. */
-const HOW = 'How was the last round?'
-
-/** How much longer the faces' screen counts than a round's Next: time to hear the question and answer it. */
-export const FACE_WAIT = 5
-
-/**
- * The three faces, on a screen of their own in place of the round just played, covering everything: under the board
- * they were out of sight, and held Next for a tap nobody knew was wanted (the owner, 2026-12-30: "they need replace
- * the last round so only thing on screen"). Optional: a face tapped goes on at once, and so does Next, by itself after
- * the usual count and FACE_WAIT more (0 seconds in the settings waits for a tap).
- */
-export function HowWasIt({ onRated, onDone }: { onRated: (v: Face) => Promise<unknown>; onDone: () => void }) {
-  useSaidOnce(HOW, v => { v.say(HOW) })
-  const [said, setSaid] = useState(false)
-  const after = useContext(NextAfter)
-  const next = useNextButton('asking', onDone, after && after + FACE_WAIT)
-  const rate = (v: Face) => {
-    if (said) return
-    setSaid(true)
-    // Not waited for: one that fails is left unsaved, as a face not tapped is.
-    void onRated(v).catch(() => undefined)
-    onDone()
-  }
-  return (
-    // A Strata dialog, so the keyboard stays on this screen: what is behind it cannot be reached. Not closable: it
-    // goes by itself, and there is nothing to go back to.
-    <Dialog open title={HOW} size="full" closable={false} actions={<><Say text={HOW} verb="Say again" />{next}</>}>
-      <div className="grid justify-items-center gap-6">
-        <FaceScale label={HOW} steps={FACE_STEPS} value={null} onChange={v => rate(v as Face)} />
-      </div>
-    </Dialog>
-  )
-}
-
-/** Puts the faces between a round and the next one, where they are asked: `leave` is what the round's Next does. */
-export function useFaces(onRated: ((v: Face) => Promise<unknown>) | undefined, onNext: () => void) {
-  const [asking, setAsking] = useState(false)
-  return { screen: asking && onRated ? <HowWasIt onRated={onRated} onDone={onNext} /> : null, leave: onRated ? () => setAsking(true) : onNext }
-}
 
 /** Set by every try at a round, the ones that do not end it too: `Played` says no more of its question after one. */
 const Tried = createContext({ current: false })
@@ -194,21 +145,17 @@ export function Say({ text, verb }: { text: string; verb: string }) {
 }
 
 /** A round, answered by a tap or by an arrangement as its mechanic says. */
-type BoardProps = { round: Round; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }
-
-type PlayedProps = Omit<BoardProps, 'onRated'>
+type BoardProps = { round: Round; onNext: () => void; onAnswered?: OnAnswered }
 
 /** A round's board, after the worked example where this learner has yet to watch one (`WatchFirst`). */
 export function Board(props: BoardProps) {
   const who = useContext(Demonstrate)
   const [watched, setWatched] = useState(false)
-  const faces = useFaces(props.onRated, props.onNext)
-  if (faces.screen) return faces.screen
   if (!watched && toWatch(who, props.round.mode, props.round.mechanic)) return <FitScreen key="watch"><WatchFirst who={who} mode={props.round.mode} mechanic={props.round.mechanic} onDone={() => setWatched(true)} /></FitScreen>
-  return <FitScreen><Played {...props} onNext={faces.leave} /></FitScreen>
+  return <FitScreen><Played {...props} /></FitScreen>
 }
 
-function Played({ round, onNext, onAnswered }: PlayedProps) {
+function Played({ round, onNext, onAnswered }: BoardProps) {
   const voice = useVoice()
   // The talk is read through a ref: its pools arriving mid-round must not say the prompt again (they wait for the next).
   const latestTalk = useTalk()
@@ -271,7 +218,7 @@ function Played({ round, onNext, onAnswered }: PlayedProps) {
 }
 
 /** The board a round's mechanic is played on. */
-function Mechanic({ round, prompted, quiet, onNext, onAnswered }: PlayedProps & { prompted: boolean; quiet: boolean }) {
+function Mechanic({ round, prompted, quiet, onNext, onAnswered }: BoardProps & { prompted: boolean; quiet: boolean }) {
   if (round.mechanic === 'stamp_grid') return <StampTheGrid round={round} prompted={prompted} onNext={onNext} onAnswered={onAnswered} />
   if (round.mechanic === 'step_pattern') return <StepTheRhythm round={round} prompted={prompted} onNext={onNext} onAnswered={onAnswered} />
   if (round.mechanic === 'mix_paints') return <MixThePaints round={round} prompted={prompted} onNext={onNext} onAnswered={onAnswered} />
@@ -359,7 +306,7 @@ export function useNextButton(over: string | null, onNext: () => void, seconds?:
 }
 
 /** The heading every round shares: the prompt, Say it again, and once it is over what happened and Next, which counts
- * down to the next round by itself (or to the faces first, where they are asked: `useFaces`). */
+ * down to the next round by itself. */
 function RoundHeader({ round, over, onNext, title = round.prompt }: { round: Round; over: 'right' | 'missed' | null; onNext: () => void; title?: string }) {
   const next = useNextButton(over, onNext)
   return (
@@ -378,7 +325,7 @@ function RoundHeader({ round, over, onNext, title = round.prompt }: { round: Rou
 
 const marks = { wrong: 'Not this one', right: 'Right', answer: 'This one' }
 
-function Choose({ round, prompted = false, quiet = prompted, onNext, onAnswered, onRated }: { round: Round; prompted?: boolean; quiet?: boolean; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
+function Choose({ round, prompted = false, quiet = prompted, onNext, onAnswered }: { round: Round; prompted?: boolean; quiet?: boolean; onNext: () => void; onAnswered?: OnAnswered }) {
   const [turn, setTurn] = useState<Turn>({ tapped: [] })
   const [again, setAgain] = useState(0) // a quick look's pictures come back after each wrong tap while it is still playing
   // A quick look takes no answer until its pictures have shown once: a tap during the first 3-2-1 would be a guess at
@@ -449,6 +396,11 @@ function Choose({ round, prompted = false, quiet = prompted, onNext, onAnswered,
   // A round of pictures sizes its tiles and the picture to match as one, to what the screen has (theme.css `fit-board`).
   const fit = !drawn && round.options.every(x => x.group == null && tileText(x.picture) === 'picture')
   const n = round.options.length
+  /** A tile come to with the keyboard says its name, as one a mouse comes over does; choosing it is still a press. */
+  const sayFocused = (e: FocusEvent<HTMLElement>) => {
+    const at = [...e.currentTarget.querySelectorAll('[data-choice]')].indexOf(e.target)
+    if (at >= 0 && hovers() && !round.map?.regions.length && e.target.matches(':focus-visible')) reading.hover?.(round.options[at]!.word)
+  }
 
   return (
     <section
@@ -460,10 +412,10 @@ function Choose({ round, prompted = false, quiet = prompted, onNext, onAnswered,
       onPointerDown={() => { if (waiting) pressShut() }}
     >
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} title={staged ? round.lead.join(' ') : round.prompt} />
-      {(round.show || round.display || round.clock || round.fraction || round.drawing) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
+      {(round.show || round.display || round.clock || round.fraction || round.drawing) && <Show round={done ? filled(round) : round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
       {/* Its room is kept once the round is over, so the board does not move when the light goes. */}
       <ReadyLight open={!waiting && seen && !settling} words={{ shut: 'Wait', open: 'Go' }} presses={shut} className={cn('justify-self-center', done && 'invisible')} />
-      <div className={cn(staged && 'invisible')} inert={waiting} data-staged={staged || undefined} data-waiting={waiting || undefined}>
+      <div className={cn(staged && 'invisible')} inert={waiting} data-staged={staged || undefined} data-waiting={waiting || undefined} onFocus={sayFocused}>
       {round.grid && <GridView grid={round.grid} />}
       {round.ladder ? (
         <PitchLadder
@@ -498,8 +450,10 @@ function Choose({ round, prompted = false, quiet = prompted, onNext, onAnswered,
         beckon={seen && !waiting}
         renderCaption={round.options.some(o => o.caption) ? o => o.caption : undefined}
         onHover={reading.hover && (o => reading.hover?.(o.word))}
-        // A touch screen has no hover: each tile has a speaker of its own on a step that lets tiles be heard.
-        onHear={reading.hover && (o => reading.hover?.(o.word))}
+        // A touch screen has no hover: each tile has a speaker of its own on a step that lets tiles be heard. A mouse
+        // hears a tile by coming over it and a keyboard by coming to it (`sayFocused`), so there the picture has the
+        // speaker's room (the owner, 2027-01-01).
+        onHear={hovers() ? undefined : reading.hover && (o => reading.hover?.(o.word))}
         reading={reading.reading}
       />
       </>
@@ -666,6 +620,17 @@ function ShareView({ plates }: { plates: string[][] }) {
   )
 }
 
+/** How many, even none: one plate of things, or an empty plate. */
+function PlateView({ items }: { items: string[] }) {
+  return (
+    <div aria-hidden className="flex aspect-square w-56 max-w-full items-center justify-center justify-self-center rounded-pill border-2 border-border bg-muted p-1">
+      <div className={cn('grid place-items-center gap-0.5', GROW[items.length])}>
+        {items.map((thing, i) => <span key={i} className="w-full">{pictureNode(thing, PLATE_PICTURE)}</span>)}
+      </div>
+    </div>
+  )
+}
+
 /** Where each thing sits in a group laid out `cols` cells wide: packed side by side, or spread with a cell between. */
 function groupCells(n: number, spread: boolean, cols: number): { x: number; y: number }[] {
   const pitch = spread ? 2 : 1
@@ -723,12 +688,15 @@ function GroupView({ group, box }: { group: TileGroup; box: number }) {
  */
 function TakeAwayView({ items }: { items: TakeAwayItem[] }) {
   return (
-    <div aria-hidden className="type-picture picture-lead flex flex-wrap justify-center justify-self-center gap-x-3">
+    <div aria-hidden data-pictures className="type-picture picture-lead flex flex-wrap justify-center justify-self-center gap-x-3">
       {items.map((item, i) =>
         item.gone ? (
           <span key={i} className="relative">
             <span className="opacity-40">{pictureNode(item.picture)}</span>
-            <span className="absolute inset-0"><Picture name="noto:cross-mark" label="" className="h-full w-full object-contain" /></span>
+            {/* thin lines, not a cross picture: that one hid the thing it crossed out */}
+            <svg viewBox="0 0 10 10" className="absolute inset-0 h-full w-full stroke-danger" strokeWidth={0.4} strokeLinecap="round">
+              <path d="M1 1 9 9M9 1 1 9" />
+            </svg>
           </span>
         ) : (
           <span key={i}>{pictureNode(item.picture)}</span>
@@ -739,6 +707,9 @@ function TakeAwayView({ items }: { items: TakeAwayItem[] }) {
 }
 
 const SPEAKER = 'noto:speaker-high-volume'
+
+/** Whether what the learner points with can come over a tile without pressing it: a mouse, not a finger. */
+const hovers = () => typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover)').matches
 
 /** A round's `show` as pictures: names are drawn with `Picture` one line tall, anything else is text as it was (0.56.0). */
 function ShownMap({ name }: { name: string }) {
@@ -758,10 +729,10 @@ function showNode(show: string) {
   return (
     <span className="inline-flex flex-wrap items-center justify-center gap-x-10">
       {groups.map((group, g) => (
-        <span key={g} className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-3">
+        <span key={g} data-pictures className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-3">
           {group.map((token, i) => (PICTURE_NAME.test(token)
             ? <Picture key={i} name={token} label="" className="size-[1em]" />
-            : <span key={i}>{token}</span>))}
+            : <span key={i} data-sign>{token}</span>))}
         </span>
       ))}
     </span>
@@ -838,16 +809,23 @@ function GroupsView({ groups }: { groups: string[][] }) {
   )
 }
 
-/** Things to count where the server placed them: the line, array, circle or scatter is part of the question. */
+/**
+ * Things to count where the server placed them: the line, array, circle or scatter is part of the question. The picture
+ * is as wide as the round and each thing the share of it the server gives (flashtap.laidout): room for the most there can
+ * be, so they are large, and one size whatever the count (the owner, 2027-01-01). `cqi` and not a percentage, since a
+ * quick look (`Glimpse`) is only as wide as what is in it.
+ */
 function Arranged({ display }: { display: Extract<RoundDisplay, { kind: 'arranged' }> }) {
-  const box = 'w-96 max-w-full justify-self-center'
-  if (display.dots) return <DotArrangement dots={display.points} label="Some dots" className={box} />
+  // A round made before 0.163.0 gives no size: its points are for small things in a square, which is kept small.
+  const { points, dots, aspect = 1, size = 0.125 } = display
+  const width = aspect === 1 ? 'min(100cqi, 24rem)' : '100cqi'
   return (
-    <div className={cn('relative aspect-square type-title', box)} data-arranged aria-hidden>
+    <div className="relative mx-auto type-title" style={{ width, aspectRatio: aspect }} data-arranged role={dots ? 'img' : undefined} aria-label={dots ? 'Some dots' : undefined} aria-hidden={!dots || undefined}>
       {display.items.map((item, i) => (
-        // Placed by a transform of a full-size layer, in percentages of the box, so no size needs measuring.
-        <span key={i} className="pointer-events-none absolute inset-0" style={{ transform: `translate(${(display.points[i]![0] - 0.5) * 100}%, ${(display.points[i]![1] - 0.5) * 100}%)` }}>
-          <span className="flex size-full items-center justify-center">{pictureNode(item, 'aspect-square w-1/8 object-contain')}</span>
+        // No bigger than the thing itself: a layer the size of the picture, moved, would count in the width `FitScreen`
+        // measures, and the round would be drawn smaller for it.
+        <span key={i} className="pointer-events-none absolute flex aspect-square -translate-1/2 items-center justify-center" style={{ left: `${points[i]![0] * 100}%`, top: `${points[i]![1] * 100}%`, width: `${size * 100}%` }}>
+          {dots ? <span className="size-full rounded-pill bg-primary" /> : pictureNode(item, 'size-full object-contain')}
         </span>
       ))}
     </div>
@@ -860,6 +838,7 @@ function DisplayView({ display }: { display: Exclude<RoundDisplay, { kind: 'arra
     case 'take_away': return <TakeAwayView items={display.items} />
     case 'rows': return <RowsView rows={display.rows} />
     case 'picture_row': return <PictureRow items={display.items} />
+    case 'plate': return <PlateView items={display.items} />
     case 'groups': return <GroupsView groups={display.groups} />
     case 'sentence': return <div className="type-title justify-self-center text-center py-6" aria-hidden>{display.text}</div>
   }
@@ -1090,7 +1069,7 @@ const setPicture = (t: ClockTime) => `${t.hours}:${String(t.minutes).padStart(2,
  * until the hands move after a wrong check, so the same wrong time is never counted twice. Once over the clock shows
  * the answer (the hands set right, when missed) with its digits under it.
  */
-function SetTheClock({ round, prompted = false, onNext, onAnswered, onRated }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
+function SetTheClock({ round, prompted = false, onNext, onAnswered }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered }) {
   const clock = round.clock as RoundClock // a set clock round always has its clock (mechanics.check)
   const [time, setTime] = useState<ClockTime>({ hours: twelve(clock.hours), minutes: clock.minutes })
   const [turn, setTurn] = useState<Turn>({ tapped: [] })
@@ -1146,7 +1125,7 @@ type RoundChart = NonNullable<Round['chart']>
  * of counts the chart can hold (mechanics.check), its id the counts in row order, so Check sends the option whose id is
  * what the chart shows; a miss shows the right counts, and the chart stops.
  */
-function BuildTheChart({ round, prompted = false, onNext, onAnswered, onRated }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
+function BuildTheChart({ round, prompted = false, onNext, onAnswered }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered }) {
   const chart = round.chart as RoundChart // a build-chart round always has its chart (mechanics.check)
   const [counts, setCounts] = useState<Record<string, number>>({})
   const [turn, setTurn] = useState<Turn>({ tapped: [] })
@@ -1250,7 +1229,7 @@ const gridId = (cells: readonly (readonly (string | null)[])[]) => cells.map(row
  * shows. A change that would leave the reachable grids (the half a finish-the-picture round gives, changed) is refused, so
  * the grid is always an option; a miss shows the right grid, and the board stops.
  */
-function StampTheGrid({ round, prompted = false, onNext, onAnswered, onRated }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
+function StampTheGrid({ round, prompted = false, onNext, onAnswered }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered }) {
   const stamps = round.stamps as RoundStamps // a stamp-grid round always has its stamps (mechanics.check)
   const [cells, setCells] = useState(() => cellsOf(stamps.start, stamps.stamp))
   const [turn, setTurn] = useState<Turn>({ tapped: [] })
@@ -1300,7 +1279,7 @@ function StampTheGrid({ round, prompted = false, onNext, onAnswered, onRated }: 
  * "+" the option chosen, so the pair is judged as any pick is. What the pair makes is shown only once the round is over:
  * before, the mixer would let a learner try pairs until one made the colour asked for, and the answer would tell nothing.
  */
-function MixThePaints({ round, prompted = false, onNext, onAnswered, onRated }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
+function MixThePaints({ round, prompted = false, onNext, onAnswered }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered }) {
   const mixer = round.mixer as NonNullable<Round['mixer']> // a mix-paints round always has its mixer (mechanics.check)
   const [chosen, setChosen] = useState<string[]>([])
   const [turn, setTurn] = useState<Turn>({ tapped: [] })
@@ -1354,7 +1333,7 @@ const patternId = (steps: readonly (readonly boolean[])[]) => steps.map(row => r
  * pattern the board can make is an option whose id is the pattern, so Check sends the one on the screen; a miss shows the
  * right pattern. A step makes its sound as it is switched on, so the learner hears what they made.
  */
-function StepTheRhythm({ round, prompted = false, onNext, onAnswered, onRated }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
+function StepTheRhythm({ round, prompted = false, onNext, onAnswered }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered }) {
   const sequencer = round.sequencer as NonNullable<Round['sequencer']> // a step-pattern round always has its sequencer (mechanics.check)
   const [steps, setSteps] = useState(() => sequencer.target.map(() => Array.from({ length: sequencer.steps }, () => false)))
   const [turn, setTurn] = useState<Turn>({ tapped: [] })
@@ -1386,6 +1365,13 @@ function StepTheRhythm({ round, prompted = false, onNext, onAnswered, onRated }:
   )
 }
 
+/** A number bond once its round is over: the right number in the empty box, so the learner sees the whole fact. */
+function filled(round: Round): Round {
+  if (round.drawing?.kind !== 'bond') return round
+  const n = Number(round.options.find(o => o.correct)!.word)
+  return { ...round, drawing: { ...round.drawing, parts: round.drawing.parts.map(p => p ?? n) } }
+}
+
 /**
  * The big picture, word or row above the answer, centred and a step larger than the tiles' pictures. A quick look
  * (`exposure_ms`) is a strata-react `Glimpse`: 3, 2, 1, then the pictures for the round's time with a bar emptying under
@@ -1398,7 +1384,9 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
   // A coin, shape, glass, balance, length or arrow to read (0.44.0), named only by what it is, as reading it is the answer.
   // A balance's pans hold pictures, and a row of cubes sits on a frame of ten, so both are drawn wider than a coin, a
   // shape, a glass or an arrow, which fill their square.
-  if (round.drawing) return <DrawingView drawing={round.drawing} label={DRAWN[round.drawing.kind]} className={cn('justify-self-center', SHOWN_WIDTH[round.drawing.kind])} />
+  // A bond filled in once its round is over says its numbers itself.
+  const whole = round.drawing?.kind === 'bond' && !round.drawing.parts.includes(null) && round.drawing.whole !== null
+  if (round.drawing) return <DrawingView drawing={round.drawing} label={whole ? undefined : DRAWN[round.drawing.kind]} className={cn('justify-self-center', SHOWN_WIDTH[round.drawing.kind])} />
   // What part is shaded (0.35.0): the shape to read, named only "A shape", as its fraction in words is the answer.
   if (round.fraction) return <FractionView fraction={round.fraction} label="A shape" className="w-48 justify-self-center" />
   if (round.clock) {
@@ -1448,13 +1436,14 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
   const picture = round.display?.kind === 'arranged'
     ? <Arranged display={round.display} />
     : <div className="type-picture picture-lead justify-self-center break-words text-center" aria-hidden>{showNode(round.show)}</div>
-  if (round.exposure_ms === null) return picture
-  return <Glimpse ms={round.exposure_ms} count={count} again={again} peeks={peeks} gone="The pictures have gone." onLook={onLook}>{picture}</Glimpse>
+  const seen = round.exposure_ms === null ? picture
+    : <Glimpse ms={round.exposure_ms} count={count} again={again} peeks={peeks} gone="The pictures have gone." onLook={onLook}>{picture}</Glimpse>
+  return round.display?.kind === 'arranged' ? <div className="w-full min-w-0" style={{ containerType: 'inline-size' }}>{seen}</div> : seen
 }
 
 const placeMarks = { held: 'Picked up', right: 'Right', wrong: 'Not yet' }
 
-function Arrange({ round, prompted = false, quiet = prompted, onNext, onAnswered, onRated }: { round: Round; prompted?: boolean; quiet?: boolean; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
+function Arrange({ round, prompted = false, quiet = prompted, onNext, onAnswered }: { round: Round; prompted?: boolean; quiet?: boolean; onNext: () => void; onAnswered?: OnAnswered }) {
   const [placement, setPlacement] = useState<Placement>({})
   const attempt = useAttempt(onAnswered)
   const [checks, setChecks] = useState(0)
@@ -1529,6 +1518,7 @@ function Arrange({ round, prompted = false, quiet = prompted, onNext, onAnswered
         places={round.places}
         placeKey={p => p.id}
         placeLabel={p => p.word}
+        basket={round.places.length === 1 && round.places[0]!.picture === 'noto:basket'}
         renderPlace={round.places.some(p => p.picture) ? p => pictureNode(p.picture) : undefined}
         placement={shown}
         onMove={move}

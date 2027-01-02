@@ -23,7 +23,7 @@ from tests import _synthetic as syn
 TOPS = (None, 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 20, 30, 50, 60, 100)
 # Variants whose questions have one fixed range, so `top` is rightly dropped (and a template that sets it is warned).
 NO_TOP = {
-    "flashtap.arrangement_maths": "capitals sort_sounds colour_box shape_box letter_box picture_twins "
+    "flashtap.arrangement_maths": "capitals sort_sounds shape_box letter_box picture_twins "
     "colour_twins shape_twins letter_twins",
     "flashtap.calculation": "more_or_same pairs_5 pairs_10 double_what find_even",
     "flashtap.charts": "pictogram_count",
@@ -32,12 +32,13 @@ NO_TOP = {
     "flashtap.dates": "first_day day_after today first_month month_after",
     "flashtap.early_quantity": "empty_frame five_frame same_or_more frame_needs same_letter",
     "flashtap.equations": "sign_words gap_filled ten_apart",
+    "flashtap.er_words": "read_er",
     "flashtap.fair_share": "half_count quarter_count share_count",
     "flashtap.fraction_shape": "name_half name_quarter",
     "flashtap.measure_pick": "how_many_cubes which_balance how_full next_longer long_or_short",
     "flashtap.money_pick": "name_coin more_pence coins_total",
     "flashtap.pattern_next": "missing_in_pattern",
-    "flashtap.phase4": "cluster_sounds_picture long_word_for_picture",
+    "flashtap.phase4": "cluster_sounds_picture",
     "flashtap.phonics_blend": "beats_picture odd_rhyme",
     "flashtap.phonics_letters": "double_count word_with_letters two_sounds_letters",
     "flashtap.phonics_words": "missing_word",
@@ -291,6 +292,8 @@ _cases(
     hint="Who sat?",
 )
 _cases("flashtap.daylight", {}, positions=[90])
+_cases("flashtap.early_quantity", {"variant": "count_none", "top": 3}, plate=True)
+_cases("flashtap.counting_sequence", {"variant": "count_on", "top": 0}, at_end=True)
 _cases("flashtap.globe", {}, ask="ocean", names=["Africa", "Asia"])
 _KEY = {
     "ask": "Legs?",
@@ -347,6 +350,7 @@ _cases("flashtap.pool_pick", {"pool": "letters"}, pool="same_start")
 _cases("flashtap.pool_pick", {"pool": "one_category", "distractor": "same_category"}, distractor="looks_alike")
 _cases("flashtap.pool_pick", {"pool": "letters"}, show="{answer_word}")
 _cases("flashtap.early_quantity", {"variant": "count_none"}, none_share=0.9)
+_cases("flashtap.arrangement_maths", {"variant": "give", "choices": 3}, least=4)
 _cases("flashtap.pattern_next", {"variant": "missing_in_pattern"}, units=["AB"])
 _cases("flashtap.robot_plan", {"variant": "make", "width": 4, "height": 4, "turns": 1}, cards=4)
 

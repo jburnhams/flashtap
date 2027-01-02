@@ -24,14 +24,12 @@ export type Talk = {
   missed: () => string
   /** Said before a round of `mode`: the visit's hello before its first round, then a word whenever the kind changes. */
   opening: (mode: string) => string
-  /** Asks which of two kinds to play next (their names follow it). */
-  pick: () => string
   /** Offers a break. */
   break: () => string
 }
 
 /** The lines Play said before there were pools: what it says with none. */
-export const FIXED = { right: 'Yes!', retry: 'Try again.', pick: 'Which one next?', break: 'Time for a break?' } as const
+export const FIXED = { right: 'Yes!', retry: 'Try again.', break: 'Time for a break?' } as const
 
 type Where = { turns: Map<string, number>; starts: Map<string, number>; lastMode: string | null; greeted: boolean }
 
@@ -80,7 +78,6 @@ export function talkOf(learner: string, out: Pools | undefined, random: () => nu
       w.greeted = true
       return [hello, changed ? line(`intro.${mode}`, '') : ''].filter(Boolean).join(' ')
     },
-    pick: () => line('pick', FIXED.pick),
     break: () => line('break', FIXED.break),
   }
 }

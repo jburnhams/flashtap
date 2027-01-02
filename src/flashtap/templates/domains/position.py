@@ -190,23 +190,24 @@ def how_many_between(rng: random.Random, choices: int, top: int | None = None) -
     """How many animals stand between two named ones in a queue of `top`: three at first, so one is between. The two
     never stand side by side: "none" is another question, and a hard one to start with."""
     row = rng.sample(ANIMALS, QUEUE_SHORTEST if top is None else top)
-    first, last = sorted(rng.sample(range(len(row)), 2))
-    while last - first < 2:
-        first, last = sorted(rng.sample(range(len(row)), 2))
-    n = last - first - 1
+    # How many is drawn first, each as likely as the next: two places drawn at random are mostly one apart, and a queue
+    # whose answer is nearly always "1" is answered without counting.
+    n = rng.randint(1, len(row) - 2)
+    first = rng.randrange(len(row) - n - 1)
+    last = first + n + 1
     ends = [row[first][1], row[last][1]]
     rng.shuffle(ends)
     between = f"between {ends[0]} and {ends[1]}"
     done = f"{'One is' if n == 1 else f'{word(n).capitalize()} are'} {between}."
-    # Both ends counted in, then one of them, then one too few.
+    # Both ends counted in, then one of them, then one too few. `spread`, as the first two are over the answer and it
+    # was the smallest tile every time.
     slips = [(n + 2, dx.ENDS_COUNTED), (n + 1, dx.ENDS_COUNTED), *([(n - 1, dx.NEAR_NUMBER)] if n > 1 else [])]
     return Body(
         prompt=f"How many are {between}?",
         show=_show(row),
         display=PictureRowDisplay(items=[p for p, _ in row]),
         options=numeral_tiles(
-            n, 1, max(len(row), choices), choices, rng, done,
-            slips, wrong=f"Not that many. How many are {between}? Count only the ones in the middle.",
+            n, 0, max(len(row), choices), choices, rng, done, slips, spread=True, wrong=f"Not that many. How many are {between}? Count only the ones in the middle.",
         ),
         answer=str(n),
     )  # fmt: skip

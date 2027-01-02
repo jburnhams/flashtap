@@ -11,7 +11,7 @@ same kind of judgement), to be checked with the phonics pack by someone who teac
 """
 
 import random
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from typing import TypeVar
 
 T = TypeVar("T")
@@ -146,6 +146,43 @@ def near_numbers(n: int, low: int, high: int, rng: random.Random) -> list[int]:
     others = [k for k in range(low, high + 1) if k != n]
     rng.shuffle(others)
     return sorted(others, key=lambda k: abs(k - n))  # sorted is stable: the shuffle breaks the ties
+
+
+def either_side(
+    rng: random.Random,
+    n: int,
+    wanted: int,
+    slips: Sequence[tuple[int, str]],
+    low: int,
+    high: int,
+    skip: Collection[int],
+) -> list[tuple[int, str]]:
+    """`wanted` wrong numbers in [low, high] with `n` as likely the smallest or the largest tile as one between, where
+    there is room on both sides. The nearest on both sides (`near_numbers`) put the answer in the middle of three tiles
+    in 7 rounds of 10, so the middle tile won with no sum done. `slips` lead on their own side, and may be past `high`:
+    the answer of adding for taking away is often far over the near numbers, and is the mistake worth catching."""
+    out = {n, *skip}
+    near = [(k, NEAR_NUMBER) for k in near_numbers(n, low, high, rng)]
+    ranked = [(k, why) for k, why in [*slips, *near] if k >= low and k not in out]
+    below, above = [x for x in ranked if x[0] < n], [x for x in ranked if x[0] > n]
+    return _split(rng, wanted, below, above)
+
+
+def steps_either_side(
+    rng: random.Random, n: int, wanted: int, step: int, high: int, skip: Collection[int]
+) -> list[tuple[int, str]]:
+    """`wanted` wrong multiples of `step` from 0 to `high`, the nearest on each side first, shared out as `either_side`
+    shares them."""
+    near = [(m, NEAR_NUMBER) for m in range(0, high + 1, step) if m != n and m not in skip]
+    near.sort(key=lambda x: abs(x[0] - n))
+    return _split(rng, wanted, [x for x in near if x[0] < n], [x for x in near if x[0] > n])
+
+
+def _split(
+    rng: random.Random, wanted: int, below: Sequence[tuple[int, str]], above: Sequence[tuple[int, str]]
+) -> list[tuple[int, str]]:
+    under = max(wanted - len({k for k, _ in above}), min(rng.randint(0, wanted), len({k for k, _ in below})))
+    return [*fill(rng, under, below, (), set()), *fill(rng, wanted - under, above, (), set())]
 
 
 def reversal(n: int) -> int | None:

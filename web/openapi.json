@@ -108,8 +108,13 @@
     "type": "object"
    },
    "ArrangedDisplay": {
-    "description": "Things to count, each placed: a line, an array, a circle or scattered (`strata_python.arrange`), which is how\nhard they are to count. `points` are the middle of each item in the unit square, x across and y down.",
+    "description": "Things to count, each placed: a line, an array, a circle or scattered (`flashtap.laidout`), which is how hard\nthey are to count. `points` are the middle of each item as shares of the picture, x across and y down. A round made\nbefore 0.163.0 says neither `aspect` nor `size`: a square, its things an eighth of it.",
     "properties": {
+     "aspect": {
+      "default": 1,
+      "title": "Aspect",
+      "type": "number"
+     },
      "dots": {
       "default": false,
       "title": "Dots",
@@ -144,13 +149,20 @@
       },
       "title": "Points",
       "type": "array"
+     },
+     "size": {
+      "default": 0.125,
+      "title": "Size",
+      "type": "number"
      }
     },
     "required": [
      "kind",
      "items",
      "points",
-     "dots"
+     "dots",
+     "aspect",
+     "size"
     ],
     "title": "ArrangedDisplay",
     "type": "object"
@@ -1958,6 +1970,29 @@
     "title": "Finding",
     "type": "object"
    },
+   "FindingOut": {
+    "properties": {
+     "body": {
+      "title": "Body",
+      "type": "string"
+     },
+     "severity": {
+      "title": "Severity",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "severity",
+     "title",
+     "body"
+    ],
+    "title": "FindingOut",
+    "type": "object"
+   },
    "FirstAnswer": {
     "description": "The first answer given: one option's id (a one-tap round), a placement, or a verifier/template response.",
     "properties": {
@@ -2008,12 +2043,6 @@
       "maximum": 100.0,
       "minimum": 0.0,
       "title": "Break Every",
-      "type": "integer"
-     },
-     "choice_every": {
-      "maximum": 20.0,
-      "minimum": 0.0,
-      "title": "Choice Every",
       "type": "integer"
      },
      "choices": {
@@ -2413,12 +2442,6 @@
       "title": "Picker Weights",
       "type": "string"
      },
-     "rate_every": {
-      "maximum": 20.0,
-      "minimum": 0.0,
-      "title": "Rate Every",
-      "type": "integer"
-     },
      "session_minutes": {
       "maximum": 120.0,
       "minimum": 1.0,
@@ -2453,9 +2476,7 @@
      "session_rounds",
      "session_minutes",
      "break_every",
-     "choice_every",
      "games_every",
-     "rate_every",
      "made_floor",
      "made_factor",
      "made_shares",
@@ -7014,6 +7035,31 @@
     "title": "Placed",
     "type": "object"
    },
+   "PlateDisplay": {
+    "description": "Things on one round plate, or an empty plate, which is how none at all is drawn.",
+    "properties": {
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 5,
+      "title": "Items",
+      "type": "array"
+     },
+     "kind": {
+      "const": "plate",
+      "default": "plate",
+      "title": "Kind",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "items"
+    ],
+    "title": "PlateDisplay",
+    "type": "object"
+   },
    "PlayerAttempt": {
     "description": "One round answered on the player: the browser's attempt, with what the player judged it at the time.",
     "properties": {
@@ -7398,6 +7444,54 @@
      "report"
     ],
     "title": "PublishOverlayOut",
+    "type": "object"
+   },
+   "PutBackIn": {
+    "properties": {
+     "made": {
+      "title": "Made",
+      "type": "string"
+     }
+    },
+    "required": [
+     "made"
+    ],
+    "title": "PutBackIn",
+    "type": "object"
+   },
+   "PutBackOut": {
+    "properties": {
+     "already": {
+      "title": "Already",
+      "type": "integer"
+     },
+     "mode": {
+      "title": "Mode",
+      "type": "string"
+     },
+     "restored": {
+      "title": "Restored",
+      "type": "integer"
+     },
+     "template_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Template Id"
+     }
+    },
+    "required": [
+     "template_id",
+     "mode",
+     "restored",
+     "already"
+    ],
+    "title": "PutBackOut",
     "type": "object"
    },
    "QRole": {
@@ -8037,6 +8131,7 @@
           "arranged": "#/components/schemas/ArrangedDisplay",
           "groups": "#/components/schemas/GroupsDisplay",
           "picture_row": "#/components/schemas/PictureRowDisplay",
+          "plate": "#/components/schemas/PlateDisplay",
           "rows": "#/components/schemas/RowsDisplay",
           "sentence": "#/components/schemas/SentenceDisplay",
           "take_away": "#/components/schemas/TakeAwayDisplay"
@@ -8055,6 +8150,9 @@
          },
          {
           "$ref": "#/components/schemas/PictureRowDisplay"
+         },
+         {
+          "$ref": "#/components/schemas/PlateDisplay"
          },
          {
           "$ref": "#/components/schemas/GroupsDisplay"
@@ -12161,6 +12259,95 @@
     "title": "Why",
     "type": "string"
    },
+   "WithdrawnRow": {
+    "description": "One round a review withdrew. `made` is the id `restore` takes; the rest draws it again, as `tomorrow.MadeRow`.",
+    "properties": {
+     "area": {
+      "title": "Area",
+      "type": "string"
+     },
+     "barred": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Barred"
+     },
+     "findings": {
+      "items": {
+       "$ref": "#/components/schemas/FindingOut"
+      },
+      "title": "Findings",
+      "type": "array"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "made": {
+      "title": "Made",
+      "type": "string"
+     },
+     "mode": {
+      "title": "Mode",
+      "type": "string"
+     },
+     "reviewed_at": {
+      "format": "date-time",
+      "title": "Reviewed At",
+      "type": "string"
+     },
+     "seed": {
+      "title": "Seed",
+      "type": "integer"
+     },
+     "sets": {
+      "title": "Sets",
+      "type": "integer"
+     },
+     "template_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Template Id"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "made",
+     "mode",
+     "template_id",
+     "version",
+     "level",
+     "seed",
+     "area",
+     "sets",
+     "reviewed_at",
+     "findings",
+     "barred"
+    ],
+    "title": "WithdrawnRow",
+    "type": "object"
+   },
    "flashtap__engine__outline__Step": {
     "description": "One step of a kind's difficulty, in a grown-up's words.",
     "properties": {
@@ -13994,6 +14181,44 @@
     "summary": "Made Not This"
    }
   },
+  "/api/v1/made/put-back": {
+   "post": {
+    "operationId": "made_put_back_api_v1_made_put_back_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PutBackIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PutBackOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Made Put Back"
+   }
+  },
   "/api/v1/made/rebuild": {
    "get": {
     "operationId": "made_rebuild_latest_api_v1_made_rebuild_get",
@@ -14140,6 +14365,28 @@
      }
     },
     "summary": "Made Rounds"
+   }
+  },
+  "/api/v1/made/withdrawn": {
+   "get": {
+    "operationId": "made_withdrawn_api_v1_made_withdrawn_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/WithdrawnRow"
+         },
+         "title": "Response Made Withdrawn Api V1 Made Withdrawn Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Made Withdrawn"
    }
   },
   "/api/v1/overlays": {

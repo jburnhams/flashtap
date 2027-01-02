@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 from strata_python.stories import model as sm
-from strata_python.stories.rounds import CannotBuild
+from strata_python.stories.rounds import CannotBuild, Item
 from strata_python.templates import Step, VerificationContext, Wording
 from strata_python.templates.overlay import overlay_from_story
 
@@ -171,6 +171,37 @@ def test_more_of_is_not_asked_of_a_thing_counted_twice() -> None:
     assert story_overlays._compare(shared, random.Random(1), 2).round == "compare"
 
 
+def test_more_of_is_not_asked_of_a_thing_the_story_goes_on_to_lose() -> None:
+    """Three buns, then one fell and an ant ate it: the key still said buns (the round review, 1 January)."""
+    story_overlays._compare(POND, random.Random(0), 4)
+    lost = dataclasses.replace(POND, sentences=(*POND.sentences, sm.Sentence(id="s9", text="An oar fell in the pond.")))
+    with pytest.raises(CannotBuild, match="goes on to change"):
+        story_overlays._compare(lost, random.Random(0), 4)
+    # No one rule takes a plural off, so a word is matched on every word it may be the plural of.
+    for plural, single in (("shoes", "shoe"), ("houses", "house"), ("foxes", "fox"), ("berries", "berry")):
+        assert story_overlays._stems(plural) & story_overlays._stems(single)
+    assert not story_overlays._stems("buns") & story_overlays._stems("bus")
+
+
+def test_right_after_is_asked_only_of_events_told_in_that_order() -> None:
+    """In "Pip pushed a green boat because it was wet" the second event is the cause, not what came next."""
+    told = [s.id for s in POND.sentences]
+    for seed in range(20):
+        item = story_overlays._next(POND, random.Random(seed), 4)
+        now, after = item.evidence
+        assert told.index(now) < told.index(after)
+    turned = tuple(
+        dataclasses.replace(s, text="Pip pushed a green boat because it was wet.") if s.id == "s3" else s
+        for s in POND.sentences
+    )
+    for seed in range(20):
+        item = story_overlays._next(dataclasses.replace(POND, sentences=turned), random.Random(seed), 4)
+        assert "s3" not in item.evidence
+    one = tuple(dataclasses.replace(e, sentence="s1") for e in POND.events)
+    with pytest.raises(CannotBuild, match="one after the other"):
+        story_overlays._next(dataclasses.replace(POND, events=one), random.Random(0), 4)
+
+
 def test_second_or_third_counts_what_a_listener_hears() -> None:
     assert story_overlays._ordinal(POND, random.Random(1), 2).round == "ordinal"
     aside = sm.Sentence(id="s5", text="The sun was warm all day long.", paragraph="p1")
@@ -282,3 +313,71 @@ def test_the_two_retired_kinds_are_never_offered() -> None:
     assert not retired & set(rounds.ENABLED_PRACTICE)
     # A live stored template of a retired kind is set aside too (tests/unit/test_engine.py plays that through).
     assert {m.value for m in rounds.DISABLED} == template_policy._RETIRED_KINDS
+
+
+def test_an_event_that_mends_one_problem_and_is_the_next_keeps_both_askable() -> None:
+    """A fix can itself go wrong and be mended. Leaving other problems' fixes out of the wrong tiles must not take away
+    the problem being asked about, which is the first problem's fix."""
+    mend = next(r for r in POND.relations if r.kind == "fix")
+    chained = dataclasses.replace(POND, relations=(*POND.relations, dataclasses.replace(mend, a=mend.b, b="e4")))
+    keys: set[str] = set()
+    for seed in range(20):
+        item = story_overlays._problem_fix(chained, random.Random(seed), 2)
+        keys |= story_overlays._key_ids(item)
+        assert not ({c.id for c in item.cards} - story_overlays._key_ids(item)) & {mend.b, "e4"}
+    assert keys == {mend.b, "e4"}
+
+
+def test_words_a_character_says_never_change_the_heading() -> None:
+    """Only a gap round whose missing piece is two words is headed "tap the missing words"; an event that says "Which
+    words were missing?" aloud keeps its own kind's heading."""
+    item = story_overlays._next(POND, random.Random(1), 2)
+    said = dataclasses.replace(item, prompt=f'Pip asked, "Which words were missing?" {item.prompt}')
+    other = story_overlays._tap_built("next", POND_OV, said, random.Random(1), 2)
+    assert "missing words" not in other.prompt
+
+
+def _gap_item() -> Item:
+    """A gap as the library words it; no fact of the synthetic stories has a wrong answer close enough to make one."""
+    item = story_overlays._next(POND, random.Random(1), 2)
+    return dataclasses.replace(item, prompt="Pip had a big ... . Which word was missing?")
+
+
+def test_a_gap_is_headed_by_how_many_words_are_missing() -> None:
+    made = _gap_item()
+    key = story_overlays._key_ids(made)
+
+    def missing(text: str, prompt: str) -> str:
+        cards = tuple(dataclasses.replace(c, text=text) if c.id in key else c for c in made.cards)
+        item = dataclasses.replace(made, cards=cards, prompt=prompt)
+        return story_overlays._tap_built("gap", POND_OV, item, random.Random(1), 2).prompt
+
+    assert missing("her room", made.prompt) == "Listen to the story, then tap the missing words."
+    # The story's own sentence may say the plural question; one word is still missing.
+    assert "missing words" not in missing("red", f'"Which words were missing?" {made.prompt}')
+
+
+def test_a_gap_of_two_words_asks_for_words(monkeypatch: pytest.MonkeyPatch) -> None:
+    made = _gap_item()
+    key = story_overlays._key_ids(made)
+    cards = tuple(dataclasses.replace(c, text="her room") if c.id in key else c for c in made.cards)
+    monkeypatch.setattr(story_overlays, "gap_item", lambda story, seed: dataclasses.replace(made, cards=cards))
+    assert "Which word was missing?" in made.prompt
+    assert "Which words were missing?" in story_overlays._gap(POND, random.Random(1), 2).prompt
+
+
+def test_a_problem_that_shares_a_fix_and_mends_another_is_no_wrong_tile() -> None:
+    mend = next(r for r in POND.relations if r.kind == "fix")
+    others = [r for r in POND.relations if r.kind != "fix"]
+    pairs = (("e3", "e4"), ("e2", "e4"), ("e1", "e2"))
+    fixes = [dataclasses.replace(mend, id=f"f{i}", a=a, b=b) for i, (a, b) in enumerate(pairs)]
+    shared = dataclasses.replace(POND, relations=(*others, *fixes))
+    built = 0
+    for seed in range(30):
+        try:
+            item = story_overlays._problem_fix(shared, random.Random(seed), 2)
+        except CannotBuild:
+            continue  # nothing fair is left to be wrong: another story is drawn
+        built += 1
+        assert not ({c.id for c in item.cards} - story_overlays._key_ids(item)) & {"e2", "e4"}
+    assert built

@@ -143,7 +143,7 @@ def strip_display_prefixes(raw: dict[str, Any]) -> dict[str, Any]:
         return token
 
     out: dict[str, Any] = dict(raw)
-    if kind in ("picture_row", "arranged") and isinstance(out.get("items"), list):
+    if kind in ("picture_row", "arranged", "plate") and isinstance(out.get("items"), list):
         out["items"] = [_strip(x) for x in cast("list[Any]", out["items"])]
     elif kind == "rows" and isinstance(out.get("rows"), list):
         out["rows"] = [[_strip(x) for x in cast("list[Any]", r)] for r in cast("list[Any]", out["rows"])]
@@ -166,7 +166,7 @@ def restore_display_prefixes(raw: dict[str, Any] | None) -> dict[str, Any] | Non
         return None
     kind = raw.get("kind")
     out: dict[str, Any] = dict(raw)
-    if kind in ("picture_row", "arranged") and isinstance(out.get("items"), list):
+    if kind in ("picture_row", "arranged", "plate") and isinstance(out.get("items"), list):
         out["items"] = [restore_icon_prefix(str(x)) for x in cast("list[Any]", out["items"])]
     elif kind == "rows" and isinstance(out.get("rows"), list):
         out["rows"] = [

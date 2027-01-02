@@ -121,15 +121,6 @@ describe('Break, Play inside another app', () => {
     expect(await over('1\\sround')).toBeInTheDocument() // no tap on Next: it counted down
   })
 
-  it('ends by itself when the last round asks how it was and no face is tapped', async () => {
-    mock.settings = { ...mock.settings, next_after: 1, rate_every: 1 }
-    const { user } = openApp(`/break?learner=${FOX}&mode=matching&rounds=1`)
-    await user.click(await screen.findByRole('row', { name: tile('cow') }))
-    expect(await screen.findByRole('heading', { name: 'How was the last round?' }, { timeout: 3000 })).toBeInTheDocument()
-    expect(await screen.findByRole('heading', { name: /^Played 1\sround$/ }, { timeout: 9000 })).toBeInTheDocument()
-    expect(mock.ratings).toEqual([])
-  }, 15_000)
-
   it('shows no score for nobody', async () => {
     openApp('/break?mode=matching')
     await screen.findByRole('row', { name: tile('cow') })

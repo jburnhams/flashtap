@@ -2734,9 +2734,7 @@
      "Not yet.": "none",
      "Here is the answer.": "none",
      "That’s too many.": "none",
-     "That’s not enough.": "none",
-     "Which one next?": "none",
-     "How was the last round?": "none"
+     "That’s not enough.": "none"
     }
    }
   },
@@ -8508,9 +8506,7 @@
      "Not yet.": "none",
      "Here is the answer.": "none",
      "That’s too many.": "none",
-     "That’s not enough.": "none",
-     "Which one next?": "none",
-     "How was the last round?": "none"
+     "That’s not enough.": "none"
     }
    }
   }
@@ -8674,7 +8670,7 @@
      ],
      "points": [
       [
-       0.08,
+       0.25,
        0.5
       ],
       [
@@ -8682,11 +8678,13 @@
        0.5
       ],
       [
-       0.92,
+       0.75,
        0.5
       ]
      ],
-     "dots": false
+     "dots": false,
+     "aspect": 2.0,
+     "size": 0.21
     },
     "exposure_ms": 3000,
     "peeks": 2,

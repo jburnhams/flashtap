@@ -35,6 +35,7 @@ from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.kinds import Body
 from flashtap.mechanics import Option, RowsDisplay, TakeAwayDisplay, TakeAwayItem, TileGroup
+from flashtap.templates.domains.even import even
 
 MOST = 4  # numerals to pick from at most (`rounds.Template.most`)
 GROUPS = 3  # groups to compare at most: a fourth group of up to ten pictures does not fit a phone's tiles
@@ -218,7 +219,9 @@ def _bond(rng: random.Random, choices: int, top: int | None, wholes: Sequence[in
     preferred = [(part, dx.GIVEN), (whole, dx.WHOLE_AMOUNT)] if choices > 2 else []
     if fair:
         # A whole too small to fill the tiles borrows the numbers just past it: two are kept out, hence + 2.
-        shown = _numerals(rng, n, choices, (), 1, max(whole - 1, min(choices, MOST) + 2), frozenset({part, whole}))
+        high = max(whole - 1, min(choices, MOST) + 2)
+        shown = [(n, ""), *dx.either_side(rng, n, min(choices, MOST) - 1, (), 1, high, {part, whole})]
+        rng.shuffle(shown)
     else:
         shown = _numerals(rng, n, choices, preferred, 0, whole + 2)
     return _pick_number(
@@ -231,10 +234,12 @@ def _bond(rng: random.Random, choices: int, top: int | None, wholes: Sequence[in
     )
 
 
+@even
 def bonds_5(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
     return _bond(rng, choices, top, (2, 3, 4, 5, 5), fair)  # 5 the most: it is the bond the kind is named for
 
 
+@even
 def bonds_10(
     rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False, only_ten: bool = False
 ) -> Body:
@@ -290,14 +295,23 @@ def pairs_10(
 # Doubles
 
 
-def doubles(rng: random.Random, choices: int, top: int | None = None) -> Body:
+@even
+def doubles(
+    rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False, most: int | None = None
+) -> Body:
+    """`fair`: the double is no more often the biggest tile than any other. `most` is the largest double asked for; a
+    tile may be past it, or the largest double would always be the biggest tile."""
     top = DOUBLE_TO_20 if top is None else top
-    n = rng.randint(1, 10 if top == DOUBLE_TO_20 else 5)
+    limit = 10 if top == DOUBLE_TO_20 else 5
+    n = rng.randint(1, limit if most is None else min(limit, most // 2))
     thing = _picture_thing(rng)
     pictures = top == DOUBLE_PICTURES
     show = f"{' '.join([thing.picture] * n)}{PAIR * 2}{' '.join([thing.picture] * n)}" if pictures else f"{n} + {n}"
     preferred = [(n, dx.NOT_DOUBLED), (2 * n + 1, dx.NEAR_NUMBER), (2 * n - 1, dx.NEAR_NUMBER)]
-    shown = _numerals(rng, 2 * n, choices, preferred, 1, 2 * n + 2)
+    if fair:
+        shown = _either_side(rng, 2 * n, choices, preferred, 1)
+    else:
+        shown = _numerals(rng, 2 * n, choices, preferred, 1, 2 * n + 2)
     return _pick_number(
         f"Double {n} is how many?",
         f"Double {n} is how many?",
@@ -379,14 +393,17 @@ def find_even(rng: random.Random, choices: int) -> Body:
 # Add and take away
 
 
-def _sum(rng: random.Random, top: int, take: bool) -> tuple[int, int]:
+def _sum(
+    rng: random.Random, top: int, take: bool, most: int | None = None, most_second: int | None = None
+) -> tuple[int, int]:
     """Two numbers whose sum (adding) or whose first (taking away) is at most the step's top, none of them 0 at the
     picture steps (nothing to draw), and a one-digit second number to 20 (Year 1: "one-digit and two-digit numbers to
-    20")."""
-    most = {PICTURES_TO_5: 5, PICTURES_TO_10: 10, NUMERALS_TO_10: 10}.get(top, 20)
+    20"). `most` and `most_second` bring the whole and the second number under the step's own limits."""
+    limit = {PICTURES_TO_5: 5, PICTURES_TO_10: 10, NUMERALS_TO_10: 10}.get(top, 20)
+    most = limit if most is None else min(most, limit)
     low = 1 if top <= PICTURES_TO_10 or not take else 0  # adding nothing has only the other number to find
     whole = rng.randint(max(2, low * 2), most)
-    b = rng.randint(low, min(9, whole - low))
+    b = rng.randint(low, min(9 if most_second is None else most_second, whole - low))
     return (whole, b) if take else (whole - b, b)
 
 
@@ -397,20 +414,25 @@ def _either_side(
     slips of adding are all under the total and those of taking away mostly over it, so "the biggest" or "the smallest"
     won with no sum done. The slips lead on their side only past two tiles, where one is not the whole choice."""
     wrong = min(choices, MOST) - 1
-    under = min(rng.randint(0, wrong), n - low)
-    near = [(k, dx.NEAR_NUMBER) for k in dx.near_numbers(n, low, n + MOST, rng)]
-    ranked = [*(slips if wrong > 1 else ()), *near]
-    below = dx.fill(rng, under, [(k, why) for k, why in ranked if low <= k < n], (), {n})
-    above = dx.fill(rng, wrong - under, [(k, why) for k, why in ranked if k > n], (), {n})
-    shown = [(n, ""), *below, *above]
+    shown = [(n, ""), *dx.either_side(rng, n, wrong, slips if wrong > 1 else (), low, n + MOST, ())]
     rng.shuffle(shown)
     return shown
 
 
-def add(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
-    """`fair`: the total is no more often the biggest tile than any other (`_either_side`)."""
+@even
+def add(
+    rng: random.Random,
+    choices: int,
+    top: int | None = None,
+    *,
+    fair: bool = False,
+    most: int | None = None,
+    most_second: int | None = None,
+) -> Body:
+    """`fair`: the total is no more often the biggest tile than any other (`_either_side`). `most` is the largest total
+    and `most_second` the largest number added on."""
     top = NUMERALS_TO_20 if top is None else top
-    a, b = _sum(rng, top, take=False)
+    a, b = _sum(rng, top, False, most, most_second)
     n = a + b
     thing = _picture_thing(rng)
     pictures = top <= PICTURES_TO_10
@@ -423,10 +445,20 @@ def add(rng: random.Random, choices: int, top: int | None = None, *, fair: bool 
     return _pick_number(f"{a} + {b} = ?", f"{a} add {b} makes how many?", show, n, shown, f"{a} add {b} makes {n}.")
 
 
-def take_away(rng: random.Random, choices: int, top: int | None = None, *, fair: bool = False) -> Body:
-    """`fair`: what is left is no more often the smallest tile than any other (`_either_side`)."""
+@even
+def take_away(
+    rng: random.Random,
+    choices: int,
+    top: int | None = None,
+    *,
+    fair: bool = False,
+    most: int | None = None,
+    most_second: int | None = None,
+) -> Body:
+    """`fair`: what is left is no more often the smallest tile than any other (`_either_side`). `most` is the largest
+    number to take from and `most_second` the largest taken away."""
     top = NUMERALS_TO_20 if top is None else top
-    a, b = _sum(rng, top, take=True)
+    a, b = _sum(rng, top, True, most, most_second)
     n = a - b
     thing = _picture_thing(rng)
     pictures = top <= PICTURES_TO_10
@@ -442,6 +474,10 @@ def take_away(rng: random.Random, choices: int, top: int | None = None, *, fair:
         else None
     )
     preferred = [(a + b, dx.WRONG_OPERATION), (b, dx.GIVEN), (a, dx.WHOLE_AMOUNT)]
+    # A step kept small shows no slip bigger than its numbers (the sum, say). A tile beside the answer may still be past
+    # `most`, or an answer near it would always be the biggest tile.
+    if most is not None:
+        preferred = [(k, why) for k, why in preferred if k <= most]
     if fair:
         shown = _either_side(rng, n, choices, preferred, 0)
     else:

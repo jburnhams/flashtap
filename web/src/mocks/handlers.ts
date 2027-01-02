@@ -7,7 +7,7 @@
 // state: `server.use(roundError)` in a test, `msw.use(roundError)` in a story's beforeEach,
 // `states: { error: [roundError] }` in the visual config.
 import { delay, http, HttpResponse } from 'msw'
-import { isMode, paths, type AttemptIn, type GameOut, type Made, type TalkOut, type LearnerRow, type MadeRow, Rebuild, type Next, type OfferOut, type OverrideIn, type Round, type Score, type Settings, type TemplateRoundOut, type TemplateSummary, type TemplateVersionOut, type Told, type VerificationReport } from '../api'
+import { isMode, paths, type AttemptIn, type GameOut, type Made, type TalkOut, type LearnerRow, type MadeRow, Rebuild, type Next, type OverrideIn, type Round, type Score, type Settings, type TemplateRoundOut, type TemplateSummary, type TemplateVersionOut, type Told, type VerificationReport, type WithdrawnRow } from '../api'
 import { content } from './content'
 import { kindDetails, kindList } from './kinds'
 import { appraisals, outline, overlayOf } from './pathway'
@@ -16,8 +16,8 @@ import { countingEvidence, foxProfile, FOX, learners, owlProfile } from './learn
 import { storyDetails } from './stories'
 import { voice } from './voice'
 
-/** A round of a kind, a choice between two kinds (`pick:a/b`), a break or the end. `+rate` asks for the faces after it. */
-type Plan = Made | `${Made}+rate` | `pick:${Made}/${Made}` | 'break' | 'end'
+/** A round of a kind, a break or the end. */
+type Plan = Made | 'break' | 'end'
 /** Fox has played before, so a score shows both colours; anyone else starts at nothing. */
 const scores: Record<string, Score> = { [FOX]: { right: 12, wrong: 3 } }
 
@@ -30,11 +30,17 @@ export const madeRounds: MadeRow[] = [
   { made: 'm5', mode: 'colours', template_id: null, version: 4, level: null, seed: 3, area: 'words', watch: false, negative: false, review: 'major', sets: 1, new_since: null },
 ]
 
+/** What the round review withdrew, as `GET /api/v1/made/withdrawn` sends it: one that may go back, one that may not. */
+export const withdrawnRounds: WithdrawnRow[] = [
+  { made: 'w1', mode: 'rhyme', template_id: null, version: 2, level: 0, seed: 19, area: 'reading', sets: 2, reviewed_at: '2026-11-22T04:20:00Z', findings: [{ severity: 'major', title: 'Two tiles rhyme with "cat"', body: 'Both "hat" and "mat" are offered, and only "hat" is keyed as right.' }, { severity: 'minor', title: 'The picture for "mat" is small', body: '' }], barred: null },
+  { made: 'w2', mode: 'fair_share', template_id: 'fair_share', version: 1, level: 1, seed: 8, area: 'number', sets: 1, reviewed_at: '2026-11-22T04:12:00Z', findings: [{ severity: 'blocker', title: 'The plates hold no more than two', body: 'Six shared by two needs three on each plate.' }], barred: 'Its template has changed since.' },
+]
+
 const PLAN: Plan[] = ['counting', 'give', 'break', 'matching', 'end']
 
 /** What src/flashtap/talk.py `pools` answers before any line is written: each moment's fixed line, no intros. */
 export const talkFixed: TalkOut = {
-  lines: { right: ['Yes!'], retry: ['Try again.'], missed: ['Good try.'], start: ['Let’s play.'], pick: ['Which one next?'], break: ['Time for a break?'], 'intro.counting': [], 'intro.give': [], 'intro.matching': [] },
+  lines: { right: ['Yes!'], retry: ['Try again.'], missed: ['Good try.'], start: ['Let’s play.'], break: ['Time for a break?'], 'intro.counting': [], 'intro.give': [], 'intro.matching': [] },
 }
 
 /** Pools with written lines, one each, so what is said is known: Fox's name filled in, as the server fills it. */
@@ -92,16 +98,12 @@ export const mock = {
   /** Decision numbers asked for, in order: a test sees a retry ask for the same number. */
   nextRequests: [] as number[],
   nextSessions: [] as string[], // the session each of those asked
-  /** Picks from a choice of two, by decision number. */
-  picks: {} as Record<number, number>,
   /** A game offered before a decision, by number, to a device that can draw one. Each call on it changes its state. */
   game: null as { seq: number; play: GameOut } | null,
   /** What was asked of a game, in order. */
   gameCalls: [] as string[],
   /** The learner's games, for the grown-up. */
   games: structuredClone(gameStandings),
-  /** Faces sent, in order. */
-  ratings: [] as { event_id: string; value: number }[],
   /** A grown-up's overrides sent, and the ids withdrawn. */
   told: [] as (OverrideIn & { learner_id: string })[],
   withdrawn: [] as string[],
@@ -113,6 +115,9 @@ export const mock = {
   talk: structuredClone(talkFixed) as TalkOut,
   /** The rounds made ahead and unplayed. "Not this" takes a template's or a kind's out. */
   madeRounds: structuredClone(madeRounds) as MadeRow[],
+  withdrawnRounds: [] as WithdrawnRow[],
+  withdrawnRequests: 0,
+  putBack: [] as string[],
   /** The latest making of rounds (`GET /api/v1/made/rebuild`), and each one asked for. A poll moves one on a state. */
   rebuild: null as Rebuild | null,
   rebuilds: [] as { size: string; template?: string }[],
@@ -140,6 +145,9 @@ export function resetMock() {
   mock.stories = structuredClone(storyDetails)
   mock.storyWrites = []
   mock.madeRounds = structuredClone(madeRounds)
+  mock.withdrawnRounds = []
+  mock.withdrawnRequests = 0
+  mock.putBack = []
   mock.notThis = []
   mock.madeRequests = 0
   mock.rebuild = null
@@ -150,11 +158,9 @@ export function resetMock() {
   mock.plan = [...PLAN]
   mock.nextRequests = []
   mock.nextSessions = []
-  mock.picks = {}
   mock.game = null
   mock.gameCalls = []
   mock.games = structuredClone(gameStandings)
-  mock.ratings = []
   mock.told = []
   mock.withdrawn = []
   mock.voice = structuredClone(voice)
@@ -175,28 +181,12 @@ export function silentWav(seconds = 0.2): ArrayBuffer {
 
 export const SESSION = 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'
 const titles: Record<string, string> = { counting: 'Count a set of things', give: 'Give a number of things', matching: 'Find the picture for a spoken word', listen: 'Hear a sound and find its letter' }
-const names: Record<string, string> = Object.fromEntries(modes.map(m => [m.mode, m.name]))
-const pictures: Record<string, string> = { counting: 'noto:input-numbers', give: 'noto:basket', matching: 'noto:cow', listen: 'noto:ear' }
-
-function offerFor(mode: Made): OfferOut {
-  const r = roundFor(mode)
-  const skill = r.skills[0]?.skill ?? ''
-  return { mode, title: names[mode] ?? mode, picture: pictures[mode] ?? 'noto:red-question-mark', skill, skill_title: titles[mode] ?? skill, round: r, why: `Practising: ${titles[mode] ?? skill}.` }
-}
 
 /** Decision `seq` of the mock session, in the server's shape (src/flashtap/engine/sessions.py `Next`). */
 export function decisionFor(seq: number): Next {
-  const planned = mock.plan[seq] ?? 'end'
-  const rate = planned.endsWith('+rate')
-  const step = planned.replace('+rate', '')
+  const step = mock.plan[seq] ?? 'end'
   const played = mock.plan.slice(0, seq).filter(p => p !== 'break' && p !== 'end').length
-  const base = { id: `d${seq}`.padEnd(32, '0'), session_id: SESSION, seq, at: '2026-11-23T09:00:00Z', policy: 'utility@4', probability: 1, rounds_played: played, candidates: [], offers: null, picked: null, rate, game: null }
-  if (step.startsWith('pick:')) {
-    const offers = step.slice(5).split('/').map(m => offerFor(m as Made))
-    const picked = mock.picks[seq] ?? null
-    const o = picked === null ? null : offers[picked]
-    return { ...base, action: 'choice', offers, picked, round: o?.round ?? null, skill: o?.skill ?? null, skill_title: o?.skill_title ?? null, rationale: ['offered_choice'], why: `Two to pick from, so they choose what comes next.${o ? ` ${o.why}` : ''}`, probability: 0.3, rate: true }
-  }
+  const base = { id: `d${seq}`.padEnd(32, '0'), session_id: SESSION, seq, at: '2026-11-23T09:00:00Z', policy: 'utility@4', probability: 1, rounds_played: played, candidates: [], offers: null, picked: null, rate: false, game: null }
   if (step === 'break') return { ...base, action: 'break', round: null, skill: null, skill_title: null, rationale: ['break_due'], why: `${played} round${played === 1 ? '' : 's'} played so far.` }
   if (step === 'end') return { ...base, action: 'end', round: null, skill: null, skill_title: null, rationale: ['session_cap_rounds'], why: `A session is ${played} round${played === 1 ? '' : 's'} at most.` }
   // The engine sets a step of difficulty (src/flashtap/rounds.py `Level`), sent back with the answer; the fixtures lay
@@ -222,6 +212,20 @@ export const handlers = [
   http.get(at(`${paths.made}/rounds`), () => {
     mock.madeRequests += 1
     return HttpResponse.json(mock.madeRounds)
+  }),
+  http.get(at(`${paths.made}/withdrawn`), () => {
+    mock.withdrawnRequests += 1
+    return HttpResponse.json(mock.withdrawnRounds)
+  }),
+  http.post(at(`${paths.made}/put-back`), async ({ request }) => {
+    const { made } = (await request.json()) as { made: string }
+    mock.putBack.push(made)
+    const row = mock.withdrawnRounds.find(r => r.made === made)
+    if (!row) return HttpResponse.json({ detail: 'That round is not one a review withdrew in the last three days, or it is back already.' }, { status: 404 })
+    mock.withdrawnRounds = mock.withdrawnRounds.filter(r => r.made !== made)
+    const { findings: _, barred: __, reviewed_at: ___, ...kept } = row
+    mock.madeRounds = [...mock.madeRounds, { ...kept, watch: false, negative: false, review: 'clean', new_since: null }]
+    return HttpResponse.json({ template_id: row.template_id, mode: row.mode, restored: row.sets, already: 0 })
   }),
   http.get(at(`${paths.made}/rebuild`), () => {
     const now = mock.rebuild
@@ -467,7 +471,7 @@ export const handlers = [
   }),
   http.post(at(paths.sessions), async ({ request }) => {
     const { learner_id } = (await request.json()) as { learner_id: string }
-    return HttpResponse.json({ id: SESSION, learner_id, policy: 'utility@4', config: { choices: 4, tries: 0, max_rounds: 20, max_minutes: 15, break_every: 10, choice_every: 5, rate_every: 4 }, started_at: '2026-11-23T09:00:00Z' }, { status: 201 })
+    return HttpResponse.json({ id: SESSION, learner_id, policy: 'utility@4', config: { choices: 4, tries: 0, max_rounds: 20, max_minutes: 15, break_every: 10, choice_every: 0, rate_every: 0 }, started_at: '2026-11-23T09:00:00Z' }, { status: 201 })
   }),
   http.post(at(`${paths.sessions}/:id/next`), async ({ request, params }) => {
     const { seq, games } = (await request.json()) as { seq: number; games?: boolean }
@@ -489,23 +493,10 @@ export const handlers = [
     mock.game = { seq: mock.game?.seq ?? -1, play: { ...(mock.game?.play ?? gameOffered), ...now } }
     return HttpResponse.json(mock.game.play)
   }),
-  http.post(at(`${paths.sessions}/:id/decisions/:seq/pick`), async ({ params, request }) => {
-    const { offer } = (await request.json()) as { offer: number }
-    const seq = Number(params.seq)
-    const was = mock.picks[seq]
-    if (was !== undefined && was !== offer) return HttpResponse.json({ detail: `Choice ${seq} was already answered with offer ${was}; a pick is never changed.` }, { status: 409 })
-    mock.picks[seq] = offer
-    return HttpResponse.json(decisionFor(seq))
-  }),
   http.post(at(`${paths.attempts}/:id/strike`), async ({ params, request }) => {
     const { reason } = (await request.json()) as { reason: string }
     mock.struck.push({ event_id: String(params.id), reason })
     return new HttpResponse(null, { status: 204 })
-  }),
-  http.post(at(`${paths.attempts}/:id/rating`), async ({ params, request }) => {
-    const { value } = (await request.json()) as { value: number }
-    mock.ratings.push({ event_id: String(params.id), value })
-    return HttpResponse.json({ event_id: String(params.id), scale: 'enjoyment', value, duplicate: false })
   }),
   http.post(at(`${paths.overrides}/:id/overrides`), async ({ params, request }) => {
     const body = (await request.json()) as OverrideIn
@@ -738,6 +729,13 @@ export const makeBalanceRound = http.get(at(paths.round), () => HttpResponse.jso
 export const gapFilledRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('gap_filled')))
 export const tenApartRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('ten_apart')))
 export const countNoneRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('count_none')))
+/** None at all as an empty plate, and some things on one (`plate`). */
+const onAPlate = (items: string[]) => http.get(at(paths.round), () => HttpResponse.json({
+  ...roundFor('count_none'), drawing: null, display: { kind: 'plate', items }, prompt: 'How many are on the plate?', say: 'How many are on the plate?', answer: String(items.length),
+  options: [0, items.length || 1, (items.length || 1) + 1].map(n => ({ ...roundFor('count_none').options[0]!, id: String(n), picture: String(n), word: String(n), correct: n === items.length, distractor: n === items.length ? '' : 'near_number', feedback: n === items.length ? 'Yes!' : 'No, count them again.' })),
+}))
+export const emptyPlateRound = onAPlate([])
+export const fullPlateRound = onAPlate(Array.from({ length: 5 }, () => 'noto:strawberry'))
 export const twoPartsRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('two_parts')))
 export const fiveAndRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('five_and')))
 export const sameNumberGroupRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('same_number_group')))
@@ -774,11 +772,30 @@ export const storyQuestionRound = http.get(at(paths.round), () => {
 /** Matching at a step that only says the word (0.64.0): a select-one round whose target is a speaker, not the picture. */
 export const matchingHeard = http.get(at(paths.round), () =>
   HttpResponse.json({ ...roundFor('matching'), prompt: 'Listen, then tap the picture.', say: 'Find the cow.', show: 'noto:speaker-high-volume', level: 2 }))
+/** The answers of a counting round with its right one made the number that is drawn. */
+const answeredBy = (mode: 'counting' | 'quick_look', n: number) => {
+  const { options } = roundFor(mode)
+  const offered = options.some(o => o.word === `${n}`)
+  return { answer: `n${n}`, options: options.map(o => {
+    const word = !offered && o.correct ? `${n}` : o.word
+    return { ...o, id: `n${word}`, word, picture: word, correct: word === `${n}`, feedback: word === `${n}` ? `Yes! There are ${n}.` : `No, that's ${word}.` }
+  }) }
+}
 /** Counting with the pictures placed (0.127.0): scattered apples, and dots in a circle. */
-const arranged = (item: string, points: [number, number][], dots = false) => http.get(at(paths.round), () =>
-  HttpResponse.json({ ...roundFor('counting'), show: points.map(() => item).join(' '), display: { kind: 'arranged', items: points.map(() => item), points, dots } }))
-export const scatteredCount = arranged('noto:red-apple', [[0.2, 0.1], [0.65, 0.12], [0.92, 0.3], [0.4, 0.35], [0.1, 0.45], [0.7, 0.55], [0.25, 0.7], [0.9, 0.75], [0.5, 0.85], [0.08, 0.92]])
-export const circleOfDots = arranged('\u{1F535}', [[0.5, 0.1], [0.85, 0.3], [0.85, 0.7], [0.5, 0.9], [0.15, 0.7], [0.15, 0.3]], true)
+const arranged = (mode: 'counting' | 'quick_look', item: string, points: [number, number][], how: object) => http.get(at(paths.round), () =>
+  HttpResponse.json({ ...roundFor(mode), ...answeredBy(mode, points.length), ...(mode === 'quick_look' ? { exposure_ms: 3_600_000 } : {}), show: points.map(() => item).join(' '), display: { kind: 'arranged', items: points.map(() => item), points, dots: false, ...how } }))
+// Laid out by flashtap.laidout, as the server does.
+export const scatteredCount = arranged('counting', 'noto:red-apple', [[0.0605, 0.1417], [0.3185, 0.1356], [0.4319, 0.1265], [0.558, 0.1119], [0.1796, 0.3636], [0.571, 0.3882], [0.9436, 0.387], [0.9314, 0.6174], [0.065, 0.8843], [0.9446, 0.8902]], { aspect: 2, size: 0.105 })
+export const lineToCount = arranged('counting', 'noto:red-apple', [[0.1, 0.5], [0.3, 0.5], [0.5, 0.5], [0.7, 0.5], [0.9, 0.5]], { aspect: 5, size: 0.168 })
+export const quickLookFive = arranged('quick_look', 'noto:duck', [[0.1112, 0.2153], [0.6211, 0.2834], [0.887, 0.2712], [0.1139, 0.7529], [0.8661, 0.7238]], { aspect: 2, size: 0.21 })
+export const circleOfDots = arranged('counting', '\u{1F535}', [[0.5, 0.1525], [0.8198, 0.272], [0.8174, 0.7303], [0.5, 0.8475], [0.1802, 0.728], [0.1826, 0.2697]], { aspect: 2, size: 0.1525, dots: true })
+/** Which one is pink: six pictures, each with a speaker of its own once the board opens. */
+export const whichIsPink = http.get(at(paths.round), () => HttpResponse.json({
+  ...roundFor('matching'), choices: 6, prompt: 'Which one is pink?', say: 'Which one is pink?', show: '', say_on_hover: true, answer: 'pig',
+  options: ['dress', 'key', 'leopard', 'tractor', 'star', 'pig'].map(w => ({ ...roundFor('matching').options[0]!, id: w, word: w, picture: `noto:${w}`, correct: w === 'pig', feedback: w === 'pig' ? 'Yes! The pig is pink.' : `No, that's a ${w}.` })),
+}))
+/** A round made before 0.163.0, as a learner's device may still hold: small things in a square, with no size given. */
+export const roundMadeBefore = arranged('counting', 'noto:red-apple', [[0.2, 0.1], [0.65, 0.12], [0.4, 0.5]], {})
 export const learnersLoading = http.get(at(paths.learners), async () => { await delay('infinite'); return HttpResponse.json(null) })
 export const learnersError = http.get(at(paths.learners), down)
 export const learnersNone = http.get(at(paths.learners), () => HttpResponse.json([]))
@@ -830,6 +847,7 @@ export const nextMadeHeld = (gate: Promise<void>) => http.post(at(`${paths.sessi
   if (seq === 1) await gate
   return HttpResponse.json({ ...decisionFor(seq), policy: 'picker@6', rationale: ['made_ahead'] })
 })
+export const withdrawnError = http.get(at(`${paths.made}/withdrawn`), down)
 export const madeRoundsEmpty = http.get(at(`${paths.made}/rounds`), () => HttpResponse.json([]))
 export const madeRoundsLoading = http.get(at(`${paths.made}/rounds`), async () => { await delay('infinite'); return HttpResponse.json(null) })
 export const madeRoundsError = http.get(at(`${paths.made}/rounds`), down)
@@ -845,14 +863,6 @@ export const nextTemplate = (round: TemplateRoundOut, check: Record<string, unkn
   http.post(at(`${paths.sessions}/:id/next`), () => HttpResponse.json({ ...decisionFor(0), action: 'round', round: null, template_round: round, rationale: ['practise'], why: 'Practising.' })),
   http.post('*/templates/:id/check', () => HttpResponse.json(check)),
 ]
-/** A choice of two first, Counting or Listen, asking for the faces after the one picked; then the end. */
-export const nextChoice = planned(['pick:counting/listen', 'end'])
-/** A Matching round that asks how it was once it is over. */
-export const nextRated = planned(['matching+rate', 'end'])
-export const pickFails = http.post(at(`${paths.sessions}/:id/decisions/:seq/pick`), down)
-export const ratingFails = http.post(at(`${paths.attempts}/:id/rating`), down)
-/** The server refuses a face for good (one already given differently): it is never sent again. */
-export const ratingRefused = http.post(at(`${paths.attempts}/:id/rating`), () => HttpResponse.json({ detail: 'This round is already rated 1; a rating is never rewritten.' }, { status: 409 }))
 export const tellFails = http.post(at(`${paths.overrides}/:id/overrides`), down)
 export const withdrawFails = http.post(at(`${paths.overrides}/:id/overrides/:override/withdraw`), down)
 /** Fox with nothing in how they play that stands out. */

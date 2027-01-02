@@ -9,7 +9,7 @@ phonics inventory, or None when its first sound is outside it; the Letters round
 is one letter, so "What starts with C?" never mixes /k/ (cat) with /tʃ/ (chicken).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 
 from flashtap import content, pictured, pictures, snapshots, soundwords, wordsource
@@ -38,6 +38,7 @@ class Thing:
     sounds: tuple[GPC, ...] = ()
     sentences: tuple[str, ...] = ()  # said before Hear and find's question (packs/sentences.toml, sentences.py)
     level: int = 0  # 0 every kind may use it; 1 to 3 only Matching, Hear and find and Listen, from a step that opens it
+    start_unsure: bool = False  # confusable with a word whose first sound is not known
     age: float = 0  # years a sound word (soundwords.py) is usually learnt at; 0 for a packaged word
 
     @property
@@ -79,8 +80,9 @@ class Thing:
     @property
     def ambiguous(self) -> bool:
         """Its names, or those of words it is confusable with, do not all start with the same sound, so a first-sound
-        question could take it either way."""
-        return len(self.onsets) > 1
+        question could take it either way. A confusable word whose first sound is not known counts as another one: the
+        live list had no sounds for "mouse", so a rat drawn much like one was sorted under r."""
+        return len(self.onsets) > 1 or self.start_unsure
 
     def starts_with(self, phoneme: str) -> bool:
         return phoneme in self.onsets
@@ -264,6 +266,7 @@ def words() -> Lexicon:
                 *(_alias_onset(a, r) for a in w.aliases),
                 *(g for cid in sorted(confusables_by_id[w.id] - {w.id}) if (g := onset_by_id.get(cid)) is not None),
             ),
+            start_unsure=any(onset_by_id.get(cid) is None for cid in confusables_by_id[w.id] - {w.id}),
             confusable_ids=frozenset(id_map[cid] for cid in confusables_by_id[w.id] - {w.id} if cid in id_map),
             colour=w.colour or None,
             shape=w.shape or None,
@@ -279,7 +282,9 @@ def words() -> Lexicon:
         n for t in things if t.sounds for n in (*t.names, t.many)
     }  # a word with no sounds yet (cake) may gain them
     inventory = tuple(r.gpcs())
-    sounding = _sounding(names, inventory)
+    # Linked last: a picture is most often shared by a picture word and a sound word ("father" and "dad").
+    both = _share_pictures((*things, *_sounding(names, inventory)))
+    things, sounding = both[: len(things)], both[len(things) :]
     split = tuple(t for t in sounding if any("_" in g.grapheme for g in t.sounds))
     return Lexicon(
         tuple(t for t in things if t.level == 0),
@@ -290,6 +295,28 @@ def words() -> Lexicon:
         tuple(t for t in sounding if t not in split),
         split,
     )
+
+
+def _share_pictures(things: tuple[Thing, ...]) -> tuple[Thing, ...]:
+    """The same things, where words drawn with one picture ("father" and "dad") are confusable with each other: the lists
+    say which drawings look alike, not which words have the very same one, so the picture of dad stood as a d beside an f."""
+    by_picture: dict[str, list[Thing]] = {}
+    for t in things:
+        if t.picture:
+            by_picture.setdefault(t.picture, []).append(t)
+
+    def linked(t: Thing) -> Thing:
+        others = [o for o in by_picture.get(t.picture, ()) if o.id != t.id]
+        if not others:
+            return t
+        return replace(
+            t,
+            confusable_ids=t.confusable_ids | {o.id for o in others},
+            alias_onsets=(*t.alias_onsets, *(o.onset for o in others if o.onset is not None)),
+            start_unsure=t.start_unsure or any(o.onset is None for o in others),
+        )
+
+    return tuple(linked(t) for t in things)
 
 
 def _sounding(taken: set[str], gpcs: tuple[GPC, ...]) -> tuple[Thing, ...]:

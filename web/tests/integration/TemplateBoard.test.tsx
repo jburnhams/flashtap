@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from 'vitest'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { installFakeSpeech, renderRoutes } from 'strata-react/testing'
-import { HowWasIt } from '../../play/Board'
 import { ProvideVoice } from '../../play/voice'
 import { NextAfter, TemplateBoard, templateRoundToRound, type TemplateRoundOut } from '../../play'
 import { answers, hearTake, keepInk, MAX_INK_CHARS, paths, playStep, type Next } from '../../src/api'
@@ -13,7 +12,7 @@ import { samplePyramidRound, sampleScienceRound } from '../../src/mocks/template
 import { HOLD_MS } from '../../src/NotThis'
 import game from '../utils/game-round.json'
 import { fireEvent } from '@testing-library/react'
-import { openApp, screen, waitFor } from '../utils/render'
+import { openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
 
 const mount = (el: React.ReactElement) => ({ user: userEvent.setup(), ...renderRoutes([{ index: true, element: el }]) })
@@ -210,10 +209,29 @@ describe('TemplateBoard', () => {
     expect(cone).not.toHaveTextContent('cone')
   })
 
-  it('plays a NumberPyramid verifier_check round through retry, right answer, rating, and Next', async () => {
+  it('takes another press as the next try where a press is the answer, though the miss has not cleared yet', async () => {
+    const onCheck = vi.fn()
+      .mockResolvedValueOnce({ correct: false, score: 0, reason: '' })
+      .mockResolvedValueOnce({ correct: true, score: 1, reason: null })
+    const [dog, cat] = ['dog', 'cat'].map(token => ({ token }))
+    const stimulus = { kind: 'pattern_continue', mode: 'objects', input: 'choose', instruction: 'What comes next?', rows: [{ shown: [dog, cat, dog], ask: 1 }], bank: [dog, cat] }
+    const round = { ...samplePyramidRound, prompt: 'What comes next?', say: 'What comes next?', stimulus } as unknown as TemplateRoundOut
+    const { user } = mount(<TemplateBoard round={round} onNext={() => undefined} onCheck={onCheck} />)
+    const choice = (name: string) => within(screen.getByRole('group', { name: 'Choices' })).getByRole('button', { name })
+    await screen.findByRole('heading', { level: 1, name: 'What comes next?' })
+    await user.click(choice('dog'))
+    expect(await screen.findByText('Not quite yet. Have another try.')).toBeInTheDocument()
+    // The same thing again is no new try; another is.
+    await user.click(choice('dog'))
+    expect(onCheck).toHaveBeenCalledTimes(1)
+    await user.click(choice('cat'))
+    expect(await screen.findByText('That’s right.')).toBeInTheDocument()
+    expect(onCheck.mock.calls.map(([response]) => response)).toEqual([{ rows: [['dog']] }, { rows: [['cat']] }])
+  })
+
+  it('plays a NumberPyramid verifier_check round through retry, right answer and Next', async () => {
     const onNext = vi.fn()
     const onAnswered = vi.fn()
-    const onRated = vi.fn().mockResolvedValue(undefined)
     const onCheck = vi.fn()
       .mockResolvedValueOnce({ correct: false, score: 0, reason: '' })
       .mockResolvedValueOnce({ correct: true, score: 1, reason: null })
@@ -223,7 +241,6 @@ describe('TemplateBoard', () => {
           round={samplePyramidRound}
           onNext={onNext}
           onAnswered={onAnswered}
-          onRated={onRated}
           onCheck={onCheck}
         />
       </StrictMode>,
@@ -248,8 +265,6 @@ describe('TemplateBoard', () => {
       false,
     )
     await user.click(await screen.findByRole('button', { name: /^Next/ }))
-    await user.click(screen.getByRole('radio', { name: 'Liked it' }))
-    expect(onRated).toHaveBeenCalledWith(1)
     expect(onNext).toHaveBeenCalled()
   })
 
@@ -305,7 +320,6 @@ describe('TemplateBoard', () => {
     const fbCheck = vi.fn()
       .mockResolvedValueOnce({ correct: false, score: 0, reason: 'No.' })
       .mockResolvedValueOnce({ correct: true, score: 1, reason: null })
-    const fbRated = vi.fn().mockResolvedValue(undefined)
     const fallbackRound: TemplateRoundOut = {
       ...samplePyramidRound,
       template_id: 'custom_check',
@@ -313,7 +327,8 @@ describe('TemplateBoard', () => {
       tries: 2,
       stimulus: { kind: 'number_pyramid', rows: 'bad' },
     }
-    const { user: u2, unmount: closeFallback } = mount(<TemplateBoard round={fallbackRound} onNext={() => undefined} onCheck={fbCheck} onRated={fbRated} />)
+    const fbNext = vi.fn()
+    const { user: u2, unmount: closeFallback } = mount(<TemplateBoard round={fallbackRound} onNext={fbNext} onCheck={fbCheck} />)
     await u2.type(screen.getByLabelText('Answer'), 'wrong')
     await u2.click(screen.getByRole('button', { name: 'Check' }))
     expect(await screen.findByText('No.')).toBeInTheDocument()
@@ -322,8 +337,8 @@ describe('TemplateBoard', () => {
     await u2.click(screen.getByRole('button', { name: 'Check' }))
     expect(await screen.findByText('That’s right.')).toBeInTheDocument()
     await u2.click(await screen.findByRole('button', { name: /^Next/ }))
-    expect(screen.getByRole('radio', { name: 'Liked it' })).toBeInTheDocument()
-    closeFallback() // the faces are a modal dialog: nothing beside them can be reached
+    expect(fbNext).toHaveBeenCalledTimes(1)
+    closeFallback()
 
     // Fallback missed + missing onCheck disabled
     const noCheck = mount(<TemplateBoard round={{ ...samplePyramidRound, stimulus: { kind: 'number_pyramid', rows: [[3], [1, 2]], hidden: [] } }} onNext={() => undefined} />)
@@ -372,7 +387,7 @@ describe('TemplateBoard', () => {
       candidates: [],
       offers: null,
       picked: null,
-      rate: true,
+      rate: false,
       round: null,
       template_round: { ...samplePyramidRound, candidate_key: '' },
       skill: 'maths.number.add_sub.add_within_20',
@@ -396,7 +411,6 @@ describe('TemplateBoard', () => {
     await first.user.click(screen.getByRole('button', { name: 'Check' }))
     expect(await screen.findByText('That’s right.')).toBeInTheDocument()
     await first.user.click(await screen.findByRole('button', { name: /^Next/ }))
-    await first.user.click(screen.getByRole('radio', { name: 'Liked it' }))
     await waitFor(() => expect(mock.attempts).toHaveLength(1))
     expect(mock.attempts[0]).toMatchObject({
       mode: 'number_pyramid',
@@ -407,13 +421,12 @@ describe('TemplateBoard', () => {
     })
     first.unmount()
 
-    // Also cover choice action carrying template_round with rate=false and dynamic candidate_key.
+    // A dynamic candidate key is the kind the answer is logged under.
     const dynamicRound: TemplateRoundOut = { ...samplePyramidRound, candidate_key: 'number_pyramid:maths.number.add_sub.add_within_20' }
-    const unratedChoice: Next = { ...templateNext, action: 'choice', rate: false, id: 'u'.repeat(32), template_round: dynamicRound }
-    server.use(http.post(`*${paths.sessions}/:id/next`, () => HttpResponse.json(unratedChoice)))
+    const dynamic: Next = { ...templateNext, id: 'u'.repeat(32), template_round: dynamicRound }
+    server.use(http.post(`*${paths.sessions}/:id/next`, () => HttpResponse.json(dynamic)))
     const second = openApp(`/?mode=next&learner=${'a'.repeat(32)}`)
     expect(await screen.findByRole('heading', { level: 1, name: samplePyramidRound.prompt })).toBeInTheDocument()
-    expect(screen.queryByRole('radio', { name: 'Liked it' })).not.toBeInTheDocument()
     await second.user.type(screen.getByLabelText('Row 1, brick 1'), '7')
     await second.user.click(screen.getByRole('button', { name: /^Row 2, brick 1,/i }))
     await second.user.type(screen.getByLabelText('Row 2, brick 1'), '3')
@@ -667,7 +680,7 @@ describe('TemplateBoard', () => {
       .mockResolvedValueOnce({ correct: false, score: 0, reason: 'answered' })
     const round: TemplateRoundOut = { ...(game.round as unknown as TemplateRoundOut), stimulus: {}, prompt: 'Tell me why' }
     const onNext = vi.fn()
-    const { user } = mount(<TemplateBoard round={round} onNext={onNext} onAnswered={onAnswered} onCheck={onCheck} onRated={async () => undefined} />)
+    const { user } = mount(<TemplateBoard round={round} onNext={onNext} onAnswered={onAnswered} onCheck={onCheck} />)
     await user.type(await screen.findByLabelText('Answer'), 'because')
     await user.click(screen.getByRole('button', { name: 'Check' }))
     expect(await screen.findByText('Have another go.')).toBeInTheDocument()
@@ -676,50 +689,21 @@ describe('TemplateBoard', () => {
     await user.click(screen.getByRole('button', { name: 'Check' }))
     expect(await screen.findByText('Thank you. This one is not marked.')).toBeInTheDocument()
     expect(onAnswered).not.toHaveBeenCalled()
-    expect(screen.queryByText('How was the last round?')).not.toBeInTheDocument()
   })
 
 
-  it('counts down to the next round once a checked answer is in, then on the faces screen', async () => {
+  it('counts down to the next round once a checked answer is in', async () => {
     const onNext = vi.fn()
     const { user } = mount(
       <NextAfter.Provider value={1}>
-        <TemplateBoard round={{ ...(game.round as unknown as TemplateRoundOut), stimulus: {} }} onNext={onNext} onRated={async () => undefined} onCheck={async () => ({ correct: true, score: 1, reason: null })} />
+        <TemplateBoard round={{ ...(game.round as unknown as TemplateRoundOut), stimulus: {} }} onNext={onNext} onCheck={async () => ({ correct: true, score: 1, reason: null })} />
       </NextAfter.Provider>,
     )
     await user.type(await screen.findByLabelText('Answer'), 'four')
     await user.click(screen.getByRole('button', { name: 'Check' }))
     expect(await screen.findByText('That’s right.')).toBeInTheDocument()
     expect(document.querySelector('[data-countdown]')).toHaveTextContent('1')
-    await user.click(await screen.findByRole('button', { name: /^Next/ }))
-    expect(document.querySelector('[data-countdown]')).toHaveTextContent('6')
-    await user.click(screen.getByRole('radio', { name: 'Liked it' }))
     await waitFor(() => expect(onNext).toHaveBeenCalledTimes(1), { timeout: 4000 })
-  })
-
-  it('takes one face, and says its question only once the voice is ready', async () => {
-    const speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
-    try {
-      const onDone = vi.fn()
-      const onRated = vi.fn().mockRejectedValue(new Error('refused'))
-      const faces = (ready: boolean) => <ProvideVoice clips={undefined} ready={ready}><HowWasIt onRated={onRated} onDone={onDone} /></ProvideVoice>
-      let arrive = () => {}
-      function Later() {
-        const [ready, setReady] = useState(false)
-        arrive = () => setReady(true)
-        return faces(ready)
-      }
-      const { user } = mount(<Later />)
-      expect(speech.said).toEqual([])
-      act(() => arrive())
-      expect(speech.said.map(s => s.text)).toEqual(['How was the last round?'])
-      await user.click(screen.getByRole('radio', { name: 'Liked it' }))
-      await user.click(screen.getByRole('radio', { name: 'Did not like it' }))
-      expect(onRated).toHaveBeenCalledTimes(1)
-      expect(onDone).toHaveBeenCalledTimes(1)
-    } finally {
-      speech.uninstall()
-    }
   })
 
   it('sends a game step to the play route', async () => {

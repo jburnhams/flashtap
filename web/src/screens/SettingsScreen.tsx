@@ -113,15 +113,13 @@ function Sessions() {
   )
 }
 
-type SessionKey = 'session_rounds' | 'session_minutes' | 'break_every' | 'choice_every' | 'rate_every' | 'games_every'
+type SessionKey = 'session_rounds' | 'session_minutes' | 'break_every' | 'games_every'
 
 /** Each field: its label, hint and range; 0 means never where it is allowed. */
 const sessionFields: { key: SessionKey; label: string; hint: string; min: number; max: number }[] = [
   { key: 'session_rounds', label: 'Rounds in a session', hint: 'The session ends after this many, 1 to 100, or up to twice as many while it is going better than usual.', min: 1, max: 100 },
   { key: 'session_minutes', label: 'Minutes in a session', hint: 'Or after this many minutes, 1 to 120, whichever comes first.', min: 1, max: 120 },
   { key: 'break_every', label: 'Break every', hint: 'Rounds between offered breaks, up to twice as many while it is going better than usual. 0 for none: a break is still offered after three misses in a row.', min: 0, max: 100 },
-  { key: 'choice_every', label: 'Their choice every', hint: 'Rounds between picking one of two activities themselves. 0 for never.', min: 0, max: 20 },
-  { key: 'rate_every', label: 'Ask how it was every', hint: 'Rounds between the three faces after a round, which they can leave. 0 for never.', min: 0, max: 20 },
   { key: 'games_every', label: 'Offer a game every', hint: 'Sessions between offers of a longer game, which takes the place of two rounds and which they can turn down. 1 for every session, 0 for never.', min: 0, max: 20 },
 ]
 
@@ -131,8 +129,6 @@ export function SessionsForm({ current }: { current: Settings }) {
     session_rounds: current.session_rounds,
     session_minutes: current.session_minutes,
     break_every: current.break_every,
-    choice_every: current.choice_every,
-    rate_every: current.rate_every,
     games_every: current.games_every,
   }))
   const save = useAsyncAction(

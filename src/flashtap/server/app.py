@@ -72,7 +72,7 @@ from flashtap import (
     voice,
     wordsource,
 )
-from flashtap.engine import appraisal, held, learned, madereview, marks, model, outline, sessions, tomorrow
+from flashtap.engine import appraisal, held, learned, madereview, marks, model, outline, putback, sessions, tomorrow
 from flashtap.engine.policy import Action, Config
 from flashtap.learners import db as learner_db
 from flashtap.learners import ink, store
@@ -278,6 +278,15 @@ def add_learner_routes(
     def made_rounds(db: Db) -> list[tomorrow.MadeRow]:  # pyright: ignore[reportUnusedFunction]
         return tomorrow.rows(db)
 
+    # What a review withdrew lately, and putting one back (`engine/putback.py`).
+    @app.get("/api/v1/made/withdrawn", response_model=list[putback.WithdrawnRow])
+    def made_withdrawn(db: Db) -> list[putback.WithdrawnRow]:  # pyright: ignore[reportUnusedFunction]
+        return putback.withdrawn(db, datetime.now(UTC))
+
+    @app.post("/api/v1/made/put-back", response_model=putback.PutBackOut)
+    def made_put_back(body: putback.PutBackIn, db: Db) -> putback.PutBackOut:  # pyright: ignore[reportUnusedFunction]
+        return putback.restore(db, datetime.now(UTC), body.made)
+
     # The night job by hand, and how the last one went, the night's own included (`tomorrow.rebuild`).
     @app.get("/api/v1/made/rebuild", response_model=tomorrow.RebuildOut | None)
     def made_rebuild_latest() -> tomorrow.RebuildOut | None:  # pyright: ignore[reportUnusedFunction]
@@ -380,8 +389,6 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> C
             max_rounds=settings.session_rounds(),
             max_minutes=settings.session_minutes(),
             break_every=settings.break_every(),
-            choice_every=settings.choice_every(),
-            rate_every=settings.rate_every(),
             # the latest fit whose offline check passed (`flashtap engine fit`, engine/learned.py), else none
             fit=learned.serving(Path(settings.SETTINGS.home())),
             unvoiced=voice.unvoiced(voice.Store(voice.home()).read()),

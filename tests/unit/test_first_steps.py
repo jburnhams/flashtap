@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+from collections import Counter
 from typing import Any
 
 import pytest
@@ -32,7 +33,8 @@ def _queues(top: int, choices: int = 3) -> list[BuiltRound]:
 @pytest.mark.parametrize("top", [3, 4, 5, 7])
 def test_a_queue_of_animals_is_counted_between_two_of_them(top: int) -> None:
     names = {name: picture.removeprefix("noto:") for picture, name in position.ANIMALS}
-    seen: set[int] = set()
+    seen: Counter[int] = Counter()
+    slips = 0
     for r in _queues(top):
         row: list[str] = [p.removeprefix("noto:") for p in r.stimulus["display"]["items"]]
         assert len(row) == len(set(row)) == top
@@ -42,9 +44,15 @@ def test_a_queue_of_animals_is_counted_between_two_of_them(top: int) -> None:
         assert right >= 1
         assert [o.id for o in r.options if o.correct] == [str(right)]
         assert len(r.options) == 3
-        assert str(right + 2) in {o.id for o in r.options if o.distractor == dx.ENDS_COUNTED}
-        seen.add(right)
-    assert seen == set(range(1, top - 1))
+        over = {o.id for o in r.options if int(o.id) > right}
+        # both ends counted in leads the tiles over the answer; some rounds have none over, or it would never be the largest
+        assert not over or str(right + 2) in over
+        slips += any(o.distractor == dx.ENDS_COUNTED and o.id == str(right + 2) for o in r.options)
+        seen[right] += 1
+    assert slips > 100  # of 200
+    assert set(seen) == set(range(1, top - 1))
+    # "one" is no safer a guess than any other: each comes up about as often
+    assert max(seen.values()) < 2 * min(seen.values())
     gen = default_registry().get("flashtap.row_position", 1)
     params = RowPositionParams(kind="how_many_between", top=top)
     step = Step(label="s", scaffolding="independent", choices=3)

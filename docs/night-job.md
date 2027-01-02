@@ -47,7 +47,7 @@ and whether it was played. It is deleted with the learner
 Code: `src/flashtap/engine/picker.py`, called from `sessions.next_decision`; the column `decisions.picker`; the
 settings `picker` (on or off) and `picker_weights`.
 
-The engine still decides when a session breaks, ends or offers a choice of two, and still plays its own canary
+The engine still decides when a session breaks or ends, and still plays its own canary
 trials. Where it would play a round and the learner has a good set, the picker's round is played in its place, with
 the policy `picker@6` (`picker@5` in 0.145.0, `picker@4` in 0.141.0, `picker@3` in 0.133.0, `picker@2` in 0.130.0, `picker@1` before) and the reason `made_ahead`, with
 `same_after_miss` beside it where the round follows a miss of its kind and step.
@@ -112,7 +112,7 @@ Code: `src/flashtap/engine/marks.py`; the columns `made_rounds.watch` and `made_
 | --- | --- |
 | Ready | A template that has never been live and whose latest version has a clean review: nothing found, or minor points only on a version revised since an earlier review (`templates/reviews.py` applies that rule when it keeps a review). No trial slot and no approval |
 | On watch | The night job weighs a ready draft as it weighs a live kind (since 0.148.0, except that it counts as teaching nothing: below), so the pathway, its prerequisites and its voice decide whether this learner may meet it. Since 0.146.0 it also waits for every skill the curriculum puts before its own (`engine/waits.py`; since 0.153.0 in teaching order, so what usually comes first counts as well as what is needed), one that only another draft teaches included: the engine passes over a prerequisite no live kind teaches, which let a hard spelling round reach a learner on first letters. Its rounds are marked on watch: at most a fifth of the set, and three rounds of one template until it has six answers from anyone |
-| The hold list | `made_hold` (default `stories,lessons`): templates, kinds and groups the night job never makes, live or draft, whatever their review says. A name may use `*`; the groups are `stories` (kinds named `story_...`, and templates of the story overlay generator) and `lessons` (`lesson_...`, the lesson overlay generator); `none` holds nothing. A held area's share passes to the others. Since 0.147.0 the engine leaves them out too (`marks.held_now`, read at each decision: its own rounds, the choice of two, a round kept for a reload) and so does Mixed; before, a held kind could still be played where the set had nothing to give. A kind asked for by name is still served, which is how a grown-up sees whether it is mended |
+| The hold list | `made_hold` (default `stories,lessons`): templates, kinds and groups the night job never makes, live or draft, whatever their review says. A name may use `*`; the groups are `stories` (kinds named `story_...`, and templates of the story overlay generator) and `lessons` (`lesson_...`, the lesson overlay generator); `none` holds nothing. A held area's share passes to the others. Since 0.147.0 the engine leaves them out too (`marks.held_now`, read at each decision: its own rounds, a round kept for a reload) and so does Mixed; before, a held kind could still be played where the set had nothing to give. A kind asked for by name is still served, which is how a grown-up sees whether it is mended |
 | The negative mark | A template carries `extensions.negative`: `true` for every step, or the list of steps, counted from 0, that ask for the one that is not, is different or is wrong. Verify refuses any other value (`NEGATIVE_MARK_INVALID`). The built-in kinds Odd start, Odd rhyme, Fix the story and Not in the story carry it in code (`marks.NATIVE_NEGATIVE`). Since 0.144.0 the steps a review named (`negative_steps`) count too, when the writer left the mark out |
 | Negative rounds in a set | At most a tenth. One is made only with three tiles or more, and only once the learner is steady (five answers, 80% of them right, the latest counting most) on a kind that asks the same skill as a positive question, where there is one |
 | In play | A round on watch is played while its template is still the version made, not retired, not made live, and not held; its decision carries the reason `on_watch`. Its answer is judged and counted like any other |
@@ -146,7 +146,7 @@ and `POST /api/v1/made/reviews`, with `flashtap rounds due` and `rounds reviewed
 | What is asked | The rounds waiting, by template and stored version, each as its step and seed. A built-in kind's round is built from its first stored version and carries the kind's own version in the code, so the stored one is looked up (`made.template_versions`, 0.153.0). The same round made for two learners is asked for once, and nothing of a learner is sent | 8 |
 | The kit | `flashtap kinds kit --template ID@V --rounds 0:123,1:456` writes a review kit holding exactly those rounds in place of a sample, so the reviewer sees what a learner will | 8 |
 | What comes back | For each round the kit held: `clean`, `minor` or `major`, with the findings, the reviewer's run and whether the blind solver disagreed. A blocker, a major or a doubt about the keyed answer withdraws the round for every learner it was made for; such a finding on the whole kind withdraws every waiting round of the template. Nits are kept and the round is clean | 8 |
-| The next night | A template with a withdrawn round is not made the next night, one night only | 8 |
+| The next night | A template with a withdrawn round is not made the next night, one night only. A round put back (0.168.0, below) no longer counts | 8 |
 | Until it comes back | The rounds stay `due`. From 0.141.0 the picker keeps a `due` round back (not one from a quick rebuild, which may be played before its review) while any other may be played, a round seen before included, once a reviewer has sent something back in the last 36 hours (`madereview.at_work`); with no reviewer at work they stay in play, so a night with none is not a failed night. A round played before it was reviewed keeps `due`, which is how the weekly report counts it | |
 
 ```
@@ -275,6 +275,26 @@ Rounds page.
 | The sizes | "Make again" asks for quick or the whole night job; on a row it makes that one kind again (quick). Withdraw stays "Not this" | 12, "from a button on the grown-up's page" |
 | Asked twice | The same rebuild asked for while one like it waits or runs is that one, not a second | |
 | How it goes | The latest `rounds_make` job, the night's own included: waiting, making, made, or not all made with the reason each set was not. It names no learner, and a job that stopped says only that, since its error may hold a path (the job's record has it) | "a failure shown to the grown-up" |
+
+## Built (0.168.0): putting back a round the review withdrew
+
+Code: `engine/putback.py`; `GET /api/v1/made/withdrawn` and `POST /api/v1/made/put-back`; `web/src/Withdrawn.tsx`
+under the list on the Rounds page. Asked by the owner, 2027-01-01: some withdrawals are judgement calls, so look at
+them the next day and carry over the ones that are fine.
+
+| Rule | What is built |
+|---|---|
+| What is listed | Made rounds a review withdrew in the last three days and nobody played, one row for each distinct round, with what the review found. Not the ones "Not this", a pull or a failed rebuild took out |
+| Put back | For every learner it was made for: unplayed again and `clean`, so it is not reviewed twice and no longer counts towards its template sitting out (`madereview.held`). Once the night has run it is moved into the newer set, unless that set holds the same round already. The findings stay on it, with when it was put back |
+| Kept the next night | For three days a round put back goes on to the next set, and through a quick rebuild, even where there is no place for it: its template may still sit out for another of its rounds. The set may be that much longer. A kind on the hold list does not |
+| Refused, with why | Its kind is on the hold list; its template is retired, pulled, no longer live or gone; its template or kind has changed since, so it would not build as it was |
+
+The weekly report counts a round put back as reviewed `clean`, not as withdrawn.
+
+```
+uv run flashtap rounds withdrawn [--json]  # what a review withdrew, with its id and findings
+uv run flashtap rounds restore ID...       # put those back
+```
 
 ## Built (0.148.0): built-in kinds on watch, and what an unplayed draft may not do
 

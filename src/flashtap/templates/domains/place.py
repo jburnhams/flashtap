@@ -26,11 +26,12 @@ GIVE_MOST = 5  # the asked-for number: up to five, the range `maths.cardinality.
 PILE_MOST = 10
 
 
-def give(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    """`top` is the most that may be asked for (`GIVE_MOST` without a step); the pile grows to two more than that."""
+def give(rng: random.Random, choices: int, top: int | None = None, *, least: int | None = None) -> Body:
+    """`top` is the most that may be asked for (`GIVE_MOST` without a step) and `least` the fewest; the pile grows to two
+    more than `top`."""
     most = GIVE_MOST if top is None else top
     thing = rng.choice(lexicon.words().countable)
-    n = rng.randint(1, most)
+    n = rng.randint(1 if least is None else least, most)
     pile = min(
         max(PILE_MOST, most + 2), max(n + 2, choices + 1)
     )  # always more than asked for, so "all of them" is never the answer
@@ -144,11 +145,15 @@ BOX_PIECES = (3, 6)
 
 
 def _boxed(
-    rng: random.Random, choices: int, fits: list[lexicon.Thing], rest: list[lexicon.Thing]
+    rng: random.Random,
+    choices: int,
+    fits: list[lexicon.Thing],
+    rest: list[lexicon.Thing],
+    most: int | None = None,
 ) -> tuple[list[lexicon.Thing], list[lexicon.Thing]]:
-    """Some of `fits` (at least one, never all the pieces) and enough of `rest` to make the round's number of pieces."""
+    """Some of `fits` (at least one, at most `most`, never all the pieces) and enough of `rest` to make the round's number of pieces."""
     total = max(BOX_PIECES[0], min(BOX_PIECES[1], choices))
-    inside = rng.sample(fits, rng.randint(1, min(len(fits), total - 1)))
+    inside = rng.sample(fits, rng.randint(1, min(len(fits), total - 1, total if most is None else max(1, most))))
     outside = rng.sample(rest, min(len(rest), total - len(inside)))
     return inside, outside
 
@@ -173,20 +178,27 @@ def _box_round(
     )
 
 
-def colour_box(rng: random.Random, choices: int) -> Body:
+def colour_box(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """Every shape of the named colour into the box: the colour word picks out several things of different shapes,
-    where Colours asks for the one shape of that colour."""
+    where Colours asks for the one shape of that colour. `top` is the most there are to find: 1 for a first step, which
+    asks for one thing and says "the red shape"."""
     # A white shape is drawn in greys to show on the page, and nobody is wrong to call it grey.
     shapes = [t for t in lexicon.words().shapes if t.colour != "white"]
     colour = rng.choice(sorted({t.colour for t in shapes if t.colour}))
     inside, outside = _boxed(
-        rng, choices, [t for t in shapes if t.colour == colour], [t for t in shapes if t.colour != colour]
+        rng, choices, [t for t in shapes if t.colour == colour], [t for t in shapes if t.colour != colour], top
     )
-    body = _box_round(
-        rng, f"Put every {colour} shape in the box.", inside, outside, f"Yes! Every {colour} shape is in the box."
-    )
+    one = top is not None and top <= 1  # there is always at least one
+    which = "the" if one else "every"
+    done = f"Yes! {which.capitalize()} {colour} shape is in the box."
+    body = _box_round(rng, f"Put {which} {colour} shape in the box.", inside, outside, done)
     # The colour is said and not printed: the round is about knowing the colour's name, not reading it.
-    return replace(body, prompt="Listen, then put the shapes in the box.", say=body.prompt, hear=body.prompt)
+    return replace(
+        body,
+        prompt=f"Listen, then put the {'shape' if one else 'shapes'} in the box.",
+        say=body.prompt,
+        hear=body.prompt,
+    )
 
 
 def shape_box(rng: random.Random, choices: int) -> Body:
@@ -226,7 +238,12 @@ def first_sounds(rng: random.Random, choices: int, top: int | None = None) -> Bo
     """`top` 0 keeps to sounds of one letter, for a learner who has not met sh and ch; otherwise each picture onto the letters of its first sound, with at least one sound written with two letters (ship on
     sh). Listen and Sounds only ask for one-letter sounds or a sound heard alone; here the sound is in a word, and the
     first letter of a two-letter sound (s for ship) is offered when it can be, as the tempting wrong place."""
-    words = [t for t in lexicon.words().everything if t.onset is not None and t.category != "shapes"]
+    words = [
+        t
+        for t in lexicon.words().everything
+        # a picture with two first sounds (a nut is a peanut, a rat may be a mouse) could go on either's letters
+        if t.onset is not None and not t.ambiguous and t.category != "shapes"
+    ]
     k = max(FIRST_PAIRS[0], min(FIRST_PAIRS[1], choices))
     size = 1 if top == 0 else 2
     if top == 0:

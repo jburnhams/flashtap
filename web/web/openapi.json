@@ -34,83 +34,6 @@
     "title": "Action",
     "type": "string"
    },
-   "ActiveTrialOut": {
-    "description": "One active canary trial row returned by `GET /api/v1/templates/trials`.",
-    "properties": {
-     "band": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Band"
-     },
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "live_version": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Live Version"
-     },
-     "review_provenance": {
-      "enum": [
-       "unreviewed_legacy",
-       "reviewed_with_findings",
-       "verified_clean"
-      ],
-      "title": "Review Provenance",
-      "type": "string"
-     },
-     "status": {
-      "enum": [
-       "draft",
-       "reviewed",
-       "trial",
-       "live",
-       "retired"
-      ],
-      "title": "Status",
-      "type": "string"
-     },
-     "title": {
-      "title": "Title",
-      "type": "string"
-     },
-     "trial_meta": {
-      "additionalProperties": true,
-      "title": "Trial Meta",
-      "type": "object"
-     },
-     "trial_version": {
-      "minimum": 1.0,
-      "title": "Trial Version",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "id",
-     "title",
-     "band",
-     "status",
-     "live_version",
-     "trial_version",
-     "trial_meta",
-     "review_provenance"
-    ],
-    "title": "ActiveTrialOut",
-    "type": "object"
-   },
    "Activity": {
     "description": "`flashtap player import`: what the player recorded since the last sync collected it.",
     "properties": {
@@ -136,85 +59,6 @@
      }
     },
     "title": "Activity",
-    "type": "object"
-   },
-   "AnonymizedTrialSample": {
-    "description": "Strictly anonymized round sample for a `strata-agent` refinement brief (zero learner or session PII).",
-    "properties": {
-     "latency_ms": {
-      "minimum": 0.0,
-      "title": "Latency Ms",
-      "type": "integer"
-     },
-     "outcome": {
-      "title": "Outcome",
-      "type": "string"
-     },
-     "rating": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Rating"
-     },
-     "response": {
-      "additionalProperties": true,
-      "title": "Response",
-      "type": "object"
-     },
-     "seed": {
-      "minimum": 0.0,
-      "title": "Seed",
-      "type": "integer"
-     },
-     "stage": {
-      "enum": [
-       "calibration",
-       "ramp"
-      ],
-      "title": "Stage",
-      "type": "string"
-     },
-     "step": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Step"
-     },
-     "template_id": {
-      "title": "Template Id",
-      "type": "string"
-     },
-     "tries": {
-      "minimum": 1.0,
-      "title": "Tries",
-      "type": "integer"
-     },
-     "version": {
-      "minimum": 1.0,
-      "title": "Version",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "template_id",
-     "version",
-     "stage",
-     "seed",
-     "tries",
-     "outcome",
-     "latency_ms"
-    ],
-    "title": "AnonymizedTrialSample",
     "type": "object"
    },
    "Appraisal": {
@@ -261,6 +105,95 @@
      "days"
     ],
     "title": "Appraisal",
+    "type": "object"
+   },
+   "ArrangedDisplay": {
+    "description": "Things to count, each placed: a line, an array, a circle or scattered (`flashtap.laidout`), which is how hard\nthey are to count. `points` are the middle of each item as shares of the picture, x across and y down. A round made\nbefore 0.163.0 says neither `aspect` nor `size`: a square, its things an eighth of it.",
+    "properties": {
+     "aspect": {
+      "default": 1,
+      "title": "Aspect",
+      "type": "number"
+     },
+     "dots": {
+      "default": false,
+      "title": "Dots",
+      "type": "boolean"
+     },
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "kind": {
+      "const": "arranged",
+      "default": "arranged",
+      "title": "Kind",
+      "type": "string"
+     },
+     "points": {
+      "items": {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array"
+      },
+      "title": "Points",
+      "type": "array"
+     },
+     "size": {
+      "default": 0.125,
+      "title": "Size",
+      "type": "number"
+     }
+    },
+    "required": [
+     "kind",
+     "items",
+     "points",
+     "dots",
+     "aspect",
+     "size"
+    ],
+    "title": "ArrangedDisplay",
+    "type": "object"
+   },
+   "ArrayDrawing": {
+    "description": "Dots in equal rows and columns (`ArrayGrid`): multiplication as a thing to see.",
+    "properties": {
+     "columns": {
+      "maximum": 10.0,
+      "minimum": 1.0,
+      "title": "Columns",
+      "type": "integer"
+     },
+     "kind": {
+      "const": "array",
+      "default": "array",
+      "title": "Kind",
+      "type": "string"
+     },
+     "rows": {
+      "maximum": 10.0,
+      "minimum": 1.0,
+      "title": "Rows",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "rows",
+     "columns"
+    ],
+    "title": "ArrayDrawing",
     "type": "object"
    },
    "AttemptIn": {
@@ -374,6 +307,16 @@
        }
       ],
       "title": "Snapshots"
+     },
+     "taps": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TapSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "tries": {
       "maximum": 100.0,
@@ -500,43 +443,8 @@
     "title": "BaseTenDrawing",
     "type": "object"
    },
-   "BeatPicture": {
-    "description": "A pulse to tap along to (0.102.0: Tap the beat), drawn by strata-react's `BeatTap`. The board times the taps\n(`scoreTaps`, within `tolerance` ms of each beat) and sends the verdict as an option's id: \"steady\", \"early\" or \"late\".",
-    "properties": {
-     "beats": {
-      "maximum": 16.0,
-      "minimum": 2.0,
-      "title": "Beats",
-      "type": "integer"
-     },
-     "pulse": {
-      "maximum": 2000.0,
-      "minimum": 200.0,
-      "title": "Pulse",
-      "type": "integer"
-     },
-     "title": {
-      "title": "Title",
-      "type": "string"
-     },
-     "tolerance": {
-      "maximum": 500.0,
-      "minimum": 20.0,
-      "title": "Tolerance",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "title",
-     "pulse",
-     "beats",
-     "tolerance"
-    ],
-    "title": "BeatPicture",
-    "type": "object"
-   },
    "BondDrawing": {
-    "description": "A number bond (`NumberBond`): the whole, and two parts, a `None` part left empty for the learner to find.",
+    "description": "A number bond (`NumberBond`): the whole, and two parts. A `None` part or whole is left empty for the learner to\nfind (a hidden whole needs both parts).",
     "properties": {
      "kind": {
       "const": "bond",
@@ -561,10 +469,17 @@
       "type": "array"
      },
      "whole": {
-      "maximum": 100.0,
-      "minimum": 0.0,
-      "title": "Whole",
-      "type": "integer"
+      "anyOf": [
+       {
+        "maximum": 100.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Whole"
      }
     },
     "required": [
@@ -1011,6 +926,44 @@
     "title": "ChosenIn",
     "type": "object"
    },
+   "CircuitDrawing": {
+    "description": "A cell, a switch and a lamp (`CircuitBench`, only to look at): the wires there are, and the switch.",
+    "properties": {
+     "kind": {
+      "const": "circuit",
+      "default": "circuit",
+      "title": "Kind",
+      "type": "string"
+     },
+     "on": {
+      "title": "On",
+      "type": "boolean"
+     },
+     "wires": {
+      "items": {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "string"
+        }
+       ],
+       "type": "array"
+      },
+      "title": "Wires",
+      "type": "array"
+     }
+    },
+    "required": [
+     "wires",
+     "on"
+    ],
+    "title": "CircuitDrawing",
+    "type": "object"
+   },
    "Clips": {
     "description": "Every line the journey may say: its generated clip's file name (`<hash>.wav`, as the voice store names it and\nR2 will), or the reason it has none.",
     "properties": {
@@ -1197,6 +1150,20 @@
        }
       ]
      },
+     "games": {
+      "items": {
+       "$ref": "#/components/schemas/GameSlot"
+      },
+      "title": "Games",
+      "type": "array"
+     },
+     "held": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Held",
+      "type": "object"
+     },
      "live": {
       "anyOf": [
        {
@@ -1244,7 +1211,7 @@
       "title": "Trial Candidates"
      },
      "trial_max_active": {
-      "default": 4,
+      "default": 0,
       "maximum": 20.0,
       "minimum": 0.0,
       "title": "Trial Max Active",
@@ -1317,6 +1284,54 @@
     "title": "ContentSummary",
     "type": "object"
    },
+   "Cue": {
+    "description": "A round's sign and short cue, and how much of its instructions this learner needs now.",
+    "properties": {
+     "explain": {
+      "title": "Explain",
+      "type": "boolean"
+     },
+     "known": {
+      "title": "Known",
+      "type": "boolean"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "say": {
+      "title": "Say",
+      "type": "string"
+     },
+     "sign": {
+      "enum": [
+       "same",
+       "different",
+       "listen",
+       "say",
+       "most",
+       "fewest",
+       "next",
+       "count",
+       "find",
+       "order",
+       "match",
+       "sort"
+      ],
+      "title": "Sign",
+      "type": "string"
+     }
+    },
+    "required": [
+     "sign",
+     "label",
+     "say",
+     "known",
+     "explain"
+    ],
+    "title": "Cue",
+    "type": "object"
+   },
    "Day": {
     "properties": {
      "date": {
@@ -1330,14 +1345,42 @@
      "rounds": {
       "title": "Rounds",
       "type": "integer"
+     },
+     "rushed": {
+      "default": 0,
+      "title": "Rushed",
+      "type": "integer"
      }
     },
     "required": [
      "date",
      "rounds",
-     "right"
+     "right",
+     "rushed"
     ],
     "title": "Day",
+    "type": "object"
+   },
+   "DaylightDrawing": {
+    "description": "The tilted Earth on its way round a lamp (`DaylightModel`, only to look at).",
+    "properties": {
+     "kind": {
+      "const": "daylight",
+      "default": "daylight",
+      "title": "Kind",
+      "type": "string"
+     },
+     "position": {
+      "exclusiveMaximum": 360.0,
+      "minimum": 0.0,
+      "title": "Position",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "position"
+    ],
+    "title": "DaylightDrawing",
     "type": "object"
    },
    "EdgeRow": {
@@ -1580,6 +1623,18 @@
       ],
       "title": "Struck At"
      },
+     "taps": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Taps"
+     },
      "traps": {
       "anyOf": [
        {
@@ -1776,7 +1831,7 @@
       "type": "string"
      },
      "format": {
-      "default": "flashtap-learner@8",
+      "default": "flashtap-learner@9",
       "enum": [
        "flashtap-learner@1",
        "flashtap-learner@2",
@@ -1785,10 +1840,18 @@
        "flashtap-learner@5",
        "flashtap-learner@6",
        "flashtap-learner@7",
-       "flashtap-learner@8"
+       "flashtap-learner@8",
+       "flashtap-learner@9"
       ],
       "title": "Format",
       "type": "string"
+     },
+     "games": {
+      "items": {
+       "$ref": "#/components/schemas/GameRow"
+      },
+      "title": "Games",
+      "type": "array"
      },
      "learner": {
       "$ref": "#/components/schemas/LearnerRow"
@@ -1870,6 +1933,66 @@
     "title": "FillDrawing",
     "type": "object"
    },
+   "Finding": {
+    "description": "One finding of the round review, as it writes them: `round` is a round id of the kit, or \"kind\".",
+    "properties": {
+     "body": {
+      "default": "",
+      "title": "Body",
+      "type": "string"
+     },
+     "category": {
+      "default": "other",
+      "title": "Category",
+      "type": "string"
+     },
+     "evidence": {
+      "default": "",
+      "title": "Evidence",
+      "type": "string"
+     },
+     "round": {
+      "default": "kind",
+      "title": "Round",
+      "type": "string"
+     },
+     "severity": {
+      "default": "minor",
+      "title": "Severity",
+      "type": "string"
+     },
+     "title": {
+      "default": "",
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "title": "Finding",
+    "type": "object"
+   },
+   "FindingOut": {
+    "properties": {
+     "body": {
+      "title": "Body",
+      "type": "string"
+     },
+     "severity": {
+      "title": "Severity",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "severity",
+     "title",
+     "body"
+    ],
+    "title": "FindingOut",
+    "type": "object"
+   },
    "FirstAnswer": {
     "description": "The first answer given: one option's id (a one-tap round), a placement, or a verifier/template response.",
     "properties": {
@@ -1922,17 +2045,37 @@
       "title": "Break Every",
       "type": "integer"
      },
-     "choice_every": {
-      "maximum": 20.0,
-      "minimum": 0.0,
-      "title": "Choice Every",
-      "type": "integer"
-     },
      "choices": {
       "maximum": 8.0,
       "minimum": 2.0,
       "title": "Choices",
       "type": "integer"
+     },
+     "games_every": {
+      "maximum": 20.0,
+      "minimum": 0.0,
+      "title": "Games Every",
+      "type": "integer"
+     },
+     "made_factor": {
+      "maximum": 10.0,
+      "minimum": 1.0,
+      "title": "Made Factor",
+      "type": "integer"
+     },
+     "made_floor": {
+      "maximum": 500.0,
+      "minimum": 1.0,
+      "title": "Made Floor",
+      "type": "integer"
+     },
+     "made_hold": {
+      "title": "Made Hold",
+      "type": "string"
+     },
+     "made_shares": {
+      "title": "Made Shares",
+      "type": "string"
      },
      "mode": {
       "enum": [
@@ -2287,11 +2430,17 @@
       "title": "Next After",
       "type": "integer"
      },
-     "rate_every": {
-      "maximum": 20.0,
-      "minimum": 0.0,
-      "title": "Rate Every",
-      "type": "integer"
+     "picker": {
+      "enum": [
+       "on",
+       "off"
+      ],
+      "title": "Picker",
+      "type": "string"
+     },
+     "picker_weights": {
+      "title": "Picker Weights",
+      "type": "string"
      },
      "session_minutes": {
       "maximum": 120.0,
@@ -2305,16 +2454,10 @@
       "title": "Session Rounds",
       "type": "integer"
      },
-     "trial_max_active": {
-      "maximum": 20.0,
+     "settle_ms": {
+      "maximum": 3000.0,
       "minimum": 0.0,
-      "title": "Trial Max Active",
-      "type": "integer"
-     },
-     "trial_max_per_band": {
-      "maximum": 20.0,
-      "minimum": 0.0,
-      "title": "Trial Max Per Band",
+      "title": "Settle Ms",
       "type": "integer"
      },
      "tries": {
@@ -2328,14 +2471,18 @@
      "mode",
      "choices",
      "tries",
+     "settle_ms",
      "next_after",
      "session_rounds",
      "session_minutes",
      "break_every",
-     "choice_every",
-     "rate_every",
-     "trial_max_active",
-     "trial_max_per_band"
+     "games_every",
+     "made_floor",
+     "made_factor",
+     "made_shares",
+     "made_hold",
+     "picker",
+     "picker_weights"
     ],
     "title": "FlashtapSettings",
     "type": "object"
@@ -2383,6 +2530,47 @@
      "trend"
     ],
     "title": "Fluency",
+    "type": "object"
+   },
+   "FoodWebDrawing": {
+    "description": "Who eats what (`FoodWeb`, read only): each arrow is `[food, eater]` among `organisms`.",
+    "properties": {
+     "arrows": {
+      "items": {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "string"
+        }
+       ],
+       "type": "array"
+      },
+      "title": "Arrows",
+      "type": "array"
+     },
+     "kind": {
+      "const": "food_web",
+      "default": "food_web",
+      "title": "Kind",
+      "type": "string"
+     },
+     "organisms": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Organisms",
+      "type": "array"
+     }
+    },
+    "required": [
+     "organisms",
+     "arrows"
+    ],
+    "title": "FoodWebDrawing",
     "type": "object"
    },
    "Fraction": {
@@ -2476,6 +2664,404 @@
      "known_after"
     ],
     "title": "Gain",
+    "type": "object"
+   },
+   "GameOut": {
+    "description": "A game offered to a learner, and where it is up to.",
+    "properties": {
+     "game": {
+      "title": "Game",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "levels": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Levels"
+     },
+     "picture": {
+      "title": "Picture",
+      "type": "string"
+     },
+     "run": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "state": {
+      "enum": [
+       "offered",
+       "declined",
+       "playing",
+       "over"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     }
+    },
+    "required": [
+     "id",
+     "game",
+     "title",
+     "picture",
+     "state",
+     "run",
+     "url",
+     "level",
+     "levels",
+     "score"
+    ],
+    "title": "GameOut",
+    "type": "object"
+   },
+   "GameRow": {
+    "description": "A game offered to a learner, as it is kept (models.GamePlay).",
+    "properties": {
+     "declined_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Declined At"
+     },
+     "ended_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ended At"
+     },
+     "finished": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished"
+     },
+     "game": {
+      "title": "Game",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "ladder_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ladder Version"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "levels": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Levels"
+     },
+     "offered_at": {
+      "format": "date-time",
+      "title": "Offered At",
+      "type": "string"
+     },
+     "player": {
+      "title": "Player",
+      "type": "string"
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "seq": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seq"
+     },
+     "session_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Session Id"
+     },
+     "started_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started At"
+     },
+     "tried": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tried"
+     }
+    },
+    "required": [
+     "id",
+     "game",
+     "player",
+     "offered_at",
+     "session_id",
+     "seq",
+     "declined_at",
+     "started_at",
+     "run_id",
+     "ladder_version",
+     "level",
+     "levels",
+     "ended_at",
+     "tried",
+     "finished",
+     "score"
+    ],
+    "title": "GameRow",
+    "type": "object"
+   },
+   "GameSlot": {
+    "description": "A game played in the session (`games.py`), before the round of decision `seq`, in place of `rounds` rounds. Only\nthe decisions after it count it, so a replay of an earlier one still sees the session as it was.",
+    "properties": {
+     "rounds": {
+      "minimum": 1.0,
+      "title": "Rounds",
+      "type": "integer"
+     },
+     "seq": {
+      "minimum": 0.0,
+      "title": "Seq",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "seq",
+     "rounds"
+    ],
+    "title": "GameSlot",
+    "type": "object"
+   },
+   "GameStanding": {
+    "description": "Where a learner is in one game, for the grown-up.",
+    "properties": {
+     "game": {
+      "title": "Game",
+      "type": "string"
+     },
+     "last_played": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Played"
+     },
+     "last_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Score"
+     },
+     "level": {
+      "title": "Level",
+      "type": "integer"
+     },
+     "levels": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Levels"
+     },
+     "picture": {
+      "title": "Picture",
+      "type": "string"
+     },
+     "plays": {
+      "title": "Plays",
+      "type": "integer"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "game",
+     "title",
+     "picture",
+     "level",
+     "levels",
+     "plays",
+     "last_score",
+     "last_played"
+    ],
+    "title": "GameStanding",
+    "type": "object"
+   },
+   "GlobeDrawing": {
+    "description": "A dot on the globe (`Globe`, facing it and only to look at).",
+    "properties": {
+     "kind": {
+      "const": "globe",
+      "default": "globe",
+      "title": "Kind",
+      "type": "string"
+     },
+     "lat": {
+      "maximum": 90.0,
+      "minimum": -90.0,
+      "title": "Lat",
+      "type": "number"
+     },
+     "lon": {
+      "maximum": 180.0,
+      "minimum": -180.0,
+      "title": "Lon",
+      "type": "number"
+     }
+    },
+    "required": [
+     "lat",
+     "lon"
+    ],
+    "title": "GlobeDrawing",
     "type": "object"
    },
    "GridPicture": {
@@ -2882,6 +3468,77 @@
      "clips"
     ],
     "title": "Journey",
+    "type": "object"
+   },
+   "KeyDrawing": {
+    "description": "A yes/no key (`BranchingKey`, only to read).",
+    "properties": {
+     "key": {
+      "$ref": "#/components/schemas/KeyDrawingAsk"
+     },
+     "kind": {
+      "const": "key",
+      "default": "key",
+      "title": "Kind",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "KeyDrawing",
+    "type": "object"
+   },
+   "KeyDrawingAsk": {
+    "description": "A question of a key, with where yes and no lead.",
+    "properties": {
+     "ask": {
+      "title": "Ask",
+      "type": "string"
+     },
+     "no": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/KeyDrawingAsk"
+       },
+       {
+        "$ref": "#/components/schemas/KeyDrawingName"
+       }
+      ],
+      "title": "No"
+     },
+     "yes": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/KeyDrawingAsk"
+       },
+       {
+        "$ref": "#/components/schemas/KeyDrawingName"
+       }
+      ],
+      "title": "Yes"
+     }
+    },
+    "required": [
+     "ask",
+     "yes",
+     "no"
+    ],
+    "title": "KeyDrawingAsk",
+    "type": "object"
+   },
+   "KeyDrawingName": {
+    "description": "An end of a key: a name.",
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "KeyDrawingName",
     "type": "object"
    },
    "KindDetail": {
@@ -3671,6 +4328,104 @@
     "title": "Logged",
     "type": "object"
    },
+   "MadeRow": {
+    "description": "One round waiting in a set. `made` is the id \"Not this\" takes; the rest is what draws the round again\n(`/review/round`), where it can be played with nothing recorded.",
+    "properties": {
+     "area": {
+      "title": "Area",
+      "type": "string"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "made": {
+      "title": "Made",
+      "type": "string"
+     },
+     "mode": {
+      "title": "Mode",
+      "type": "string"
+     },
+     "negative": {
+      "title": "Negative",
+      "type": "boolean"
+     },
+     "new_since": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "New Since"
+     },
+     "review": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review"
+     },
+     "seed": {
+      "title": "Seed",
+      "type": "integer"
+     },
+     "sets": {
+      "title": "Sets",
+      "type": "integer"
+     },
+     "template_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Template Id"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "watch": {
+      "title": "Watch",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "made",
+     "mode",
+     "template_id",
+     "version",
+     "level",
+     "seed",
+     "area",
+     "watch",
+     "negative",
+     "review",
+     "sets",
+     "new_since"
+    ],
+    "title": "MadeRow",
+    "type": "object"
+   },
    "ManualIn": {
     "properties": {
      "parent": {
@@ -3697,11 +4452,28 @@
     "type": "object"
    },
    "MapPicture": {
-    "description": "A map drawn from its regions (0.98.0: Find the country, Find the continent), so a tap is the answer: the region\ntapped is the option chosen. `aspect` is its width over its height.",
+    "description": "A map drawn from its regions (0.98.0: Find the country, Find the continent), so a tap is the answer: the region\ntapped is the option chosen. `aspect` is its width over its height. `image` names strata-etch's picture of it\n(\"map:uk\"), which the board shows under the regions; where it is \"\", the board draws the regions themselves.",
     "properties": {
      "aspect": {
       "title": "Aspect",
       "type": "number"
+     },
+     "compass": {
+      "default": false,
+      "title": "Compass",
+      "type": "boolean"
+     },
+     "image": {
+      "default": "",
+      "title": "Image",
+      "type": "string"
+     },
+     "places": {
+      "items": {
+       "$ref": "#/components/schemas/MapPlace"
+      },
+      "title": "Places",
+      "type": "array"
      },
      "regions": {
       "items": {
@@ -3718,9 +4490,41 @@
     "required": [
      "title",
      "aspect",
-     "regions"
+     "regions",
+     "image",
+     "places",
+     "compass"
     ],
     "title": "MapPicture",
+    "type": "object"
+   },
+   "MapPlace": {
+    "description": "A place drawn on a map and not tapped: its picture, at a point in fractions of the map.",
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "picture": {
+      "title": "Picture",
+      "type": "string"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "y": {
+      "title": "Y",
+      "type": "number"
+     }
+    },
+    "required": [
+     "label",
+     "picture",
+     "x",
+     "y"
+    ],
+    "title": "MapPlace",
     "type": "object"
    },
    "MapRegion": {
@@ -4418,6 +5222,26 @@
       "title": "Candidates",
       "type": "array"
      },
+     "cue": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Cue"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "game": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GameOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "id": {
       "title": "Id",
       "type": "string"
@@ -4547,6 +5371,11 @@
    },
    "NextIn": {
     "properties": {
+     "games": {
+      "default": false,
+      "title": "Games",
+      "type": "boolean"
+     },
      "seq": {
       "maximum": 10000.0,
       "minimum": 0.0,
@@ -4571,6 +5400,88 @@
      "nickname"
     ],
     "title": "NicknameIn",
+    "type": "object"
+   },
+   "NotThisIn": {
+    "description": "Which round: by its made id, or by the decision that showed it (what the play screen knows).",
+    "properties": {
+     "decision": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision"
+     },
+     "made": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Made"
+     },
+     "note": {
+      "default": "",
+      "maxLength": 500,
+      "title": "Note",
+      "type": "string"
+     }
+    },
+    "title": "NotThisIn",
+    "type": "object"
+   },
+   "NotThisOut": {
+    "properties": {
+     "mode": {
+      "title": "Mode",
+      "type": "string"
+     },
+     "pulled": {
+      "title": "Pulled",
+      "type": "boolean"
+     },
+     "template_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Template Id"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     },
+     "withdrawn": {
+      "title": "Withdrawn",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "template_id",
+     "mode",
+     "pulled",
+     "withdrawn",
+     "version"
+    ],
+    "title": "NotThisOut",
     "type": "object"
    },
    "NumberLineDrawing": {
@@ -4852,16 +5763,23 @@
        {
         "discriminator": {
          "mapping": {
+          "array": "#/components/schemas/ArrayDrawing",
           "balance": "#/components/schemas/BalanceDrawing",
           "base_ten": "#/components/schemas/BaseTenDrawing",
           "bond": "#/components/schemas/BondDrawing",
           "book": "#/components/schemas/BookDrawing",
+          "circuit": "#/components/schemas/CircuitDrawing",
           "coins": "#/components/schemas/CoinsDrawing",
+          "daylight": "#/components/schemas/DaylightDrawing",
           "fill": "#/components/schemas/FillDrawing",
+          "food_web": "#/components/schemas/FoodWebDrawing",
+          "globe": "#/components/schemas/GlobeDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
+          "key": "#/components/schemas/KeyDrawing",
           "length": "#/components/schemas/LengthDrawing",
           "money": "#/components/schemas/MoneyDrawing",
           "number_line": "#/components/schemas/NumberLineDrawing",
+          "particles": "#/components/schemas/ParticleDrawing",
           "pictogram": "#/components/schemas/PictogramDrawing",
           "rekenrek": "#/components/schemas/RekenrekDrawing",
           "solid": "#/components/schemas/SolidDrawing",
@@ -4916,6 +5834,27 @@
          },
          {
           "$ref": "#/components/schemas/GroupsDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/ArrayDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/FoodWebDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/ParticleDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/DaylightDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/CircuitDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/GlobeDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/KeyDrawing"
          },
          {
           "$ref": "#/components/schemas/BookDrawing"
@@ -5435,6 +6374,49 @@
     "title": "PaintSwatch",
     "type": "object"
    },
+   "ParticleDrawing": {
+    "description": "Sixteen particles in a box, moving (`ParticleBox`): the states of matter as a thing to see.",
+    "properties": {
+     "arrangement": {
+      "enum": [
+       "pattern",
+       "jumbled"
+      ],
+      "title": "Arrangement",
+      "type": "string"
+     },
+     "kind": {
+      "const": "particles",
+      "default": "particles",
+      "title": "Kind",
+      "type": "string"
+     },
+     "motion": {
+      "enum": [
+       "vibrate",
+       "slide",
+       "fly"
+      ],
+      "title": "Motion",
+      "type": "string"
+     },
+     "spacing": {
+      "enum": [
+       "close",
+       "apart"
+      ],
+      "title": "Spacing",
+      "type": "string"
+     }
+    },
+    "required": [
+     "spacing",
+     "arrangement",
+     "motion"
+    ],
+    "title": "ParticleDrawing",
+    "type": "object"
+   },
    "PathEvent": {
     "description": "One move the player made along a learner's journey.",
     "properties": {
@@ -5842,16 +6824,23 @@
        {
         "discriminator": {
          "mapping": {
+          "array": "#/components/schemas/ArrayDrawing",
           "balance": "#/components/schemas/BalanceDrawing",
           "base_ten": "#/components/schemas/BaseTenDrawing",
           "bond": "#/components/schemas/BondDrawing",
           "book": "#/components/schemas/BookDrawing",
+          "circuit": "#/components/schemas/CircuitDrawing",
           "coins": "#/components/schemas/CoinsDrawing",
+          "daylight": "#/components/schemas/DaylightDrawing",
           "fill": "#/components/schemas/FillDrawing",
+          "food_web": "#/components/schemas/FoodWebDrawing",
+          "globe": "#/components/schemas/GlobeDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
+          "key": "#/components/schemas/KeyDrawing",
           "length": "#/components/schemas/LengthDrawing",
           "money": "#/components/schemas/MoneyDrawing",
           "number_line": "#/components/schemas/NumberLineDrawing",
+          "particles": "#/components/schemas/ParticleDrawing",
           "pictogram": "#/components/schemas/PictogramDrawing",
           "rekenrek": "#/components/schemas/RekenrekDrawing",
           "solid": "#/components/schemas/SolidDrawing",
@@ -5906,6 +6895,27 @@
          },
          {
           "$ref": "#/components/schemas/GroupsDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/ArrayDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/FoodWebDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/ParticleDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/DaylightDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/CircuitDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/GlobeDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/KeyDrawing"
          },
          {
           "$ref": "#/components/schemas/BookDrawing"
@@ -6025,6 +7035,31 @@
     "title": "Placed",
     "type": "object"
    },
+   "PlateDisplay": {
+    "description": "Things on one round plate, or an empty plate, which is how none at all is drawn.",
+    "properties": {
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 5,
+      "title": "Items",
+      "type": "array"
+     },
+     "kind": {
+      "const": "plate",
+      "default": "plate",
+      "title": "Kind",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "items"
+    ],
+    "title": "PlateDisplay",
+    "type": "object"
+   },
    "PlayerAttempt": {
     "description": "One round answered on the player: the browser's attempt, with what the player judged it at the time.",
     "properties": {
@@ -6140,6 +7175,16 @@
        }
       ],
       "title": "Snapshots"
+     },
+     "taps": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TapSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "tries": {
       "maximum": 100.0,
@@ -6281,75 +7326,6 @@
     "title": "Progress",
     "type": "object"
    },
-   "PromoteTrialIn": {
-    "properties": {
-     "expected_run_id": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Expected Run Id"
-     },
-     "expected_version": {
-      "anyOf": [
-       {
-        "minimum": 1.0,
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Expected Version"
-     },
-     "note": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Note"
-     },
-     "seeds": {
-      "anyOf": [
-       {
-        "maximum": 5000.0,
-        "minimum": 1.0,
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Seeds"
-     },
-     "verdict_reason": {
-      "default": "",
-      "enum": [
-       "",
-       "incorrect",
-       "unclear",
-       "too_hard",
-       "too_easy",
-       "looks_wrong",
-       "off_brief",
-       "not_needed",
-       "other"
-      ],
-      "title": "Verdict Reason",
-      "type": "string"
-     }
-    },
-    "title": "PromoteTrialIn",
-    "type": "object"
-   },
    "PublishIn": {
     "properties": {
      "note": {
@@ -6470,6 +7446,54 @@
     "title": "PublishOverlayOut",
     "type": "object"
    },
+   "PutBackIn": {
+    "properties": {
+     "made": {
+      "title": "Made",
+      "type": "string"
+     }
+    },
+    "required": [
+     "made"
+    ],
+    "title": "PutBackIn",
+    "type": "object"
+   },
+   "PutBackOut": {
+    "properties": {
+     "already": {
+      "title": "Already",
+      "type": "integer"
+     },
+     "mode": {
+      "title": "Mode",
+      "type": "string"
+     },
+     "restored": {
+      "title": "Restored",
+      "type": "integer"
+     },
+     "template_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Template Id"
+     }
+    },
+    "required": [
+     "template_id",
+     "mode",
+     "restored",
+     "already"
+    ],
+    "title": "PutBackOut",
+    "type": "object"
+   },
    "QRole": {
     "enum": [
      "primary",
@@ -6478,147 +7502,6 @@
     ],
     "title": "QRole",
     "type": "string"
-   },
-   "QuarantineTrialIn": {
-    "properties": {
-     "expected_run_id": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Expected Run Id"
-     },
-     "expected_version": {
-      "anyOf": [
-       {
-        "minimum": 1.0,
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Expected Version"
-     },
-     "meta": {
-      "anyOf": [
-       {
-        "additionalProperties": true,
-        "type": "object"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Meta"
-     },
-     "note": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Note"
-     },
-     "reason": {
-      "minLength": 1,
-      "title": "Reason",
-      "type": "string"
-     },
-     "verdict_reason": {
-      "default": "",
-      "enum": [
-       "",
-       "incorrect",
-       "unclear",
-       "too_hard",
-       "too_easy",
-       "looks_wrong",
-       "off_brief",
-       "not_needed",
-       "other"
-      ],
-      "title": "Verdict Reason",
-      "type": "string"
-     }
-    },
-    "required": [
-     "reason"
-    ],
-    "title": "QuarantineTrialIn",
-    "type": "object"
-   },
-   "QueuedTrialOut": {
-    "description": "One `perfect_review` revision awaiting a WIP-capped trial slot.",
-    "properties": {
-     "band": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Band"
-     },
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "is_live_refinement": {
-      "default": false,
-      "title": "Is Live Refinement",
-      "type": "boolean"
-     },
-     "queue_reason": {
-      "default": "",
-      "title": "Queue Reason",
-      "type": "string"
-     },
-     "review_provenance": {
-      "enum": [
-       "unreviewed_legacy",
-       "reviewed_with_findings",
-       "verified_clean"
-      ],
-      "title": "Review Provenance",
-      "type": "string"
-     },
-     "skill_served": {
-      "default": false,
-      "title": "Skill Served",
-      "type": "boolean"
-     },
-     "title": {
-      "title": "Title",
-      "type": "string"
-     },
-     "version": {
-      "minimum": 1.0,
-      "title": "Version",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "id",
-     "title",
-     "version",
-     "band",
-     "is_live_refinement",
-     "skill_served",
-     "queue_reason",
-     "review_provenance"
-    ],
-    "title": "QueuedTrialOut",
-    "type": "object"
    },
    "Rated": {
     "description": "One rating, as the log keeps it and an export carries it.",
@@ -6715,51 +7598,140 @@
     "title": "RatingIn",
     "type": "object"
    },
-   "RefinementBriefOut": {
-    "description": "Anonymized quarantine handoff brief ready for `strata-agent` `round_template` refinement.",
+   "RebuildIn": {
+    "description": "The night job by hand (the plan, night job step 12): `quick` makes again what no longer builds as it was made,\nfor every kind or for the one named; `full` is the whole night job. The third size, withdraw, is \"Not this\".",
     "properties": {
-     "quarantined_at": {
-      "title": "Quarantined At",
+     "size": {
+      "default": "quick",
+      "enum": [
+       "quick",
+       "full"
+      ],
+      "title": "Size",
       "type": "string"
      },
-     "reason": {
-      "title": "Reason",
+     "template": {
+      "anyOf": [
+       {
+        "maxLength": 300,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Template"
+     }
+    },
+    "title": "RebuildIn",
+    "type": "object"
+   },
+   "RebuildOut": {
+    "description": "The latest making of rounds, by the night or by hand: how far it is, and how it went.",
+    "properties": {
+     "at": {
+      "format": "date-time",
+      "title": "At",
       "type": "string"
      },
-     "samples": {
+     "carried": {
+      "default": 0,
+      "title": "Carried",
+      "type": "integer"
+     },
+     "dropped": {
+      "default": 0,
+      "title": "Dropped",
+      "type": "integer"
+     },
+     "failed": {
       "items": {
-       "$ref": "#/components/schemas/AnonymizedTrialSample"
+       "type": "string"
       },
-      "title": "Samples",
+      "title": "Failed",
       "type": "array"
      },
-     "stage": {
-      "enum": [
-       "calibration",
-       "ramp"
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "learners": {
+      "default": 0,
+      "title": "Learners",
+      "type": "integer"
+     },
+     "made": {
+      "default": 0,
+      "title": "Made",
+      "type": "integer"
+     },
+     "size": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
       ],
-      "title": "Stage",
-      "type": "string"
+      "title": "Size"
      },
-     "template_id": {
-      "title": "Template Id",
+     "state": {
+      "title": "State",
       "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "state",
+     "at",
+     "size",
+     "learners",
+     "made",
+     "carried",
+     "dropped",
+     "failed"
+    ],
+    "title": "RebuildOut",
+    "type": "object"
+   },
+   "RecordedOut": {
+    "properties": {
+     "clean": {
+      "title": "Clean",
+      "type": "integer"
      },
-     "version": {
-      "minimum": 1.0,
-      "title": "Version",
+     "dropped": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Dropped",
+      "type": "object"
+     },
+     "major": {
+      "title": "Major",
+      "type": "integer"
+     },
+     "minor": {
+      "title": "Minor",
+      "type": "integer"
+     },
+     "unknown": {
+      "title": "Unknown",
       "type": "integer"
      }
     },
     "required": [
-     "template_id",
-     "version",
-     "stage",
-     "reason",
-     "quarantined_at",
-     "samples"
+     "clean",
+     "minor",
+     "major",
+     "unknown",
+     "dropped"
     ],
-    "title": "RefinementBriefOut",
+    "title": "RecordedOut",
     "type": "object"
    },
    "Refused": {
@@ -6817,7 +7789,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@63",
+      "default": "utility@65",
       "title": "Policy",
       "type": "string"
      },
@@ -6890,6 +7862,89 @@
     "title": "ReplayOut",
     "type": "object"
    },
+   "Resume": {
+    "description": "The round held from before, still unanswered: play it as decision `seq` of this session.",
+    "properties": {
+     "last": {
+      "title": "Last",
+      "type": "boolean"
+     },
+     "next": {
+      "$ref": "#/components/schemas/Next"
+     },
+     "seq": {
+      "title": "Seq",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "seq",
+     "next",
+     "last"
+    ],
+    "title": "Resume",
+    "type": "object"
+   },
+   "Review": {
+    "description": "One finished review of a kit of made rounds. `rounds` are the ones the kit held: a round not named was not\nreviewed and stays due, so a kit cut short credits nothing it did not show.",
+    "properties": {
+     "findings": {
+      "items": {
+       "$ref": "#/components/schemas/Finding"
+      },
+      "title": "Findings",
+      "type": "array"
+     },
+     "model": {
+      "default": "",
+      "title": "Model",
+      "type": "string"
+     },
+     "rounds": {
+      "items": {
+       "$ref": "#/components/schemas/RoundRef"
+      },
+      "title": "Rounds",
+      "type": "array"
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
+     },
+     "solver_disagreed": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Solver Disagreed",
+      "type": "array"
+     },
+     "template_id": {
+      "title": "Template Id",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "template_id",
+     "version",
+     "rounds"
+    ],
+    "title": "Review",
+    "type": "object"
+   },
    "RingPicture": {
     "description": "A ring of cards, as strata-react's `CycleWheel` draws it (0.99.0: the seasons, a life cycle): `anchor` is the card\nfixed in the first slot, at the top, and the round's `places` are the other slots in the order round the ring, so the\narrangement is judged as any sequence is. `slots` counts the anchor's slot too.",
     "properties": {
@@ -6914,6 +7969,40 @@
      "slots"
     ],
     "title": "RingPicture",
+    "type": "object"
+   },
+   "RobotFrame": {
+    "properties": {
+     "facing": {
+      "enum": [
+       "north",
+       "east",
+       "south",
+       "west"
+      ],
+      "title": "Facing",
+      "type": "string"
+     },
+     "position": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "integer"
+       }
+      ],
+      "title": "Position",
+      "type": "array"
+     }
+    },
+    "required": [
+     "position",
+     "facing"
+    ],
+    "title": "RobotFrame",
     "type": "object"
    },
    "RollbackLiveIn": {
@@ -6993,10 +8082,10 @@
       "title": "Answer",
       "type": "string"
      },
-     "beat": {
+     "builder": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/BeatPicture"
+        "$ref": "#/components/schemas/SentenceTiles"
        },
        {
         "type": "null"
@@ -7039,8 +8128,10 @@
        {
         "discriminator": {
          "mapping": {
+          "arranged": "#/components/schemas/ArrangedDisplay",
           "groups": "#/components/schemas/GroupsDisplay",
           "picture_row": "#/components/schemas/PictureRowDisplay",
+          "plate": "#/components/schemas/PlateDisplay",
           "rows": "#/components/schemas/RowsDisplay",
           "sentence": "#/components/schemas/SentenceDisplay",
           "take_away": "#/components/schemas/TakeAwayDisplay"
@@ -7049,6 +8140,9 @@
         },
         "oneOf": [
          {
+          "$ref": "#/components/schemas/ArrangedDisplay"
+         },
+         {
           "$ref": "#/components/schemas/TakeAwayDisplay"
          },
          {
@@ -7056,6 +8150,9 @@
          },
          {
           "$ref": "#/components/schemas/PictureRowDisplay"
+         },
+         {
+          "$ref": "#/components/schemas/PlateDisplay"
          },
          {
           "$ref": "#/components/schemas/GroupsDisplay"
@@ -7081,16 +8178,23 @@
        {
         "discriminator": {
          "mapping": {
+          "array": "#/components/schemas/ArrayDrawing",
           "balance": "#/components/schemas/BalanceDrawing",
           "base_ten": "#/components/schemas/BaseTenDrawing",
           "bond": "#/components/schemas/BondDrawing",
           "book": "#/components/schemas/BookDrawing",
+          "circuit": "#/components/schemas/CircuitDrawing",
           "coins": "#/components/schemas/CoinsDrawing",
+          "daylight": "#/components/schemas/DaylightDrawing",
           "fill": "#/components/schemas/FillDrawing",
+          "food_web": "#/components/schemas/FoodWebDrawing",
+          "globe": "#/components/schemas/GlobeDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
+          "key": "#/components/schemas/KeyDrawing",
           "length": "#/components/schemas/LengthDrawing",
           "money": "#/components/schemas/MoneyDrawing",
           "number_line": "#/components/schemas/NumberLineDrawing",
+          "particles": "#/components/schemas/ParticleDrawing",
           "pictogram": "#/components/schemas/PictogramDrawing",
           "rekenrek": "#/components/schemas/RekenrekDrawing",
           "solid": "#/components/schemas/SolidDrawing",
@@ -7145,6 +8249,27 @@
          },
          {
           "$ref": "#/components/schemas/GroupsDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/ArrayDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/FoodWebDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/ParticleDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/DaylightDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/CircuitDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/GlobeDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/KeyDrawing"
          },
          {
           "$ref": "#/components/schemas/BookDrawing"
@@ -7243,6 +8368,11 @@
      },
      "mechanic": {
       "$ref": "#/components/schemas/Mechanic"
+     },
+     "miss": {
+      "default": "",
+      "title": "Miss",
+      "type": "string"
      },
      "mixer": {
       "anyOf": [
@@ -7404,12 +8534,12 @@
      "drawing",
      "map",
      "ring",
+     "builder",
      "chart",
      "grid",
      "stamps",
      "mixer",
      "experiment",
-     "beat",
      "ladder",
      "sequencer",
      "run",
@@ -7421,11 +8551,31 @@
      "pieces",
      "places",
      "done_feedback",
+     "miss",
      "tries",
      "read_aloud",
      "say_on_hover"
     ],
     "title": "Round",
+    "type": "object"
+   },
+   "RoundRef": {
+    "description": "What rebuilds one made round of a template version: its step and seed (a step sets its own tiles).",
+    "properties": {
+     "level": {
+      "title": "Level",
+      "type": "integer"
+     },
+     "seed": {
+      "title": "Seed",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "level",
+     "seed"
+    ],
+    "title": "RoundRef",
     "type": "object"
    },
    "RowsDisplay": {
@@ -7959,6 +9109,27 @@
     "title": "SentenceDisplay",
     "type": "object"
    },
+   "SentenceTiles": {
+    "description": "Words to build into a sentence (strata-react's `SentenceBuilder`): the round's `pieces` are the words, and the\ncapital letter and full stop, where on, are pieces the board draws itself. Its `places` are `slot-0` onwards.",
+    "properties": {
+     "capital": {
+      "default": false,
+      "title": "Capital",
+      "type": "boolean"
+     },
+     "stop": {
+      "default": false,
+      "title": "Stop",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "capital",
+     "stop"
+    ],
+    "title": "SentenceTiles",
+    "type": "object"
+   },
    "SequencerPicture": {
     "description": "A row of beats to switch on (0.102.0: Copy the rhythm), strata-react's `StepSequencer`. `target` is the rhythm to\nmake, a row of `#` (a beat) and `.` (a rest) to each line of the board; the pattern the learner leaves is an option's id\n(the rows joined by \"/\").",
     "properties": {
@@ -8047,6 +9218,16 @@
      "policy": {
       "title": "Policy",
       "type": "string"
+     },
+     "resume": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Resume"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "started_at": {
       "format": "date-time",
@@ -8664,43 +9845,6 @@
     "title": "Standing",
     "type": "object"
    },
-   "StartTrialIn": {
-    "properties": {
-     "meta": {
-      "anyOf": [
-       {
-        "additionalProperties": true,
-        "type": "object"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Meta"
-     },
-     "note": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Note"
-     },
-     "version": {
-      "minimum": 1.0,
-      "title": "Version",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "version"
-    ],
-    "title": "StartTrialIn",
-    "type": "object"
-   },
    "Started": {
     "properties": {
      "job": {
@@ -9232,6 +10376,79 @@
     "title": "TallyDrawing",
     "type": "object"
    },
+   "Tap": {
+    "description": "One tap that counted: when, and which tile.",
+    "properties": {
+     "at": {
+      "maximum": 3600000.0,
+      "minimum": 0.0,
+      "title": "At",
+      "type": "integer"
+     },
+     "tile": {
+      "maxLength": 256,
+      "title": "Tile",
+      "type": "string"
+     }
+    },
+    "required": [
+     "at",
+     "tile"
+    ],
+    "title": "Tap",
+    "type": "object"
+   },
+   "TapSummary": {
+    "description": "What the board saw of one round's taps. Absent on a round that keeps none (an arrangement, a template board,\nthe player, and every answer from before 0.128.0), which then gives no evidence of hurry either way.",
+    "properties": {
+     "opened": {
+      "anyOf": [
+       {
+        "maximum": 3600000.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Opened"
+     },
+     "pointer": {
+      "anyOf": [
+       {
+        "enum": [
+         "mouse",
+         "touch",
+         "pen"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pointer"
+     },
+     "shut": {
+      "default": 0,
+      "maximum": 1000.0,
+      "minimum": 0.0,
+      "title": "Shut",
+      "type": "integer"
+     },
+     "taps": {
+      "items": {
+       "$ref": "#/components/schemas/Tap"
+      },
+      "maxItems": 50,
+      "title": "Taps",
+      "type": "array"
+     }
+    },
+    "title": "TapSummary",
+    "type": "object"
+   },
    "Task": {
     "description": "A job or task row as an API answers it.",
     "properties": {
@@ -9434,6 +10651,20 @@
      "demo": {
       "title": "Demo"
      },
+     "frames": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/RobotFrame"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Frames"
+     },
      "highlight": {
       "items": {
        "type": "string"
@@ -9519,7 +10750,8 @@
      "message",
      "highlight",
      "demo",
-     "act_out"
+     "act_out",
+     "frames"
     ],
     "title": "TemplateCheckOut",
     "type": "object"
@@ -10476,57 +11708,6 @@
     "title": "Transfer",
     "type": "object"
    },
-   "TrialQueueOut": {
-    "description": "WIP-capped canary queue overview for `/kinds` and CLI inspection.",
-    "properties": {
-     "active": {
-      "items": {
-       "$ref": "#/components/schemas/ActiveTrialOut"
-      },
-      "title": "Active",
-      "type": "array"
-     },
-     "max_active": {
-      "minimum": 0.0,
-      "title": "Max Active",
-      "type": "integer"
-     },
-     "max_per_band": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Max Per Band"
-     },
-     "quarantined_briefs": {
-      "items": {
-       "$ref": "#/components/schemas/RefinementBriefOut"
-      },
-      "title": "Quarantined Briefs",
-      "type": "array"
-     },
-     "queued": {
-      "items": {
-       "$ref": "#/components/schemas/QueuedTrialOut"
-      },
-      "title": "Queued",
-      "type": "array"
-     }
-    },
-    "required": [
-     "max_active",
-     "max_per_band",
-     "active",
-     "queued",
-     "quarantined_briefs"
-    ],
-    "title": "TrialQueueOut",
-    "type": "object"
-   },
    "TrialSlotSnapshot": {
     "description": "Immutable session-start snapshot of an active canary trial slot for deterministic `utility@63+` replay.",
     "properties": {
@@ -11006,6 +12187,38 @@
     "title": "VoiceOut",
     "type": "object"
    },
+   "Wanted": {
+    "description": "The rounds of one template version waiting for a review. `rounds_arg` is them as `flashtap kinds kit --rounds`\ntakes them, so the reviewer's side builds no string of its own.",
+    "properties": {
+     "rounds": {
+      "items": {
+       "$ref": "#/components/schemas/RoundRef"
+      },
+      "title": "Rounds",
+      "type": "array"
+     },
+     "rounds_arg": {
+      "title": "Rounds Arg",
+      "type": "string"
+     },
+     "template_id": {
+      "title": "Template Id",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "template_id",
+     "version",
+     "rounds",
+     "rounds_arg"
+    ],
+    "title": "Wanted",
+    "type": "object"
+   },
    "Why": {
     "description": "Rationale codes (§15 \"validated item + rationale codes\"): what a decision is for.",
     "enum": [
@@ -11034,10 +12247,106 @@
      "taste_of_harder",
      "warm_up",
      "trial_calibration",
-     "trial_ramp"
+     "trial_ramp",
+     "made_ahead",
+     "as_stored",
+     "on_watch",
+     "gentle_opener",
+     "missed_before",
+     "same_after_miss",
+     "seen_again"
     ],
     "title": "Why",
     "type": "string"
+   },
+   "WithdrawnRow": {
+    "description": "One round a review withdrew. `made` is the id `restore` takes; the rest draws it again, as `tomorrow.MadeRow`.",
+    "properties": {
+     "area": {
+      "title": "Area",
+      "type": "string"
+     },
+     "barred": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Barred"
+     },
+     "findings": {
+      "items": {
+       "$ref": "#/components/schemas/FindingOut"
+      },
+      "title": "Findings",
+      "type": "array"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "made": {
+      "title": "Made",
+      "type": "string"
+     },
+     "mode": {
+      "title": "Mode",
+      "type": "string"
+     },
+     "reviewed_at": {
+      "format": "date-time",
+      "title": "Reviewed At",
+      "type": "string"
+     },
+     "seed": {
+      "title": "Seed",
+      "type": "integer"
+     },
+     "sets": {
+      "title": "Sets",
+      "type": "integer"
+     },
+     "template_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Template Id"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "made",
+     "mode",
+     "template_id",
+     "version",
+     "level",
+     "seed",
+     "area",
+     "sets",
+     "reviewed_at",
+     "findings",
+     "barred"
+    ],
+    "title": "WithdrawnRow",
+    "type": "object"
    },
    "flashtap__engine__outline__Step": {
     "description": "One step of a kind's difficulty, in a grown-up's words.",
@@ -12316,6 +13625,123 @@
     "summary": "Post Replay"
    }
   },
+  "/api/v1/games/{play_id}/decline": {
+   "post": {
+    "operationId": "post_game_decline_api_v1_games__play_id__decline_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "play_id",
+      "required": true,
+      "schema": {
+       "title": "Play Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GameOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Game Decline"
+   }
+  },
+  "/api/v1/games/{play_id}/end": {
+   "post": {
+    "operationId": "post_game_end_api_v1_games__play_id__end_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "play_id",
+      "required": true,
+      "schema": {
+       "title": "Play Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GameOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Game End"
+   }
+  },
+  "/api/v1/games/{play_id}/start": {
+   "post": {
+    "operationId": "post_game_start_api_v1_games__play_id__start_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "play_id",
+      "required": true,
+      "schema": {
+       "title": "Play Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GameOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Game Start"
+   }
+  },
   "/api/v1/kinds/status": {
    "get": {
     "description": "Every kind of round, draft or live, with the right answers it has had (a live kind is chosen for learners).",
@@ -12456,6 +13882,97 @@
      }
     },
     "summary": "Get Appraisal"
+   }
+  },
+  "/api/v1/learners/{learner_id}/games": {
+   "get": {
+    "operationId": "get_games_api_v1_learners__learner_id__games_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "learner_id",
+      "required": true,
+      "schema": {
+       "title": "Learner Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/GameStanding"
+         },
+         "title": "Response Get Games Api V1 Learners  Learner Id  Games Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Games"
+   }
+  },
+  "/api/v1/learners/{learner_id}/games/{slug}": {
+   "post": {
+    "operationId": "post_game_api_v1_learners__learner_id__games__slug__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "learner_id",
+      "required": true,
+      "schema": {
+       "title": "Learner Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "slug",
+      "required": true,
+      "schema": {
+       "title": "Slug",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GameOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Game"
    }
   },
   "/api/v1/learners/{learner_id}/journey": {
@@ -12624,6 +14141,252 @@
      }
     },
     "summary": "Get Talk"
+   }
+  },
+  "/api/v1/made/not-this": {
+   "post": {
+    "operationId": "made_not_this_api_v1_made_not_this_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NotThisIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NotThisOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Made Not This"
+   }
+  },
+  "/api/v1/made/put-back": {
+   "post": {
+    "operationId": "made_put_back_api_v1_made_put_back_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PutBackIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PutBackOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Made Put Back"
+   }
+  },
+  "/api/v1/made/rebuild": {
+   "get": {
+    "operationId": "made_rebuild_latest_api_v1_made_rebuild_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/RebuildOut"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "Response Made Rebuild Latest Api V1 Made Rebuild Get"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Made Rebuild Latest"
+   },
+   "post": {
+    "operationId": "made_rebuild_api_v1_made_rebuild_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RebuildIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RebuildOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Made Rebuild"
+   }
+  },
+  "/api/v1/made/reviews": {
+   "post": {
+    "operationId": "made_reviews_api_v1_made_reviews_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "items": {
+         "$ref": "#/components/schemas/Review"
+        },
+        "title": "Reviews",
+        "type": "array"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RecordedOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Made Reviews"
+   }
+  },
+  "/api/v1/made/reviews/due": {
+   "get": {
+    "operationId": "made_reviews_due_api_v1_made_reviews_due_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Wanted"
+         },
+         "title": "Response Made Reviews Due Api V1 Made Reviews Due Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Made Reviews Due"
+   }
+  },
+  "/api/v1/made/rounds": {
+   "get": {
+    "operationId": "made_rounds_api_v1_made_rounds_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/MadeRow"
+         },
+         "title": "Response Made Rounds Api V1 Made Rounds Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Made Rounds"
+   }
+  },
+  "/api/v1/made/withdrawn": {
+   "get": {
+    "operationId": "made_withdrawn_api_v1_made_withdrawn_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/WithdrawnRow"
+         },
+         "title": "Response Made Withdrawn Api V1 Made Withdrawn Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Made Withdrawn"
    }
   },
   "/api/v1/overlays": {
@@ -13755,40 +15518,29 @@
     "summary": "Get Template Capabilities"
    }
   },
-  "/api/v1/templates/trials": {
+  "/api/v1/templates/pictures": {
    "get": {
-    "operationId": "get_template_trials_api_v1_templates_trials_get",
+    "operationId": "get_template_pictures_api_v1_templates_pictures_get",
     "responses": {
      "200": {
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/TrialQueueOut"
+         "additionalProperties": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "title": "Response Get Template Pictures Api V1 Templates Pictures Get",
+         "type": "object"
         }
        }
       },
       "description": "Successful Response"
      }
     },
-    "summary": "Get Template Trials"
-   }
-  },
-  "/api/v1/templates/trials/rotate": {
-   "post": {
-    "operationId": "post_template_trials_rotate_api_v1_templates_trials_rotate_post",
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/TrialQueueOut"
-        }
-       }
-      },
-      "description": "Successful Response"
-     }
-    },
-    "summary": "Post Template Trials Rotate"
+    "summary": "Get Template Pictures"
    }
   },
   "/api/v1/templates/verify": {
@@ -14300,153 +16052,6 @@
      }
     },
     "summary": "Post Template Status"
-   }
-  },
-  "/api/v1/templates/{template_id}/trial": {
-   "post": {
-    "operationId": "post_template_start_trial_api_v1_templates__template_id__trial_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "template_id",
-      "required": true,
-      "schema": {
-       "title": "Template Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/StartTrialIn"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/TemplateSummary"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Post Template Start Trial"
-   }
-  },
-  "/api/v1/templates/{template_id}/trial/promote": {
-   "post": {
-    "operationId": "post_template_promote_trial_api_v1_templates__template_id__trial_promote_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "template_id",
-      "required": true,
-      "schema": {
-       "title": "Template Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/PromoteTrialIn"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/PublishOut"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Post Template Promote Trial"
-   }
-  },
-  "/api/v1/templates/{template_id}/trial/quarantine": {
-   "post": {
-    "operationId": "post_template_quarantine_trial_api_v1_templates__template_id__trial_quarantine_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "template_id",
-      "required": true,
-      "schema": {
-       "title": "Template Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/QuarantineTrialIn"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/TemplateSummary"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Post Template Quarantine Trial"
    }
   },
   "/api/v1/templates/{template_id}/versions": {

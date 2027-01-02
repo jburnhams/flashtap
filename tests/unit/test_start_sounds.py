@@ -1,9 +1,11 @@
 """Odd one out by start and Long or short oo, and their held-out forms (kinds/start_sounds.py)."""
 
+from dataclasses import replace
+
 import pytest
 
 from flashtap import distractors as dx
-from flashtap import lexicon, rounds
+from flashtap import lexicon, rounds, snapshots
 from flashtap.engine import pathway, policy
 from flashtap.mechanics import Mode
 from flashtap.templates.domains import start_sounds as ss
@@ -155,3 +157,64 @@ def test_a_letters_seed_keeps_its_answer_where_that_picture_is_still_used() -> N
         if not (first.aliases and first.ambiguous):
             assert answer == first
         assert not (answer.aliases and answer.ambiguous)
+
+
+def test_a_picture_confusable_with_a_word_of_unknown_sound_is_not_sorted_by_its_own(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The live list had no sounds for "mouse", so the rat drawn much like one was sorted under r."""
+    packaged = snapshots.load_picture_words()
+    silent = tuple(replace(w, onset="", segments=()) if w.id == "mouse" else w for w in packaged)
+    monkeypatch.setattr(snapshots, "load_picture_words", lambda: silent)
+    rat = next(t for t in lexicon.words.__wrapped__().everything if t.id == "rat")
+    assert rat.onsets == {"r"}
+    assert rat.start_unsure
+    assert rat.ambiguous
+
+
+def test_words_drawn_with_one_picture_count_as_names_of_it() -> None:
+    from flashtap.lexicon import Thing
+
+    def thing(word: str, picture: str, like: str = "") -> Thing:
+        onset = next(t.onset for t in lexicon.words().everything if t.id == like) if like else None
+        return Thing(id=word, picture=picture, word=word, category="things", onset=onset)
+
+    share = lexicon._share_pictures  # pyright: ignore[reportPrivateUsage]
+    father, dad, plane, aeroplane, fish = share(
+        (
+            thing("father", "p1", "fish"),
+            thing("dad", "p1", "dog"),
+            thing("plane", "p2", "pig"),
+            thing("aeroplane", "p2"),  # no first sound given: still a second name
+            thing("fish", "p3", "fish"),
+        )
+    )
+    assert dad.onsets == {"d", "f"}
+    assert dad.ambiguous
+    assert dad.confusable(father)
+    assert plane.start_unsure
+    assert plane.ambiguous
+    assert aeroplane.onsets == {"p"}
+    assert not fish.ambiguous
+
+
+@pytest.mark.parametrize("top", [None, ss.SIMILAR])
+def test_the_odd_one_never_starts_like_another_name_of_a_picture_that_belongs(
+    monkeypatch: pytest.MonkeyPatch, top: int | None
+) -> None:
+    import random
+
+    from flashtap.templates import pool_pick
+
+    words = ss.starters()
+    f = next(t.onset for t in words if t.id == "fish")
+    assert f is not None
+    dads = tuple(replace(t, alias_onsets=(f,)) if t.onset and t.onset.phoneme == "d" else t for t in words)
+    monkeypatch.setattr(pool_pick, "starters", lambda: dads)
+    beside = 0
+    for seed in range(400):
+        scene = pool_pick._odd_start(random.Random(seed), top, 3, "")  # pyright: ignore[reportPrivateUsage]
+        same = [t for t, why in scene.shown if why]
+        beside += any(t.onset and t.onset.phoneme == "d" for t in same)
+        assert not any(t.onsets & scene.answer.onsets for t in same), seed
+    assert beside

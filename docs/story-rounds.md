@@ -51,6 +51,34 @@ Not mended by this: a part told from the middle of a story can still lean on wha
 
 A library may hold no story that can be told at an early place: "which came first" needs two events inside the part, and of the 69 stories only three can give that in two sentences. A step then takes the next place up (`_build_story_built`), so a small library still gets a round wherever some place above can build one (a library with no story for the kind at any place still has none) and a stored template can be saved (one could not, 1 January: the deployed library had none for its first step).
 
+## After the second review (1 January)
+
+The repaired drafts were reviewed again on the deployed machine. Two causes, each fixed in the generator:
+
+- **A count the story goes on to change.** Three buns in the basket, then one fell and an ant ate it, and "which are there more of" still keyed buns against two apples. `_compare` refuses a counted thing that a later sentence names beside a word of losing or gaining (`COUNT_CHANGES`); of the 69 stories measured, five are cut and eight kept. The list errs towards refusing ("one hat was dusty" cuts a story it need not).
+- **"Right after" across a "because".** The reading lists a sentence's events as they are told, so in "she cried because it sank" the cause was keyed as what happened next. `_next` asks only of two events told in that order in two sentences, neither holding "because", "before" or "after".
+
+The whole review came to 131 findings over the 17 kinds, and every kind had at least one major one, so none went on watch. By cause (the counts are a rough grouping by hand, and add up to 131):
+
+| Cause | Findings (about) | What was done |
+|---|---|---|
+| Tiles and pieces are printed words or sentences, for a learner who cannot read yet (every arranged kind, and the kinds whose tiles are events or sentences) | 30 | Not fixed. Each tile says its words on mouse over, but the reviewer holds the skill to "with pictures". Things and places have pictures in strata-etch; events and sentences have none. Needs a decision: pictures for events, or these kinds move to a later band. |
+| The story is too long for the band: six to twelve sentences at the steps that tell a whole story, with sums in it, and a step that adds a tile and a longer story together | 25 | Not fixed here: it is the stories. The ladder tells one or two sentences first, but the kinds that need the whole story start there, and the shortest third of the live stories is still long. Needs shorter stories written for the first bands. |
+| The story's picture says something else: four socks drawn for two, the kite still in the tree | 15 | `change` no longer shows the picture (`UNPICTURED`). The rest are the drawings, which are changed where they are made. |
+| Speaker marks on tiles and a "Go" button nobody explains | 12 | The board, not the generator: tile speakers are gone for a mouse in 0.163.0; "Go" is left. |
+| How a thing changed: the question named the start, so the other tile was the answer unheard | 2 | `_question` asks only "How is the kite at the end of the story?". |
+| "Which was not in the story?" with two tiles | 2 | Both steps of the kind have three tiles (`rounds.py`, and the draft). That it is a negative question at a first step is left: it is what the kind asks. |
+| A statement to judge that is the one sentence told, word for word | 1 | `_statements` leaves out a statement that is a sentence of the story, with its false twin. |
+| A wrong tile that is the fix of another problem in the same story | 1 | `_problem_fix` leaves those out. |
+| "Tap the missing word" over two-word tiles | 2 | The heading and the question say "words" then. |
+| The two wrong answers above | 3 | Fixed above. |
+| Wrong-tap feedback only says the question again | 6 | Left: it must not give the answer, and saying the sentence again would. |
+| A question in the present of a story told in the past; the same story at two steps; the right tile often second | 10 | Left: small pools and the reading's wording. |
+| A route or a first event the story does not settle; a feeling said of two characters at once | 5 | Left: the reading of the story, judged story by story. |
+| One of a kind: a word a learner may not know, tiles of uneven height, a last pair found by what is left, and the like | 17 | Left. |
+
+The owner's answers, the same evening: a short tile that is said aloud is fine as it is; stories are made simpler or their rounds start from a later band; a picture is redrawn or its story changed to match. So the drafts were edited (they are data, kept with the project and in the database, not here): the kinds that tell one or two sentences first keep those two steps at their own band and lose the steps that tell a whole story, until there are stories short enough; the kinds that need the whole story (change, first, not in the story, order, second or third, problem and fix, route, scene, cause) are placed a band later, at L1.1 (`scheduling.band_override`).
+
 ## Two kinds retired
 
 The reviews say of **Fix the story** (hear it twice, tap the changed sentence) that it is a memory test of two tellings and not following a story, and of **Which sentence said it** that it is answered by reading three printed sentences. Both are what the kind is, not a fault in how it is made. The owner retired them on 1 January 2027: they are in `rounds.DISABLED` (never offered or served, and gone from the web app's list; logged answers still read), and a live stored template of either is set aside (`engine/template_policy.py`). Their two stored drafts are still to be marked retired on the deployed machine.

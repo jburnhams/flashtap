@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { storyAnswerRound, storyHeardRound, storyFirstRound, storyWhoRound, storyTrueFalseRound, storyGapRound, storyOrdinalRound, storyCountRound, storyOrderRound, storyRouteRound, thSoundRound, sameThRound, readErRound, erWordForPictureRound, whichGroupRound, oddStartRound, ooSoundRound, sameStartRound, sameOoRound, matchNumberRound, framesAndNumbersRound, howManyMoreRound, frameForNumberRound, frameNeedsRound, orderSizesRound, sortInTwoRound, nextLongerRound, longOrShortRound, nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, moreOrSame, addMissing, countGroups, wordToNumber, robotTalk, oddRhyme, soundsPicture, wordForPicture, missingWord, sameSound, howManyCubes, whichBalance, howFull, nameCoin, morePence, nameShape3d, nameTurn, tallyCountRound, pictogramMostRound, pictogramReadRound, tensOnesRound, numberLineRound, groupsOfRound, arrayRound, particleRound, daylightRound, globeRound, circuitRound, keyRound, foodWebRound, sentenceRound, blocksForNumberRound, lineForNumberRound, tallyForNumberRound, signRound, whichTrueRound, sumGapRound, tenMoreRound, signWordsRound, makeBalanceRound, gapFilledRound, tenApartRound, countNoneRound, twoPartsRound, fiveAndRound, sameNumberGroupRound, emptyFrameRound, whichBondRound, fiveFrameRound, sameOrMoreRound, whatNextRound, payExactlyRound, missingInPatternRound, coinsTotalRound, oppositeOfRound, oppositeHeardRound, roundError, roundFor, storyQuestionRound, roundLoading, roundUnreachable, addGameDie, scatteredCount, circleOfDots, oddEvenLightBulbs, matchingHeard } from '../src/mocks/handlers'
+import { storyAnswerRound, storyHeardRound, storyFirstRound, storyWhoRound, storyTrueFalseRound, storyGapRound, storyOrdinalRound, storyCountRound, storyOrderRound, storyRouteRound, thSoundRound, sameThRound, readErRound, erWordForPictureRound, whichGroupRound, oddStartRound, ooSoundRound, sameStartRound, sameOoRound, matchNumberRound, framesAndNumbersRound, howManyMoreRound, frameForNumberRound, frameNeedsRound, orderSizesRound, sortInTwoRound, nextLongerRound, longOrShortRound, nextBreak, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, moreOrSame, addMissing, countGroups, wordToNumber, robotTalk, oddRhyme, soundsPicture, wordForPicture, missingWord, sameSound, howManyCubes, whichBalance, howFull, nameCoin, morePence, nameShape3d, nameTurn, tallyCountRound, pictogramMostRound, pictogramReadRound, tensOnesRound, numberLineRound, groupsOfRound, arrayRound, particleRound, daylightRound, globeRound, circuitRound, keyRound, foodWebRound, sentenceRound, blocksForNumberRound, lineForNumberRound, tallyForNumberRound, signRound, whichTrueRound, sumGapRound, tenMoreRound, signWordsRound, makeBalanceRound, gapFilledRound, tenApartRound, countNoneRound, emptyPlateRound, fullPlateRound, twoPartsRound, fiveAndRound, sameNumberGroupRound, emptyFrameRound, whichBondRound, fiveFrameRound, sameOrMoreRound, whatNextRound, payExactlyRound, missingInPatternRound, coinsTotalRound, oppositeOfRound, oppositeHeardRound, roundError, roundFor, storyQuestionRound, roundLoading, roundUnreachable, addGameDie, scatteredCount, circleOfDots, lineToCount, quickLookFive, whichIsPink, oddEvenLightBulbs, matchingHeard } from '../src/mocks/handlers'
 import { FOX } from '../src/mocks/learners'
 import { LookCount, WatchFirst } from '../play'
 import { AppAt } from './app-at'
@@ -36,11 +36,27 @@ export const WatchFirstExample: Story = { render: () => <div className="p-4"><Wa
 export const Missing: Story = { render: () => <AppAt route="/?mode=missing" /> }
 export const CountingScattered: Story = { render: () => <AppAt route="/?mode=counting" />, beforeEach: ({ msw }) => msw.use(scatteredCount) }
 export const CountingScatteredPhone: Story = { render: () => <AppAt route="/?mode=counting" />, beforeEach: ({ msw }) => msw.use(scatteredCount), tags: ['visual-phone'] }
+export const CountingInALine: Story = { render: () => <AppAt route="/?mode=counting" />, beforeEach: ({ msw }) => msw.use(lineToCount) }
 export const CountingDotsInACircle: Story = { render: () => <AppAt route="/?mode=counting" />, beforeEach: ({ msw }) => msw.use(circleOfDots) }
 /** A quick look while its pictures show (held on screen for the shot), and after they have gone, with its one look
  * again. Its 3-2-1 is left out (`LookCount` 0), so the shot does not depend on when it is taken. */
 const quickLook = () => <LookCount.Provider value={0}><AppAt route="/?mode=quick_look" /></LookCount.Provider>
 export const QuickLook: Story = { render: quickLook, beforeEach: ({ msw }) => msw.use(quickLookStays) }
+/** A touch screen, and a voice that finishes at once, so the board opens and each tile has its speaker: no picture leaves
+ * its tile for it (the owner, 2027-01-01). A mouse hears a tile by coming over it, and has no speakers. */
+const touched: NonNullable<Story['beforeEach']> = ({ msw }) => {
+  msw.use(whichIsPink)
+  const { matchMedia } = window
+  const { speak } = window.speechSynthesis
+  window.matchMedia = query => (query === '(hover: hover)' ? { ...matchMedia.call(window, query), matches: false } : matchMedia.call(window, query))
+  window.speechSynthesis.speak = said => { setTimeout(() => said.dispatchEvent(new Event('end'))) }
+  return () => { window.matchMedia = matchMedia; window.speechSynthesis.speak = speak }
+}
+export const PicturesWithSpeakers: Story = { render: () => <AppAt route="/?mode=matching" />, beforeEach: touched }
+export const PicturesWithSpeakersPhone: Story = { ...PicturesWithSpeakers, tags: ['visual-phone'] }
+/** The most a quick look shows: each as large as one alone would be. */
+export const QuickLookFive: Story = { render: quickLook, beforeEach: ({ msw }) => msw.use(quickLookFive) }
+export const QuickLookFivePhone: Story = { ...QuickLookFive, tags: ['visual-phone'] }
 export const QuickLookGone: Story = { render: quickLook, beforeEach: ({ msw }) => msw.use(quickLookGoes) }
 export const Listen: Story = { render: () => <AppAt route="/?mode=listen" /> }
 export const GiveANumber: Story = { render: () => <AppAt route="/?mode=give" /> }
@@ -199,6 +215,8 @@ export const FillTheGap: Story = { render: () => <AppAt route="/" />, beforeEach
 export const TenApart: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(tenApartRound) }
 // The early number kinds (0.58.0): zero, two parts, five and some more, the same number laid out two ways.
 export const HowManyEvenNone: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(countNoneRound) }
+export const HowManyOnAnEmptyPlate: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(emptyPlateRound) }
+export const HowManyOnAPlate: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(fullPlateRound) }
 export const TwoParts: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(twoPartsRound) }
 export const FiveAndSomeMore: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(fiveAndRound) }
 export const SameNumberSpreadOut: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(sameNumberGroupRound) }
@@ -222,9 +240,6 @@ export const PlayingAsFox: Story = { render: () => <AppAt route={`/?mode=mixed&l
 export const ChosenForFox: Story = { render: () => <AppAt route={`/?mode=next&learner=${FOX}`} /> }
 /** Chosen for them needs to know who is playing. */
 export const ChosenForNobody: Story = { render: () => <AppAt route="/?mode=next" /> }
-/** Every few rounds the learner picks the next activity: two picture tiles, their names said aloud. */
-export const ChoiceOfTwo: Story = { render: () => <AppAt route={`/?mode=next&learner=${FOX}`} />, beforeEach: ({ msw }) => msw.use(nextChoice) }
-export const ChoiceOfTwoPhone: Story = { render: () => <AppAt route={`/?mode=next&learner=${FOX}`} />, beforeEach: ({ msw }) => msw.use(nextChoice), tags: ['visual-phone'] }
 export const BreakOffered: Story = { render: () => <AppAt route={`/?mode=next&learner=${FOX}`} />, beforeEach: ({ msw }) => msw.use(nextBreak) }
 export const SessionOver: Story = { render: () => <AppAt route={`/?mode=next&learner=${FOX}`} />, beforeEach: ({ msw }) => msw.use(nextEnd) }
 /** The engine cannot be reached and no round of the kinds it chose is kept on this device. */
