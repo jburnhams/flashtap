@@ -79,7 +79,7 @@ def voice_build(job: Job) -> dict[str, Any]:
 
     def said(line: str) -> None:
         nonlocal done
-        done += 1
+        done += not line.startswith("FAILED")  # a clip that was not made is not progress
         report_progress(min(done, clips), clips, line)
 
     until = time.monotonic() + BUILD_S

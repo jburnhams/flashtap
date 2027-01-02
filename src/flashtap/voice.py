@@ -920,10 +920,13 @@ class Built(BaseModel):
 Speak = Callable[..., tuple[dict[str, Any], Any]]  # clients.models.run_with_provenance's shape
 
 
+SPEAK_S = 10 * 60.0  # a clip takes seconds; behind the GPU's longer work it waits, but not for ever with jobs behind it
+
+
 def _speak_default(text: str, **params: Any) -> tuple[dict[str, Any], Any]:
     from strata_python.clients import models
 
-    return models.run_with_provenance("speak", {**params, "text": text}, APP)
+    return models.run_with_provenance("speak", {**params, "text": text}, APP, timeout=SPEAK_S)
 
 
 def stale(c: Clip, now: RoleSettings | None) -> bool:
@@ -1063,7 +1066,8 @@ def _sent_lines(tr: Mapping[str, Any]) -> Iterable[str]:
 
     stim: Mapping[str, Any] = tr.get("stimulus") or {}
     options: list[Mapping[str, Any]] = tr.get("options") or []
-    tiles: list[Mapping[str, Any]] = [*options, *(tr.get("pieces") or []), *(tr.get("places") or [])]
+    shown = shown_tiles(str(tr.get("interaction") or ""), options)
+    tiles: list[Mapping[str, Any]] = [*shown, *(tr.get("pieces") or []), *(tr.get("places") or [])]
     yield from _cut(tr.get("say") or tr.get("prompt") or "")
     yield from _cut(tr.get("hear") or "")
     for o in options:

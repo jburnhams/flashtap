@@ -34,7 +34,8 @@ arrays and the rest, for the built-in kinds only.
   answer it could end up as; none is a tile, so none is voiced (`shown_tiles`). Make a pictogram alone had asked for
   413,868 lines since names were said on mouse-over (0.147.0). `src/flashtap/reviewkit.py` leaves them out too.
 - `src/flashtap/jobs.py`: a voice build stops after half an hour for the jobs behind it and goes on afterwards, and its
-  progress counts the clips that were there already. Tests: `tests/unit/test_jobs.py`, `tests/unit/test_builds.py`.
+  progress counts the clips that are there and not those that failed. One clip is waited for ten minutes at most.
+  Tests: `tests/unit/test_jobs.py`, `test_builds.py`, `test_made_voice.py`.
 
 ## 2027-01-01: a dot on the globe (0.171.0)
 

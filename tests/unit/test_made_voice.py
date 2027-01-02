@@ -137,6 +137,8 @@ def test_a_basket_round_says_every_count_it_can_be_given() -> None:
     )
     counts = ["You put 0 in the basket.", "You put 1 in the basket."]
     assert said == ["Put them in order.", *counts, "That’s too many.", "That’s not enough."]  # turns.ts placeFeedback
+    chart = _sent(interaction="build_chart", say_on_hover=True, options=[{"word": "1 leopard, 5 rams"}])
+    assert "1 leopard, 5 rams" not in voice.made_lines(chart)  # what a chart is judged by, never a tile
     assert "That’s too many." not in voice.made_lines(_sent())  # only where a count is given
 
 
