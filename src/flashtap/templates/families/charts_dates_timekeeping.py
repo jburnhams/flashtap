@@ -652,8 +652,9 @@ class DatesGenerator:
                 Place(id=ordinal, picture="", word=ordinal, takes=[f"{prefix}_{names[i].lower()}"], holds=1)
                 for ordinal, i in zip(dates.ORDINALS, run, strict=False)
             ]
-            # Two cards are left as they fell: never in order would mean always the other way round.
-            ordered_pieces = raw_pieces if k == 2 else unsolved(rng, raw_pieces, raw_places)
+            # Two cards too, though they are then always the other way round: no pile starts in its answer's order (the
+            # owner, `mechanics.looks_solved`), and two are only a first look at what ordering is.
+            ordered_pieces = unsolved(rng, raw_pieces, raw_places)
             level = dates.CUE_NONE if start + k > len(names) else p.cue
             built_pieces: list[BuiltPiece] = []
             captions: dict[str, str] = {}
