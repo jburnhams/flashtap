@@ -265,3 +265,40 @@ def test_a_kind_that_follows_another_says_so() -> None:
     assert reviewkit.template_dossier(after, 1, summary)["follows"]["id"] == "number_grid_choice"
     known = spec.model_copy(update={"id": "classification"})  # known from the start, with nothing in its extensions
     assert reviewkit.template_dossier(known, 1, summary)["follows"]["id"] == "odd_even"
+
+
+def test_a_template_kit_names_a_picture_as_the_board_draws_it_and_leaves_a_word_a_word(tmp_path: Path) -> None:
+    """Read as a printed word, "dog" was never asked what it shows, and two pictures of a dog passed in one round."""
+    kinds = syn.synthetic_templates_for_modes([Mode.WORD_FOR_PICTURE, Mode.SAME_PICTURE, Mode.READ_WORD])
+    blind = {}
+    for name, spec in kinds.items():
+        folder = reviewkit.make_template(spec, tmp_path, seeds=(1,), levels=(0,), store=voice.Store(tmp_path / "voice"))
+        blind[name] = json.loads((folder / "kit.json").read_text(encoding="utf-8"))["rounds"][0]["blind"]
+    above = {name: b["stimulus"]["show"] for name, b in blind.items()}
+    assert above["word_for_picture"].startswith("noto:")
+    assert above["same_picture"].startswith("noto:")
+    assert above["read_word"].isalpha()  # printed to be read
+    assert {o["picture"] for o in blind["word_for_picture"]["options"]} == {None}
+    assert all(o["picture"].startswith("noto:") for o in blind["same_picture"]["options"])
+
+
+def test_a_template_kit_names_the_pictures_of_pieces_and_places_too(tmp_path: Path) -> None:
+    (spec,) = syn.synthetic_templates_for_modes([Mode.PICTURE_TWINS]).values()
+    folder = reviewkit.make_template(spec, tmp_path, seeds=(1,), levels=(0,), store=voice.Store(tmp_path / "voice"))
+    blind = json.loads((folder / "kit.json").read_text(encoding="utf-8"))["rounds"][0]["blind"]
+    for part in ("pieces", "places"):
+        assert blind[part]
+        assert all(t["picture"].startswith("noto:") for t in blind[part]), part
+
+
+def test_a_template_kit_shows_nothing_where_the_board_has_no_artwork_to_draw(tmp_path: Path) -> None:
+    """The kit kept the name of a picture nobody has made, so a reviewer judged one the learner never sees."""
+    made = syn.synthetic_template(
+        "syn_no_art",
+        "flashtap.authored_choice",
+        params={"question": "Where does rain come from?", "answer": "clouds", "others": ["soil"]}
+        | {"picture": "diagram:nobody-has-drawn-this"},
+    )
+    folder = reviewkit.make_template(made, tmp_path, seeds=(1,), store=voice.Store(tmp_path / "voice"))
+    blind = json.loads((folder / "kit.json").read_text(encoding="utf-8"))["rounds"][0]["blind"]
+    assert blind["stimulus"]["show"] == ""

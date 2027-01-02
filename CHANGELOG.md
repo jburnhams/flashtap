@@ -1,5 +1,16 @@
 # Changelog
 
+## 2027-01-02: a review kit names a template's pictures as the board draws them (0.173.3)
+
+**The round reviewer read a template's picture of a dog as the printed word "dog", and so never asked what it shows**
+
+Found by scoring the reviewer on rounds the owner had reported: a round with two pictures of a dog passed.
+
+- `src/flashtap/reviewkit.py`: **new** `_as_drawn`, which gives a template round's tiles, and the picture above them, the
+  names the board draws them by (`noto:dog`). A word, letter or number to read stays as it is,
+  and artwork nobody has made yet is left out, as the board leaves it out.
+- `tests/unit/test_reviewkit.py`; `docs/round-review.md`; `pyproject.toml`, `uv.lock`: 0.173.3.
+
 ## 2027-01-02: the picture on the right is on the right among the tiles too (0.173.2)
 
 **"Which one is on the right?" had the same pictures as tiles below the row, shuffled, so the tile on the right could be marked wrong**
