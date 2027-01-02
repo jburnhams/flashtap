@@ -3035,6 +3035,35 @@
     "title": "GameStanding",
     "type": "object"
    },
+   "GlobeDrawing": {
+    "description": "A dot on the globe (`Globe`, facing it and only to look at).",
+    "properties": {
+     "kind": {
+      "const": "globe",
+      "default": "globe",
+      "title": "Kind",
+      "type": "string"
+     },
+     "lat": {
+      "maximum": 90.0,
+      "minimum": -90.0,
+      "title": "Lat",
+      "type": "number"
+     },
+     "lon": {
+      "maximum": 180.0,
+      "minimum": -180.0,
+      "title": "Lon",
+      "type": "number"
+     }
+    },
+    "required": [
+     "lat",
+     "lon"
+    ],
+    "title": "GlobeDrawing",
+    "type": "object"
+   },
    "GridPicture": {
     "description": "A grid with a robot, a goal, walls and pits (0.101.0: Steer the robot, Where does the robot end up), drawn above\nthe tiles by strata-react's `GridWorld`. The tiles are what the learner picks from; the grid is only the picture.",
     "properties": {
@@ -5744,6 +5773,7 @@
           "daylight": "#/components/schemas/DaylightDrawing",
           "fill": "#/components/schemas/FillDrawing",
           "food_web": "#/components/schemas/FoodWebDrawing",
+          "globe": "#/components/schemas/GlobeDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
           "key": "#/components/schemas/KeyDrawing",
           "length": "#/components/schemas/LengthDrawing",
@@ -5819,6 +5849,9 @@
          },
          {
           "$ref": "#/components/schemas/CircuitDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/GlobeDrawing"
          },
          {
           "$ref": "#/components/schemas/KeyDrawing"
@@ -6801,6 +6834,7 @@
           "daylight": "#/components/schemas/DaylightDrawing",
           "fill": "#/components/schemas/FillDrawing",
           "food_web": "#/components/schemas/FoodWebDrawing",
+          "globe": "#/components/schemas/GlobeDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
           "key": "#/components/schemas/KeyDrawing",
           "length": "#/components/schemas/LengthDrawing",
@@ -6876,6 +6910,9 @@
          },
          {
           "$ref": "#/components/schemas/CircuitDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/GlobeDrawing"
          },
          {
           "$ref": "#/components/schemas/KeyDrawing"
@@ -8151,6 +8188,7 @@
           "daylight": "#/components/schemas/DaylightDrawing",
           "fill": "#/components/schemas/FillDrawing",
           "food_web": "#/components/schemas/FoodWebDrawing",
+          "globe": "#/components/schemas/GlobeDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
           "key": "#/components/schemas/KeyDrawing",
           "length": "#/components/schemas/LengthDrawing",
@@ -8226,6 +8264,9 @@
          },
          {
           "$ref": "#/components/schemas/CircuitDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/GlobeDrawing"
          },
          {
           "$ref": "#/components/schemas/KeyDrawing"

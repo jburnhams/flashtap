@@ -682,6 +682,13 @@ export const daylightRound = http.get(at(paths.round), () => HttpResponse.json({
   drawing: { kind: 'daylight', position: 90 },
   options: ['north', 'south', 'same'].map(k => ({ ...roundFor('groups_of').options[0]!, id: k, picture: k, word: k, correct: k === 'north', distractor: k === 'north' ? '' : 'same_category', feedback: k === 'north' ? 'Yes! The north half leans towards the lamp.' : 'No, look which way the Earth leans.' })),
 }))
+/** A dot on the globe (`flashtap.globe`), in Africa. */
+export const globeRound = http.get(at(paths.round), () => HttpResponse.json({
+  ...roundFor('groups_of'), prompt: 'Which continent is the dot on?', say: 'Which continent is the dot on?', answer: 'Africa',
+  drawing: { kind: 'globe', lat: 10, lon: 20 },
+  options: ['Africa', 'Asia', 'Europe'].map(k => ({ ...roundFor('groups_of').options[0]!, id: k, picture: k, word: k, correct: k === 'Africa', distractor: k === 'Africa' ? '' : 'same_category', feedback: k === 'Africa' ? 'Yes! That is Africa.' : 'No, look at the shapes around the dot.' })),
+}))
+
 /** A circuit (`flashtap.circuit`): a whole loop with its switch off. */
 export const circuitRound = http.get(at(paths.round), () => HttpResponse.json({
   ...roundFor('groups_of'), prompt: 'Will the lamp light?', say: 'Will the lamp light?', answer: 'no',

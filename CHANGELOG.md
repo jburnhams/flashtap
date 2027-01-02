@@ -1,5 +1,15 @@
 # Changelog
 
+## 2027-01-01: a dot on the globe (0.171.0)
+
+**A round about continents and oceans on a real globe, not a flat map**
+
+- `src/flashtap/templates/globe.py` (`flashtap.globe@1`): the globe faces a dot, and one tap says land or sea, which
+  continent, or which ocean. The places are well inside what they are called.
+- `web/play/Board.tsx`: strata-etch draws the globe (`map:world ... view=globe centre=... dot=true`); without Etch,
+  strata-react's `Globe` does, with no turning buttons.
+- `web/package.json`: strata-react 3.26.5, whose `Globe` no longer paints sea as land from some sides.
+
 ## 2027-01-01: every place among the tiles wins as often as the next (0.170.0)
 
 **Trying the gentler number drafts at 400 rounds a step showed steps where the smallest tile was right up to three times in four**
