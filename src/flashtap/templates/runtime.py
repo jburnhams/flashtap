@@ -622,6 +622,17 @@ def drawable(ref: str) -> str | None:
     return restore_icon_prefix(ref)
 
 
+def drawn_chart(drawing: dict[str, Any]) -> dict[str, Any]:
+    """A block diagram or table with the artwork of each row's picture, and no picture where there is none yet; any other
+    drawing as it is. A chart's pictures are named inside its drawing, which nothing else looks into."""
+    if drawing.get("kind") not in ("blocks", "table"):
+        return drawing
+    rows = cast("list[dict[str, Any]]", drawing["rows"])
+    art = [drawable(row["picture"]) if row.get("picture") else None for row in rows]
+    bare = [{k: v for k, v in row.items() if k != "picture"} for row in rows]
+    return drawing | {"rows": [row | ({"picture": a} if a else {}) for row, a in zip(bare, art, strict=True)]}
+
+
 def says_names(b: BuiltTemplateRound, authored: bool) -> bool:
     """`quiet.names_said` of a round built from a template; `authored` is its step's own `say_on_hover`."""
     r = b.built
@@ -689,7 +700,8 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
         # Tiles drawn by the board itself (`authored_choice`'s `drawings`): a built-in kind's are set from `seen`.
         tile_drawings = cast("dict[str, dict[str, Any]]", stimulus.pop("option_drawings", None) or {})
         options = [
-            o.model_copy(update={"drawing": tile_drawings[o.id]}) if o.id in tile_drawings else o for o in options
+            o.model_copy(update={"drawing": drawn_chart(tile_drawings[o.id])}) if o.id in tile_drawings else o
+            for o in options
         ]
         pieces = [drawn_as(p, piece_pictures) for p in pieces]
         places = [drawn_as(p, place_pictures) for p in places]
@@ -726,6 +738,8 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
             for p, d in zip(pieces, seen.pieces, strict=True)
         ]
         places = [p.model_copy(update={"picture": d.picture}) for p, d in zip(places, seen.places, strict=True)]
+    if drawing := stimulus.get("drawing"):
+        stimulus["drawing"] = drawn_chart(cast("dict[str, Any]", drawing))
     return TemplateRoundOut(
         template_id=shared_out.template_id,
         template_version=shared_out.template_version,

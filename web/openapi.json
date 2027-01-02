@@ -459,7 +459,7 @@
      },
      "rows": {
       "items": {
-       "$ref": "#/components/schemas/PictogramRow"
+       "$ref": "#/components/schemas/CountedRow"
       },
       "maxItems": 6,
       "minItems": 1,
@@ -1312,6 +1312,37 @@
      "phonics"
     ],
     "title": "ContentSummary",
+    "type": "object"
+   },
+   "CountedRow": {
+    "description": "A column of a block diagram or a row of a table, with its picture for a learner who cannot read its name yet.",
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "picture": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Picture"
+     },
+     "value": {
+      "minimum": 0.0,
+      "title": "Value",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "label",
+     "value"
+    ],
+    "title": "CountedRow",
     "type": "object"
    },
    "Cue": {
@@ -10705,7 +10736,7 @@
      },
      "rows": {
       "items": {
-       "$ref": "#/components/schemas/PictogramRow"
+       "$ref": "#/components/schemas/CountedRow"
       },
       "maxItems": 8,
       "minItems": 1,

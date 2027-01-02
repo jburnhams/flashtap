@@ -7,8 +7,8 @@ import pytest
 from fastapi.testclient import TestClient
 from strata_python.templates import RoundTemplate, Step, StepAids, Wording
 
-from flashtap import jobs, picturecolours, voice
-from flashtap.mechanics import Mode
+from flashtap import jobs, picturecolours, rounds, voice
+from flashtap.mechanics import BlocksDrawing, Mode
 from flashtap.server.app import create_app, database, job_queue
 from flashtap.templates import native_body
 from flashtap.templates.registry import default_registry
@@ -143,3 +143,30 @@ def test_a_served_round_with_near_spellings_reads_no_tile(other: str, read: bool
     )
     served = built_round_to_api(build_template_round(None, made.id, seed=1, spec_override=made))
     assert (served.read_aloud, served.say_on_hover) == (read, read)
+
+
+def test_what_is_said_as_a_mouse_comes_over_a_chart_is_voiced() -> None:
+    rows = [{"label": "cats", "value": 5}, {"label": "guinea pigs", "value": 2}]
+    assert list(voice.chart_names({"drawing": {"kind": "blocks", "rows": rows}})) == ["cats", "guinea pigs"]
+    assert list(voice.chart_names({"drawing": {"kind": "pictogram", "rows": rows}})) == []
+    assert list(voice.chart_names({})) == []
+    template = syn.synthetic_template(
+        "syn_chart_names",
+        "flashtap.authored_choice",
+        params={
+            "question": "How many cats?",
+            "answer": "5",
+            "others": ["4"],
+            "drawing": {"kind": "blocks", "rows": rows},
+        },
+    )
+    made = build_template_round(None, template.id, level=0, seed=3, spec_override=template)
+    assert "guinea pigs" in set(voice.template_lines(made, template.steps[0]))
+    # a round made at night, and a built-in kind's round
+    stored = {"stimulus": {"drawing": {"kind": "blocks", "rows": rows}}, "say_on_hover": True}
+    assert "guinea pigs" in voice.made_lines({"template_round": stored})
+    with native_body.use_template_specs(syn.synthetic_templates_for_modes([Mode.BONDS_5])):
+        native = rounds.generate(Mode.BONDS_5, 4, 0)
+    chart = BlocksDrawing.model_validate({"kind": "blocks", "rows": rows})
+    drawn = native.model_copy(update={"drawing": chart, "say_on_hover": True})
+    assert "guinea pigs" in set(voice.round_lines(drawn))

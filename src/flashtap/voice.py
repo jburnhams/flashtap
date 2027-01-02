@@ -321,6 +321,8 @@ def round_lines(r: rounds.Round) -> Iterable[str]:
         yield from (RUN_GAP_SAID if p == "?" else p for p in r.run)
     if r.read_aloud or r.say_on_hover:  # each tile's word, said as Play reads the tiles in turn and on hover (0.32.0)
         yield from (t.word for t in (*shown_tiles(r.mechanic, r.options), *r.pieces, *r.places))
+        if r.drawing:
+            yield from chart_names({"drawing": r.drawing.model_dump()})
     if r.mechanic is Mechanic.GIVE_N:
         basket = r.places[0]
         for n in range(len(r.pieces) + 1):
@@ -513,6 +515,13 @@ def _button_words(at: object) -> Iterable[str]:
             yield from _button_words(each)
 
 
+def chart_names(stimulus: Mapping[str, Any]) -> Iterable[str]:
+    """What the columns of a block diagram or the rows of a table are called, said as a mouse comes over one."""
+    drawing = cast("Mapping[str, Any]", stimulus.get("drawing") or {})
+    if drawing.get("kind") in ("blocks", "table"):
+        yield from (str(row["label"]) for row in cast("list[dict[str, Any]]", drawing["rows"]))
+
+
 def unmade(store: "Store", texts: Iterable[str]) -> list[str]:
     """The lines of `texts` that no clip says, whole or in parts: what the browser's voice is saying instead."""
     have = store.read().clips
@@ -541,6 +550,7 @@ def template_lines(b: "BuiltTemplateRound", step: "Step") -> Iterable[str]:
         yield from (
             t.word for t in (*shown_tiles(b.spec.mechanics.interaction, r.options), *r.pieces, *r.places) if t.word
         )
+        yield from chart_names(r.stimulus)
     if b.spec.mechanics.interaction == Mechanic.GIVE_N and r.places:
         yield from (f"You put {n} in {r.places[0].word}." for n in range(len(r.pieces) + 1))
 
@@ -1082,6 +1092,7 @@ def _sent_lines(tr: Mapping[str, Any]) -> Iterable[str]:
     yield from (RUN_GAP_SAID if p == "?" else str(p) for p in stim.get("run") or ())
     if (tr.get("read_aloud") or tr.get("say_on_hover")) and not stim.get(QUIET_TILES):
         yield from (str(t.get("word") or "") for t in tiles)
+        yield from chart_names(stim)
     if stim.get("builder"):  # a sentence's word is said as it is picked up, whatever the aids (Board.tsx `onSayWord`)
         pieces: list[Mapping[str, Any]] = tr.get("pieces") or []
         yield from (str(p.get("word") or "") for p in pieces if p.get("id") not in (CAPITAL, STOP))

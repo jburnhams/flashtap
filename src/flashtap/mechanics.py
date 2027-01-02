@@ -25,12 +25,13 @@ six is a reversal, not a miscount).
 """
 
 import itertools
+from collections.abc import Sequence
 from enum import StrEnum
 from itertools import combinations, pairwise, product
 from random import Random
 from typing import Annotated, Any, Literal, Self
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from strata_python.contracts import ApiModel
 
 from flashtap import lessonmodes
@@ -808,11 +809,24 @@ class ThermometerDrawing(BaseModel):
         return self
 
 
+class CountedRow(PictogramRow):
+    """A column of a block diagram or a row of a table, with its picture for a learner who cannot read its name yet."""
+
+    picture: str | None = None
+
+    @field_validator("picture")
+    @classmethod
+    def _one_name(cls, v: str | None) -> str | None:
+        if v is not None and (":" not in v or any(c.isspace() for c in v)):
+            raise ValueError("`picture` is one name with its set, such as `noto:cat` or `picture:kite`.")
+        return v
+
+
 class BlocksDrawing(BaseModel):
     """A block diagram (`BlockDiagram`): a column of blocks for each thing counted, numbers up the side with `axis`."""
 
     kind: Literal["blocks"] = "blocks"
-    rows: list[PictogramRow] = Field(min_length=1, max_length=6)
+    rows: list[CountedRow] = Field(min_length=1, max_length=6)
     axis: bool = True
 
     @model_validator(mode="after")
@@ -827,7 +841,7 @@ class TableDrawing(BaseModel):
     """A simple table (`CountTable`): what was counted beside how many."""
 
     kind: Literal["table"] = "table"
-    rows: list[PictogramRow] = Field(min_length=1, max_length=8)
+    rows: list[CountedRow] = Field(min_length=1, max_length=8)
     headings: tuple[str, str]
 
     @model_validator(mode="after")
@@ -899,7 +913,7 @@ class ShapeDrawing(BaseModel):
         return self
 
 
-def _counted_once(rows: list[PictogramRow]) -> None:
+def _counted_once(rows: Sequence[PictogramRow]) -> None:
     if len({r.label for r in rows}) != len(rows):
         raise ValueError("Each thing in a chart is counted once: two rows have the same name.")
 

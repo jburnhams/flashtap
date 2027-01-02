@@ -37,7 +37,7 @@
 // learner who does not know what to do sees what to press.
 
 import { ArrowRight, Check } from 'lucide-react'
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type FocusEvent } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react'
 import { ArrayGrid, BlockDiagram, BranchingKey, CountTable, Ruler, Thermometer, CircuitBench, DaylightModel, FoodWeb, Globe, ParticleBox, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CueSign, CycleWheel, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FlatShape, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, ReadyLight, SayAgain, SayPicture, SentenceBuilder, CAPITAL_KEY, STOP_KEY, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useShowing, useSpeaking, type ChoiceState, type CueSignName, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type Taps, type TileGroup } from './round'
 import { Picture } from './Picture'
@@ -413,7 +413,7 @@ function Choose({ round, prompted = false, quiet = prompted, onNext, onAnswered 
       onPointerDown={() => { if (waiting) pressShut() }}
     >
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} title={staged ? round.lead.join(' ') : round.prompt} />
-      {(round.show || round.display || round.clock || round.fraction || round.drawing) && <Show round={done ? filled(round) : round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
+      {(round.show || round.display || round.clock || round.fraction || round.drawing) && <Show round={done ? filled(round) : round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} onHear={reading.hover} />}
       {/* Its room is kept once the round is over, so the board does not move when the light goes. */}
       <ReadyLight open={!waiting && seen && !settling} words={{ shut: 'Wait', open: 'Go' }} presses={shut} className={cn('justify-self-center', done && 'invisible')} />
       <div className={cn(staged && 'invisible')} inert={waiting} data-staged={staged || undefined} data-waiting={waiting || undefined} onFocus={sayFocused}>
@@ -716,14 +716,32 @@ function GroupView({ group, box }: { group: TileGroup; box: number }) {
 }
 
 /**
+ * Things on one line while they fit, and otherwise in even lines: four groups are two and two, never three and one alone
+ * (the owner, 2027-01-01). Each half goes to a line of its own only when the two do not fit, as strata-react's
+ * `BalancedRow` does. `whole` is the most that are not halved: three groups, or five things, as five are seen at a glance.
+ * `FitScreen` reads `data-pictures` to keep one from being left alone in a part that still wraps.
+ */
+function Evenly({ children, gap, whole }: { children: ReactNode[]; gap: string; whole: 3 | 5 }) {
+  const row = cn('inline-flex max-w-full flex-wrap items-center justify-center', gap)
+  if (children.length <= whole) return <span data-pictures className={row}>{children}</span>
+  const half = Math.ceil(children.length / 2)
+  return (
+    <span data-halves className={row}>
+      <Evenly gap={gap} whole={whole}>{children.slice(0, half)}</Evenly>
+      <Evenly gap={gap} whole={whole}>{children.slice(half)}</Evenly>
+    </span>
+  )
+}
+
+/**
  * A Take away round's pictures (0.36.0): every one there was, those taken away faded under a cross, so the learner sees
  * how many there were, how many went and how many are left. Crosses in place of the pictures taken away hid how many
  * there had been, and the sum asks for it first.
  */
 function TakeAwayView({ items }: { items: TakeAwayItem[] }) {
   return (
-    <div aria-hidden data-pictures className="type-picture picture-lead flex flex-wrap justify-center justify-self-center gap-x-3">
-      {items.map((item, i) =>
+    <div aria-hidden className="type-picture picture-lead flex justify-center justify-self-center">
+      <Evenly gap="gap-x-3" whole={5}>{items.map((item, i) =>
         item.gone ? (
           <span key={i} className="relative">
             <span className="opacity-40">{pictureNode(item.picture)}</span>
@@ -735,12 +753,13 @@ function TakeAwayView({ items }: { items: TakeAwayItem[] }) {
         ) : (
           <span key={i}>{pictureNode(item.picture)}</span>
         ),
-      )}
+      )}</Evenly>
     </div>
   )
 }
 
 const SPEAKER = 'noto:speaker-high-volume'
+const SLOT = 'noto:white-circle' // an empty place for a thing that is not there (calculation.py `SLOT`)
 
 /** Whether what the learner points with can come over a tile without pressing it: a mouse, not a finger. */
 const hovers = () => typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover)').matches
@@ -761,15 +780,17 @@ function showNode(show: string) {
   // A run of em spaces is one separator.
   const groups = show.split(/\u2003+/).map(group => group.split(' ').filter(Boolean))
   return (
-    <span className="inline-flex flex-wrap items-center justify-center gap-x-10">
-      {groups.map((group, g) => (
-        <span key={g} data-pictures className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-3">
-          {group.map((token, i) => (PICTURE_NAME.test(token)
-            ? <Picture key={i} name={token} label="" className="size-[1em]" />
-            : <span key={i} data-sign>{token}</span>))}
-        </span>
-      ))}
-    </span>
+    <Evenly gap="gap-x-10" whole={3}>
+      {groups.map((group, g) => (group.every(token => PICTURE_NAME.test(token))
+        ? <Evenly key={g} gap="gap-x-3" whole={5}>{group.map((token, i) => <Picture key={i} name={token} label="" className="size-[1em]" />)}</Evenly>
+        : (
+            <span key={g} data-pictures className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-3">
+              {group.map((token, i) => (PICTURE_NAME.test(token)
+                ? <Picture key={i} name={token} label="" className="size-[1em]" />
+                : <span key={i} data-sign>{token}</span>))}
+            </span>
+          )))}
+    </Evenly>
   )
 }
 
@@ -835,13 +856,16 @@ function GroupsView({ groups }: { groups: string[][] }) {
   // A size of their own: left to fill their box, pairs grew until their boxes stacked up and ran off the screen.
   // Five in a row, and many pairs, are small enough to fit a phone.
   const size = groups.flat().length <= 12 && groups.every(things => things.length <= 3) ? 'size-[3em]' : 'size-[2em]'
+  // An empty group keeps the room the biggest one takes, so its box is the same size with nothing in it.
+  const most = Math.max(...groups.map(things => things.length))
   return (
-    <div aria-hidden className="flex flex-wrap justify-center justify-self-center gap-3 type-title">
-      {groups.map((things, i) => (
-        <div key={i} className={cn('grid gap-1 rounded-surface border border-border p-2', GROUP_COLUMNS[things.length])}>
+    <div aria-hidden className="flex justify-center justify-self-center type-title">
+      <Evenly gap="gap-3" whole={3}>{groups.map((things, i) => (
+        <div key={i} data-group={things.length} className={cn('grid gap-1 rounded-surface border border-border p-2', GROUP_COLUMNS[things.length || most])}>
           {things.map((thing, j) => <span key={j} className="leading-none">{pictureNode(thing, size)}</span>)}
+          {things.length === 0 && Array.from({ length: most }, (_, j) => <span key={j} className={size} />)}
         </div>
-      ))}
+      ))}</Evenly>
     </div>
   )
 }
@@ -990,24 +1014,30 @@ export function PicturedBalance({ left, right, down, label, className }: { left:
 }
 
 /** An array on a tile at the scale of the largest beside it, in a square: sized by its own rows and columns, each tile
- * was a different height and its dots another size. The numbers are strata-react's `ArrayGrid` (dots 14 apart, 10 across). */
+ * was a different height and its dots another size. `flex`, not the grid's own `inline-flex`: that sits on a line of text,
+ * whose space below made the tile with the most rows taller than the rest. The numbers are strata-react's `ArrayGrid` (dots 14 apart, 10 across). */
 function ArrayTile({ rows, columns, among }: { rows: number; columns: number; among: readonly RoundDrawing[] }) {
   const across = (n: number) => n * 14 + 4
   const most = Math.max(...among.flatMap(d => (d.kind === 'array' ? [d.rows, d.columns] : [])))
   return (
     <span className="grid aspect-square w-full place-items-center">
-      <span className="block [&>div]:w-full [&_svg]:!w-full" style={{ width: `${(across(columns) / across(most)) * 100}%` }}>
+      <span className="block [&>div]:flex [&>div]:w-full [&_svg]:!w-full" style={{ width: `${(across(columns) / across(most)) * 100}%` }}>
         <ArrayGrid rows={rows} columns={columns} />
       </span>
     </span>
   )
 }
 
+/** A chart's rows as strata-react takes them: no picture is left out, not null. */
+const named = (rows: { label: string; value: number; picture?: string | null }[]) => rows.map(({ picture, ...row }) => (picture ? { ...row, picture } : row))
+
 /**
  * A measure, a coin or note, a 3-D shape or a turn (0.44.0, the server's `kinds/measures.py`), each drawn by its
  * strata-react component: on a tile, filling it, or as the big picture.
  */
-export function DrawingView({ drawing, label, className, among = [drawing] }: { drawing: RoundDrawing; label?: string; className?: string; among?: readonly RoundDrawing[] }) {
+export function DrawingView({ drawing, label, className, among = [drawing], onHear }: { drawing: RoundDrawing; label?: string; className?: string; among?: readonly RoundDrawing[]; onHear?: (name: string) => void }) {
+  const from = useContext(Addresses)
+  const artOf = (name: string) => from.picture(name) ?? undefined
   switch (drawing.kind) {
     case 'money':
       return <Money pence={drawing.pence} toScale={drawing.to_scale} label={label} className={className} />
@@ -1055,9 +1085,9 @@ export function DrawingView({ drawing, label, className, among = [drawing] }: { 
     case 'thermometer':
       return <Thermometer value={drawing.value} min={drawing.low} max={drawing.high} step={drawing.step} labelEvery={drawing.label_every} label={label} className={className} />
     case 'blocks':
-      return <BlockDiagram rows={drawing.rows} axis={drawing.axis} label={label} className={className} />
+      return <BlockDiagram rows={named(drawing.rows)} art={artOf} onHear={onHear} axis={drawing.axis} label={label} className={className} />
     case 'table':
-      return <CountTable rows={drawing.rows} headings={[drawing.headings[0], drawing.headings[1]]} label={label} className={className} />
+      return <CountTable rows={named(drawing.rows)} art={artOf} onHear={onHear} headings={[drawing.headings[0], drawing.headings[1]]} label={label} className={className} />
     case 'parts':
       return <FractionView fraction={drawing} label={label} className={className} />
     case 'shape':
@@ -1108,7 +1138,7 @@ export function DrawingView({ drawing, label, className, among = [drawing] }: { 
       )
     case 'array':
       if (!label) return <ArrayTile rows={drawing.rows} columns={drawing.columns} among={among} />
-      return <ArrayGrid rows={drawing.rows} columns={drawing.columns} label={label && `${drawing.rows} rows with ${drawing.columns} dots in each`} className={className} />
+      return <ArrayGrid rows={drawing.rows} columns={drawing.columns} label={label && `${drawing.rows} rows with ${drawing.columns} dots in each`} className={cn('items-center', className)} />
     case 'book':
       // Only to look at: its parts are buttons for a round that taps them (strata-react 2.4.3 `BookScene`), here the
       // answer is a tile, so the scene is `inert` and out of the Tab path.
@@ -1470,11 +1500,21 @@ function StepTheRhythm({ round, prompted = false, onNext, onAnswered }: { round:
   )
 }
 
-/** A number bond once its round is over: the right number in the empty box, so the learner sees the whole fact. */
+/** The empty places in a row of pictures (`noto:white-circle`), filled with the picture they are beside: only where there are
+ * as many as the answer says, so that a circle drawn for any other reason stays one. */
+function slotsFilled(items: string[], answer: number): string[] {
+  const thing = items.find(x => x !== SLOT && PICTURE_NAME.test(x))
+  return thing && items.filter(x => x === SLOT).length === answer ? items.map(x => (x === SLOT ? thing : x)) : items
+}
+
+/** A bond once its round is over: the right number in the empty box, or the things in the empty places, so the learner sees
+ * the whole fact. */
 function filled(round: Round): Round {
+  const right = Number(round.options.find(o => o.correct)!.word)
+  if (round.display?.kind === 'picture_row') return { ...round, display: { ...round.display, items: slotsFilled(round.display.items, right) } }
+  if (round.show.includes(` ${SLOT}`)) return { ...round, show: slotsFilled(round.show.split(' '), right).join(' ') }
   if (round.drawing?.kind !== 'bond') return round
-  const n = Number(round.options.find(o => o.correct)!.word)
-  return { ...round, drawing: { ...round.drawing, parts: round.drawing.parts.map(p => p ?? n) } }
+  return { ...round, drawing: { ...round.drawing, parts: round.drawing.parts.map(p => p ?? right) } }
 }
 
 /**
@@ -1483,7 +1523,7 @@ function filled(round: Round): Round {
  * them, then gone with their room kept so the tiles do not jump; back again (counted down and timed) whenever `again`
  * changes, after a wrong tap, and `peeks` times on its Look again button, which goes once used.
  */
-function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; again?: number; peeks?: number; onLook?: () => void; run?: RunReading }) {
+function Show({ round, again = 0, peeks = 0, onLook, run, onHear }: { round: Round; again?: number; peeks?: number; onLook?: () => void; run?: RunReading; onHear?: (name: string) => void }) {
   const voice = useVoice()
   const count = useContext(LookCount)
   // A coin, shape, glass, balance, length or arrow to read (0.44.0), named only by what it is, as reading it is the answer.
@@ -1491,7 +1531,7 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
   // shape, a glass or an arrow, which fill their square.
   // A bond filled in once its round is over says its numbers itself.
   const whole = round.drawing?.kind === 'bond' && !round.drawing.parts.includes(null) && round.drawing.whole !== null
-  if (round.drawing) return <DrawingView drawing={round.drawing} label={whole ? undefined : drawnAs(round.drawing)} className={cn('justify-self-center', SHOWN_WIDTH[round.drawing.kind])} />
+  if (round.drawing) return <DrawingView drawing={round.drawing} onHear={onHear} label={whole ? undefined : drawnAs(round.drawing)} className={cn('justify-self-center', SHOWN_WIDTH[round.drawing.kind])} />
   // What part is shaded (0.35.0): the shape to read, named only "A shape", as its fraction in words is the answer.
   if (round.fraction) return <FractionView fraction={round.fraction} label="A shape" className="w-48 justify-self-center" />
   if (round.clock) {
