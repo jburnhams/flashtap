@@ -833,8 +833,8 @@ const GROUP_COLUMNS: Record<number, string> = { 2: 'grid-cols-2', 5: 'grid-cols-
  */
 function GroupsView({ groups }: { groups: string[][] }) {
   // A size of their own: left to fill their box, pairs grew until their boxes stacked up and ran off the screen.
-  // Five in a row are small enough to fit a phone side by side.
-  const size = groups.every(things => things.length <= 3) ? 'size-[3em]' : 'size-[2em]'
+  // Five in a row, and many pairs, are small enough to fit a phone.
+  const size = groups.flat().length <= 12 && groups.every(things => things.length <= 3) ? 'size-[3em]' : 'size-[2em]'
   return (
     <div aria-hidden className="flex flex-wrap justify-center justify-self-center gap-3 type-title">
       {groups.map((things, i) => (

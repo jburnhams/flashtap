@@ -399,6 +399,8 @@ def test_a_long_line_numbers_only_the_ticks_it_has_room_for():
         ({"kind": "parts", "shape": "circle", "parts": 4, "shaded": [4]}, "parts from 0 to 3"),
         ({"kind": "shape", "shape": "square", "ratio": 2}, "a square has one shape"),
         ({"kind": "shape", "shape": "rectangle", "ratio": 1}, "ask for that, or stretch it"),
+        ({"kind": "shape", "shape": "ellipse", "ratio": 1}, "ask for that, or stretch it"),
+        ({"kind": "shape", "shape": "rhombus", "ratio": 1}, "ask for that, or stretch it"),
         ({"kind": "shape", "shape": "circle", "sides": 4}, "only for a `regular` shape"),
     ],
 )
