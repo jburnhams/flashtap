@@ -707,17 +707,18 @@ def _as_drawn(blind: dict[str, Any], b: "BuiltTemplateRound") -> None:
     """Name a template round's pictures as the board draws them (`noto:dog`), as a built-in kind's kit does.
 
     A generator names a picture without its set (`dog`), which a reviewer reads as that word printed: it then never asks
-    what the picture shows, and passes two pictures of a dog in one round. A tile with no picture keeps none."""
+    what the picture shows, and passes two pictures of a dog in one round. A tile with no picture keeps none, and one whose artwork is not made yet
+    loses its name, since the board draws nothing there."""
     from flashtap.templates.runtime import built_round_to_api
 
     board = built_round_to_api(b)
     for part, tiles in (("options", board.options), ("pieces", board.pieces), ("places", board.places)):
         for mine, drawn in zip(cast("list[dict[str, Any]]", blind.get(part) or []), tiles, strict=True):
-            if mine.get("picture") and drawn.picture:
+            if mine.get("picture"):
                 mine["picture"] = drawn.picture
     stimulus = cast("dict[str, Any]", blind.get("stimulus") or {})
-    if stimulus.get("show") and (shown := board.stimulus.get("show")):
-        stimulus["show"] = shown
+    if stimulus.get("show"):
+        stimulus["show"] = board.stimulus.get("show") or ""
 
 
 def make_template(

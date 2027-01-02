@@ -7,7 +7,8 @@
 Found by scoring the reviewer on rounds the owner had reported: a round with two pictures of a dog passed.
 
 - `src/flashtap/reviewkit.py`: **new** `_as_drawn`, which gives a template round's tiles, and the picture above them, the
-  names the board draws them by (`noto:dog`). A word, letter or number to read stays as it is.
+  names the board draws them by (`noto:dog`). A word, letter or number to read stays as it is,
+  and artwork nobody has made yet is left out, as the board leaves it out.
 - `tests/unit/test_reviewkit.py`; `docs/round-review.md`; `pyproject.toml`, `uv.lock`: 0.173.3.
 
 ## 2027-01-02: the picture on the right is on the right among the tiles too (0.173.2)

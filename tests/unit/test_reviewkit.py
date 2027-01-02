@@ -280,3 +280,25 @@ def test_a_template_kit_names_a_picture_as_the_board_draws_it_and_leaves_a_word_
     assert above["read_word"].isalpha()  # printed to be read
     assert {o["picture"] for o in blind["word_for_picture"]["options"]} == {None}
     assert all(o["picture"].startswith("noto:") for o in blind["same_picture"]["options"])
+
+
+def test_a_template_kit_names_the_pictures_of_pieces_and_places_too(tmp_path: Path) -> None:
+    (spec,) = syn.synthetic_templates_for_modes([Mode.PICTURE_TWINS]).values()
+    folder = reviewkit.make_template(spec, tmp_path, seeds=(1,), levels=(0,), store=voice.Store(tmp_path / "voice"))
+    blind = json.loads((folder / "kit.json").read_text(encoding="utf-8"))["rounds"][0]["blind"]
+    for part in ("pieces", "places"):
+        assert blind[part]
+        assert all(t["picture"].startswith("noto:") for t in blind[part]), part
+
+
+def test_a_template_kit_shows_nothing_where_the_board_has_no_artwork_to_draw(tmp_path: Path) -> None:
+    """The kit kept the name of a picture nobody has made, so a reviewer judged one the learner never sees."""
+    made = syn.synthetic_template(
+        "syn_no_art",
+        "flashtap.authored_choice",
+        params={"question": "Where does rain come from?", "answer": "clouds", "others": ["soil"]}
+        | {"picture": "diagram:nobody-has-drawn-this"},
+    )
+    folder = reviewkit.make_template(made, tmp_path, seeds=(1,), store=voice.Store(tmp_path / "voice"))
+    blind = json.loads((folder / "kit.json").read_text(encoding="utf-8"))["rounds"][0]["blind"]
+    assert blind["stimulus"]["show"] == ""
