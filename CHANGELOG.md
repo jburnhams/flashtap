@@ -1,5 +1,17 @@
 # Changelog
 
+## 2027-01-02: the picture on the right is on the right among the tiles too (0.173.2)
+
+**"Which one is on the right?" had the same pictures as tiles below the row, shuffled, so the tile on the right could be marked wrong**
+
+Found by the nightly round review, which withdrew the round.
+
+- `src/flashtap/templates/domains/position.py`, `src/flashtap/templates/families/fractions_measures_space.py`: Left and
+  right keeps its tiles in the row's order, and so does "Which one is between" with four pictures, where a wrong tile
+  could stand between the two named. Rounds already made keep the order they have.
+- `tests/unit/test_position.py`; `docs/content.md`; `AGENTS.md`, `pyproject.toml`, `uv.lock`: 0.173.2, and strata-python
+  1.18.10, whose checks let a question about a place keep its tiles in order.
+
 ## 2027-01-02: old voice jobs cannot hold up the night's rounds (0.173.1)
 
 **After the restart onto 0.173.0 the night job still waited behind two old voice builds**

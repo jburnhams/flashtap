@@ -1658,6 +1658,7 @@ def _row_tiles(
     choices: int,
     reveal: str,
     exclude: tuple[str, ...] = (),
+    as_row: bool = False,  # as in `position._tiles`
 ) -> list[BuiltOption]:
     pool = [*wrong, *((t, dx.RANDOM) for t in row if t is not answer and all(t is not w for w, _ in wrong))]
     pool = [(t, why) for t, why in pool if t[1] not in exclude]
@@ -1683,6 +1684,9 @@ def _row_tiles(
         for t, why in pool[: n - 1]
     ]
     rng.shuffle(tiles)
+    if as_row:
+        at = {t[1].removeprefix("the "): i for i, t in enumerate(row)}
+        tiles.sort(key=lambda o: at[o.id])
     return tiles
 
 
@@ -1757,6 +1761,11 @@ class RowPositionGenerator:
             return (position.QUEUE_SHORTEST if p.top is None else p.top) - 2
         return None
 
+    def answer_is_a_place(self, params: BaseModel) -> bool:
+        """The tiles keep the row's order (`_row_tiles`), so the verifier does not ask for the right one in every slot."""
+        p = cast(RowPositionParams, params)
+        return p.kind == "left_right" or (p.kind == "next_to" and p.top in {None, position.BETWEEN})
+
     def generate(
         self,
         ctx: VerificationContext,
@@ -1815,6 +1824,7 @@ class RowPositionGenerator:
             choices,
             f"It was {answer[1]}, {where}.",
             exclude,
+            as_row=True,
         )
         answer_id = answer[1].removeprefix("the ")
         return BuiltRound(
@@ -1855,7 +1865,8 @@ class RowPositionGenerator:
                 wrong.insert(0, (row[nbrs[0] if nbrs[1] == j else nbrs[1]], dx.OTHER_SIDE))
             elif len(nbrs) == 2:
                 exclude = (named[1], row[nbrs[0] if nbrs[1] == j else nbrs[1]][1])
-        options = _row_tiles(rng, row, answer, feedback, wrong, choices, f"It was {answer[1]}.", exclude)
+        as_row = level == position.BETWEEN and n > 3
+        options = _row_tiles(rng, row, answer, feedback, wrong, choices, f"It was {answer[1]}.", exclude, as_row=as_row)
         answer_id = answer[1].removeprefix("the ")
         return BuiltRound(
             prompt=prompt,

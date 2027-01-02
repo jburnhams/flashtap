@@ -4,11 +4,14 @@ the tiles never name the picture the question is about."""
 import random
 
 import pytest
+from strata_python.templates import Step, VerificationContext, Wording
 
 from flashtap import rounds
 from flashtap.engine import policy
 from flashtap.mechanics import Mode
 from flashtap.templates.domains import position
+from flashtap.templates.families.fractions_measures_space import RowPositionParams
+from flashtap.templates.registry import default_registry
 
 SEEDS = range(300)
 
@@ -37,6 +40,23 @@ def test_left_and_right_answer_is_the_picture_on_the_asked_side(top: int, seed: 
     else:
         side = "left" if "left" in b.prompt else "right"
         assert row.index(right.picture) == (0 if side == "left" else len(row) - 1)
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_tiles_never_put_a_wrong_picture_where_the_question_points(seed: int) -> None:
+    """The tiles are a row of pictures too: asked which is on the right, the tile on the right has to be right."""
+    gen = default_registry().get("flashtap.row_position", 1)
+    for top in (position.ENDS_OF_THREE, position.ENDS_OF_FOUR, position.BESIDE_NAMED):
+        for choices in (2, 3, 4):
+            b = position.left_right(random.Random(seed), choices, top)
+            offered = {o.picture for o in b.options}
+            assert [o.picture for o in b.options] == [p for p in _row(b) if p in offered]
+            step = Step(label="s", scaffolding="independent", choices=choices)
+            params = RowPositionParams(kind="left_right", top=top)
+            built = gen.generate(VerificationContext(), params, gen.DataModel(), Wording(), step, random.Random(seed))
+            assert [o.id for o in built.options] == [o.id for o in b.options]
+    b = position.next_to(random.Random(seed), 4, position.BETWEEN)
+    assert [o.picture for o in b.options] == _row(b)
 
 
 @pytest.mark.parametrize("top", [position.BETWEEN, position.NEXT_TO, position.NEXT_ON_SIDE])
