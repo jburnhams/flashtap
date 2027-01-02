@@ -2,6 +2,7 @@
 the tiles never name the picture the question is about."""
 
 import random
+from typing import Literal
 
 import pytest
 from strata_python.templates import Step, VerificationContext, Wording
@@ -10,7 +11,7 @@ from flashtap import rounds
 from flashtap.engine import policy
 from flashtap.mechanics import Mode
 from flashtap.templates.domains import position
-from flashtap.templates.families.fractions_measures_space import RowPositionParams
+from flashtap.templates.families.fractions_measures_space import RowPositionGenerator, RowPositionParams
 from flashtap.templates.registry import default_registry
 
 SEEDS = range(300)
@@ -57,6 +58,39 @@ def test_tiles_never_put_a_wrong_picture_where_the_question_points(seed: int) ->
             assert [o.id for o in built.options] == [o.id for o in b.options]
     b = position.next_to(random.Random(seed), 4, position.BETWEEN)
     assert [o.picture for o in b.options] == _row(b)
+    step = Step(label="s", scaffolding="independent", choices=4)
+    params = RowPositionParams(kind="next_to", top=position.BETWEEN)
+    built = gen.generate(VerificationContext(), params, gen.DataModel(), Wording(), step, random.Random(seed))
+    assert [o.id for o in built.options] == [o.id for o in b.options]
+
+
+def test_between_with_three_tiles_has_no_favourite_place() -> None:
+    """In the row's order the answer would always be the middle tile, and the verifier does not look (below)."""
+    gen = default_registry().get("flashtap.row_position", 1)
+    step = Step(label="s", scaffolding="independent", choices=3)
+    at = [0, 0, 0]
+    for seed in SEEDS:
+        params = RowPositionParams(kind="next_to")
+        built = gen.generate(VerificationContext(), params, gen.DataModel(), Wording(), step, random.Random(seed))
+        at[[o.correct for o in built.options].index(True)] += 1
+    assert min(at) > len(SEEDS) / 4
+
+
+@pytest.mark.parametrize(
+    ("kind", "top", "placed"),
+    [
+        ("left_right", None, True),
+        ("next_to", None, True),
+        ("next_to", position.BETWEEN, True),
+        ("next_to", position.NEXT_TO, False),
+        ("next_to", position.NEXT_ON_SIDE, False),
+        ("hop", None, False),
+    ],
+)
+def test_only_questions_whose_tiles_keep_the_row_are_excused_even_places(
+    kind: Literal["left_right", "next_to", "hop"], top: int | None, placed: bool
+) -> None:
+    assert RowPositionGenerator().answer_is_a_place(RowPositionParams(kind=kind, top=top)) is placed
 
 
 @pytest.mark.parametrize("top", [position.BETWEEN, position.NEXT_TO, position.NEXT_ON_SIDE])

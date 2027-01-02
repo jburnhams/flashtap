@@ -1762,7 +1762,10 @@ class RowPositionGenerator:
         return None
 
     def answer_is_a_place(self, params: BaseModel) -> bool:
-        """The tiles keep the row's order (`_row_tiles`), so the verifier does not ask for the right one in every slot."""
+        """The tiles keep the row's order (`_row_tiles`), so the verifier does not ask for the right one in every slot.
+
+        "Between" with three pictures is shuffled, but how many tiles there are is the step's, which this is not told, so
+        it is excused with four; `test_between_with_three_tiles_has_no_favourite_place` holds it to even places instead."""
         p = cast(RowPositionParams, params)
         return p.kind == "left_right" or (p.kind == "next_to" and p.top in {None, position.BETWEEN})
 
