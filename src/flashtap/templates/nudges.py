@@ -9,7 +9,7 @@ generator has to repeat it. The question and each nudge are whole sentences, so 
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import Any, Protocol, TypeVar, cast
 
@@ -192,7 +192,7 @@ def _with(value: Any, **changes: Any) -> Any:
     return value.model_copy(update=changes) if isinstance(value, BaseModel) else replace(value, **changes)
 
 
-def _wrong_line(option: _Option, question: str, nudge: str, slips: dict[str, str]) -> str:
+def _wrong_line(option: _Option, question: str, nudge: str, slips: Mapping[str, str] = SLIPS) -> str:
     feedback = option.feedback or "Not that one."  # a generator with no line would leave the tap unanswered
     hint = slips.get(option.distractor or "", nudge)
     if hint == DEFAULT and "again" in feedback:  # "count them again. … have another go … again"
