@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
+import { FlatShape } from 'strata-react'
+import { render } from '@testing-library/react'
 import { rounds } from '../../src/mocks/fixtures'
 import {
   blocksForNumberRound, blocksRound, jumpsRound, rulerRound, sameShapeRound, groupsOfTwoRound, arrayTilesRound, coinTilesRound, tableRound, thermometerRound, groupsOfRound, groupsSumRound, lineForNumberRound, numberLineRound, partsRound, pictogramCountRound,
@@ -41,13 +43,28 @@ describe('Pictures of how a number or a count is made', () => {
     ['a block diagram', blocksRound, 'img', 'A block diagram', '6'],
     ['a table', tableRound, 'table', 'A table', '2'],
     ['a shape in parts', partsRound, 'img', 'A shape', '1'],
-    ['a shape in another size', sameShapeRound, 'img', 'A shape', 'small square'],
+    ['a shape in another size', sameShapeRound, 'img', 'A shape with 4 equal sides and square corners', 'small square'],
   ] as const)('draws %s above the answers, named for what it is', async (_name, handler, role, label, right) => {
     server.use(handler)
     const { user } = openApp('/')
     expect(await screen.findByRole(role, { name: label })).toBeInTheDocument()
     await user.click(screen.getByRole('row', { name: new RegExp(`^${right}`) }))
     expect(within(screen.getByRole('row', { name: new RegExp(`^${right}`) })).getByText('Right')).toBeInTheDocument()
+  })
+
+  it('turns and stretches a shape, and says what is seen of it and not its name', async () => {
+    const shape = { kind: 'shape', shape: 'rectangle', sides: 5, ratio: 2, size: 100, rotate: 30 } as const
+    const plain = { ...shape, ratio: null, rotate: 0 }
+    const six = { ...shape, shape: 'regular', sides: 6, ratio: null } as const
+    const base = roundFor('number_line')
+    server.use(http.get('*/api/round', () => HttpResponse.json({ ...base, drawing: six, options: base.options.slice(0, 2).map((o, i) => ({ ...o, drawing: i ? plain : shape })) })))
+    openApp('/')
+    expect(await screen.findByRole('img', { name: 'A shape with 6 equal sides' })).toBeInTheDocument()
+    const [turned, still] = tiles().map(t => t.querySelector('svg')!)
+    const drawnWith = (rest: object) => render(<FlatShape shape="rectangle" {...rest} />).container.querySelector('svg')!.innerHTML
+    expect(turned!.innerHTML).toBe(drawnWith({ ratio: 2, rotate: 30 }))
+    expect(still!.innerHTML).toBe(drawnWith({}))
+    expect(new Set([drawnWith({}), drawnWith({ ratio: 2 }), drawnWith({ rotate: 30 })]).size).toBe(3)
   })
 
   it('draws the coins on every tile one size, whatever each has', async () => {

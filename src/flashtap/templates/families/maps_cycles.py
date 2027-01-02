@@ -327,10 +327,16 @@ def _squares(ask: str, side: int, choices: int | None, rng: random.Random) -> Bu
             target = rng.choice(sorted(at))
         drawn = [place(name, cell) for cell, name in at.items()]
         prompt = f"Which square is the {at[target]} in?"
-        # The squares beside it first: the same letter or the same number is the mistake to tell from the right one.
-        near = [c for c in cells if c != target and (c[0] == target[0]) != (c[1] == target[1])]
-        far = [c for c in cells if c != target and c not in near]
-        wrong_cells = [*rng.sample(near, len(near)), *rng.sample(far, len(far))][: max(1, (choices or 4) - 1)]
+        # One with the same letter and one with the same number first, so neither half of the name is enough by itself.
+        same_letter = [c for c in cells if c != target and c[0] == target[0]]
+        same_number = [c for c in cells if c != target and c[1] == target[1]]
+        first = [rng.choice(same_letter), rng.choice(same_number)]
+        rng.shuffle(first)
+        near = [c for c in (*same_letter, *same_number) if c not in first]
+        far = [c for c in cells if c[0] != target[0] and c[1] != target[1]]
+        wrong_cells = [*first, *rng.sample(near, len(near)), *rng.sample(far, len(far))]
+        # The same count as the round is recorded with when a step gives none, or a rebuilt round would lose tiles.
+        wrong_cells = wrong_cells[: (choices or rounds.MIN_CHOICES) - 1]
         offered = [target, *wrong_cells]
         rng.shuffle(offered)
         said = dict.fromkeys(cells, "No. Go down to find its letter, then across to find its number.")
@@ -359,7 +365,13 @@ def _squares(ask: str, side: int, choices: int | None, rng: random.Random) -> Bu
             for cell in offered
         ),
         answer=called(target),
-        key={"variant": "squares", "option": called(target), "distractors": wrong},
+        key={
+            "variant": "squares",
+            "option": called(target),
+            "distractors": wrong,
+            # A tap may come as a point on the plan, as on any map.
+            **({"regions": {g.id: [list(pt) for pt in g.points] for g in regions}} if regions else {}),
+        },
         stimulus={"map": picture.model_dump(mode="json")},
     )
 
@@ -402,7 +414,7 @@ class HotspotMapParams(BaseModel):
     def _map_named(self) -> HotspotMapParams:
         if (self.variant in ("compass", "squares")) == bool(self.map_id):
             raise ValueError("`compass` and `squares` take no `map_id`; every other variant needs one.")
-        if "side" in self.model_fields_set and self.variant != "squares":
+        if self.side != 2 and self.variant != "squares":  # 2 is what a saved template says when it says nothing
             raise ValueError("`side` is only for `squares`.")
         return self
 

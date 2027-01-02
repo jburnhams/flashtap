@@ -133,4 +133,12 @@ describe('A north-up plan', () => {
     expect(parseFloat(at('1').top)).toBeGreaterThan(parseFloat(at('2').top))
     expect(drawn.querySelectorAll('rect')).toHaveLength(4)
   })
+
+  it('says where each thing is by counting squares, for who cannot see them', () => {
+    const at = (x: number, y: number) => ({ x: x / 2.6, y: y / 2.6 })
+    const map = { ...plan, title: 'A plan in squares', compass: false, squares: { columns: 2, rows: 2 }, places: [{ label: 'tree', picture: 'noto:deciduous-tree', ...at(2, 1.6) }, { label: 'house', picture: 'noto:house', ...at(1, 0.6) }] }
+    render(<Board round={{ ...roundFor('find_country'), map }} onNext={() => {}} />, { wrapper: StrataQueryProvider })
+    expect(screen.getByRole('img', { name: 'tree, 2 across, 1 up' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'house, 1 across, 2 up' })).toBeInTheDocument()
+  })
 })

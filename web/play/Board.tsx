@@ -475,7 +475,7 @@ function MapPlaces({ map }: { map: NonNullable<Round['map']> }) {
   return (
     <>
       {map.places?.map(p => (
-        <span key={p.label} className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }}>
+        <span key={p.label} {...(map.squares && { role: 'img', 'aria-label': `${p.label}, ${squareOf(p, map.squares)}` })} className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }}>
           <Picture name={p.picture} label={p.label} className="size-12" />
         </span>
       ))}
@@ -491,6 +491,11 @@ function MapPlaces({ map }: { map: NonNullable<Round['map']> }) {
       )}
     </>
   )
+}
+
+/** Where a thing on a plan is, as it is counted off the plan: its square's name is the answer, so that is not said. */
+function squareOf({ x, y }: { x: number; y: number }, { columns, rows }: { columns: number; rows: number }) {
+  return `${Math.round(x * (columns + 0.6))} across, ${Math.round(rows + 0.6 - y * (rows + 0.6))} up`
 }
 
 /** A plan's squares: ruled lines, a letter under each column and a number beside each row, in the margins the server left (`maps_cycles.py` `SQUARES_LEFT`, `SQUARES_EDGE`). */
@@ -910,6 +915,30 @@ const DRAWN: Record<RoundDrawing['kind'], string> = {
   table: 'A table',
   parts: 'A shape',
   shape: 'A shape',
+}
+
+/** A shape shown by itself, by what can be seen of it: enough to match it by, without the name a round may ask for. */
+const SHAPE_SEEN: Record<Extract<RoundDrawing, { kind: 'shape' }>['shape'], string> = {
+  circle: 'A round shape',
+  ellipse: 'A round shape, longer one way',
+  semicircle: 'A shape with one straight side and one curved side',
+  square: 'A shape with 4 equal sides and square corners',
+  rectangle: 'A shape with 4 sides and square corners, longer one way',
+  triangle: 'A shape with 3 sides',
+  right_triangle: 'A shape with 3 sides and one square corner',
+  rhombus: 'A shape with 4 equal sides, leaning',
+  parallelogram: 'A shape with 4 sides, opposite sides equal, leaning',
+  trapezium: 'A shape with 4 sides, two of them parallel',
+  kite: 'A shape with 4 sides, two short and two long',
+  regular: 'equal sides',
+  star: 'points',
+}
+
+/** What a screen reader hears of a drawing shown above the answers: what it is, never what it shows. */
+function drawnAs(drawing: RoundDrawing) {
+  if (drawing.kind !== 'shape') return DRAWN[drawing.kind]
+  const seen = SHAPE_SEEN[drawing.shape]
+  return drawing.shape === 'regular' || drawing.shape === 'star' ? `A shape with ${drawing.sides} ${seen}` : seen
 }
 
 const CIRCUIT_PARTS = [
@@ -1461,7 +1490,7 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
   // shape, a glass or an arrow, which fill their square.
   // A bond filled in once its round is over says its numbers itself.
   const whole = round.drawing?.kind === 'bond' && !round.drawing.parts.includes(null) && round.drawing.whole !== null
-  if (round.drawing) return <DrawingView drawing={round.drawing} label={whole ? undefined : DRAWN[round.drawing.kind]} className={cn('justify-self-center', SHOWN_WIDTH[round.drawing.kind])} />
+  if (round.drawing) return <DrawingView drawing={round.drawing} label={whole ? undefined : drawnAs(round.drawing)} className={cn('justify-self-center', SHOWN_WIDTH[round.drawing.kind])} />
   // What part is shaded (0.35.0): the shape to read, named only "A shape", as its fraction in words is the answer.
   if (round.fraction) return <FractionView fraction={round.fraction} label="A shape" className="w-48 justify-self-center" />
   if (round.clock) {
