@@ -15,7 +15,8 @@ arrays and the rest, for the built-in kinds only.
   with strata-react, which has the first, second, fourth and fifth of them since the release this locks.
 - `src/flashtap/templates/runtime.py`: a template that is no built-in kind sends its tiles' drawings.
 - `web/play/fit.ts`: an amount ("6 cm") stays on one line however short. `web/play/Board.tsx`: a sum or an amount on a tile
-  is in the middle of it; it sat low, on the line of the tile's own larger type.
+  is in the middle of it; it sat low, on the line of the tile's own larger type. Tiles with one among them are all written at
+  the longest one's size: a lone "2p" beside "2p and 1p" filled its tile and pointed at the answer.
 - Tests, stories and baselines: **new** ones for the five pictures; those with a sum on their tiles moved up.
 - `docs/template-controls.md`, `web/openapi.json`, `web/src/api.generated.ts`.
 

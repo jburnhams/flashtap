@@ -336,6 +336,10 @@ def test_what_is_drawn_is_one_thing_and_whole(extra: dict[str, object], says: st
     [
         ({"kind": "jumps", "high": 10, "jumps": [{"start": 8, "end": 11}]}, "two numbers on the line"),
         ({"kind": "jumps", "high": 10, "jumps": [{"start": 3, "end": 3}]}, "two numbers on the line"),
+        (
+            {"kind": "jumps", "high": 10, "jumps": [{"start": 2, "end": 5}, {"start": 5, "end": 2}]},
+            "over each other",
+        ),
         ({"kind": "ruler", "length": 9, "start": 2}, "past the end"),
         ({"kind": "thermometer", "value": 31}, "not on a scale"),
         ({"kind": "blocks", "rows": [{"label": "Cats", "value": 13}]}, "at most 12"),

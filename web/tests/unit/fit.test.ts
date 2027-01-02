@@ -1,6 +1,6 @@
 import { fitGrid } from '../../play/fit'
 import { describe, expect, it } from 'vitest'
-import { promptSize, tileText, WRAPS_FROM, longestSharedWord, sharedWordSize } from '../../play/fit'
+import { longestSharedLine, promptSize, tileText, WRAPS_FROM, longestSharedWord, sharedWordSize } from '../../play/fit'
 
 describe('tileText: what a tile string is drawn as', () => {
   it.each([
@@ -53,6 +53,17 @@ describe('longestSharedWord', () => {
     expect(longestSharedWord(['b', 'dd'])).toBe(0)
     expect(longestSharedWord(['noto:cat', 'noto:dog-face'])).toBe(0)
     expect(longestSharedWord(['where'])).toBe(0)
+  })
+})
+
+describe('longestSharedLine', () => {
+  it('sizes a short amount as the longest sum beside it, so the odd one out is no clue', () => {
+    expect(longestSharedLine(['2p and 1p', '2p', '2p and 2p'])).toBe(9)
+    expect(longestSharedLine(['6 cm', '10 cm'])).toBe(5)
+  })
+  it('is 0 with no sum, or with a picture or a phrase among them', () => {
+    expect(longestSharedLine(['2', '12'])).toBe(0)
+    expect(longestSharedLine(['2p and 1p', 'noto:cat'])).toBe(0)
   })
 })
 

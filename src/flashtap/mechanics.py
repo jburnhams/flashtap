@@ -698,6 +698,8 @@ class JumpsDrawing(BaseModel):
         for j in self.jumps:
             if j.start == j.end or not all(self.low <= n <= self.high for n in (j.start, j.end)):
                 raise ValueError(f"A jump is between two numbers on the line, not {j.start} to {j.end}.")
+        if len({frozenset((j.start, j.end)) for j in self.jumps}) != len(self.jumps):
+            raise ValueError("Two jumps between the same two numbers would be drawn over each other.")
         return self
 
 

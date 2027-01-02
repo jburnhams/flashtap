@@ -40,6 +40,15 @@ export function longestSharedWord(pictures: readonly string[]): number {
   return new Set(lengths).size > 1 ? Math.max(...lengths) : 0
 }
 
+/** The length every tile of a question is sized as when one of them is a number sentence or an amount: the longest's. Sized
+ * by its own, a lone "2p" beside "2p and 1p" filled its tile and pointed at the answer. 0 when no tile is one, or when one
+ * is a picture or a phrase that wraps. */
+export function longestSharedLine(pictures: readonly string[]): number {
+  const kinds = pictures.map(tileText)
+  if (!kinds.includes('sentence') || !kinds.every(k => k === 'sentence' || k === 'plain')) return 0
+  return Math.max(...pictures.map(p => p.length))
+}
+
 /** The CSS font size of a word among tiles whose longest word has `n` letters (strata-react's own word rule, 140 / n of the tile's width). */
 export function sharedWordSize(n: number): string {
   return `min(var(--type-picture-size, 4.5rem), 75cqi, ${Math.round((140 / n) * 10) / 10}cqi)`
