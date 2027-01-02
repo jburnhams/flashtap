@@ -866,10 +866,25 @@ def test_first_sounds_can_keep_to_sounds_of_one_letter():
         assert len(body.pieces) == 5
 
 
+def test_first_sounds_can_start_with_one_letter_and_two_pictures():
+    onsets = {t.id: t.onset.grapheme for t in lexicon.words().everything if t.onset}
+    first = set[bool]()
+    for seed in range(200):
+        body = first_sounds(random.Random(seed), 2, 1)
+        (letter,) = body.places
+        assert len(body.pieces) == 2
+        assert len(letter.picture) == 1
+        starts = [onsets[p.id] == letter.picture for p in body.pieces]
+        assert sum(starts) == 1
+        assert letter.takes == [p.id for p, right in zip(body.pieces, starts, strict=True) if right]
+        first.add(starts[0])
+    assert first == {True, False}
+
+
 def test_first_sounds_asks_no_picture_that_fits_a_second_letter():
     unsure = {t.id for t in lexicon.words().everything if t.ambiguous}
     assert {"nut", "rat"} <= unsure  # also a peanut; drawn much like a mouse
-    for top in (0, None):
+    for top in (1, 0, None):
         for seed in range(300):
             assert not unsure & {p.id for p in first_sounds(random.Random(seed), 4, top).pieces}, seed
 

@@ -9,7 +9,7 @@ generator has to repeat it. The question and each nudge are whole sentences, so 
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import Any, Protocol, TypeVar, cast
 
@@ -125,7 +125,7 @@ SLIPS: dict[str, str] = {
     dx.LEFT_FOR_RIGHT: "Check which is left and which is right.",
     dx.MIRROR_COPIED: "A mirror turns the picture the other way round.",
     dx.SAME_RIME: "Listen to the first sound.",
-    dx.SAME_START: "Listen to the end of the word.",
+    dx.SAME_START: "It starts the same. Check the rest of the word.",
     dx.SPELT_ALIKE: "Look at each letter in turn.",
 }
 
@@ -192,9 +192,9 @@ def _with(value: Any, **changes: Any) -> Any:
     return value.model_copy(update=changes) if isinstance(value, BaseModel) else replace(value, **changes)
 
 
-def _wrong_line(option: _Option, question: str, nudge: str) -> str:
+def _wrong_line(option: _Option, question: str, nudge: str, slips: Mapping[str, str] = SLIPS) -> str:
     feedback = option.feedback or "Not that one."  # a generator with no line would leave the tap unanswered
-    hint = SLIPS.get(option.distractor or "", nudge)
+    hint = slips.get(option.distractor or "", nudge)
     if hint == DEFAULT and "again" in feedback:  # "count them again. … have another go … again"
         hint = "Look carefully, then have another go."
     return _nudged_feedback(feedback, question, hint)
@@ -207,8 +207,10 @@ def nudged[R: _Round](template_id: str, built: R, variant: str = "") -> R:
     nudge = NUDGES.get(template_id) or VARIANT_NUDGES.get(variant) or NUDGES.get(variant, DEFAULT)
     if "roman_clock" in (template_id, variant):
         nudge = _roman_hint(question)
+    # Here the wrong pictures start like each other, not like the answer, so the kind's own nudge is the true one.
+    slips = {} if "odd_start" in (template_id, variant) else SLIPS
     options = tuple(
-        _with(o, feedback=_wrong_line(o, question, nudge))
+        _with(o, feedback=_wrong_line(o, question, nudge, slips))
         if not o.correct and (not o.feedback or _is_bare(o.feedback))
         else o
         for o in built.options

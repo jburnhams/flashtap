@@ -232,10 +232,11 @@ def letter_box(rng: random.Random, choices: int) -> Body:
 
 
 FIRST_PAIRS = (2, 4)
+ONE_SOUND = 1  # First sounds' `top` for one letter and two pictures: the smallest way in
 
 
 def first_sounds(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    """`top` 0 keeps to sounds of one letter, for a learner who has not met sh and ch; otherwise each picture onto the letters of its first sound, with at least one sound written with two letters (ship on
+    """`top` 1 is one letter and two pictures, whatever `choices` says, so the first step is one thing to do. `top` 0 keeps to sounds of one letter, for a learner who has not met sh and ch; otherwise each picture onto the letters of its first sound, with at least one sound written with two letters (ship on
     sh). Listen and Sounds only ask for one-letter sounds or a sound heard alone; here the sound is in a word, and the
     first letter of a two-letter sound (s for ship) is offered when it can be, as the tempting wrong place."""
     words = [
@@ -244,9 +245,9 @@ def first_sounds(rng: random.Random, choices: int, top: int | None = None) -> Bo
         # a picture with two first sounds (a nut is a peanut, a rat may be a mouse) could go on either's letters
         if t.onset is not None and not t.ambiguous and t.category != "shapes"
     ]
-    k = max(FIRST_PAIRS[0], min(FIRST_PAIRS[1], choices))
-    size = 1 if top == 0 else 2
-    if top == 0:
+    k = 1 if top == ONE_SOUND else max(FIRST_PAIRS[0], min(FIRST_PAIRS[1], choices))
+    size = 1 if top in (0, ONE_SOUND) else 2
+    if size == 1:
         words = [t for t in words if t.onset and len(t.onset.grapheme) == 1]
     two = rng.choice(sorted((t for t in words if t.onset and len(t.onset.grapheme) == size), key=lambda t: t.id))
     chosen = [two]
@@ -279,6 +280,15 @@ def first_sounds(rng: random.Random, choices: int, top: int | None = None) -> Bo
         if t.onset
     ]
     rng.shuffle(places)
+    if k == 1:
+        return Body(
+            prompt="Put the picture that starts with this letter on it.",
+            say="Which picture starts with this letter? Put it on the letter.",
+            pieces=pieces,
+            places=places,
+            done_feedback="Yes! The picture is on its first sound.",
+            miss="Say each word and listen to its first sound.",
+        )
     return Body(
         prompt="Put a picture on the letters of its first sound.",
         say="Put a picture on each set of letters. Match its first sound. One picture is left over.",

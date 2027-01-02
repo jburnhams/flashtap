@@ -754,3 +754,19 @@ def test_a_word_to_count_has_two_sounds_or_more_and_the_first_ones_are_short(mon
         assert [t.word for t in ph._countable(ph.TWO_LETTER_SOUNDS)] == ["hair", "cow"]
     finally:
         ph._countable.cache_clear()
+
+
+def test_no_word_to_count_has_more_than_five_sounds(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The live words have "monster", six sounds, on the step that says up to five (review, 2027-01-01)."""
+
+    def word(w: str, *parts: str) -> lexicon.Thing:
+        sounds = tuple(GPC(grapheme=p, phoneme=p, example=w) for p in parts)
+        return lexicon.Thing(id=w, picture=w, word=w, category="things", article="a", onset=sounds[0], sounds=sounds)
+
+    words = (word("monster", "m", "o", "n", "s", "t", "er"), word("sister", "s", "i", "s", "t", "er"))
+    monkeypatch.setattr(ph, "_heard", lambda _top: words)
+    ph._countable.cache_clear()
+    try:
+        assert [t.word for t in ph._countable(ph.LONGER)] == ["sister"]
+    finally:
+        ph._countable.cache_clear()
