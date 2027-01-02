@@ -726,6 +726,15 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
             for p, d in zip(pieces, seen.pieces, strict=True)
         ]
         places = [p.model_copy(update={"picture": d.picture}) for p, d in zip(places, seen.places, strict=True)]
+    # A chart's pictures are named inside its drawing, which is otherwise passed on as it is.
+    chart = cast("dict[str, Any]", stimulus.get("drawing") or {})
+    if chart.get("kind") in ("blocks", "table"):
+        rows = cast("list[dict[str, Any]]", chart["rows"])
+        art = [drawable(row["picture"]) if row.get("picture") else None for row in rows]
+        bare = [{k: v for k, v in row.items() if k != "picture"} for row in rows]
+        stimulus["drawing"] = chart | {
+            "rows": [row | ({"picture": a} if a else {}) for row, a in zip(bare, art, strict=True)]
+        }
     return TemplateRoundOut(
         template_id=shared_out.template_id,
         template_version=shared_out.template_version,

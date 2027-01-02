@@ -1,5 +1,20 @@
 # Changelog
 
+## 2027-01-02: charts to read without reading, and rows that split evenly (0.174.0)
+
+**The review of 31 maths rounds found five faults in the drawing and not in the rounds**
+
+- `src/flashtap/mechanics.py`: **new** `CountedRow`: a column of a block diagram or a row of a table takes a `picture`, drawn with
+  its name. `templates/runtime.py` finds its artwork; `voice.py` (**new** `chart_names`) voices the names, which
+  `web/play/Board.tsx` says as a mouse comes over one.
+- `web/play/Board.tsx`: **new** `Evenly`: groups, and things to take away, that do not fit on one line split in even lines
+  (four groups were three and one alone; seven with some crossed out were one tall column). An empty group is as big
+  as the others. The empty places of a bond fill with its things once the round is over.
+- `web/scripts/review-shots.mjs`: two roads on a map no longer "overlap" because the boxes round their curves cross. A
+  road is reported only when most of its own line cannot be pressed.
+- strata-python 1.18.9 (odd or even sorting from one number), strata-react with pictures in its charts.
+- Tests for each; `web/openapi.json`, `web/src/api.generated.ts`.
+
 ## 2027-01-02: old voice jobs cannot hold up the night's rounds (0.173.1)
 
 **After the restart onto 0.173.0 the night job still waited behind two old voice builds**

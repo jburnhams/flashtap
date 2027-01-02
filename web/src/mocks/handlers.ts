@@ -664,7 +664,7 @@ const readFrom = (prompt: string, drawing: Round['drawing'], answer: string, oth
     const options = [...others, answer].sort().map(word => ({ ...(word === answer ? right : wrong), id: word, picture: word, word, feedback: word === answer ? `Yes! It is ${word}.` : `That is ${word}. Look again.`, reveal: word === answer ? `It was ${word}.` : '' }))
     return HttpResponse.json({ ...round, prompt, say: prompt, drawing, options, answer, choices: options.length })
   })
-const PETS = [{ label: 'Cats', value: 4 }, { label: 'Dogs', value: 6 }, { label: 'Fish', value: 2 }]
+const PETS = [{ label: 'Cats', value: 4, picture: 'noto:cat' }, { label: 'Dogs', value: 6, picture: 'noto:dog' }, { label: 'Fish', value: 2, picture: null }]
 export const jumpsRound = readFrom('Where do the jumps end?', { kind: 'jumps', low: 0, high: 10, label_every: 1, jumps: [4, 5, 6].map(start => ({ start, end: start + 1, label: '' })) }, '7', ['6', '8'])
 export const rulerRound = readFrom('How long is the ribbon?', { kind: 'ruler', length: 6, start: 0, ruler: 10, look: 'ribbon' }, '6 cm', ['5 cm', '7 cm'])
 export const thermometerRound = readFrom('How warm is it?', { kind: 'thermometer', value: 20, low: 0, high: 30, step: 5, label_every: 2 }, '20', ['10', '30'])
@@ -692,6 +692,10 @@ const drawnTiles = (prompt: string, tiles: [string, Round['drawing']][]) => http
 export const coinTilesRound = drawnTiles('Which makes 7p?', [['5p and 2p', { kind: 'coins', pence: [5, 2] }], ['5p', { kind: 'coins', pence: [5] }], ['three coins', { kind: 'coins', pence: [5, 1, 2] }]])
 export const arrayTilesRound = drawnTiles('Which is a square?', [['two by two', { kind: 'array', rows: 2, columns: 2 }], ['two by four', { kind: 'array', rows: 2, columns: 4 }], ['three by one', { kind: 'array', rows: 3, columns: 1 }]])
 const cats = (n: number) => Array.from({ length: n }, () => 'noto:cat')
+/** A Number line round redrawn with other things above its tiles, for how they are laid out. */
+const laidOut = (display: Round['display']) => http.get(at(paths.round), () => HttpResponse.json({ ...roundFor('number_line'), prompt: 'How many?', say: 'How many?', drawing: null, display }))
+export const takeAwaySevenRound = laidOut({ kind: 'take_away', items: cats(7).map((picture, i) => ({ picture, gone: i > 4 })) })
+export const emptyGroupRound = laidOut({ kind: 'groups', groups: [cats(2), cats(2), cats(2), []] })
 /** Groups of two to count, in boxes. */
 export const groupsOfTwoRound = http.get(at(paths.round), () => {
   const round = roundFor('number_line')

@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { fireEvent } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
 import { installFakeSpeech } from 'strata-react/testing'
-import { matchingHeard } from '../../src/mocks/handlers'
+import { matchingHeard, roundFor } from '../../src/mocks/handlers'
 import { server } from '../utils/server'
 import { openApp, screen, waitFor, within } from '../utils/render'
 
@@ -57,6 +58,24 @@ describe('Reading the tiles aloud', () => {
     expect(lit()).toEqual([]) // hovering ended the reading
     fireEvent.pointerEnter(tile('Monday'), { pointerType: 'touch' })
     expect(speech.texts().at(-1)).toBe('Friday')
+  })
+
+  it('says what a column of a block diagram is called as a mouse comes over it, once the question is said', async () => {
+    speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
+    const drawing = { kind: 'blocks', axis: true, rows: [{ label: 'Dogs', value: 6, picture: 'noto:dog' }, { label: 'Fish', value: 2 }] }
+    server.use(http.get('*/api/round', () => HttpResponse.json({ ...roundFor('number_line'), prompt: 'How many dogs?', say: 'How many dogs?', drawing, say_on_hover: true })))
+    openApp('/')
+    await waitFor(() => expect(speech.texts().at(-1)).toBe('How many dogs?'))
+    const dogs = () => document.querySelector('[data-column="Dogs"]')!
+    expect(dogs().querySelector('img')).toHaveAttribute('src', expect.stringContaining('dog'))
+    expect(document.querySelector('[data-column="Fish"] img')).toBeNull() // no picture of it yet: its name alone
+    fireEvent.pointerEnter(dogs(), { pointerType: 'mouse' })
+    expect(speech.texts().at(-1)).toBe('How many dogs?')
+    speech.finish()
+    await waitFor(() => {
+      fireEvent.pointerEnter(dogs(), { pointerType: 'mouse' })
+      expect(speech.texts().at(-1)).toBe('Dogs')
+    })
   })
 
   it('says a tile from its speaker without choosing it, for a touch screen', async () => {

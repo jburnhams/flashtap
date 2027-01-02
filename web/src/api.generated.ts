@@ -1577,7 +1577,7 @@ export interface components {
              */
             kind: "blocks";
             /** Rows */
-            rows: components["schemas"]["PictogramRow"][];
+            rows: components["schemas"]["CountedRow"][];
         };
         /**
          * BondDrawing
@@ -1941,6 +1941,18 @@ export interface components {
             phonics: components["schemas"]["PhonicsRow"][];
             /** Skills */
             skills: components["schemas"]["SkillRow"][];
+        };
+        /**
+         * CountedRow
+         * @description A column of a block diagram or a row of a table, with its picture for a learner who cannot read its name yet.
+         */
+        CountedRow: {
+            /** Label */
+            label: string;
+            /** Picture */
+            picture?: string | null;
+            /** Value */
+            value: number;
         };
         /**
          * Cue
@@ -5166,7 +5178,7 @@ export interface components {
              */
             kind: "table";
             /** Rows */
-            rows: components["schemas"]["PictogramRow"][];
+            rows: components["schemas"]["CountedRow"][];
         };
         /** TakeAwayDisplay */
         TakeAwayDisplay: {

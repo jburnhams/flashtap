@@ -291,6 +291,18 @@ def test_a_maths_picture_is_drawn_above_the_tiles() -> None:
     assert "show" not in (out.stimulus or {})  # the board draws one thing above the tiles
 
 
+@pytest.mark.parametrize("kind", ["blocks", "table"])
+def test_a_chart_reaches_the_board_with_the_pictures_it_has(kind: str) -> None:
+    rows = [
+        {"label": "cats", "value": 5, "picture": "noto:cat"},
+        {"label": "moons", "value": 2, "picture": "picture:nobody-has-drawn-this"},
+        {"label": "dogs", "value": 1},
+    ]
+    chart = {"kind": kind, "rows": rows} | ({"headings": ["Pet", "How many"]} if kind == "table" else {})
+    shown = _served({**COUNTED, "drawing": chart}).stimulus["drawing"]
+    assert [r.get("picture") for r in shown["rows"]] == ["noto:cat", None, None]
+
+
 def test_things_to_count_reach_the_board_with_their_picture_set() -> None:
     groups = {"kind": "groups", "groups": [["noto:cat", "noto:cat"], ["noto:dog"]]}
     assert _served({**COUNTED, "things": groups}).stimulus["display"] == groups
@@ -393,6 +405,7 @@ def test_a_long_line_numbers_only_the_ticks_it_has_room_for():
         ({"kind": "ruler", "length": 9, "start": 2}, "past the end"),
         ({"kind": "thermometer", "value": 31}, "not on a scale"),
         ({"kind": "blocks", "rows": [{"label": "Cats", "value": 13}]}, "at most 12"),
+        ({"kind": "blocks", "rows": [{"label": "Cats", "value": 1, "picture": "cat"}]}, "one name with its set"),
         ({"kind": "blocks", "rows": [{"label": "Cats", "value": 1}] * 2}, "same name"),
         ({"kind": "table", "headings": ["Pet", "How many"], "rows": [{"label": "Cats", "value": 1}] * 2}, "same name"),
         ({"kind": "table", "headings": ["Pet", "pet"], "rows": [{"label": "Cats", "value": 1}]}, "different headings"),

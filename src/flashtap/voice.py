@@ -513,6 +513,13 @@ def _button_words(at: object) -> Iterable[str]:
             yield from _button_words(each)
 
 
+def chart_names(stimulus: Mapping[str, Any]) -> Iterable[str]:
+    """What the columns of a block diagram or the rows of a table are called, said as a mouse comes over one."""
+    drawing = cast("Mapping[str, Any]", stimulus.get("drawing") or {})
+    if drawing.get("kind") in ("blocks", "table"):
+        yield from (str(row["label"]) for row in cast("list[dict[str, Any]]", drawing["rows"]))
+
+
 def unmade(store: "Store", texts: Iterable[str]) -> list[str]:
     """The lines of `texts` that no clip says, whole or in parts: what the browser's voice is saying instead."""
     have = store.read().clips
@@ -541,6 +548,7 @@ def template_lines(b: "BuiltTemplateRound", step: "Step") -> Iterable[str]:
         yield from (
             t.word for t in (*shown_tiles(b.spec.mechanics.interaction, r.options), *r.pieces, *r.places) if t.word
         )
+        yield from chart_names(r.stimulus)
     if b.spec.mechanics.interaction == Mechanic.GIVE_N and r.places:
         yield from (f"You put {n} in {r.places[0].word}." for n in range(len(r.pieces) + 1))
 

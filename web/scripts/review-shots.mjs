@@ -114,6 +114,9 @@ async function runRenderChecks(page) {
     })
 
     const isClipped = el => window.getComputedStyle(el).clipPath !== 'none'
+    // A road on a map is a curved line: two in one picture have boxes that cross wherever the lines themselves run. What
+    // counts is whether the line can be pressed, so that is checked below and its box is not.
+    const isLine = el => typeof el.getPointAtLength === 'function'
     for (let i = 0; i < controls.length; i += 1) {
       const a = controls[i]
       const ra = a.getBoundingClientRect()
@@ -121,7 +124,7 @@ async function runRenderChecks(page) {
         const b = controls[j]
         if (a.contains(b) || b.contains(a)) continue
         // Clipped Hotspots polygons share bounding-box corners while remaining disjoint; occlusion is checked below.
-        if (isClipped(a) || isClipped(b)) continue
+        if (isClipped(a) || isClipped(b) || isLine(a) || isLine(b)) continue
         const rb = b.getBoundingClientRect()
         const ox = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left)
         const oy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top)
@@ -136,6 +139,28 @@ async function runRenderChecks(page) {
             })
           }
         }
+      }
+    }
+
+    // A line that something else lies over for half its length or more: what a learner presses is often not it.
+    const POINTS = 40
+    for (const line of controls.filter(isLine)) {
+      const length = line.getTotalLength()
+      const onScreen = line.getScreenCTM()
+      if (!length || !onScreen) continue
+      let reached = 0
+      for (let i = 0; i < POINTS; i += 1) {
+        const at = line.getPointAtLength(((i + 0.5) / POINTS) * length).matrixTransform(onScreen)
+        if (at.x < 0 || at.y < 0 || at.x >= innerWidth || at.y >= innerHeight) { reached += 1; continue } // off the screen: nothing is hit there
+        const hit = document.elementFromPoint(at.x, at.y)
+        if (hit === line || line.contains(hit)) reached += 1
+      }
+      if (reached < POINTS / 2) {
+        issues.push({
+          code: 'OVERLAPPING_HIT_TARGETS',
+          severity: 'error',
+          message: `Line "${(line.getAttribute('aria-label') || '').trim().slice(0, 40)}" can be pressed on only ${Math.round((reached / POINTS) * 100)}% of its length.`,
+        })
       }
     }
 
