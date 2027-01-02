@@ -35,7 +35,8 @@ arrays and the rest, for the built-in kinds only.
   413,868 lines since names were said on mouse-over (0.147.0). `src/flashtap/reviewkit.py` leaves them out too.
 - `src/flashtap/jobs.py`: a voice build stops after half an hour for the jobs behind it and goes on afterwards, and its
   progress counts the clips that are there and not those that failed. One clip is waited for ten minutes at most.
-  Tests: `tests/unit/test_jobs.py`, `test_builds.py`, `test_made_voice.py`.
+  Tests: `tests/unit/test_jobs.py`, `test_builds.py`, `test_made_voice.py`;
+  `tests/fixtures/player-journey.json` no longer lists every time a clock can be set to.
 
 ## 2027-01-01: a dot on the globe (0.171.0)
 
