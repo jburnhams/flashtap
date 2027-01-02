@@ -8,7 +8,8 @@ import pytest
 from pydantic import ValidationError
 from strata_python.templates import Step, Wording
 
-from flashtap.mechanics import JumpsDrawing, LineJump
+from flashtap.mechanics import JumpsDrawing, LineJump, NumberLineDrawing
+from flashtap.templates.domains.structured import line_for_number, number_line
 from flashtap.templates.registry import default_registry
 from flashtap.templates.runtime import TemplateRoundOut, build_template_round, built_round_to_api
 from tests._synthetic import synthetic_template
@@ -330,6 +331,19 @@ def test_each_tile_may_be_drawn_and_keeps_its_name() -> None:
 def test_what_is_drawn_is_one_thing_and_whole(extra: dict[str, object], says: str) -> None:
     with pytest.raises(ValidationError, match=says):
         default_registry().get("flashtap.authored_choice", 1).ParamsModel.model_validate({**COUNTED, **extra})
+
+
+def test_a_line_is_judged_on_the_numerals_it_shows() -> None:
+    assert NumberLineDrawing(low=1, high=100, mark=6, label_every=5).label_every == 5  # 1, 6, ... 96: no 100
+    with pytest.raises(ValidationError, match="runs into the next"):
+        NumberLineDrawing(low=0, high=100, mark=5, label_every=5)  # 95 and 100 touch
+
+
+@pytest.mark.parametrize("top", [5, 10, 20, 37, 50, 99, 100])
+def test_lines_to_choose_from_can_be_drawn_at_every_length(top: int) -> None:
+    for seed in range(5):
+        assert line_for_number(random.Random(seed), 3, top).options
+        assert number_line(random.Random(seed), 3, top).drawing
 
 
 def test_a_long_line_numbers_only_the_ticks_it_has_room_for():

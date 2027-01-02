@@ -17,6 +17,8 @@ arrays and the rest, for the built-in kinds only.
 - `web/play/fit.ts`: an amount ("6 cm") stays on one line however short. `web/play/Board.tsx`: a sum or an amount on a tile
   is in the middle of it; it sat low, on the line of the tile's own larger type. Tiles with one among them are all written at
   the longest one's size: a lone "2p" beside "2p and 1p" filled its tile and pointed at the answer.
+- `src/flashtap/templates/domains/structured.py`: a line to choose from that goes to 100 is numbered in tens, as 95 and
+  100 touched in fives.
 - `src/flashtap/mechanics.py`: a number line, a length, a bond and a pictogram are refused when the board could not draw
   them, now that a template may write one; a long line numbers only the ticks it has room for.
 - `tests/unit/test_authored_choice.py`, `tests/unit/test_params_used.py`: the new parameters and what is refused.

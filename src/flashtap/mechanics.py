@@ -598,8 +598,10 @@ class BaseTenDrawing(BaseModel):
 
 
 def _numerals_fit(low: int, high: int, every: int) -> bool:
-    """Whether a numeral under every `every`th tick leaves each its own room: the line is 352 units long, a digit 8."""
-    return every * 352 >= (high - low) * (8 * len(str(high)) + 1)
+    """Whether a numeral under every `every`th tick from `low` clears the next: the line is 352 units long, a digit 8."""
+    shown = [len(str(n)) for n in range(low, high + 1, every)]  # only these: a line from 1 by fives never shows its 100
+    widest = max((a + b for a, b in pairwise(shown)), default=0)
+    return every * 352 >= (high - low) * (4 * widest + 1)
 
 
 def _every(line: dict[str, Any]) -> int:

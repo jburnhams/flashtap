@@ -315,7 +315,9 @@ def line_for_number(rng: random.Random, choices: int, top: int | None = None) ->
             rng,
             n,
             wrong,
-            lambda k: NumberLineDrawing(low=0, high=high, mark=k, label_every=1 if high <= 10 else 5),
+            lambda k: NumberLineDrawing(
+                low=0, high=high, mark=k, label_every=1 if high <= 10 else 5 if high < 100 else 10
+            ),
             f"The dot is on {word(n)}.",
             choices,
         ),

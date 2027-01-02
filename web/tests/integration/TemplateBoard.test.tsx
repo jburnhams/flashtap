@@ -29,6 +29,8 @@ describe('TemplateBoard', () => {
     mount(<TemplateBoard round={round} onNext={() => undefined} onAnswered={() => undefined} />)
     expect(within(screen.getByRole('img', { name: 'Jumps on a number line' })).getByText('+3')).toBeInTheDocument()
     expect(within(screen.getByRole('grid', { name: 'Choices' })).queryAllByText(sampleScienceRound.options![0]!.label)).toHaveLength(0)
+    const drawn = within(screen.getByRole('grid', { name: 'Choices' })).getAllByRole('img', { name: 'A 10 centimetre ruler', hidden: true })
+    expect(new Set(drawn.map(svg => svg.innerHTML)).size).toBe(round.options!.length) // a ribbon of its own length on each
   })
 
   it('maps option_match rounds onto Board, handles null pictures and optional fields, and respects still mode', async () => {
