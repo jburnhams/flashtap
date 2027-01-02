@@ -86,8 +86,11 @@ def _tiles(
     choices: int,
     reveal: str,
     exclude: tuple[str, ...] = (),
+    as_row: bool = False,
 ) -> list[Option]:
-    """The right tile and wrong ones, preferred slips first, then the rest of the row; shuffled."""
+    """The right tile and wrong ones, preferred slips first, then the rest of the row; shuffled, or `as_row` in the
+    row's own order. The tiles are a row of pictures too: asked which is on the right, a learner can fairly answer from
+    them, and shuffled they had the wrong picture there (the nightly review, 2027-01-02)."""
     pool = [*wrong, *((t, dx.RANDOM) for t in row if t is not answer and all(t is not w for w, _ in wrong))]
     pool = [(t, why) for t, why in pool if t[1] not in exclude]
     n = max(2, min(choices, MOST, len(row)))
@@ -95,6 +98,9 @@ def _tiles(
         _tile(t, False, f"No, that is {t[1]}.", why, "") for t, why in pool[: n - 1]
     ]
     rng.shuffle(tiles)
+    if as_row:
+        at = {t[1]: i for i, t in enumerate(row)}
+        tiles.sort(key=lambda o: at[o.word])
     return tiles
 
 
@@ -134,6 +140,7 @@ def left_right(rng: random.Random, choices: int, top: int | None = None) -> Body
         choices,
         f"It was {answer[1]}, {where}.",
         exclude,
+        as_row=True,
     )
     return Body(
         prompt=prompt,
@@ -176,7 +183,10 @@ def next_to(rng: random.Random, choices: int, top: int | None = None) -> Body:
             )  # the neighbour on the other side
         elif len(nbrs) == 2:  # two neighbours are right, so the other is never offered as a wrong tile
             exclude = (named[1], row[nbrs[0] if nbrs[1] == j else nbrs[1]][1])
-    tiles = _tiles(rng, row, answer, feedback, wrong, choices, f"It was {answer[1]}.", exclude)
+    # With three there is no wrong picture that could stand between the two named, and in order the middle would always be right.
+    tiles = _tiles(
+        rng, row, answer, feedback, wrong, choices, f"It was {answer[1]}.", exclude, as_row=step == BETWEEN and n > 3
+    )
     return Body(
         prompt=prompt,
         show=_show(row),
