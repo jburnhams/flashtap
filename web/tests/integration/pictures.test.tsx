@@ -4,6 +4,7 @@ import { paths } from '../../src/api'
 import { rounds } from '../../src/mocks/fixtures'
 import { server } from '../utils/server'
 import { render } from '@testing-library/react'
+import { pictureNode } from '../../play/Board'
 import { Picture } from '../../play/Picture'
 import { Addresses } from '../../play/pictures'
 import { addresses } from '../../src/pictures'
@@ -15,6 +16,11 @@ import { openApp, screen, within } from '../utils/render'
 const NAMES = ['noto:cat', 'noto:dog', 'noto:frog'] as const
 
 describe('Pictures by name on a tile', () => {
+  it('draws a sum on its own as one line, sized by its length', () => {
+    const { container } = render(<>{pictureNode('4 + 2 = 6')}</>)
+    expect(container.querySelector<HTMLElement>('.fit-line')?.style.getPropertyValue('--chars')).toBe('9')
+  })
+
   it('draws a catalogue name as the icon file, hidden from a screen reader', async () => {
     const round = rounds.left_right
     const named = { ...round, options: round.options.map((o, i) => ({ ...o, picture: NAMES[i % NAMES.length]! })) }
