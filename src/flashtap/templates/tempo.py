@@ -22,6 +22,11 @@ _PITCHES = (220.0, 262.0, 330.0)
 _BEATS, _MS, _VOLUME = 4, 150, 0.5
 
 
+def _count(step: Step) -> int:
+    """How many sounds a step compares."""
+    return min(max(step.choices or 2, 2), 3)
+
+
 class TempoCompareParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -68,7 +73,7 @@ class TempoCompareGenerator:
     ) -> BuiltRound:
         del ctx, data, wording
         p = cast("TempoCompareParams", params)
-        gaps = list(_GAPS[p.near][min(max(step.choices or 2, 2), 3)])
+        gaps = list(_GAPS[p.near][_count(step)])
         rng.shuffle(gaps)
         pitch = rng.choice(_PITCHES)
         tones = [
@@ -108,4 +113,4 @@ class TempoCompareGenerator:
 
     def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
         del params, data
-        return min(max(step.choices or 2, 2), 3)
+        return _count(step)

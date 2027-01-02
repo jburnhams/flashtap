@@ -717,18 +717,19 @@ def test_tempo_compare_keys_the_speed_asked_for() -> None:
     gen = default_registry().get("flashtap.tempo_compare", 1)
     ctx = build_verification_context()
     for ask, pick in (("faster", min), ("slower", max)):
-        for choices in (2, 3):
+        for choices, near in ((2, False), (3, False), (2, True), (3, True)):
             for seed in range(20):
                 step = Step(label="s", scaffolding="supported", choices=choices)
                 built = gen.generate(
                     ctx,
-                    gen.ParamsModel(ask=ask),
+                    gen.ParamsModel(ask=ask, near=near),
                     gen.DataModel(),
                     Wording(prompt="", say=""),
                     step,
                     random.Random(seed),
                 )
                 tones = built.stimulus["ladder"]["tones"]
+                assert len({t["gap"] for t in tones}) == len(tones) == choices
                 assert [t["key"] for t in tones] == [o.id for o in built.options]
                 assert len({(t["frequency"], t["volume"], t["ms"], t["beats"]) for t in tones}) == 1
                 assert built.answer == pick(tones, key=lambda t: t["gap"])["key"]
