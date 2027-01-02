@@ -53,7 +53,7 @@ A fourth review (2027-01-01, the repaired drafts on the live word list, 0.167.1)
 | `sort_sounds` | A rat drawn much like a mouse, sorted under r | `wordsource._phonics` dropped the first sound of a word with no `segments` (98 words); `Thing.ambiguous` also counts a confusable word whose first sound is not known |
 | `first_sounds` | A rat with r and m both on the board, a nut with n and p | Pictures with two first sounds are left out (0.168.1) |
 | `odd_start` | "Dad" among the d words with "fish" as the odd one: the same picture is "father" | `lexicon._share_pictures`: words with one picture count as names of it; `_odd_start` draws again (0.168.1) |
-| `first_sounds` | Two pictures to place, one left over and Check on the first step | `top` 1: one letter and two pictures (0.169.1) |
+| `first_sounds` | Two pictures to place and one left over on the first step | `top` 1 on the template's first step: one letter and two pictures (0.169.1). Check is still pressed |
 | `count_sounds` | "Monster", six sounds, on the step up to five | `phonics.MOST_COUNTED` (0.169.1) |
 | `er_word_for_picture` | After lobster for ladder, "listen to the end of the word", which is the same | `nudges.SLIPS`: check the rest of the word (0.169.1) |
 | `word_for_picture` | Words with a cluster on steps before clusters are taught | `top` 1: words with no two consonant sounds together |

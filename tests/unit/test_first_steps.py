@@ -66,6 +66,16 @@ def test_a_short_queue_passes_verify(top: int | None) -> None:
     assert not [i for i in report.issues if i.severity == "error"]
 
 
+@pytest.mark.parametrize("top", [None, 0, 1])
+def test_first_sounds_passes_verify_at_every_size(top: int | None) -> None:
+    """One letter has no second pair to cross for its sample wrong answer, which crashed the scoring check."""
+    params = {"variant": "first_sounds", "choices": 3} | ({} if top is None else {"top": top})
+    template = syn.synthetic_mode_template(Mode.FIRST_SOUNDS, "flashtap.arrangement_maths", params=params)
+    template = template.model_copy(update={"steps": (template.steps[0].model_copy(update={"params": {}}),)})
+    report = verify_template(template, default_registry(), build_verification_context(), mode="draft", seeds=200)
+    assert not [i for i in report.issues if i.severity == "error"]
+
+
 def test_a_queue_has_a_shortest_and_a_longest() -> None:
     for top in (2, 8):
         with pytest.raises(ValidationError, match="a queue"):

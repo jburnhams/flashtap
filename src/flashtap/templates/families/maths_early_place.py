@@ -1033,15 +1033,22 @@ class ArrangementMathsGenerator:
             )
         if kind == Mechanic.MATCH_PAIRS.value:
             expected_pairs = [(str(a), str(b)) for a, b in cast("list[list[str]]", key["expected_pairs"])]
-            swapped = {
-                expected_pairs[0][0]: expected_pairs[1][1],
-                expected_pairs[1][0]: expected_pairs[0][1],
-                **dict(expected_pairs[2:]),
-            }
+            if len(expected_pairs) == 1:  # nothing to cross: the wrong answer is a piece that has no place
+                paired, at = expected_pairs[0]
+                wrong = {spare: at for spare in cast("list[str]", key["piece_ids"]) if spare != paired}
+                crossed = dict(list(wrong.items())[:1])
+                misconception = "extra"
+            else:
+                crossed = {
+                    expected_pairs[0][0]: expected_pairs[1][1],
+                    expected_pairs[1][0]: expected_pairs[0][1],
+                    **dict(expected_pairs[2:]),
+                }
+                misconception = "crossed"
             return SampleResponses(
                 valid=({"placement": canonical}, {"pairs": [list(pair) for pair in expected_pairs]}),
                 invalid=({"placement": {}},),
-                traps=(TrapResponse(response={"placement": swapped}, misconception="crossed"),),
+                traps=(TrapResponse(response={"placement": crossed}, misconception=misconception),),
             )
         if kind == Mechanic.SORT.value and "expected_labels" in key:
             expected_labels = {str(k): str(v) for k, v in cast("Mapping[Any, Any]", key["expected_labels"]).items()}
