@@ -656,7 +656,7 @@ export const pictogramMostRound = http.get(at(paths.round), () => HttpResponse.j
 export const pictogramReadRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('pictogram_read')))
 export const tensOnesRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('tens_ones')))
 export const numberLineRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('number_line')))
-/** A question a template writes under one of the board's pictures to read from (0.171.0, `authored_choice`'s `drawing`). */
+/** A question a template writes under one of the board's pictures to read from (0.172.0, `authored_choice`'s `drawing`). */
 const readFrom = (prompt: string, drawing: Round['drawing'], answer: string, others: string[]) =>
   http.get(at(paths.round), () => {
     const round = roundFor('number_line')

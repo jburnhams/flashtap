@@ -2674,11 +2674,8 @@ export interface components {
              * @enum {string}
              */
             kind: "jumps";
-            /**
-             * Label Every
-             * @default 1
-             */
-            label_every: number;
+            /** Label Every */
+            label_every?: number;
             /**
              * Low
              * @default 0
@@ -3336,11 +3333,8 @@ export interface components {
              * @enum {string}
              */
             kind: "number_line";
-            /**
-             * Label Every
-             * @default 1
-             */
-            label_every: number;
+            /** Label Every */
+            label_every?: number;
             /** Low */
             low: number;
             /** Mark */

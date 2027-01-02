@@ -3525,7 +3525,6 @@
       "type": "string"
      },
      "label_every": {
-      "default": 1,
       "minimum": 1.0,
       "title": "Label Every",
       "type": "integer"
@@ -5600,7 +5599,6 @@
       "type": "string"
      },
      "label_every": {
-      "default": 1,
       "minimum": 1.0,
       "title": "Label Every",
       "type": "integer"

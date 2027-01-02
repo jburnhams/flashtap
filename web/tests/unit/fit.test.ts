@@ -64,6 +64,7 @@ describe('longestSharedLine', () => {
   it('is 0 with no sum, or with a picture or a phrase among them', () => {
     expect(longestSharedLine(['2', '12'])).toBe(0)
     expect(longestSharedLine(['2p and 1p', 'noto:cat'])).toBe(0)
+    expect(longestSharedLine(['2p and 1p', 'The glue held it'])).toBe(0)
   })
 })
 

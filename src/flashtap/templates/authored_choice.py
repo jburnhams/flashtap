@@ -55,6 +55,10 @@ def _counted(display: CountedPictures) -> list[str]:
             return list(display.items)
 
 
+# Pictures with rules of their own (a circuit's wires, a key's branches) that only their own generators check.
+OWN_GENERATOR = frozenset({"book", "food_web", "particles", "daylight", "globe", "circuit", "key"})
+
+
 class AuthoredChoiceParams(PooledParams):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -129,6 +133,11 @@ class AuthoredChoiceParams(PooledParams):
             raise ValueError("Each of `pictures` is one name with its set, such as `noto:cat` or `picture:kite`.")
         if sum(map(bool, (self.picture, self.drawing, self.things))) > 1:
             raise ValueError("Give one of `picture`, `drawing` and `things`: only one is drawn above the tiles.")
+        own = {d.kind for d in (self.drawing, *self.drawings.values()) if d} & OWN_GENERATOR
+        if own:
+            raise ValueError(
+                f"Not drawn here: {', '.join(sorted(own))}. Use the generator made for it, which checks its picture."
+            )
         if self.hear and (self.drawing or self.things):
             raise ValueError("`hear` is played by tapping the big picture, so it takes no `drawing` or `things`.")
         counted = _counted(self.things) if self.things else []

@@ -12,12 +12,18 @@ arrays and the rest, for the built-in kinds only.
   the tiles, and a drawing for every tile or none, or the odd one out is a clue.
 - `src/flashtap/mechanics.py` **new** drawings: `jumps` on a number line, something on a `ruler`, a `thermometer`, a block
   diagram (`blocks`), a `table` and a shape in `parts`; each refuses what its picture could not draw. `web/play/Board.tsx` draws them
-  with strata-react, which has the first, second, fourth and fifth of them since the release this locks.
+  with strata-react, where jumps, the thing on a ruler, the block diagram and the table are new in 3.26.7.
 - `src/flashtap/templates/runtime.py`: a template that is no built-in kind sends its tiles' drawings.
 - `web/play/fit.ts`: an amount ("6 cm") stays on one line however short. `web/play/Board.tsx`: a sum or an amount on a tile
   is in the middle of it; it sat low, on the line of the tile's own larger type. Tiles with one among them are all written at
   the longest one's size: a lone "2p" beside "2p and 1p" filled its tile and pointed at the answer.
-- Tests, stories and baselines: **new** ones for the five pictures; those with a sum on their tiles moved up.
+- `src/flashtap/mechanics.py`: a number line, a length, a bond and a pictogram are refused when the board could not draw
+  them, now that a template may write one; a long line numbers only the ticks it has room for.
+- `tests/unit/test_authored_choice.py`, `tests/unit/test_params_used.py`: the new parameters and what is refused.
+- `web/src/mocks/handlers.ts`, `web/stories/play.stories.tsx`: **new** rounds and stories for the five pictures.
+  `web/tests/integration/charts.test.tsx`, `pictures.test.tsx`, `TemplateBoard.test.tsx`, `web/tests/unit/fit.test.ts`: how they and the sums are
+  drawn. `web/tests/visual/baselines/`: **new** ones for the five; those with a sum on their tiles moved up.
+- `web/package.json`, `web/package-lock.json`: strata-react 3.26.7. `pyproject.toml`, `uv.lock`: 0.172.0.
 - `docs/template-controls.md`, `web/openapi.json`, `web/src/api.generated.ts`.
 
 ## 2027-01-01: a dot on the globe (0.171.0)

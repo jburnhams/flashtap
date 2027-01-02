@@ -31,7 +31,7 @@ describe('Pictures of how a number or a count is made', () => {
     expect(within(screen.getByRole('row', { name: new RegExp(`^${right.word}\\b`) })).getByText('Right')).toBeInTheDocument()
   })
 
-  // The pictures a template's own question is read from (0.171.0).
+  // The pictures a template's own question is read from (0.172.0).
   it.each([
     ['jumps', jumpsRound, 'img', 'Jumps on a number line', '7'],
     ['a ruler', rulerRound, 'img', 'Something on a ruler', '6 cm'],

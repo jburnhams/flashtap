@@ -8,6 +8,7 @@ import pytest
 from pydantic import ValidationError
 from strata_python.templates import Step, Wording
 
+from flashtap.mechanics import JumpsDrawing, LineJump
 from flashtap.templates.registry import default_registry
 from flashtap.templates.runtime import TemplateRoundOut, build_template_round, built_round_to_api
 from tests._synthetic import synthetic_template
@@ -331,6 +332,11 @@ def test_what_is_drawn_is_one_thing_and_whole(extra: dict[str, object], says: st
         default_registry().get("flashtap.authored_choice", 1).ParamsModel.model_validate({**COUNTED, **extra})
 
 
+def test_a_long_line_numbers_only_the_ticks_it_has_room_for():
+    every = [JumpsDrawing(high=high, jumps=[LineJump(start=0, end=3)]).label_every for high in (10, 20, 30, 50, 100)]
+    assert every == [1, 1, 2, 5, 10]
+
+
 @pytest.mark.parametrize(
     ("drawing", "says"),
     [
@@ -348,11 +354,32 @@ def test_what_is_drawn_is_one_thing_and_whole(extra: dict[str, object], says: st
             {"kind": "jumps", "high": 10, "jumps": [{"start": 2, "end": 5}, {"start": 5, "end": 2}]},
             "over each other",
         ),
+        (
+            {
+                "kind": "jumps",
+                "high": 33,
+                "label_every": 5,
+                "jumps": [{"start": 2, "end": 6, "label": "+4"}, {"start": 0, "end": 5, "label": "+5"}],
+            },
+            "over each other",
+        ),
+        ({"kind": "jumps", "high": 100, "label_every": 2, "jumps": [{"start": 1, "end": 9}]}, "runs into the next"),
+        ({"kind": "number_line", "low": 0, "high": 50, "mark": 5, "label_every": 1}, "runs into the next"),
+        ({"kind": "number_line", "low": 0, "high": 101, "mark": 5}, "up to 100 long"),
+        ({"kind": "number_line", "low": 0, "high": 10, "mark": 11}, "mark on it"),
+        ({"kind": "length", "length": 11}, "does not fit"),
+        ({"kind": "bond", "whole": 5, "parts": [None, 6]}, "add up to its whole"),
+        ({"kind": "bond", "whole": 5, "parts": [2, 2]}, "add up to its whole"),
+        ({"kind": "bond", "whole": None, "parts": [None, 2]}, "needs both parts"),
+        ({"kind": "pictogram", "rows": [{"label": "Cats", "value": 3}], "each": 2}, "whole pictures"),
+        ({"kind": "pictogram", "rows": [{"label": "Cats", "value": 13}]}, "up to 12"),
+        ({"kind": "daylight", "position": 0}, "generator made for it"),
         ({"kind": "ruler", "length": 9, "start": 2}, "past the end"),
         ({"kind": "thermometer", "value": 31}, "not on a scale"),
         ({"kind": "blocks", "rows": [{"label": "Cats", "value": 13}]}, "at most 12"),
         ({"kind": "blocks", "rows": [{"label": "Cats", "value": 1}] * 2}, "same name"),
         ({"kind": "table", "headings": ["Pet", "How many"], "rows": [{"label": "Cats", "value": 1}] * 2}, "same name"),
+        ({"kind": "table", "headings": ["Pet", "pet"], "rows": [{"label": "Cats", "value": 1}]}, "different headings"),
         ({"kind": "parts", "shape": "circle", "parts": 4, "shaded": [4]}, "parts from 0 to 3"),
     ],
 )

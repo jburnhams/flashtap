@@ -17,8 +17,8 @@ const NAMES = ['noto:cat', 'noto:dog', 'noto:frog'] as const
 
 describe('Pictures by name on a tile', () => {
   it('draws a sum on its own as one line, sized by its length', () => {
-    const { container } = render(<>{pictureNode('4 + 2 = 6')}</>)
-    expect(container.querySelector<HTMLElement>('.fit-line')?.style.getPropertyValue('--chars')).toBe('9')
+    render(<>{pictureNode('4 + 2 = 6')}</>)
+    expect(screen.getByText('4 + 2 = 6').style.getPropertyValue('--chars')).toBe('9')
   })
 
   it('draws a catalogue name as the icon file, hidden from a screen reader', async () => {
