@@ -7,8 +7,8 @@
 Asked: repair what the review of the last English drafts found.
 
 - `src/flashtap/templates/domains/phonics.py`: the last step of `count_sounds` takes no word of more than five sounds (**new** `MOST_COUNTED`). `src/flashtap/rounds.py`: Count the sounds is version 3.
-- `src/flashtap/templates/nudges.py`: a wrong tile that starts as the answer does says "It starts the same. Check the rest of the word." It sent a learner to the end of the word, which is the same too when both end in er.
-- `tests/unit/test_phonics.py`: a word of six sounds is left out. `docs/reading-spine.md`: both findings. `pyproject.toml`, `uv.lock`: 0.169.1.
+- `src/flashtap/templates/nudges.py`: a wrong tile that starts as the answer does says "It starts the same. Check the rest of the word." It sent a learner to the end of the word, which is the same too when both end in er. In Odd one out by start the wrong pictures start like each other, so that kind's own hint (listen to the first sound) is said instead.
+- `tests/unit/test_phonics.py`: a word of six sounds is left out. `tests/unit/test_start_sounds.py`: the hint in Odd one out by start. `docs/reading-spine.md`: both findings. `pyproject.toml`, `uv.lock`: 0.169.1.
 
 ## 2027-01-01: a picture that fits two letters is not asked for one (0.168.1)
 

@@ -763,10 +763,10 @@ def test_no_word_to_count_has_more_than_five_sounds(monkeypatch: pytest.MonkeyPa
         sounds = tuple(GPC(grapheme=p, phoneme=p, example=w) for p in parts)
         return lexicon.Thing(id=w, picture=w, word=w, category="things", article="a", onset=sounds[0], sounds=sounds)
 
-    words = (word("monster", "m", "o", "n", "s", "t", "er"), word("twister", "t", "w", "i", "st", "er"))
+    words = (word("monster", "m", "o", "n", "s", "t", "er"), word("sister", "s", "i", "s", "t", "er"))
     monkeypatch.setattr(ph, "_heard", lambda _top: words)
     ph._countable.cache_clear()
     try:
-        assert [t.word for t in ph._countable(ph.LONGER)] == ["twister"]
+        assert [t.word for t in ph._countable(ph.LONGER)] == ["sister"]
     finally:
         ph._countable.cache_clear()

@@ -94,6 +94,8 @@ def test_a_wrong_odd_start_tap_says_which_word_it_starts_like() -> None:
                 if not o.correct:
                     assert "start the same" in o.feedback
                     assert o.word in o.feedback
+                    assert "listen to the first sound" in o.feedback
+                    assert "rest of the word" not in o.feedback
 
 
 def test_a_picture_with_two_names_is_never_a_wrong_answer_for_a_sound_either_name_starts_with() -> None:

@@ -476,7 +476,7 @@ def _countable(top: int) -> tuple[Thing, ...]:
         )
     if top == TWO_LETTER_SOUNDS:
         return tuple(t for t in things if _two_letters(t) and len(t.sounds) <= 3)
-    # every one with more letters than sounds; six ("monster") is past what the step says and the numbers it offers
+    # every one with more letters than sounds; six ("monster") is more than the step says
     return tuple(t for t in things if _two_letters(t) and len(t.sounds) <= MOST_COUNTED)
 
 

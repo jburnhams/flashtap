@@ -54,7 +54,7 @@ A fourth review (2027-01-01, the repaired drafts on the live word list, 0.167.1)
 | `first_sounds` | A rat with r and m both on the board, a nut with n and p | Pictures with two first sounds are left out (0.168.1) |
 | `odd_start` | "Dad" among the d words with "fish" as the odd one: the same picture is "father" | `lexicon._share_pictures`: words with one picture count as names of it; `_odd_start` draws again (0.168.1) |
 | `count_sounds` | "Monster", six sounds, on the step up to five | `phonics.MOST_COUNTED` (0.169.1) |
-| `er_word_for_picture` | After father for brother, "listen to the end of the word", which is the same | `nudges.SLIPS`: check the rest of the word (0.169.1) |
+| `er_word_for_picture` | After lobster for ladder, "listen to the end of the word", which is the same | `nudges.SLIPS`: check the rest of the word (0.169.1) |
 | `word_for_picture` | Words with a cluster on steps before clusters are taught | `top` 1: words with no two consonant sounds together |
 | `read_cluster` and the other cluster kinds | "stamp" and "frost" on the steps for a cluster at the start | `phase4.clusters` leaves out words with one at each end there |
 
